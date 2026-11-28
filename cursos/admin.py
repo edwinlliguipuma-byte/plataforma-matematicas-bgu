@@ -76,7 +76,21 @@ class CursoBGUAdmin(admin.ModelAdmin):
 
 @admin.register(EstudiantePerfil)
 class EstudiantePerfilAdmin(admin.ModelAdmin):
-    list_display = ("mostrar_nombre", "cedula", "curso", "retirado", "telefono_representante")
+    list_display = ("mostrar_nombre", "cedula", "curso", "estado_estudiante", "telefono_representante")
+
+    def estado_estudiante(self, obj):
+        if obj.retirado:
+            return format_html(
+                '<span style="background:#fee2e2;color:#991b1b;padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;">{}</span>',
+                "RETIRADO",
+            )
+        return format_html(
+            '<span style="background:#dcfce7;color:#166534;padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;">{}</span>',
+            "ACTIVO",
+        )
+
+    estado_estudiante.short_description = "Estado"
+    estado_estudiante.admin_order_field = "retirado"
     search_fields = (
         "apellidos_nombres",
         "cedula",
