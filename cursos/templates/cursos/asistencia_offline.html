@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Asistencia y Pizarra Offline - U.E. Dr. Enrique Noboa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-24">
+    <div class="max-w-3xl mx-auto px-3 py-4">
+
+        <!-- CABECERA MOVIL -->
+        <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 border border-blue-800/60 rounded-2xl p-4 mb-4 shadow-xl">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <p class="text-[10px] font-extrabold tracking-widest text-amber-400 uppercase">U.E. T&eacute;cnica "Dr. Enrique Noboa"</p>
+                    <h1 class="text-lg font-black text-white">&#128241; Asistencia y Pizarra en Clase</h1>
+                </div>
+                <span id="badgeConexion" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-700">
+                    &#128994; En l&iacute;nea
+                </span>
+            </div>
+
+            <!-- SELECTORES CURSO Y FECHA -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Curso</label>
+                    <select id="selectCurso" onchange="renderLista()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white"></select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Fecha de Clase</label>
+                    <input type="date" id="inputFecha" onchange="renderLista()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white">
+                </div>
+            </div>
+
+            <!-- PESTANAS ASISTENCIA / PIZARRA -->
+            <div class="grid grid-cols-2 gap-2 mt-3">
+                <button type="button" id="tabAsistencia" onclick="cambiarModo('asistencia')" class="py-2.5 rounded-xl text-xs font-extrabold bg-cyan-600 text-white shadow cursor-pointer">
+                    &#128203; Asistencia
+                </button>
+                <button type="button" id="tabPizarra" onclick="cambiarModo('pizarra')" class="py-2.5 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">
+                    &#128104;&#8205;&#127979; Pizarra (M&uacute;ltiples Notas)
+                </button>
+            </div>
+        </div>
+
+        <!-- BARRA ACCIONES RAPIDAS -->
+        <div class="flex items-center justify-between gap-2 mb-3">
+            <input type="text" id="buscarAlumno" oninput="renderLista()" placeholder="Filtrar estudiante por nombre o c&eacute;dula..." class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white flex-1">
+            <button type="button" id="btnTodosP" onclick="marcarTodosPresentes()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold px-3 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer">
+                &#9989; Todos (P)
+            </button>
+        </div>
+
+        <div id="ayudaAsistencia" class="bg-cyan-950/30 border border-cyan-800/50 rounded-xl px-3 py-2 mb-3 text-[11px] text-cyan-200">
+            &#128161; Toca <strong>P</strong> (Presente), <strong>A</strong> (Atraso), <strong>J</strong> (Justificado) o <strong>F</strong> (Falta), o digita la letra en el recuadro para pasar autom&aacute;ticamente al siguiente estudiante.
+        </div>
+
+        <div id="barraPizarra" class="hidden bg-amber-950/40 border border-amber-700/60 rounded-xl p-3 mb-3 text-xs text-amber-200">
+            &#128161; <strong>Varias notas el mismo d&iacute;a:</strong> Toca los botones r&aacute;pidos o digita la nota (ej. <strong>7</strong> y <strong>10</strong>). El celular calcula el promedio (<strong>8.50</strong>) autom&aacute;ticamente sin internet.
+        </div>
+
+        <!-- LISTA DE ESTUDIANTES -->
+        <div id="contenedorEstudiantes" class="space-y-2.5"></div>
+    </div>
+
+    <!-- BARRA FLOTANTE SINCRONIZACION -->
+    <div class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 p-3 z-40">
+        <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+            <div class="text-xs">
+                <span class="text-slate-400">Guardados en celular:</span>
+                <strong id="contadorPendientes" class="text-amber-400 ml-1">0 registros</strong>
+            </div>
+            <div class="flex gap-2">
+                <a href="/docente/" class="bg-slate-800 text-slate-300 font-bold px-3 py-2.5 rounded-xl text-xs border border-slate-700">Panel</a>
+                <button type="button" onclick="sincronizarTodo()" id="btnSync" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs shadow-lg cursor-pointer">
+                    &#128260; Sincronizar con Plataforma
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CURSOS_DATA = {{ cursos_json|safe }};
+        const STORAGE_KEY_ASIST = 'bgu_offline_asistencia_v2';
+        const STORAGE_KEY_PIZ = 'bgu_offline_pizarra_multi_v2';
+
+        let modoActual = 'asistencia';
+        let colaAsistencia = JSON.parse(localStorage.getItem(STORAGE_KEY_ASIST) || '{}');
+        let colaPizarra = JSON.parse(localStorage.getItem(STORAGE_KEY_PIZ) || '{}');
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw-asistencia.js').catch(() => {});
+        }
+
+        function actualizarEstadoRed() {
+            const badge = document.getElementById('badgeConexion');
+            if (navigator.onLine) {
+                badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-700';
+                badge.innerHTML = '&#128994; En l&iacute;nea';
+            } else {
+                badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-950 text-amber-300 border border-amber-700';
+                badge.innerHTML = '&#128244; Sin internet (Offline)';
+            }
+        }
+        window.addEventListener('online', actualizarEstadoRed);
+        window.addEventListener('offline', actualizarEstadoRed);
+
+        function inicializar() {
+            const sel = document.getElementById('selectCurso');
+            CURSOS_DATA.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = c.nombre;
+                sel.appendChild(opt);
+            });
+
+            const hoy = new Date();
+            const yyyy = hoy.getFullYear();
+            const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+            const dd = String(hoy.getDate()).padStart(2, '0');
+            document.getElementById('inputFecha').value = `${yyyy}-${mm}-${dd}`;
+
+            actualizarEstadoRed();
+            actualizarContador();
+            renderLista();
+        }
+
+        function cambiarModo(nuevoModo) {
+            modoActual = nuevoModo;
+            const tabA = document.getElementById('tabAsistencia');
+            const tabP = document.getElementById('tabPizarra');
+            const barP = document.getElementById('barraPizarra');
+            const ayuA = document.getElementById('ayudaAsistencia');
+            const btnTodos = document.getElementById('btnTodosP');
+
+            if (nuevoModo === 'asistencia') {
+                tabA.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-cyan-600 text-white shadow cursor-pointer';
+                tabP.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer';
+                barP.classList.add('hidden');
+                ayuA.classList.remove('hidden');
+                btnTodos.classList.remove('hidden');
+            } else {
+                tabP.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 shadow cursor-pointer';
+                tabA.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer';
+                barP.classList.remove('hidden');
+                ayuA.classList.add('hidden');
+                btnTodos.classList.add('hidden');
+            }
+            renderLista();
+        }
+
+        function guardarStorage() {
+            localStorage.setItem(STORAGE_KEY_ASIST, JSON.stringify(colaAsistencia));
+            localStorage.setItem(STORAGE_KEY_PIZ, JSON.stringify(colaPizarra));
+            actualizarContador();
+        }
+
+        function actualizarContador() {
+            const total = Object.keys(colaAsistencia).length + Object.keys(colaPizarra).length;
+            document.getElementById('contadorPendientes').innerText = `${total} registros`;
+        }
+
+        function setAsistencia(estId, estado, enfocarSiguienteIdx) {
+            const fecha = document.getElementById('inputFecha').value;
+            const key = `${estId}_${fecha}`;
+            colaAsistencia[key] = { estudiante_id: estId, fecha: fecha, estado: estado };
+            guardarStorage();
+            renderLista();
+
+            if (typeof enfocarSiguienteIdx === 'number') {
+                const sig = document.querySelector(`input[data-asist-idx="${enfocarSiguienteIdx}"]`);
+                if (sig) {
+                    sig.focus();
+                    sig.select();
+                }
+            }
+        }
+
+        function manejarInputAsistencia(inp, estId, idx) {
+            const letra = (inp.value || '').trim().toUpperCase();
+            if (['P', 'A', 'J', 'F'].includes(letra)) {
+                setAsistencia(estId, letra, idx + 1);
+            } else {
+                inp.value = '';
+            }
+        }
+
+        function marcarTodosPresentes() {
+            const cursoId = parseInt(document.getElementById('selectCurso').value, 10);
+            const fecha = document.getElementById('inputFecha').value;
+            const curso = CURSOS_DATA.find(c => c.id === cursoId);
+            if (!curso) return;
+            curso.estudiantes.forEach(e => {
+                colaAsistencia[`${e.id}_${fecha}`] = { estudiante_id: e.id, fecha: fecha, estado: 'P' };
+            });
+            guardarStorage();
+            renderLista();
+        }
+
+        function agregarNotaPizarra(estId, nota) {
+            const num = Number(nota);
+            if (isNaN(num) || num < 0 || num > 10) return;
+            const fecha = document.getElementById('inputFecha').value;
+            const key = `${estId}_${fecha}`;
+            if (!colaPizarra[key]) {
+                colaPizarra[key] = { estudiante_id: estId, fecha: fecha, notas: [] };
+            }
+            colaPizarra[key].notas.push(Number(num.toFixed(2)));
+            guardarStorage();
+            renderLista();
+        }
+
+        function agregarNotaDigitada(estId) {
+            const inp = document.getElementById(`inpNota_${estId}`);
+            if (!inp) return;
+            const val = (inp.value || '').replace(',', '.').trim();
+            if (!val) return;
+            const num = parseFloat(val);
+            if (isNaN(num) || num < 0 || num > 10) {
+                alert('Ingresa una nota válida entre 0 y 10.');
+                return;
+            }
+            agregarNotaPizarra(estId, num);
+        }
+
+        function quitarNotaPizarra(estId, idx) {
+            const fecha = document.getElementById('inputFecha').value;
+            const key = `${estId}_${fecha}`;
+            if (!colaPizarra[key]) return;
+            colaPizarra[key].notas.splice(idx, 1);
+            if (colaPizarra[key].notas.length === 0) {
+                delete colaPizarra[key];
+            }
+            guardarStorage();
+            renderLista();
+        }
+
+        function renderLista() {
+            const cursoId = parseInt(document.getElementById('selectCurso').value, 10);
+            const fecha = document.getElementById('inputFecha').value;
+            const filtro = (document.getElementById('buscarAlumno').value || '').trim().toLowerCase();
+            const cont = document.getElementById('contenedorEstudiantes');
+            cont.innerHTML = '';
+
+            const curso = CURSOS_DATA.find(c => c.id === cursoId);
+            if (!curso) return;
+
+            let filaVisibleIdx = 0;
+            curso.estudiantes.forEach((est, idx) => {
+                if (filtro && !est.nombre.toLowerCase().includes(filtro) && !est.cedula.includes(filtro)) {
+                    return;
+                }
+
+                const vIdx = filaVisibleIdx++;
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-3.5';
+
+                if (modoActual === 'asistencia') {
+                    const actual = (colaAsistencia[`${est.id}_${fecha}`] || {}).estado || '';
+                    const botones = [
+                        { cod: 'P', label: 'P', color: 'bg-emerald-600 text-white border-emerald-400' },
+                        { cod: 'A', label: 'A', color: 'bg-amber-500 text-slate-950 border-amber-300' },
+                        { cod: 'J', label: 'J', color: 'bg-blue-600 text-white border-blue-400' },
+                        { cod: 'F', label: 'F', color: 'bg-red-600 text-white border-red-400' },
+                    ].map(b => {
+                        const activo = actual === b.cod;
+                        const cls = activo
+                            ? `${b.color} font-black shadow-lg scale-105`
+                            : 'bg-slate-950 text-slate-400 border-slate-700 hover:bg-slate-800';
+                        return `<button type="button" onclick="setAsistencia(${est.id}, '${b.cod}')" class="w-10 h-10 rounded-xl border text-xs font-extrabold transition cursor-pointer ${cls}">${b.label}</button>`;
+                    }).join('');
+
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-xs font-extrabold text-white truncate">${idx + 1}. ${est.nombre}</p>
+                                <p class="text-[11px] font-mono text-slate-400">${est.cedula}</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <input
+                                    type="text"
+                                    maxlength="1"
+                                    value="${actual}"
+                                    data-asist-idx="${vIdx}"
+                                    placeholder="-"
+                                    aria-label="Digitar P, A, J o F"
+                                    onfocus="this.select()"
+                                    oninput="manejarInputAsistencia(this, ${est.id}, ${vIdx})"
+                                    class="w-9 h-10 text-center uppercase font-black text-sm rounded-xl bg-slate-950 border border-cyan-700/70 text-cyan-300 focus:border-cyan-400 focus:outline-none"
+                                >
+                                ${botones}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const regPiz = colaPizarra[`${est.id}_${fecha}`];
+                    const notas = regPiz ? regPiz.notas : [];
+                    const prom = notas.length > 0
+                        ? (notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(2)
+                        : null;
+
+                    const chipsHtml = notas.map((n, i) => `
+                        <button type="button" onclick="quitarNotaPizarra(${est.id}, ${i})" title="Toca para eliminar esta nota" class="px-2 py-0.5 rounded-lg bg-amber-950 text-amber-200 border border-amber-600 text-xs font-extrabold cursor-pointer">
+                            ${n} &times;
+                        </button>
+                    `).join('');
+
+                    const btnsNotas = [10, 9, 8, 7, 6, 5, 2].map(n => `
+                        <button type="button" onclick="agregarNotaPizarra(${est.id}, ${n})" class="px-2.5 py-1.5 rounded-xl bg-slate-950 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 text-xs font-extrabold text-slate-200 transition cursor-pointer">
+                            +${n}
+                        </button>
+                    `).join('');
+
+                    card.innerHTML = `
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-extrabold text-white">${idx + 1}. ${est.nombre}</p>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                    ${chipsHtml || '<span class="text-[11px] text-slate-500">Sin notas hoy</span>'}
+                                </div>
+                            </div>
+                            ${prom !== null ? `<span class="px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-600 text-xs font-black shrink-0">Prom: ${prom}</span>` : ''}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 mt-2.5 pt-2 border-t border-slate-800/80">
+                            ${btnsNotas}
+                            <div class="flex items-center gap-1 ml-auto">
+                                <input
+                                    type="number"
+                                    id="inpNota_${est.id}"
+                                    step="0.01"
+                                    min="0"
+                                    max="10"
+                                    placeholder="Nota"
+                                    onkeydown="if(event.key==='Enter'){ event.preventDefault(); agregarNotaDigitada(${est.id}); }"
+                                    class="w-16 px-2 py-1.5 rounded-xl bg-slate-950 border border-amber-700/70 text-xs font-bold text-white text-center focus:border-amber-400 focus:outline-none"
+                                >
+                                <button type="button" onclick="agregarNotaDigitada(${est.id})" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-slate-950 font-black text-xs cursor-pointer">
+                                    OK
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                cont.appendChild(card);
+            });
+        }
+
+        async function sincronizarTodo() {
+            const asistList = Object.values(colaAsistencia);
+            const pizList = Object.values(colaPizarra).map(item => {
+                const prom = item.notas.reduce((a, b) => a + b, 0) / item.notas.length;
+                return {
+                    estudiante_id: item.estudiante_id,
+                    fecha: item.fecha,
+                    notas: item.notas,
+                    nota_cuanti: Number(prom.toFixed(2)),
+                };
+            });
+
+            if (asistList.length === 0 && pizList.length === 0) {
+                alert('No hay registros nuevos pendientes por sincronizar.');
+                return;
+            }
+
+            if (!navigator.onLine) {
+                alert('No tienes conexión a internet en este momento. Tus notas están seguras en el celular; sincroniza cuando tengas señal.');
+                return;
+            }
+
+            const btn = document.getElementById('btnSync');
+            btn.disabled = true;
+            btn.innerText = 'Sincronizando...';
+
+            try {
+                const resp = await fetch('/api/sincronizar-asistencia/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ asistencias: asistList, pizarras: pizList }),
+                });
+                const data = await resp.json();
+                if (data.ok) {
+                    colaAsistencia = {};
+                    colaPizarra = {};
+                    guardarStorage();
+                    renderLista();
+                    alert(data.mensaje);
+                } else {
+                    alert(data.mensaje || 'Error al sincronizar');
+                }
+            } catch (err) {
+                alert('Error de red al sincronizar. Tus datos siguen guardados en el celular.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '&#128260; Sincronizar con Plataforma';
+            }
+        }
+
+        inicializar();
+    </script>
+</body>
+</html>

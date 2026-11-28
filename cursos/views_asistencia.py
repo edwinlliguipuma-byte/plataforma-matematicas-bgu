@@ -47,7 +47,7 @@ def app_asistencia_offline(request):
 
 def service_worker_asistencia(request):
     sw_code = """
-const CACHE_NAME = 'asistencia-bgu-v7';
+const CACHE_NAME = 'asistencia-bgu-v8';
 const URLS_TO_CACHE = ['/docente/asistencia-offline/'];
 
 self.addEventListener('install', event => {
