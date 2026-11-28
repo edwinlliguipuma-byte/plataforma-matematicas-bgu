@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ modulo.titulo }} - U.E. Dr. Enrique Noboa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden">
+
+        <!-- CABECERA INSTITUCIONAL -->
+        <div class="bg-gradient-to-r from-blue-950 via-slate-900 to-indigo-950 border-b border-slate-800 p-6 md:p-8">
+            <p class="text-xs font-extrabold tracking-widest text-amber-400 uppercase">
+                {{ modulo.institucion }}
+            </p>
+            <h1 class="text-2xl md:text-3xl font-black text-white mt-2 leading-tight">
+                {{ modulo.titulo }}
+            </h1>
+            <p class="text-xs text-slate-400 mt-1.5">
+                Asignatura: <strong class="text-slate-200">{{ modulo.asignatura }}</strong>
+            </p>
+        </div>
+
+        <div class="p-6 md:p-8 space-y-6">
+
+            <!-- PASO 1: NUMERO DE CEDULA -->
+            <div class="bg-slate-950 border border-blue-800/60 rounded-2xl p-5">
+                <label for="inputCedula" class="block text-xs font-extrabold uppercase tracking-wider text-blue-400 mb-2">
+                    1. Digita tu Número de Cédula para desplegar tu curso y actividad
+                </label>
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <input
+                        type="text"
+                        id="inputCedula"
+                        inputmode="numeric"
+                        maxlength="10"
+                        value="{{ cedula_inicial }}"
+                        placeholder="Ej: 0912345678"
+                        autofocus
+                        oninput="manejarIngresoCedula(this.value)"
+                        onkeydown="if(event.key==='Enter'){ event.preventDefault(); buscarEstudiante(true); }"
+                        class="flex-1 bg-slate-900 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-4 py-3 text-lg font-mono font-bold tracking-widest text-white"
+                    >
+                    <button
+                        type="button"
+                        onclick="buscarEstudiante(false)"
+                        class="bg-blue-600 hover:bg-blue-500 text-white font-extrabold px-5 py-3 rounded-xl text-sm transition cursor-pointer shrink-0"
+                    >
+                        Verificar Cédula
+                    </button>
+                </div>
+                <p id="msgEstadoCedula" class="text-xs text-slate-400 mt-2">
+                    Ingresa los 10 dígitos de tu cédula sin guiones.
+                </p>
+            </div>
+
+            <!-- PASO 2: DATOS INFORMATIVOS Y LO QUE TIENE QUE HACER (UNA SOLA COLUMNA) -->
+            <div id="bloqueDatosInformativos" class="hidden space-y-5">
+                <div class="bg-slate-950 border border-emerald-700/60 rounded-2xl overflow-hidden">
+                    <div class="bg-emerald-950/60 border-b border-emerald-800/60 px-5 py-3 flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+                            Datos Informativos del Estudiante
+                        </span>
+                        <span class="text-[11px] font-bold text-emerald-400">Verificado</span>
+                    </div>
+
+                    <!-- UNA SOLA COLUMNA VERTICAL -->
+                    <div class="divide-y divide-slate-800/90 text-sm">
+                        <div class="px-5 py-3">
+                            <p class="text-[11px] font-bold uppercase text-slate-400">Número de Cédula</p>
+                            <p id="datoCedula" class="font-mono font-extrabold text-white text-base mt-0.5">-</p>
+                        </div>
+                        <div class="px-5 py-3">
+                            <p class="text-[11px] font-bold uppercase text-slate-400">Apellidos y Nombres</p>
+                            <p id="datoNombre" class="font-extrabold text-white text-base mt-0.5">-</p>
+                        </div>
+                        <div class="px-5 py-3">
+                            <p class="text-[11px] font-bold uppercase text-slate-400">Curso al que Pertenece</p>
+                            <p id="datoCurso" class="font-extrabold text-amber-300 text-base mt-0.5">-</p>
+                        </div>
+                        <div class="px-5 py-3">
+                            <p class="text-[11px] font-bold uppercase text-slate-400">Figura Profesional y Paralelo</p>
+                            <p id="datoEspPar" class="font-bold text-slate-200 mt-0.5">-</p>
+                        </div>
+                        <div class="px-5 py-3">
+                            <p class="text-[11px] font-bold uppercase text-slate-400">Asignatura</p>
+                            <p class="font-bold text-slate-200 mt-0.5">{{ modulo.asignatura }}</p>
+                        </div>
+                        <div class="px-5 py-3.5 bg-slate-900/70">
+                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
+                                Lo que tienes que hacer (Indicaciones)
+                            </p>
+                            <p class="text-slate-100 leading-relaxed mt-1 whitespace-pre-line font-medium">{{ instrucciones_limpias }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BOTON DE ACCION DIRECTA -->
+                <div class="space-y-2.5">
+                    {% if enlace_externo %}
+                    <a
+                        id="btnAbrirActividad"
+                        href="{{ enlace_externo }}"
+                        class="block w-full text-center bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-500 hover:to-blue-500 text-white font-black py-4 px-6 rounded-2xl text-base shadow-xl transition"
+                    >
+                        Ir a la Actividad / Evaluación &rarr;
+                    </a>
+                    <div id="barraAutoApertura" class="flex items-center justify-between bg-blue-950/50 border border-blue-800/60 rounded-xl px-4 py-2.5 text-xs text-blue-200">
+                        <span id="textoCuentaRegresiva">Abriendo automáticamente en <strong>3</strong> segundos...</span>
+                        <button type="button" onclick="cancelarAutoApertura()" class="text-amber-300 hover:underline font-bold cursor-pointer">
+                            Pausar
+                        </button>
+                    </div>
+                    {% else %}
+                    <a
+                        href="/aula/"
+                        class="block w-full text-center bg-blue-600 hover:bg-blue-500 text-white font-black py-4 px-6 rounded-2xl text-base shadow-xl transition"
+                    >
+                        Continuar en el Aula Virtual &rarr;
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- PIE -->
+            <div class="pt-2 border-t border-slate-800 flex justify-between items-center text-xs">
+                <a href="/aula/" class="text-slate-400 hover:text-white font-bold transition">
+                    &larr; Volver al Aula Virtual
+                </a>
+                <span class="text-slate-500">Plataforma Académica BGU</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ENLACE_BASE = "{{ enlace_externo|escapejs }}";
+        const CURSO_MODULO_DEFAULT = "{{ modulo.curso.nombre|escapejs }}";
+        let timerAuto = null;
+        let ultimaCedulaBuscada = "";
+
+        function cancelarAutoApertura() {
+            if (timerAuto) {
+                clearInterval(timerAuto);
+                timerAuto = null;
+            }
+            const barra = document.getElementById("barraAutoApertura");
+            if (barra) {
+                barra.innerHTML = '<span class="text-slate-300">Auto-apertura pausada. Haz clic en el botón verde cuando estés listo.</span>';
+            }
+        }
+
+        function construirEnlaceConDatos(datos) {
+            if (!ENLACE_BASE) return "/aula/";
+            try {
+                const urlObj = new URL(ENLACE_BASE);
+                urlObj.searchParams.set("cedula", datos.cedula);
+                urlObj.searchParams.set("nombre", datos.nombre);
+                urlObj.searchParams.set("apellidos_nombres", datos.nombre);
+                urlObj.searchParams.set("estudiante", datos.nombre);
+                urlObj.searchParams.set("curso", datos.curso);
+                urlObj.searchParams.set("especialidad", datos.especialidad);
+                urlObj.searchParams.set("paralelo", datos.paralelo);
+                return urlObj.toString();
+            } catch (e) {
+                const sep = ENLACE_BASE.includes("?") ? "&" : "?";
+                return (
+                    ENLACE_BASE +
+                    sep +
+                    "cedula=" + encodeURIComponent(datos.cedula) +
+                    "&nombre=" + encodeURIComponent(datos.nombre) +
+                    "&curso=" + encodeURIComponent(datos.curso) +
+                    "&especialidad=" + encodeURIComponent(datos.especialidad) +
+                    "&paralelo=" + encodeURIComponent(datos.paralelo)
+                );
+            }
+        }
+
+        function manejarIngresoCedula(valor) {
+            const limpio = (valor || "").replace(/\D/g, "");
+            const inp = document.getElementById("inputCedula");
+            if (inp.value !== limpio) inp.value = limpio;
+
+            if (limpio.length === 10 && limpio !== ultimaCedulaBuscada) {
+                buscarEstudiante(true);
+            } else if (limpio.length < 10) {
+                ultimaCedulaBuscada = "";
+                cancelarAutoApertura();
+                document.getElementById("bloqueDatosInformativos").classList.add("hidden");
+                document.getElementById("msgEstadoCedula").className = "text-xs text-slate-400 mt-2";
+                document.getElementById("msgEstadoCedula").innerText = "Ingresa los 10 dígitos de tu cédula sin guiones.";
+            }
+        }
+
+        async function buscarEstudiante(autoIr) {
+            const cedula = (document.getElementById("inputCedula").value || "").trim();
+            const msg = document.getElementById("msgEstadoCedula");
+            const bloque = document.getElementById("bloqueDatosInformativos");
+
+            if (cedula.length < 8) {
+                msg.className = "text-xs text-amber-400 font-bold mt-2";
+                msg.innerText = "Por favor digita un número de cédula válido.";
+                return;
+            }
+
+            ultimaCedulaBuscada = cedula;
+            msg.className = "text-xs text-blue-300 font-bold mt-2";
+            msg.innerText = "Buscando estudiante en la nómina...";
+
+            try {
+                const resp = await fetch("/api/buscar-estudiante/?cedula=" + encodeURIComponent(cedula));
+                const data = await resp.json();
+
+                if (!data.encontrado) {
+                    bloque.classList.add("hidden");
+                    msg.className = "text-xs text-red-400 font-bold mt-2";
+                    msg.innerText = "Cédula no encontrada en la nómina. Verifica los números e intenta nuevamente.";
+                    return;
+                }
+
+                const cursoReal = data.curso || CURSO_MODULO_DEFAULT;
+                const espReal = data.especialidad || "";
+                const parReal = data.paralelo || "";
+
+                document.getElementById("datoCedula").innerText = cedula;
+                document.getElementById("datoNombre").innerText = data.nombre;
+                document.getElementById("datoCurso").innerText = cursoReal;
+                document.getElementById("datoEspPar").innerText = espReal + (parReal ? " • Paralelo " + parReal : "");
+
+                const urlFinal = construirEnlaceConDatos({
+                    cedula: cedula,
+                    nombre: data.nombre,
+                    curso: cursoReal,
+                    especialidad: espReal,
+                    paralelo: parReal,
+                });
+
+                const btn = document.getElementById("btnAbrirActividad");
+                if (btn) {
+                    btn.href = urlFinal;
+                }
+
+                msg.className = "text-xs text-emerald-400 font-bold mt-2";
+                msg.innerText = "Estudiante identificado correctamente.";
+                bloque.classList.remove("hidden");
+
+                if (autoIr && ENLACE_BASE) {
+                    cancelarAutoApertura();
+                    const barra = document.getElementById("barraAutoApertura");
+                    if (barra) {
+                        barra.innerHTML = '<span id="textoCuentaRegresiva">Abriendo automáticamente en <strong>3</strong> segundos...</span>' +
+                            '<button type="button" onclick="cancelarAutoApertura()" class="text-amber-300 hover:underline font-bold cursor-pointer">Pausar</button>';
+                    }
+                    let segs = 3;
+                    timerAuto = setInterval(() => {
+                        segs -= 1;
+                        const txtEl = document.getElementById("textoCuentaRegresiva");
+                        if (segs <= 0) {
+                            clearInterval(timerAuto);
+                            timerAuto = null;
+                            window.location.href = urlFinal;
+                        } else if (txtEl) {
+                            txtEl.innerHTML = "Abriendo automáticamente en <strong>" + segs + "</strong> segundos...";
+                        }
+                    }, 1000);
+                }
+            } catch (err) {
+                msg.className = "text-xs text-red-400 font-bold mt-2";
+                msg.innerText = "Error de conexión al verificar cédula. Intenta nuevamente.";
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            const inicial = (document.getElementById("inputCedula").value || "").trim();
+            if (inicial.length >= 8) {
+                buscarEstudiante(false);
+            }
+        });
+    </script>
+</body>
+</html>
