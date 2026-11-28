@@ -19,7 +19,7 @@ from django.db.models import Avg, Q
 from django.contrib.admin.views.decorators import staff_member_required
 from django.views.decorators.http import require_POST
 
-from .migracion_modulos import migrar_evaluaciones_sin_sobrescribir
+from .migracion_modulos import migrar_evaluaciones_sin_sobrescribir, reparar_registros_corruptos, limpiar_signos_utf8
 from .models import (
     CursoBGU,
     EstudiantePerfil,
@@ -711,11 +711,15 @@ REGLAS:
 
 
 def ver_modulo_interactivo(request, modulo_id):
+    try:
+        reparar_registros_corruptos()
+    except Exception:
+        pass
     modulo = get_object_or_404(ModuloInteractivo, id=modulo_id)
     contenido = json.loads(modulo.contenido_json)
     if contenido.get("es_migrado_externo"):
         cedula_inicial = request.GET.get("cedula", "").strip()
-        raw_inst = (contenido.get("instrucciones") or "").strip()
+        raw_inst = limpiar_signos_utf8(contenido.get("instrucciones") or "").strip()
         enlace_ext = (contenido.get("enlace_externo") or "").strip()
         if not enlace_ext and raw_inst:
             m_u = re.search(r"https?://\S+", raw_inst)
@@ -723,15 +727,31 @@ def ver_modulo_interactivo(request, modulo_id):
                 enlace_ext = m_u.group(0).rstrip(".,;)")
         instrucciones_limpias = re.sub(r"https?://\S+", "", raw_inst).strip()
         if not instrucciones_limpias:
-            instrucciones_limpias = "Revisa el material y desarrolla la actividad evaluativa del m\u00f3dulo."
+            instrucciones_limpias = "Revisa el material y desarrolla la actividad evaluativa del módulo."
+
+        nomina_map = {}
+        for est in EstudiantePerfil.objects.select_related("curso", "user").filter(retirado=False):
+            ced = (est.cedula or "").strip()
+            if ced:
+                c_nom = est.curso.nombre if est.curso else ""
+                esp_e, par_e = _detectar_especialidad_paralelo(c_nom)
+                nomina_map[ced] = {
+                    "nombre": est.nombre_completo,
+                    "curso": c_nom,
+                    "especialidad": esp_e,
+                    "paralelo": par_e,
+                }
+
         return render(
             request,
             "cursos/modulo_migrado.html",
             {
                 "modulo": modulo,
+                "asignatura_limpia": limpiar_signos_utf8(modulo.asignatura or "Matemática"),
                 "cedula_inicial": cedula_inicial,
                 "instrucciones_limpias": instrucciones_limpias,
                 "enlace_externo": enlace_ext,
+                "estudiantes_nomina_json": json.dumps(nomina_map, ensure_ascii=False),
             },
         )
 
