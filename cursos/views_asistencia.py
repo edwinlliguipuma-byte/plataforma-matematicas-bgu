@@ -1,4 +1,4 @@
-﻿import csv
+import csv
 import json
 import unicodedata
 from datetime import datetime
@@ -7,7 +7,13 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.csrf import csrf_exempt
-from .models import CursoBGU, EstudiantePerfil, RegistroAsistencia, RegistroPizarra
+from .models import (
+    CursoBGU,
+    EstudiantePerfil,
+    RegistroAsistencia,
+    RegistroPizarra,
+    EsquelaIncumplimiento,
+)
 
 
 def _clave_orden(est):
@@ -34,6 +40,7 @@ def app_asistencia_offline(request):
                     "id": e.id,
                     "nombre": e.nombre_completo,
                     "cedula": e.cedula,
+                    "telefono": (e.telefono_representante or "").strip(),
                 }
                 for e in estudiantes
             ],
@@ -47,7 +54,7 @@ def app_asistencia_offline(request):
 
 def service_worker_asistencia(request):
     sw_code = """
-const CACHE_NAME = 'asistencia-bgu-v8';
+const CACHE_NAME = 'asistencia-bgu-v9';
 const URLS_TO_CACHE = ['/docente/asistencia-offline/'];
 
 self.addEventListener('install', event => {
@@ -106,6 +113,7 @@ def api_sincronizar_asistencia(request):
 
         total_asist = 0
         total_piz = 0
+        total_fugas_esquela = 0
 
         for item in asistencias:
             est_id = item.get("estudiante_id")
@@ -119,6 +127,25 @@ def api_sincronizar_asistencia(request):
                     defaults={"estado": estado},
                 )
                 total_asist += 1
+
+                if estado == "FG":
+                    detalle_fuga = (
+                        f"El estudiante registró FUGA de clases en la fecha "
+                        f"{fecha_obj.strftime('%d/%m/%Y')}."
+                    )
+                    esquela_obj, creada = EsquelaIncumplimiento.objects.get_or_create(
+                        estudiante_id=int(est_id),
+                        motivo_principal="Fuga de Clases / Abandono de Hora Clase",
+                        detalle_incumplimiento=detalle_fuga,
+                        defaults={
+                            "plazo_entrega": "Inmediato (24 horas hábiles)",
+                            "enviada_whatsapp": bool(item.get("esquela_enviada", False)),
+                        },
+                    )
+                    if not creada and item.get("esquela_enviada") and not esquela_obj.enviada_whatsapp:
+                        esquela_obj.enviada_whatsapp = True
+                        esquela_obj.save(update_fields=["enviada_whatsapp"])
+                    total_fugas_esquela += 1
 
         for item in pizarras:
             est_id = item.get("estudiante_id")
@@ -147,9 +174,10 @@ def api_sincronizar_asistencia(request):
                 )
                 total_piz += 1
 
+        extra_fuga = f" y {total_fugas_esquela} esquela(s) de fuga activada(s)" if total_fugas_esquela else ""
         return JsonResponse({
             "ok": True,
-            "mensaje": f"Sincronizado correctamente: {total_asist} asistencias y {total_piz} promedios de pizarra.",
+            "mensaje": f"Sincronizado correctamente: {total_asist} asistencias, {total_piz} promedios de pizarra{extra_fuga}.",
         })
     except Exception as e:
         return JsonResponse({"ok": False, "mensaje": f"Error al sincronizar: {str(e)}"}, status=400)
@@ -191,7 +219,7 @@ def sabana_asistencia_pizarra(request):
         porcentajes_curso = []
         for idx, est in enumerate(estudiantes, start=1):
             celdas = []
-            cnt_p = cnt_f = cnt_a = cnt_j = 0
+            cnt_p = cnt_f = cnt_a = cnt_j = cnt_fg = 0
             for f in fechas_asistencia:
                 est_val = mapa_asist.get((est.id, f), "-")
                 celdas.append(est_val)
@@ -203,8 +231,10 @@ def sabana_asistencia_pizarra(request):
                     cnt_a += 1
                 elif est_val == "J":
                     cnt_j += 1
+                elif est_val == "FG":
+                    cnt_fg += 1
 
-            marcadas = cnt_p + cnt_f + cnt_a + cnt_j
+            marcadas = cnt_p + cnt_f + cnt_a + cnt_j + cnt_fg
             asistidas = cnt_p + cnt_a + cnt_j
             porcentaje = round((asistidas / marcadas) * 100, 1) if marcadas > 0 else 0.0
             if marcadas > 0:
@@ -218,6 +248,7 @@ def sabana_asistencia_pizarra(request):
                 "cnt_f": cnt_f,
                 "cnt_a": cnt_a,
                 "cnt_j": cnt_j,
+                "cnt_fg": cnt_fg,
                 "marcadas": marcadas,
                 "porcentaje": porcentaje,
             })
@@ -313,13 +344,13 @@ def exportar_sabana_csv(request):
         encabezado = (
             ["N°", "Apellidos y Nombres", "Cédula"]
             + [f.strftime("%d/%m/%Y") for f in fechas_asist]
-            + ["P", "F", "A", "J", "% Asistencia Trimestral"]
+            + ["P", "F", "A", "J", "FG (Fuga)", "% Asistencia Trimestral"]
         )
         writer.writerow(encabezado)
 
         for idx, est in enumerate(estudiantes, start=1):
             fila = [idx, est.nombre_completo, est.cedula]
-            cnt_p = cnt_f = cnt_a = cnt_j = 0
+            cnt_p = cnt_f = cnt_a = cnt_j = cnt_fg = 0
             for f in fechas_asist:
                 val = mapa_asist.get((est.id, f), "-")
                 fila.append(val)
@@ -331,10 +362,12 @@ def exportar_sabana_csv(request):
                     cnt_a += 1
                 elif val == "J":
                     cnt_j += 1
-            marcadas = cnt_p + cnt_f + cnt_a + cnt_j
+                elif val == "FG":
+                    cnt_fg += 1
+            marcadas = cnt_p + cnt_f + cnt_a + cnt_j + cnt_fg
             asistidas = cnt_p + cnt_a + cnt_j
             pct = round((asistidas / marcadas) * 100, 1) if marcadas > 0 else 0.0
-            fila.extend([cnt_p, cnt_f, cnt_a, cnt_j, f"{pct}%".replace(".", ",")])
+            fila.extend([cnt_p, cnt_f, cnt_a, cnt_j, cnt_fg, f"{pct}%".replace(".", ",")])
             writer.writerow(fila)
 
     elif tipo == "pizarra":
@@ -368,6 +401,7 @@ def exportar_sabana_csv(request):
             "Faltas (F)",
             "Atrasos (A)",
             "Justificadas (J)",
+            "Fugas (FG)",
             "% Asistencia Trimestral",
             "N° Pizarras",
             "Promedio Pizarra Trimestral",
@@ -375,7 +409,7 @@ def exportar_sabana_csv(request):
         writer.writerow(encabezado)
 
         for idx, est in enumerate(estudiantes, start=1):
-            cnt_p = cnt_f = cnt_a = cnt_j = 0
+            cnt_p = cnt_f = cnt_a = cnt_j = cnt_fg = 0
             for f in fechas_asist:
                 val = mapa_asist.get((est.id, f))
                 if val == "P":
@@ -386,7 +420,9 @@ def exportar_sabana_csv(request):
                     cnt_a += 1
                 elif val == "J":
                     cnt_j += 1
-            marcadas = cnt_p + cnt_f + cnt_a + cnt_j
+                elif val == "FG":
+                    cnt_fg += 1
+            marcadas = cnt_p + cnt_f + cnt_a + cnt_j + cnt_fg
             asistidas = cnt_p + cnt_a + cnt_j
             pct = round((asistidas / marcadas) * 100, 1) if marcadas > 0 else 0.0
 
@@ -401,6 +437,7 @@ def exportar_sabana_csv(request):
                 cnt_f,
                 cnt_a,
                 cnt_j,
+                cnt_fg,
                 f"{pct}%".replace(".", ","),
                 len(notas),
                 f"{prom:.2f}".replace(".", ",") if notas else "-",

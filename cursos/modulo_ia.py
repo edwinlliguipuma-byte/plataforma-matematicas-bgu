@@ -901,6 +901,10 @@ def centro_esquelas(request):
                 estado_txt = f"Nota baja ({ent.nota_calculada}/10)" if ent else "Sin entregar"
                 pendientes.append(f"[{t.get_tipo_tarea_display()}] {t.titulo} ({estado_txt})")
 
+        fugas_est = RegistroAsistencia.objects.filter(estudiante=est, estado="FG").order_by("fecha")
+        for fg in fugas_est:
+            pendientes.append(f"[Fuga de Clase] Registró fuga en hora clase el {fg.fecha.strftime('%d/%m/%Y')}")
+
         for ev in evals_por_curso.get(est.curso_id, []):
             res = resultados_map.get((est.id, ev.id))
             if not res or res.nota_obtenida < 7:

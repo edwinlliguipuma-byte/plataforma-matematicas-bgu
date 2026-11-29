@@ -47,13 +47,13 @@
         <!-- BARRA ACCIONES RAPIDAS -->
         <div class="flex items-center justify-between gap-2 mb-3">
             <input type="text" id="buscarAlumno" oninput="renderLista()" placeholder="Filtrar estudiante por nombre o c&eacute;dula..." class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white flex-1">
-            <button type="button" id="btnTodosP" onclick="marcarTodosPresentes()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold px-3 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer">
+            <button type="button" id="btnTodosP" onclick="alternarTodosPresentes()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer transition">
                 &#9989; Todos (P)
             </button>
         </div>
 
         <div id="ayudaAsistencia" class="bg-cyan-950/30 border border-cyan-800/50 rounded-xl px-3 py-2 mb-3 text-[11px] text-cyan-200">
-            &#128161; Toca <strong>P</strong> (Presente), <strong>A</strong> (Atraso), <strong>J</strong> (Justificado) o <strong>F</strong> (Falta), o digita la letra en el recuadro para pasar autom&aacute;ticamente al siguiente estudiante.
+            &#128161; Toca <strong>P</strong> (Presente), <strong>A</strong> (Atraso), <strong>J</strong> (Justificado), <strong>F</strong> (Falta) o <strong>FG</strong> (Fuga). Al marcar <strong>FG</strong> se activa de inmediato la <strong>Esquela al Padre de Familia</strong>.
         </div>
 
         <div id="barraPizarra" class="hidden bg-amber-950/40 border border-amber-700/60 rounded-xl p-3 mb-3 text-xs text-amber-200">
@@ -161,41 +161,130 @@
             document.getElementById('contadorPendientes').innerText = `${total} registros`;
         }
 
-        function setAsistencia(estId, estado, enfocarSiguienteIdx) {
-            const fecha = document.getElementById('inputFecha').value;
-            const key = `${estId}_${fecha}`;
-            colaAsistencia[key] = { estudiante_id: estId, fecha: fecha, estado: estado };
-            guardarStorage();
-            renderLista();
-
-            if (typeof enfocarSiguienteIdx === 'number') {
-                const sig = document.querySelector(`input[data-asist-idx="${enfocarSiguienteIdx}"]`);
-                if (sig) {
-                    sig.focus();
-                    sig.select();
-                }
-            }
-        }
-
-        function manejarInputAsistencia(inp, estId, idx) {
-            const letra = (inp.value || '').trim().toUpperCase();
-            if (['P', 'A', 'J', 'F'].includes(letra)) {
-                setAsistencia(estId, letra, idx + 1);
-            } else {
-                inp.value = '';
-            }
-        }
-
-        function marcarTodosPresentes() {
+        function actualizarBotonTodosP() {
+            const btn = document.getElementById('btnTodosP');
+            if (!btn) return;
             const cursoId = parseInt(document.getElementById('selectCurso').value, 10);
             const fecha = document.getElementById('inputFecha').value;
             const curso = CURSOS_DATA.find(c => c.id === cursoId);
-            if (!curso) return;
-            curso.estudiantes.forEach(e => {
-                colaAsistencia[`${e.id}_${fecha}`] = { estudiante_id: e.id, fecha: fecha, estado: 'P' };
+            if (!curso || curso.estudiantes.length === 0) return;
+
+            const todosMarcadosP = curso.estudiantes.every(e => {
+                const reg = colaAsistencia[`${e.id}_${fecha}`];
+                return reg && reg.estado === 'P';
             });
+
+            if (todosMarcadosP) {
+                btn.className = 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer shadow-lg transition';
+                btn.innerHTML = '&#10006; Quitar Todos (P)';
+            } else {
+                btn.className = 'bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer transition';
+                btn.innerHTML = '&#9989; Todos (P)';
+            }
+        }
+
+        function alternarTodosPresentes() {
+            const cursoId = parseInt(document.getElementById('selectCurso').value, 10);
+            const fecha = document.getElementById('inputFecha').value;
+            const curso = CURSOS_DATA.find(c => c.id === cursoId);
+            if (!curso || curso.estudiantes.length === 0) return;
+
+            const todosMarcadosP = curso.estudiantes.every(e => {
+                const reg = colaAsistencia[`${e.id}_${fecha}`];
+                return reg && reg.estado === 'P';
+            });
+
+            if (todosMarcadosP) {
+                curso.estudiantes.forEach(e => {
+                    const key = `${e.id}_${fecha}`;
+                    if (colaAsistencia[key] && colaAsistencia[key].estado === 'P') {
+                        delete colaAsistencia[key];
+                    }
+                });
+            } else {
+                curso.estudiantes.forEach(e => {
+                    colaAsistencia[`${e.id}_${fecha}`] = { estudiante_id: e.id, fecha: fecha, estado: 'P' };
+                });
+            }
             guardarStorage();
             renderLista();
+        }
+
+        function setAsistencia(estId, estado) {
+            const fecha = document.getElementById('inputFecha').value;
+            const key = `${estId}_${fecha}`;
+            const actual = (colaAsistencia[key] || {}).estado || '';
+
+            if (actual === estado) {
+                delete colaAsistencia[key];
+            } else {
+                colaAsistencia[key] = {
+                    estudiante_id: estId,
+                    fecha: fecha,
+                    estado: estado,
+                    esquela_enviada: false,
+                };
+                if (estado === 'FG' && navigator.onLine) {
+                    registrarFugaInmediataServidor(estId, fecha, false);
+                }
+            }
+            guardarStorage();
+            renderLista();
+        }
+
+        function registrarFugaInmediataServidor(estId, fecha, enviadaWa) {
+            fetch('/api/sincronizar-asistencia/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    asistencias: [{
+                        estudiante_id: estId,
+                        fecha: fecha,
+                        estado: 'FG',
+                        esquela_enviada: enviadaWa,
+                    }],
+                    pizarras: [],
+                }),
+            }).catch(() => {});
+        }
+
+        function formatearTelefonoEcuador(tel) {
+            const limpio = (tel || '').replace(/\D/g, '');
+            if (!limpio) return '';
+            if (limpio.startsWith('0') && limpio.length === 10) return '593' + limpio.slice(1);
+            if (limpio.startsWith('593')) return limpio;
+            return limpio;
+        }
+
+        function construirUrlWhatsappFuga(est, cursoNombre, fecha) {
+            const partes = fecha.split('-');
+            const fechaFmt = partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : fecha;
+            const mensaje =
+                'UNIDAD EDUCATIVA T\u00c9CNICA "DR. ENRIQUE NOBOA" - LA TRONCAL\n' +
+                'ESQUELA DE NOTIFICACI\u00d3N URGENTE POR FUGA DE CLASES\n\n' +
+                `Estimado/a Representante Legal de *${est.nombre}* (${cursoNombre}):\n` +
+                `Le informamos de manera inmediata que su representado/a registr\u00f3 *FUGA DE CLASES* en la fecha *${fechaFmt}*.\n\n` +
+                'Solicitamos su presencia o comunicaci\u00f3n urgente con la instituci\u00f3n en un plazo m\u00e1ximo de 24 horas h\u00e1biles.\n' +
+                'Atentamente, Docente de la Asignatura.';
+
+            const waNum = formatearTelefonoEcuador(est.telefono);
+            const textoCod = encodeURIComponent(mensaje);
+            if (waNum) {
+                return `https://wa.me/${waNum}?text=${textoCod}`;
+            }
+            return `https://api.whatsapp.com/send?text=${textoCod}`;
+        }
+
+        function marcarEsquelaEnviada(estId) {
+            const fecha = document.getElementById('inputFecha').value;
+            const key = `${estId}_${fecha}`;
+            if (colaAsistencia[key]) {
+                colaAsistencia[key].esquela_enviada = true;
+                guardarStorage();
+            }
+            if (navigator.onLine) {
+                registrarFugaInmediataServidor(estId, fecha, true);
+            }
         }
 
         function agregarNotaPizarra(estId, nota) {
@@ -218,7 +307,7 @@
             if (!val) return;
             const num = parseFloat(val);
             if (isNaN(num) || num < 0 || num > 10) {
-                alert('Ingresa una nota válida entre 0 y 10.');
+                alert('Ingresa una nota v\u00e1lida entre 0 y 10.');
                 return;
             }
             agregarNotaPizarra(estId, num);
@@ -246,52 +335,81 @@
             const curso = CURSOS_DATA.find(c => c.id === cursoId);
             if (!curso) return;
 
-            let filaVisibleIdx = 0;
+            actualizarBotonTodosP();
+
+            const etiquetasAsist = {
+                'P': { txt: 'Presente', badge: 'bg-emerald-950 text-emerald-300 border-emerald-600' },
+                'A': { txt: 'Atraso', badge: 'bg-amber-950 text-amber-300 border-amber-600' },
+                'J': { txt: 'Justificado', badge: 'bg-blue-950 text-blue-300 border-blue-600' },
+                'F': { txt: 'Falta', badge: 'bg-red-950 text-red-300 border-red-600' },
+                'FG': { txt: 'FUGA', badge: 'bg-rose-950 text-rose-200 border-rose-500 animate-pulse' },
+            };
+
             curso.estudiantes.forEach((est, idx) => {
                 if (filtro && !est.nombre.toLowerCase().includes(filtro) && !est.cedula.includes(filtro)) {
                     return;
                 }
 
-                const vIdx = filaVisibleIdx++;
                 const card = document.createElement('div');
                 card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-3.5';
 
                 if (modoActual === 'asistencia') {
                     const actual = (colaAsistencia[`${est.id}_${fecha}`] || {}).estado || '';
+                    const infoBadge = etiquetasAsist[actual];
+
                     const botones = [
-                        { cod: 'P', label: 'P', color: 'bg-emerald-600 text-white border-emerald-400' },
-                        { cod: 'A', label: 'A', color: 'bg-amber-500 text-slate-950 border-amber-300' },
-                        { cod: 'J', label: 'J', color: 'bg-blue-600 text-white border-blue-400' },
-                        { cod: 'F', label: 'F', color: 'bg-red-600 text-white border-red-400' },
+                        { cod: 'P', label: 'P', sub: 'Pres.', color: 'bg-emerald-600 text-white border-emerald-400' },
+                        { cod: 'A', label: 'A', sub: 'Atraso', color: 'bg-amber-500 text-slate-950 border-amber-300' },
+                        { cod: 'J', label: 'J', sub: 'Just.', color: 'bg-blue-600 text-white border-blue-400' },
+                        { cod: 'F', label: 'F', sub: 'Falta', color: 'bg-red-600 text-white border-red-400' },
+                        { cod: 'FG', label: 'FG', sub: 'Fuga', color: 'bg-rose-600 text-white border-rose-300' },
                     ].map(b => {
                         const activo = actual === b.cod;
                         const cls = activo
-                            ? `${b.color} font-black shadow-lg scale-105`
-                            : 'bg-slate-950 text-slate-400 border-slate-700 hover:bg-slate-800';
-                        return `<button type="button" onclick="setAsistencia(${est.id}, '${b.cod}')" class="w-10 h-10 rounded-xl border text-xs font-extrabold transition cursor-pointer ${cls}">${b.label}</button>`;
+                            ? `${b.color} font-black shadow-lg scale-[1.03]`
+                            : 'bg-slate-950 text-slate-300 border-slate-700 hover:bg-slate-800';
+                        return `
+                            <button type="button" onclick="setAsistencia(${est.id}, '${b.cod}')" class="py-2 rounded-xl border text-center transition cursor-pointer ${cls}">
+                                <div class="text-xs font-black leading-none">${b.label}</div>
+                                <div class="text-[9px] opacity-80 mt-0.5 leading-none">${b.sub}</div>
+                            </button>
+                        `;
                     }).join('');
 
+                    let bloqueFugaHtml = '';
+                    if (actual === 'FG') {
+                        const urlWa = construirUrlWhatsappFuga(est, curso.nombre, fecha);
+                        const telInfo = est.telefono ? `Rep: ${est.telefono}` : 'Sin celular registrado (se abrir\u00e1 selector WhatsApp)';
+                        bloqueFugaHtml = `
+                            <div class="mt-3 p-3 rounded-xl bg-rose-950/60 border border-rose-600/80 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-black text-rose-200">&#128680; ESQUELA ACTIVADA POR FUGA</span>
+                                    <span class="text-[10px] text-rose-300">${telInfo}</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <a href="${urlWa}" target="_blank" onclick="marcarEsquelaEnviada(${est.id})" class="text-center bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2 px-2.5 rounded-xl text-xs shadow">
+                                        &#128242; Enviar WhatsApp
+                                    </a>
+                                    <a href="/docente/esquela/${est.id}/" target="_blank" onclick="marcarEsquelaEnviada(${est.id})" class="text-center bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-2.5 rounded-xl text-xs border border-slate-600">
+                                        &#128424; Esquela Oficial
+                                    </a>
+                                </div>
+                            </div>
+                        `;
+                    }
+
                     card.innerHTML = `
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="min-w-0">
-                                <p class="text-xs font-extrabold text-white truncate">${idx + 1}. ${est.nombre}</p>
-                                <p class="text-[11px] font-mono text-slate-400">${est.cedula}</p>
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-extrabold text-white">${idx + 1}. ${est.nombre}</p>
+                                <p class="text-[11px] font-mono text-slate-400 mt-0.5">${est.cedula}</p>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <input
-                                    type="text"
-                                    maxlength="1"
-                                    value="${actual}"
-                                    data-asist-idx="${vIdx}"
-                                    placeholder="-"
-                                    aria-label="Digitar P, A, J o F"
-                                    onfocus="this.select()"
-                                    oninput="manejarInputAsistencia(this, ${est.id}, ${vIdx})"
-                                    class="w-9 h-10 text-center uppercase font-black text-sm rounded-xl bg-slate-950 border border-cyan-700/70 text-cyan-300 focus:border-cyan-400 focus:outline-none"
-                                >
-                                ${botones}
-                            </div>
+                            ${infoBadge ? `<span class="px-2.5 py-1 rounded-full border text-[11px] font-black shrink-0 ${infoBadge.badge}">${infoBadge.txt}</span>` : '<span class="text-[11px] text-slate-500">Sin marcar</span>'}
                         </div>
+                        <div class="grid grid-cols-5 gap-1.5 mt-2.5 pt-2.5 border-t border-slate-800/80">
+                            ${botones}
+                        </div>
+                        ${bloqueFugaHtml}
                     `;
                 } else {
                     const regPiz = colaPizarra[`${est.id}_${fecha}`];
@@ -365,7 +483,7 @@
             }
 
             if (!navigator.onLine) {
-                alert('No tienes conexión a internet en este momento. Tus notas están seguras en el celular; sincroniza cuando tengas señal.');
+                alert('No tienes conexi\u00f3n a internet en este momento. Tus notas est\u00e1n seguras en el celular; sincroniza cuando tengas se\u00f1al.');
                 return;
             }
 
