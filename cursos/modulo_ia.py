@@ -730,6 +730,7 @@ def _construir_nomina_modulo(modulo):
         ev_info = evaluados_map.get(est.id)
         nomina_map[ced] = {
             "nombre": est.nombre_completo,
+            "curso_id": est.curso_id,
             "curso": c_nom,
             "especialidad": esp_e,
             "paralelo": par_e,
@@ -773,6 +774,8 @@ def ver_modulo_interactivo(request, modulo_id):
                 "instrucciones_limpias": instrucciones_limpias,
                 "enlace_externo": enlace_ext,
                 "estudiantes_nomina_json": nomina_json_str,
+                "modulo_curso_id": modulo.curso_id or 0,
+                "modulo_curso_nombre": modulo.curso.nombre if modulo.curso else "",
                 "ir_evaluacion": ir_evaluacion,
             },
         )
@@ -791,6 +794,8 @@ def ver_modulo_interactivo(request, modulo_id):
             "cedula_inicial": cedula_inicial,
             "estudiante_inicial": estudiante_inicial,
             "estudiantes_nomina_json": nomina_json_str,
+                "modulo_curso_id": modulo.curso_id or 0,
+                "modulo_curso_nombre": modulo.curso.nombre if modulo.curso else "",
             "ir_evaluacion": ir_evaluacion,
         },
     )
@@ -830,6 +835,12 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
             )
 
         if modulo.evaluacion_vinculada:
+        if modulo.curso_id and estudiante.curso_id != modulo.curso_id:
+            curso_est_nom = estudiante.curso.nombre if estudiante.curso else "otro curso"
+            return JsonResponse({
+                "ok": False,
+                "mensaje": f"Acceso denegado: Este módulo pertenece a {modulo.curso.nombre}, pero tú perteneces a {curso_est_nom}.",
+            }, status=403)
             ya_existe = ResultadoEvaluacion.objects.filter(
                 estudiante=est, evaluacion=modulo.evaluacion_vinculada
             ).first()

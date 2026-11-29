@@ -1005,6 +1005,8 @@
 (function() {
     const NOMINA_MODULO = {{ estudiantes_nomina_json|default:"{}"|safe }};
     const MODULO_ID_ACTUAL = "{{ modulo.id }}";
+    const MODULO_CURSO_ID = Number("{{ modulo_curso_id|default:'0' }}");
+    const MODULO_CURSO_NOMBRE = "{{ modulo_curso_nombre|default:''|escapejs }}";
     const ASIGNATURA_MODULO = "{{ modulo.asignatura|escapejs }}";
     const IR_DIRECTO_EVAL = {{ ir_evaluacion|yesno:"true,false" }};
     let estudianteActivo = null;
@@ -1213,6 +1215,13 @@
             prev.classList.add("hidden");
             msg.className = "text-xs text-red-400 font-bold mt-2";
             msg.innerText = "Cédula no encontrada en la nómina. Verifica los 10 dígitos.";
+            return;
+        }
+
+                if (MODULO_CURSO_ID > 0 && Number(info.curso_id) !== MODULO_CURSO_ID) {
+            prev.classList.add("hidden");
+            msg.className = "text-xs text-red-400 font-bold mt-2";
+            msg.innerText = "Acceso denegado: " + info.nombre + " pertenece a " + info.curso + ", pero este módulo es exclusivamente para " + MODULO_CURSO_NOMBRE + ".";
             return;
         }
 
