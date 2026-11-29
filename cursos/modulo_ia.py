@@ -1,3 +1,10 @@
+def _nivel_bgu(n):
+    u=(n or "").upper()
+    if any(k in u for k in ("1RO","1ERO","PRIMERO")): return "1RO BGU"
+    if any(k in u for k in ("2DO","SEGUNDO")): return "2DO BGU"
+    if any(k in u for k in ("3RO","3ERO","TERCERO")): return "3RO BGU"
+    return u.strip()
+
 ﻿import re
 import os
 import io
@@ -772,7 +779,7 @@ def ver_modulo_interactivo(request, modulo_id):
                 "cedula_inicial": cedula_inicial,
                 "instrucciones_limpias": instrucciones_limpias,
                 "enlace_externo": enlace_ext,
-                "estudiantes_nomina_json": nomina_json_str, "modulo_curso_id": modulo.curso_id or 0, "modulo_curso_nombre": modulo.curso.nombre if modulo.curso else "",
+                "estudiantes_nomina_json": nomina_json_str, "modulo_curso_id": modulo.curso_id or 0, "modulo_curso_nombre": modulo.curso.nombre if modulo.curso else "", "modulo_nivel_bgu": _nivel_bgu(modulo.curso.nombre) if modulo.curso else "",
                 "ir_evaluacion": ir_evaluacion,
             },
         )
@@ -790,7 +797,7 @@ def ver_modulo_interactivo(request, modulo_id):
             "contenido_json_str": modulo.contenido_json,
             "cedula_inicial": cedula_inicial,
             "estudiante_inicial": estudiante_inicial,
-            "estudiantes_nomina_json": nomina_json_str, "modulo_curso_id": modulo.curso_id or 0, "modulo_curso_nombre": modulo.curso.nombre if modulo.curso else "",
+            "estudiantes_nomina_json": nomina_json_str, "modulo_curso_id": modulo.curso_id or 0, "modulo_curso_nombre": modulo.curso.nombre if modulo.curso else "", "modulo_nivel_bgu": _nivel_bgu(modulo.curso.nombre) if modulo.curso else "",
             "ir_evaluacion": ir_evaluacion,
         },
     )
@@ -830,7 +837,7 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
             )
 
         if modulo.evaluacion_vinculada:
-            if modulo.curso_id and estudiante.curso_id != modulo.curso_id:
+            if modulo.curso_id and estudiante.curso_id and _nivel_bgu(estudiante.curso.nombre) != _nivel_bgu(modulo.curso.nombre):
                 return JsonResponse({"ok": False, "mensaje": "Este modulo no corresponde a tu curso."}, status=403)
             ya_existe = ResultadoEvaluacion.objects.filter(
                 estudiante=est, evaluacion=modulo.evaluacion_vinculada

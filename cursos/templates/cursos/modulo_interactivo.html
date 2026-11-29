@@ -939,7 +939,7 @@
                 {{ modulo.titulo }}
             </h1>
             <p class="text-xs text-slate-300 mt-2">
-                Curso: <strong class="text-amber-300">{{ modulo.curso.nombre }}</strong> &bull;
+                Nivel: <strong class="text-amber-300">{{ modulo_nivel_bgu|default:modulo.curso.nombre }} (Todos los paralelos)</strong> &bull;
                 Asignatura: <strong class="text-white">{{ modulo.asignatura }}</strong>
             </p>
         </div>
@@ -1006,7 +1006,7 @@
     const NOMINA_MODULO = {{ estudiantes_nomina_json|default:"{}"|safe }};
     const MODULO_ID_ACTUAL = "{{ modulo.id }}";
     const MODULO_CURSO_ID = Number("{{ modulo_curso_id|default:'0' }}");
-    const MODULO_CURSO_NOMBRE = "{{ modulo_curso_nombre|default:''|escapejs }}";
+    const MODULO_CURSO_NOMBRE = "{{ modulo_curso_nombre|default:''|escapejs }}"; const MODULO_NIVEL_BGU = "{{ modulo_nivel_bgu|default:''|escapejs }}";
     const ASIGNATURA_MODULO = "{{ modulo.asignatura|escapejs }}";
     const IR_DIRECTO_EVAL = {{ ir_evaluacion|yesno:"true,false" }};
     let estudianteActivo = null;
@@ -1218,10 +1218,10 @@
             return;
         }
 
-                if (MODULO_CURSO_ID > 0 && Number(info.curso_id) !== MODULO_CURSO_ID) {
+                if (MODULO_NIVEL_BGU && extraerNivelCurso(info.curso) !== MODULO_NIVEL_BGU) {
             prev.classList.add("hidden");
             msg.className = "text-xs text-red-400 font-bold mt-2";
-            msg.innerText = "Acceso denegado: " + info.nombre + " pertenece a " + info.curso + ", pero este módulo es exclusivamente para " + MODULO_CURSO_NOMBRE + ".";
+            msg.innerText = "Acceso denegado: " + info.nombre + " pertenece a " + info.curso + ", pero este módulo es exclusivamente para " + (MODULO_NIVEL_BGU || MODULO_CURSO_NOMBRE) + ".";
             return;
         }
 

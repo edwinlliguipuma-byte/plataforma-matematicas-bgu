@@ -18,7 +18,7 @@
                 {{ modulo.titulo }}
             </h1>
             <p class="text-xs text-slate-300 mt-2">
-                &#127979; Curso asignado: <strong class="text-amber-300">{{ modulo.curso.nombre }}</strong>
+                &#127979; Nivel habilitado: <strong class="text-amber-300">{{ modulo_nivel_bgu|default:modulo.curso.nombre }} (Todos los paralelos)</strong>
                 &bull; Asignatura: <strong class="text-white">{{ asignatura_limpia }}</strong>
             </p>
         </div>
@@ -63,7 +63,7 @@
             <p class="text-sm text-red-100 leading-relaxed">
                 Tu matr&iacute;cula pertenece a <strong id="errCursoEst" class="text-amber-300">-</strong>,
                 pero esta clase y evaluaci&oacute;n son exclusivamente para
-                <strong class="text-white">{{ modulo.curso.nombre }}</strong>.
+                <strong class="text-white">{{ modulo_nivel_bgu|default:modulo.curso.nombre }}</strong>.
             </p>
             <p class="text-xs text-red-200">
                 Solicita al docente el enlace correspondiente a tu curso o regresa al Aula Virtual.
@@ -247,7 +247,7 @@
     <script>
         const NOMINA_ESTUDIANTES = {{ estudiantes_nomina_json|default:"{}"|safe }};
         const MODULO_ID = "{{ modulo.id }}";
-        const MODULO_CURSO_ID = Number("{{ modulo_curso_id|default:'0' }}");
+        const MODULO_CURSO_ID = Number("{{ modulo_curso_id|default:'0' }}"); const MODULO_NIVEL_BGU = "{{ modulo_nivel_bgu|default:''|escapejs }}"; function nivelBGU(c){ const u=(c||"").toUpperCase(); if(u.includes("1RO")||u.includes("1ERO")||u.includes("PRIMERO")) return "1RO BGU"; if(u.includes("2DO")||u.includes("SEGUNDO")) return "2DO BGU"; if(u.includes("3RO")||u.includes("3ERO")||u.includes("TERCERO")) return "3RO BGU"; return u.trim(); }
         const URL_BASE_EXTERNA = "{{ enlace_externo|escapejs }}";
         const ASIGNATURA_TXT = "{{ asignatura_limpia|escapejs }}";
 
@@ -479,7 +479,7 @@
             }
 
             // VERIFICACION ESTRICTA DE CURSO (EJ. IMPIDE QUE UN ALUMNO DE 3RO ENTRE A UN FORMULARIO DE 2DO)
-            if (MODULO_CURSO_ID > 0 && Number(info.curso_id) !== MODULO_CURSO_ID) {
+            if (MODULO_NIVEL_BGU && nivelBGU(info.curso) !== MODULO_NIVEL_BGU) {
                 msg.className = "text-xs text-red-400 font-bold mt-2";
                 msg.innerText = "Cédula verificada, pero pertenece a otro curso.";
                 document.getElementById("errNombreEst").innerText = `${info.nombre} (${ced})`;
