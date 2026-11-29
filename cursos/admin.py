@@ -265,7 +265,15 @@ class ModuloInteractivoAdmin(admin.ModelAdmin):
         if not obj or not obj.pk:
             return "Guarda primero el módulo."
         ruta = reverse("ver_modulo_interactivo", args=[obj.pk])
-        return _render_caja_enlace(ruta)
+        ruta_eval = ruta + "?ir=evaluacion"
+        return format_html(
+            '<div style="display:flex; flex-direction:column; gap:8px;">'
+            '<div><strong style="font-size:11px;color:#334155;">Link Módulo Completo (Pantalla Principal + Datos Automáticos):</strong>{0}</div>'
+            '<div><strong style="font-size:11px;color:#6b21a8;">Link Directo a Evaluación (1 solo intento):</strong>{1}</div>'
+            '</div>',
+            _render_caja_enlace(ruta),
+            _render_caja_enlace(ruta_eval),
+        )
 
     enlace_modulo.short_description = "Enlace directo del Módulo Interactivo"
 

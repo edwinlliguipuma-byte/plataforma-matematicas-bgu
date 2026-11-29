@@ -995,7 +995,7 @@
                 <a href="/aula/" class="text-slate-400 hover:text-white font-bold transition">
                     &larr; Volver al Aula Virtual
                 </a>
-                <span class="text-slate-500">Revisa los 3 pasos antes de evaluar</span>
+                <span class="text-slate-500">Evaluación: 1 solo intento</span>
             </div>
         </div>
     </div>
@@ -1007,10 +1007,7 @@
     const MODULO_ID_ACTUAL = "{{ modulo.id }}";
     const ASIGNATURA_MODULO = "{{ modulo.asignatura|escapejs }}";
     const IR_DIRECTO_EVAL = {{ ir_evaluacion|yesno:"true,false" }};
-
     let estudianteActivo = null;
-    let pasosVistos = { 1: true, 2: false, 3: false };
-    let deberConfirmado = false;
 
     function normTxt(s) {
         return (s || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -1022,7 +1019,7 @@
         for (let i = 0; i < sel.options.length; i++) {
             const optTxt = normTxt(sel.options[i].text);
             const optVal = normTxt(sel.options[i].value);
-            if (optTxt.includes(objetivo) || optVal.includes(objetivo) || (objetivo.includes(optTxt) && optTxt.length > 2)) {
+            if (optTxt.includes(objetivo) || optVal.includes(objetivo) || objetivo.includes(optTxt) && optTxt.length > 2) {
                 sel.selectedIndex = i;
                 sel.dispatchEvent(new Event("change", { bubbles: true }));
                 return;
@@ -1104,327 +1101,80 @@
         });
     }
 
-    function obtenerBotonesPestanas() {
-        const botones = Array.from(document.querySelectorAll("button, a")).filter(b => !b.closest("#pantallaPrincipalModulo"));
-        return {
-            b1: botones.find(b => { const t = normTxt(b.innerText); return t.includes("1") && (t.includes("infografia") || t.includes("materia")); }),
-            b2: botones.find(b => { const t = normTxt(b.innerText); return t.includes("2") && t.includes("tarea"); }),
-            b3: botones.find(b => { const t = normTxt(b.innerText); return t.includes("3") && t.includes("deber"); }),
-            b4: botones.find(b => { const t = normTxt(b.innerText); return t.includes("4") && t.includes("evaluacion"); }),
-        };
-    }
+    function aplicarBloqueoEvaluacionSiYaRindio(datos) {
+        const localKey = "eval_completada_" + MODULO_ID_ACTUAL + "_" + datos.cedula;
+        const notaLocal = localStorage.getItem(localKey);
+        const yaRindio = Boolean(datos.ya_evaluado) || Boolean(notaLocal);
+        const notaFinal = datos.nota_obtenida || notaLocal || "";
 
-    function obtenerPanelPorPaso(numPaso) {
-        const mapIds = {
-            1: ["tab-infografia", "sec-infografia", "panel-infografia", "tab1", "step-1"],
-            2: ["tab-tarea", "sec-tarea", "panel-tarea", "tab2", "step-2"],
-            3: ["tab-deber", "sec-deber", "panel-deber", "tab3", "step-3"],
-            4: ["tab-evaluacion", "sec-evaluacion", "panel-evaluacion", "tab4", "step-4"],
-        };
-        for (const id of (mapIds[numPaso] || [])) {
-            const el = document.getElementById(id);
-            if (el) return el;
-        }
-        const candidatos = Array.from(document.querySelectorAll("section, div[id*='tab' i], div[id*='sec' i], div[id*='panel' i], div[id*='eval' i], div[id*='deber' i]"))
-            .filter(el => !el.closest("#pantallaPrincipalModulo"));
+        if (!yaRindio) return;
 
-        if (numPaso === 3) {
-            return candidatos.find(el => {
-                const t = normTxt(el.innerText);
-                return t.includes("deber en casa") && !t.includes("evaluacion (20");
+        // Buscar la pestana/contenedor de Evaluacion (Tab 4) sin tocar Infografia, Tarea Guiada ni Deber en Casa
+        const candidatos = Array.from(document.querySelectorAll("section, div[id*='eval' i], div[id*='tab' i], div[class*='tab' i]"));
+        let panelEval = document.getElementById("tab-evaluacion")
+            || document.getElementById("sec-evaluacion")
+            || document.getElementById("panel-evaluacion")
+            || document.getElementById("tab4")
+            || document.getElementById("step-4");
+
+        if (!panelEval) {
+            panelEval = candidatos.find(el => {
+                if (el.closest("#pantallaPrincipalModulo")) return false;
+                const txt = normTxt(el.innerText);
+                return txt.includes("evaluacion") && (txt.includes("enviar evaluacion") || txt.includes("finalizar evaluacion") || txt.includes("calificar evaluacion") || el.querySelectorAll("input[type='radio']").length >= 3);
             });
         }
-        if (numPaso === 4) {
-            return candidatos.find(el => {
-                const t = normTxt(el.innerText);
-                return t.includes("evaluacion") && (t.includes("enviar evaluacion") || t.includes("finalizar evaluacion") || t.includes("calificar evaluacion") || el.querySelectorAll("input[type='radio']").length >= 3);
-            });
-        }
-        return null;
-    }
 
-    window.irAPasoModulo = function(numPaso) {
-        const btns = obtenerBotonesPestanas();
-        const targetBtn = btns["b" + numPaso];
-        if (targetBtn) {
-            targetBtn.click();
-        }
-        if (numPaso === 1 || numPaso === 2 || numPaso === 3) {
-            pasosVistos[numPaso] = true;
-            actualizarEstadoCandadoEvaluacion();
-            renderCajaConfirmacionDeber();
-        }
-    };
-
-    window.responderConfirmacionDeber = function(hizoDeber) {
-        if (!hizoDeber) {
-            deberConfirmado = false;
-            actualizarEstadoCandadoEvaluacion();
-            renderCajaConfirmacionDeber();
-            alert("Debes revisar los 3 pasos y realizar los deberes antes de habilitar la Evaluación.");
-            if (!pasosVistos[1]) window.irAPasoModulo(1);
-            else if (!pasosVistos[2]) window.irAPasoModulo(2);
-            else window.irAPasoModulo(3);
-            return;
-        }
-
-        if (!pasosVistos[1] || !pasosVistos[2] || !pasosVistos[3]) {
-            alert("Primero debes revisar los 3 pasos (1. Infografía y Materia, 2. Tarea Guiada y 3. Deber en Casa).");
-            if (!pasosVistos[1]) window.irAPasoModulo(1);
-            else if (!pasosVistos[2]) window.irAPasoModulo(2);
-            else window.irAPasoModulo(3);
-            return;
-        }
-
-        deberConfirmado = true;
-        if (estudianteActivo) {
-            localStorage.setItem("deber_confirmado_" + MODULO_ID_ACTUAL + "_" + estudianteActivo.cedula, "1");
-        }
-        actualizarEstadoCandadoEvaluacion();
-        renderCajaConfirmacionDeber();
-        window.irAPasoModulo(4);
-    };
-
-    function renderCajaConfirmacionDeber() {
-        const panel3 = obtenerPanelPorPaso(3);
-        if (!panel3) return;
-
-        let caja = document.getElementById("cajaConfirmacionDeberPaso3");
-        if (!caja) {
-            caja = document.createElement("div");
-            caja.id = "cajaConfirmacionDeberPaso3";
-            panel3.appendChild(caja);
-        }
-
-        const faltan = [];
-        if (!pasosVistos[1]) faltan.push("1. Infografía y Materia");
-        if (!pasosVistos[2]) faltan.push("2. Tarea Guiada");
-
-        if (faltan.length > 0) {
-            caja.innerHTML = `
-                <div class="mt-6 bg-amber-950/60 border-2 border-amber-500/80 rounded-2xl p-5 text-center space-y-3">
-                    <p class="text-xs font-black uppercase tracking-wider text-amber-300">
-                        Pasos previos pendientes antes de la Evaluación
-                    </p>
-                    <p class="text-sm text-slate-200">
-                        Aún debes revisar: <strong>${faltan.join(" y ")}</strong>.
-                    </p>
-                    <div class="flex flex-wrap justify-center gap-2">
-                        ${!pasosVistos[1] ? '<button type="button" onclick="irAPasoModulo(1)" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2 rounded-xl text-xs cursor-pointer">Ir a 1. Infografía y Materia</button>' : ''}
-                        ${!pasosVistos[2] ? '<button type="button" onclick="irAPasoModulo(2)" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2 rounded-xl text-xs cursor-pointer">Ir a 2. Tarea Guiada</button>' : ''}
+        if (panelEval) {
+            panelEval.innerHTML = `
+                <div class="bg-slate-900 border-2 border-amber-500/80 rounded-3xl p-6 md:p-8 text-center space-y-4 my-4 shadow-2xl">
+                    <div class="inline-block px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-black uppercase tracking-wider">
+                        Evaluación Completada &bull; 1 Solo Intento Permitido
                     </div>
-                </div>
-            `;
-            return;
-        }
-
-        if (deberConfirmado) {
-            caja.innerHTML = `
-                <div class="mt-6 bg-emerald-950/60 border-2 border-emerald-500/80 rounded-2xl p-5 text-center space-y-3">
-                    <p class="text-sm font-black text-emerald-300">
-                        &#9989; Confirmado: Revisaste los 3 pasos y realizaste los deberes.
-                    </p>
-                    <button type="button" onclick="irAPasoModulo(4)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-6 py-3 rounded-xl text-sm shadow-lg cursor-pointer">
-                        Ir ahora a 4. Evaluación &rarr;
-                    </button>
-                </div>
-            `;
-            return;
-        }
-
-        caja.innerHTML = `
-            <div class="mt-6 bg-slate-900 border-2 border-blue-500/80 rounded-2xl p-6 text-center space-y-4 shadow-xl">
-                <span class="inline-block px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-[11px] font-black uppercase tracking-wider">
-                    Paso Final Antes de Evaluar
-                </span>
-                <h3 class="text-lg md:text-xl font-black text-white">
-                    ¿Ya revisaste los 3 pasos y realizaste los deberes?
-                </h3>
-                <p class="text-xs text-slate-300 max-w-md mx-auto">
-                    Confirma que completaste la revisión de Infografía, Tarea Guiada y Deber en Casa para habilitar tu evaluación (1 solo intento).
-                </p>
-                <div class="flex flex-col sm:flex-row justify-center gap-3 pt-1">
-                    <button type="button" onclick="responderConfirmacionDeber(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-6 py-3 rounded-xl text-sm shadow-lg cursor-pointer">
-                        Sí, ya hice los deberes &rarr; Habilitar Evaluación
-                    </button>
-                    <button type="button" onclick="responderConfirmacionDeber(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-5 py-3 rounded-xl text-sm border border-slate-600 cursor-pointer">
-                        No todavía, seguir revisando
-                    </button>
-                </div>
-            </div>
-        `;
-    }
-
-    function actualizarEstadoCandadoEvaluacion() {
-        const panelEval = obtenerPanelPorPaso(4);
-        if (!panelEval) return;
-
-        // Si ya rindio la evaluacion (1 solo intento), bloquear definitivamente la evaluacion
-        if (estudianteActivo) {
-            const localKey = "eval_completada_" + MODULO_ID_ACTUAL + "_" + estudianteActivo.cedula;
-            const notaLocal = localStorage.getItem(localKey);
-            const yaRindio = Boolean(estudianteActivo.ya_evaluado) || Boolean(notaLocal);
-            const notaFinal = estudianteActivo.nota_obtenida || notaLocal || "";
-
-            if (yaRindio) {
-                panelEval.innerHTML = `
-                    <div class="bg-slate-900 border-2 border-amber-500/80 rounded-3xl p-6 md:p-8 text-center space-y-4 my-4 shadow-2xl">
-                        <div class="inline-block px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-black uppercase tracking-wider">
-                            Evaluación Completada &bull; 1 Solo Intento Permitido
-                        </div>
-                        <h2 class="text-2xl font-black text-white">${estudianteActivo.nombre}</h2>
-                        <p class="text-xs font-mono text-slate-400">Cédula: ${estudianteActivo.cedula} &bull; ${estudianteActivo.curso}</p>
-                        <div class="max-w-sm mx-auto bg-slate-950 border border-emerald-600/70 rounded-2xl p-5">
-                            <p class="text-xs uppercase font-bold text-slate-400">Calificación Oficial Registrada</p>
-                            <p class="text-4xl font-black text-emerald-400 mt-1">${notaFinal ? (notaFinal + " / 10") : "Registrada"}</p>
-                        </div>
-                        <p class="text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
-                            Ya realizaste esta evaluación y tu nota está guardada en la plataforma.
-                            Puedes seguir revisando libremente <strong>1. Infografía y Materia</strong>,
-                            <strong>2. Tarea Guiada</strong> y <strong>3. Deber en Casa</strong> cuando desees.
-                        </p>
-                    </div>
-                `;
-                return;
-            }
-        }
-
-        // Envolver preguntas originales una sola vez sin destruirlas
-        let envoltura = document.getElementById("envolturaPreguntasEval");
-        if (!envoltura) {
-            envoltura = document.createElement("div");
-            envoltura.id = "envolturaPreguntasEval";
-            while (panelEval.firstChild) {
-                envoltura.appendChild(panelEval.firstChild);
-            }
-            panelEval.appendChild(envoltura);
-        }
-
-        let gate = document.getElementById("gateRequisitosEvaluacion");
-        if (!gate) {
-            gate = document.createElement("div");
-            gate.id = "gateRequisitosEvaluacion";
-            panelEval.insertBefore(gate, envoltura);
-        }
-
-        const tresPasosListos = pasosVistos[1] && pasosVistos[2] && pasosVistos[3];
-
-        if (tresPasosListos && deberConfirmado) {
-            gate.style.display = "none";
-            envoltura.style.display = "";
-        } else {
-            envoltura.style.display = "none";
-            gate.style.display = "";
-
-            const itemPaso = (num, titulo, visto) => `
-                <div class="flex items-center justify-between gap-3 bg-slate-950 border ${visto ? 'border-emerald-700/70' : 'border-slate-800'} rounded-xl px-4 py-3 text-left">
-                    <div>
-                        <p class="text-xs font-extrabold text-white">${num}. ${titulo}</p>
-                        <p class="text-[11px] ${visto ? 'text-emerald-400 font-bold' : 'text-amber-400'}">
-                            ${visto ? '✓ Revisado' : 'Pendiente de revisar'}
-                        </p>
-                    </div>
-                    <button type="button" onclick="irAPasoModulo(${num})" class="px-3 py-1.5 rounded-lg ${visto ? 'bg-slate-800 text-slate-300' : 'bg-blue-600 hover:bg-blue-500 text-white font-bold'} text-xs cursor-pointer">
-                        ${visto ? 'Volver a ver' : 'Revisar ahora'}
-                    </button>
-                </div>
-            `;
-
-            const bloquePreguntaHtml = tresPasosListos
-                ? `
-                    <div class="bg-blue-950/50 border border-blue-500/70 rounded-2xl p-5 space-y-3 mt-4">
-                        <p class="text-base font-black text-white">
-                            ¿Ya revisaste los 3 pasos y realizaste los deberes?
-                        </p>
-                        <div class="flex flex-col sm:flex-row justify-center gap-3">
-                            <button type="button" onclick="responderConfirmacionDeber(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-5 py-3 rounded-xl text-sm shadow cursor-pointer">
-                                Sí, ya hice los deberes &rarr; Iniciar Evaluación
-                            </button>
-                            <button type="button" onclick="responderConfirmacionDeber(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-4 py-3 rounded-xl text-sm border border-slate-600 cursor-pointer">
-                                No todavía
-                            </button>
-                        </div>
-                    </div>
-                `
-                : `
-                    <p class="text-xs text-amber-300 font-bold mt-3">
-                        Revisa primero los 3 pasos anteriores; al finalizar el Paso 3 se te preguntará si ya hiciste los deberes para habilitar la evaluación.
-                    </p>
-                `;
-
-            gate.innerHTML = `
-                <div class="bg-slate-900 border-2 border-amber-500/80 rounded-3xl p-6 md:p-8 text-center space-y-4 my-4 shadow-2xl max-w-xl mx-auto">
-                    <span class="inline-block px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-black uppercase tracking-wider">
-                        Evaluación Bloqueada &bull; Requisito Previo
-                    </span>
-                    <h2 class="text-xl md:text-2xl font-black text-white">
-                        Completa los 3 pasos y tus deberes antes de evaluar
+                    <h2 class="text-2xl font-black text-white">
+                        ${datos.nombre}
                     </h2>
-                    <div class="space-y-2.5 pt-1">
-                        ${itemPaso(1, "Infografía y Materia", pasosVistos[1])}
-                        ${itemPaso(2, "Tarea Guiada", pasosVistos[2])}
-                        ${itemPaso(3, "Deber en Casa", pasosVistos[3])}
+                    <p class="text-xs font-mono text-slate-400">
+                        Cédula: ${datos.cedula} &bull; ${datos.curso}
+                    </p>
+                    <div class="max-w-sm mx-auto bg-slate-950 border border-emerald-600/70 rounded-2xl p-5">
+                        <p class="text-xs uppercase font-bold text-slate-400">Calificación Oficial Registrada</p>
+                        <p class="text-4xl font-black text-emerald-400 mt-1">
+                            ${notaFinal ? (notaFinal + " / 10") : "Registrada"}
+                        </p>
                     </div>
-                    ${bloquePreguntaHtml}
+                    <p class="text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
+                        Ya realizaste esta evaluación y tu nota está guardada en la plataforma.
+                        Puedes seguir revisando libremente <strong>1. Infografía y Materia</strong>,
+                        <strong>2. Tarea Guiada</strong> y <strong>3. Deber en Casa</strong> cuando desees.
+                    </p>
                 </div>
             `;
         }
     }
 
-    function conectarEventosPestanas() {
-        const btns = obtenerBotonesPestanas();
-        if (btns.b1 && !btns.b1.dataset.hooked) {
-            btns.b1.dataset.hooked = "1";
-            btns.b1.addEventListener("click", () => {
-                pasosVistos[1] = true;
-                actualizarEstadoCandadoEvaluacion();
-            });
-        }
-        if (btns.b2 && !btns.b2.dataset.hooked) {
-            btns.b2.dataset.hooked = "1";
-            btns.b2.addEventListener("click", () => {
-                pasosVistos[2] = true;
-                actualizarEstadoCandadoEvaluacion();
-            });
-        }
-        if (btns.b3 && !btns.b3.dataset.hooked) {
-            btns.b3.dataset.hooked = "1";
-            btns.b3.addEventListener("click", () => {
-                pasosVistos[3] = true;
-                actualizarEstadoCandadoEvaluacion();
-                setTimeout(renderCajaConfirmacionDeber, 50);
-            });
-        }
-        if (btns.b4 && !btns.b4.dataset.hooked) {
-            btns.b4.dataset.hooked = "1";
-            btns.b4.addEventListener("click", () => {
-                actualizarEstadoCandadoEvaluacion();
-            });
+    function abrirPestanaEvaluacion() {
+        const botonesTab = Array.from(document.querySelectorAll("button, a"));
+        const btnEval = botonesTab.find(b => {
+            if (b.closest("#pantallaPrincipalModulo")) return false;
+            const t = normTxt(b.innerText);
+            return t.includes("4") && t.includes("evaluacion");
+        });
+        if (btnEval) {
+            btnEval.click();
         }
     }
 
     window.entrarAlModuloConDatos = function() {
         if (!estudianteActivo) return;
         autocompletarFormularioDatos(estudianteActivo);
-        conectarEventosPestanas();
-
-        const confLocal = localStorage.getItem("deber_confirmado_" + MODULO_ID_ACTUAL + "_" + estudianteActivo.cedula) === "1";
-        if (confLocal) {
-            pasosVistos = { 1: true, 2: true, 3: true };
-            deberConfirmado = true;
-        } else {
-            pasosVistos = { 1: true, 2: false, 3: false };
-            deberConfirmado = false;
-        }
-
-        actualizarEstadoCandadoEvaluacion();
-        renderCajaConfirmacionDeber();
+        aplicarBloqueoEvaluacionSiYaRindio(estudianteActivo);
 
         const portada = document.getElementById("pantallaPrincipalModulo");
         if (portada) portada.classList.add("hidden");
 
         if (IR_DIRECTO_EVAL) {
-            setTimeout(() => window.irAPasoModulo(4), 150);
+            setTimeout(abrirPestanaEvaluacion, 150);
         }
     };
 
@@ -1476,10 +1226,10 @@
         if (info.ya_evaluado || notaLocal) {
             const nf = info.nota_obtenida || notaLocal || "";
             estadoEl.className = "text-xs font-bold text-amber-300";
-            estadoEl.innerText = "Estado Evaluación: Ya completada (" + (nf ? nf + "/10" : "Registrada") + "). Puedes revisar los 3 pasos.";
+            estadoEl.innerText = "Estado Evaluación: Ya completada (" + (nf ? nf + "/10" : "Registrada") + "). Puedes revisar materia y tareas.";
         } else {
             estadoEl.className = "text-xs font-bold text-emerald-300";
-            estadoEl.innerText = "Pasos requeridos: Revisa los 3 pasos y confirma tus deberes para habilitar la evaluación.";
+            estadoEl.innerText = "Estado Evaluación: Disponible (1 solo intento).";
         }
 
         msg.className = "text-xs text-emerald-400 font-bold mt-2";
@@ -1491,7 +1241,7 @@
         }
     };
 
-    // Interceptar envio de evaluacion para bloquear un segundo intento
+    // Interceptar cualquier envio de nota de evaluacion para guardar bloqueo inmediato en el navegador
     const origFetch = window.fetch;
     window.fetch = function(url, opts) {
         const resPromise = origFetch.apply(this, arguments);
@@ -1504,7 +1254,7 @@
                         localStorage.setItem("eval_completada_" + MODULO_ID_ACTUAL + "_" + estudianteActivo.cedula, String(notaG || "1"));
                         estudianteActivo.ya_evaluado = true;
                         if (notaG) estudianteActivo.nota_obtenida = String(notaG);
-                        setTimeout(actualizarEstadoCandadoEvaluacion, 1200);
+                        setTimeout(() => aplicarBloqueoEvaluacionSiYaRindio(estudianteActivo), 1200);
                     }
                 }).catch(() => {});
             }
@@ -1513,7 +1263,6 @@
     };
 
     window.addEventListener("DOMContentLoaded", function() {
-        conectarEventosPestanas();
         const inicial = (document.getElementById("portadaInputCedula").value || "").trim();
         if (inicial.length >= 8 && NOMINA_MODULO[inicial]) {
             window.portadaVerificarCedula(false);

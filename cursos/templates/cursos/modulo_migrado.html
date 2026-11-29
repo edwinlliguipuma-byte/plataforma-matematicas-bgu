@@ -96,8 +96,22 @@
                     </div>
                 </div>
 
+                <!-- AVISO SI YA REALIZO LA EVALUACION (1 SOLO INTENTO) -->
+                <div id="bloqueYaEvaluadoMigrado" class="hidden bg-amber-950/60 border border-amber-500/80 rounded-2xl p-5 space-y-2">
+                    <p class="text-xs font-black uppercase tracking-wider text-amber-300">
+                        Evaluación Completada (1 Solo Intento Permitido)
+                    </p>
+                    <p class="text-sm text-slate-100">
+                        Ya registraste esta evaluación. Tu calificación oficial es:
+                        <strong id="notaMigradaRegistrada" class="text-emerald-400 text-lg ml-1">-</strong>
+                    </p>
+                    <p class="text-xs text-slate-300">
+                        No se permiten nuevos intentos de evaluación. Puedes seguir revisando el material del Aula Virtual cuando desees.
+                    </p>
+                </div>
+
                 <!-- BOTON DE ACCION DIRECTA -->
-                <div class="space-y-2.5">
+                <div id="contenedorAccionMigrado" class="space-y-2.5">
                     {% if enlace_externo %}
                     <a
                         id="btnAbrirActividad"
@@ -207,6 +221,30 @@
             msg.className = "text-xs text-emerald-400 font-bold mt-2";
             msg.innerText = "Estudiante identificado correctamente.";
             bloque.classList.remove("hidden");
+
+            const lockKey = "eval_hecha_mod_{{ modulo.id }}_" + cedula;
+            const yaHizoLocal = localStorage.getItem(lockKey) === "1";
+            const bloqueYa = document.getElementById("bloqueYaEvaluadoMigrado");
+            const contAccion = document.getElementById("contenedorAccionMigrado");
+
+            if (info.ya_evaluado || yaHizoLocal) {
+                cancelarAutoApertura();
+                if (bloqueYa) bloqueYa.classList.remove("hidden");
+                if (contAccion) contAccion.classList.add("hidden");
+                const notaEl = document.getElementById("notaMigradaRegistrada");
+                if (notaEl) {
+                    notaEl.innerText = info.nota_obtenida ? (info.nota_obtenida + " / 10") : "Registrada";
+                }
+                return;
+            } else {
+                if (bloqueYa) bloqueYa.classList.add("hidden");
+                if (contAccion) contAccion.classList.remove("hidden");
+                if (btn) {
+                    btn.onclick = function() {
+                        localStorage.setItem(lockKey, "1");
+                    };
+                }
+            }
 
             if (autoIr && ENLACE_BASE) {
                 cancelarAutoApertura();

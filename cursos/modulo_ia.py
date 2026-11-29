@@ -710,6 +710,36 @@ REGLAS:
     )
 
 
+
+def _construir_nomina_modulo(modulo):
+    evaluados_map = {}
+    if getattr(modulo, "evaluacion_vinculada_id", None):
+        for res in ResultadoEvaluacion.objects.filter(evaluacion_id=modulo.evaluacion_vinculada_id):
+            evaluados_map[res.estudiante_id] = {
+                "nota": f"{float(res.nota_obtenida):.2f}",
+                "fecha": res.fecha_registro.strftime("%d/%m/%Y %H:%M") if getattr(res, "fecha_registro", None) else "",
+            }
+
+    nomina_map = {}
+    for est in EstudiantePerfil.objects.select_related("curso", "user").filter(retirado=False):
+        ced = (est.cedula or "").strip()
+        if not ced:
+            continue
+        c_nom = est.curso.nombre if est.curso else ""
+        esp_e, par_e = _detectar_especialidad_paralelo(c_nom)
+        ev_info = evaluados_map.get(est.id)
+        nomina_map[ced] = {
+            "nombre": est.nombre_completo,
+            "curso": c_nom,
+            "especialidad": esp_e,
+            "paralelo": par_e,
+            "ya_evaluado": bool(ev_info),
+            "nota_obtenida": ev_info["nota"] if ev_info else "",
+            "fecha_evaluacion": ev_info["fecha"] if ev_info else "",
+        }
+    return nomina_map
+
+
 def ver_modulo_interactivo(request, modulo_id):
     try:
         reparar_registros_corruptos()
@@ -717,8 +747,12 @@ def ver_modulo_interactivo(request, modulo_id):
         pass
     modulo = get_object_or_404(ModuloInteractivo, id=modulo_id)
     contenido = json.loads(modulo.contenido_json)
+    nomina_map = _construir_nomina_modulo(modulo)
+    nomina_json_str = json.dumps(nomina_map, ensure_ascii=False)
+    cedula_inicial = request.GET.get("cedula", "").strip()
+    ir_evaluacion = request.GET.get("ir", "").strip().lower() in ("1", "true", "evaluacion", "eval")
+
     if contenido.get("es_migrado_externo"):
-        cedula_inicial = request.GET.get("cedula", "").strip()
         raw_inst = limpiar_signos_utf8(contenido.get("instrucciones") or "").strip()
         enlace_ext = (contenido.get("enlace_externo") or "").strip()
         if not enlace_ext and raw_inst:
@@ -729,19 +763,6 @@ def ver_modulo_interactivo(request, modulo_id):
         if not instrucciones_limpias:
             instrucciones_limpias = "Revisa el material y desarrolla la actividad evaluativa del módulo."
 
-        nomina_map = {}
-        for est in EstudiantePerfil.objects.select_related("curso", "user").filter(retirado=False):
-            ced = (est.cedula or "").strip()
-            if ced:
-                c_nom = est.curso.nombre if est.curso else ""
-                esp_e, par_e = _detectar_especialidad_paralelo(c_nom)
-                nomina_map[ced] = {
-                    "nombre": est.nombre_completo,
-                    "curso": c_nom,
-                    "especialidad": esp_e,
-                    "paralelo": par_e,
-                }
-
         return render(
             request,
             "cursos/modulo_migrado.html",
@@ -751,11 +772,11 @@ def ver_modulo_interactivo(request, modulo_id):
                 "cedula_inicial": cedula_inicial,
                 "instrucciones_limpias": instrucciones_limpias,
                 "enlace_externo": enlace_ext,
-                "estudiantes_nomina_json": json.dumps(nomina_map, ensure_ascii=False),
+                "estudiantes_nomina_json": nomina_json_str,
+                "ir_evaluacion": ir_evaluacion,
             },
         )
 
-    cedula_inicial = request.GET.get("cedula", "").strip()
     estudiante_inicial = None
     if cedula_inicial:
         estudiante_inicial = EstudiantePerfil.objects.filter(cedula=cedula_inicial).first()
@@ -769,6 +790,8 @@ def ver_modulo_interactivo(request, modulo_id):
             "contenido_json_str": modulo.contenido_json,
             "cedula_inicial": cedula_inicial,
             "estudiante_inicial": estudiante_inicial,
+            "estudiantes_nomina_json": nomina_json_str,
+            "ir_evaluacion": ir_evaluacion,
         },
     )
 
