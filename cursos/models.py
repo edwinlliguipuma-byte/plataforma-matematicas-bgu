@@ -188,7 +188,7 @@ class ResultadoEvaluacion(models.Model):
 
     class Meta:
         verbose_name = "Calificación de Lección"
-        verbose_name_plural = "Calificaciones de Lecciones"
+        verbose_name_plural = "Evaluaciones Online"
 
     def __str__(self):
         return f"{self.estudiante.nombre_completo}: {self.nota_obtenida}"

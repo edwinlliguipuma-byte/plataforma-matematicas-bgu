@@ -151,21 +151,85 @@ class EntregaTareaAdmin(admin.ModelAdmin):
     mostrar_estudiante.short_description = "Estudiante"
 
 
+ResultadoEvaluacion._meta.verbose_name = "Evaluación Online"
+ResultadoEvaluacion._meta.verbose_name_plural = "Evaluaciones Online"
+
+
+def _tema_limpio_evaluacion(ev):
+    if not ev:
+        return "-"
+    tit = (ev.titulo or "").strip()
+    tit = re.sub(r"^\[(?:m[oó]dulo\s*ia|eis|evaluaci[oó]n\s*ia)\]\s*", "", tit, flags=re.IGNORECASE).strip()
+    if ev.curso and ev.curso.nombre:
+        sufijo = f" - {ev.curso.nombre}"
+        if tit.endswith(sufijo):
+            tit = tit[: -len(sufijo)].strip()
+    tit = re.sub(r"\s*-\s*(?:1ro|2do|3ro)\s+BGU.*$", "", tit, flags=re.IGNORECASE).strip()
+    return tit or (ev.titulo or "-")
+
+
+class EvaluacionSoloTemaFilter(admin.SimpleListFilter):
+    title = "Evaluación Online (Tema)"
+    parameter_name = "tema"
+
+    def lookups(self, request, model_admin):
+        curso_id = (request.GET.get("estudiante__curso__id__exact") or "").strip()
+        qs = Evaluacion.objects.select_related("curso").all().order_by("titulo")
+        if curso_id.isdigit():
+            qs = qs.filter(curso_id=int(curso_id))
+
+        vistos = set()
+        opciones = []
+        for ev in qs:
+            tema = _tema_limpio_evaluacion(ev)
+            clave = tema.upper()
+            if clave not in vistos:
+                vistos.add(clave)
+                opciones.append((tema, tema))
+        return opciones
+
+    def queryset(self, request, queryset):
+        val = self.value()
+        if not val:
+            return queryset
+        curso_id = (request.GET.get("estudiante__curso__id__exact") or "").strip()
+        qs_ev = Evaluacion.objects.select_related("curso").all()
+        if curso_id.isdigit():
+            qs_ev = qs_ev.filter(curso_id=int(curso_id))
+        ids_match = [ev.id for ev in qs_ev if _tema_limpio_evaluacion(ev).upper() == val.upper()]
+        return queryset.filter(evaluacion_id__in=ids_match)
+
+
 @admin.register(ResultadoEvaluacion)
 class ResultadoEvaluacionAdmin(admin.ModelAdmin):
-    list_display = ("mostrar_estudiante", "evaluacion", "nota_obtenida", "fecha_registro")
+    list_display = ("mostrar_estudiante", "mostrar_curso", "mostrar_tema", "nota_obtenida", "fecha_registro")
     search_fields = (
         "estudiante__apellidos_nombres",
         "estudiante__user__last_name",
         "estudiante__user__first_name",
         "estudiante__cedula",
     )
-    list_filter = ("estudiante__curso", "evaluacion")
+    list_filter = ("estudiante__curso", EvaluacionSoloTemaFilter)
+    list_select_related = ("estudiante", "estudiante__curso", "estudiante__user", "evaluacion", "evaluacion__curso")
+    list_per_page = 50
 
     def mostrar_estudiante(self, obj):
         return obj.estudiante.nombre_completo
 
     mostrar_estudiante.short_description = "Estudiante"
+    mostrar_estudiante.admin_order_field = "estudiante__apellidos_nombres"
+
+    def mostrar_curso(self, obj):
+        return obj.estudiante.curso.nombre if obj.estudiante and obj.estudiante.curso else "-"
+
+    mostrar_curso.short_description = "Curso BGU"
+    mostrar_curso.admin_order_field = "estudiante__curso__nombre"
+
+    def mostrar_tema(self, obj):
+        return _tema_limpio_evaluacion(obj.evaluacion)
+
+    mostrar_tema.short_description = "Evaluación Online"
+    mostrar_tema.admin_order_field = "evaluacion__titulo"
 
 
 @admin.register(ModuloInteractivo)
