@@ -5,7 +5,7 @@ def _nivel_bgu(n):
     if any(k in u for k in ("3RO","3ERO","TERCERO")): return "3RO BGU"
     return u.strip()
 
-﻿import re
+import re
 import os
 import io
 import csv
