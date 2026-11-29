@@ -729,7 +729,7 @@ def _construir_nomina_modulo(modulo):
         esp_e, par_e = _detectar_especialidad_paralelo(c_nom)
         ev_info = evaluados_map.get(est.id)
         nomina_map[ced] = {
-            "nombre": est.nombre_completo,
+            "nombre": est.nombre_completo, "curso_id": est.curso_id,
             "curso": c_nom,
             "especialidad": esp_e,
             "paralelo": par_e,
@@ -772,7 +772,7 @@ def ver_modulo_interactivo(request, modulo_id):
                 "cedula_inicial": cedula_inicial,
                 "instrucciones_limpias": instrucciones_limpias,
                 "enlace_externo": enlace_ext,
-                "estudiantes_nomina_json": nomina_json_str,
+                "estudiantes_nomina_json": nomina_json_str, "modulo_curso_id": modulo.curso_id or 0, "modulo_curso_nombre": modulo.curso.nombre if modulo.curso else "",
                 "ir_evaluacion": ir_evaluacion,
             },
         )
@@ -790,7 +790,7 @@ def ver_modulo_interactivo(request, modulo_id):
             "contenido_json_str": modulo.contenido_json,
             "cedula_inicial": cedula_inicial,
             "estudiante_inicial": estudiante_inicial,
-            "estudiantes_nomina_json": nomina_json_str,
+            "estudiantes_nomina_json": nomina_json_str, "modulo_curso_id": modulo.curso_id or 0, "modulo_curso_nombre": modulo.curso.nombre if modulo.curso else "",
             "ir_evaluacion": ir_evaluacion,
         },
     )
@@ -830,6 +830,8 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
             )
 
         if modulo.evaluacion_vinculada:
+            if modulo.curso_id and estudiante.curso_id != modulo.curso_id:
+                return JsonResponse({"ok": False, "mensaje": "Este modulo no corresponde a tu curso."}, status=403)
             ya_existe = ResultadoEvaluacion.objects.filter(
                 estudiante=est, evaluacion=modulo.evaluacion_vinculada
             ).first()
