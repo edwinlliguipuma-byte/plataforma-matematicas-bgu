@@ -244,5 +244,77 @@ class EsquelaIncumplimientoAdmin(admin.ModelAdmin):
     mostrar_estudiante.short_description = "Estudiante"
 
 
-admin.site.register(RegistroAsistencia)
-admin.site.register(RegistroPizarra)
+@admin.register(RegistroAsistencia)
+class RegistroAsistenciaAdmin(admin.ModelAdmin):
+    list_display = ("mostrar_estudiante", "mostrar_curso", "fecha", "estado_etiqueta")
+    list_filter = ("estudiante__curso", "fecha", "estado")
+    search_fields = (
+        "estudiante__apellidos_nombres",
+        "estudiante__user__last_name",
+        "estudiante__user__first_name",
+        "estudiante__cedula",
+    )
+    list_select_related = ("estudiante", "estudiante__curso", "estudiante__user")
+    ordering = ("-fecha", "estudiante__curso__nombre", "estudiante__apellidos_nombres")
+    list_per_page = 50
+
+    def mostrar_estudiante(self, obj):
+        return obj.estudiante.nombre_completo
+
+    mostrar_estudiante.short_description = "Estudiante"
+    mostrar_estudiante.admin_order_field = "estudiante__apellidos_nombres"
+
+    def mostrar_curso(self, obj):
+        return obj.estudiante.curso.nombre if obj.estudiante and obj.estudiante.curso else "-"
+
+    mostrar_curso.short_description = "Curso BGU"
+    mostrar_curso.admin_order_field = "estudiante__curso__nombre"
+
+    def estado_etiqueta(self, obj):
+        cod = (obj.estado or "").strip().upper()
+        estilos = {
+            "P": ("#dcfce7", "#166534", "Presente (P)"),
+            "A": ("#fef3c7", "#92400e", "Atraso (A)"),
+            "J": ("#dbeafe", "#1e40af", "Justificado (J)"),
+            "F": ("#fee2e2", "#991b1b", "Falta (F)"),
+            "FG": ("#ffe4e6", "#9f1239", "Fuga (FG)"),
+        }
+        bg, fg, label = estilos.get(cod, ("#f1f5f9", "#334155", cod or "-"))
+        return format_html(
+            '<span style="background:{0};color:{1};padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;">{2}</span>',
+            bg,
+            fg,
+            label,
+        )
+
+    estado_etiqueta.short_description = "Asistencia"
+    estado_etiqueta.admin_order_field = "estado"
+
+
+@admin.register(RegistroPizarra)
+class RegistroPizarraAdmin(admin.ModelAdmin):
+    list_display = ("mostrar_estudiante", "mostrar_curso", "fecha", "nota_cuanti")
+    list_editable = ("nota_cuanti",)
+    list_filter = ("estudiante__curso", "fecha")
+    search_fields = (
+        "estudiante__apellidos_nombres",
+        "estudiante__user__last_name",
+        "estudiante__user__first_name",
+        "estudiante__cedula",
+    )
+    list_select_related = ("estudiante", "estudiante__curso", "estudiante__user")
+    ordering = ("-fecha", "estudiante__curso__nombre", "estudiante__apellidos_nombres")
+    list_per_page = 50
+
+    def mostrar_estudiante(self, obj):
+        return obj.estudiante.nombre_completo
+
+    mostrar_estudiante.short_description = "Estudiante"
+    mostrar_estudiante.admin_order_field = "estudiante__apellidos_nombres"
+
+    def mostrar_curso(self, obj):
+        return obj.estudiante.curso.nombre if obj.estudiante and obj.estudiante.curso else "-"
+
+    mostrar_curso.short_description = "Curso BGU"
+    mostrar_curso.admin_order_field = "estudiante__curso__nombre"
+
