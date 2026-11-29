@@ -236,6 +236,16 @@ class ResultadoEvaluacionAdmin(admin.ModelAdmin):
 
 @admin.register(ModuloInteractivo)
 class ModuloInteractivoAdmin(admin.ModelAdmin):
+    def get_fieldsets(self, request, obj=None):
+        fieldsets = list(super().get_fieldsets(request, obj))
+        if fieldsets:
+            titulo_fs, opts_fs = fieldsets[0]
+            campos = list(opts_fs.get("fields", ()))
+            if "enlace_externo_github" not in campos:
+                campos.append("enlace_externo_github")
+                fieldsets[0] = (titulo_fs, {**opts_fs, "fields": tuple(campos)})
+        return fieldsets
+
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
         from django import forms

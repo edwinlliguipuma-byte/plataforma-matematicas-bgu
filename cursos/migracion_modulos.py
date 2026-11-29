@@ -103,23 +103,36 @@ def reparar_registros_corruptos():
 def migrar_evaluaciones_sin_sobrescribir():
     reparar_registros_corruptos()
 
+    mapa_por_vinculo = {}
     mapa_existentes = {}
     duplicados_a_borrar = []
+
     for mod in ModuloInteractivo.objects.select_related("curso").all().order_by("id"):
+        if mod.evaluacion_vinculada_id:
+            mapa_por_vinculo[mod.evaluacion_vinculada_id] = mod
+
         clave = (mod.curso_id, _limpiar_titulo_comparacion(mod.titulo))
         if clave not in mapa_existentes:
             mapa_existentes[clave] = mod
         else:
             prev = mapa_existentes[clave]
-            # Conservar el que tenga enlace real o vinculacion, eliminar el duplicado generico
-            if _es_contenido_generico_relleno(prev.contenido_json) and not _es_contenido_generico_relleno(mod.contenido_json):
+            # Conservar el que ya tiene evaluacion vinculada o enlace real
+            if prev.evaluacion_vinculada_id and not mod.evaluacion_vinculada_id:
+                duplicados_a_borrar.append(mod.id)
+            elif mod.evaluacion_vinculada_id and not prev.evaluacion_vinculada_id:
                 duplicados_a_borrar.append(prev.id)
                 mapa_existentes[clave] = mod
-            else:
+            elif _es_contenido_generico_relleno(prev.contenido_json) and not _es_contenido_generico_relleno(mod.contenido_json):
+                duplicados_a_borrar.append(prev.id)
+                mapa_existentes[clave] = mod
+            elif not mod.evaluacion_vinculada_id:
                 duplicados_a_borrar.append(mod.id)
 
     if duplicados_a_borrar:
-        ModuloInteractivo.objects.filter(id__in=duplicados_a_borrar).delete()
+        try:
+            ModuloInteractivo.objects.filter(id__in=duplicados_a_borrar).delete()
+        except Exception:
+            pass
 
     actualizados_o_creados = 0
     for ev in Evaluacion.objects.select_related("curso").all().order_by("id"):
@@ -151,6 +164,17 @@ def migrar_evaluaciones_sin_sobrescribir():
             "evaluacion_20": [],
         }
 
+        # 1. Si ya existe un modulo vinculado a esta evaluacion, restaurar su enlace real si tenia relleno generico
+        if ev.id in mapa_por_vinculo:
+            mod_vinc = mapa_por_vinculo[ev.id]
+            if url_ext and _es_contenido_generico_relleno(mod_vinc.contenido_json):
+                mod_vinc.contenido_json = json.dumps(contenido_legacy, ensure_ascii=False)
+                mod_vinc.destreza_indicadores = desc or mod_vinc.destreza_indicadores
+                mod_vinc.save(update_fields=["contenido_json", "destreza_indicadores"])
+                actualizados_o_creados += 1
+            continue
+
+        # 2. Si coincide por curso y titulo, actualizar contenido y vincular solo si esta libre
         clave_ev = (ev.curso_id, _limpiar_titulo_comparacion(ev.titulo))
         mod_existente = mapa_existentes.get(clave_ev)
 
@@ -160,27 +184,39 @@ def migrar_evaluaciones_sin_sobrescribir():
                 mod_existente.contenido_json = json.dumps(contenido_legacy, ensure_ascii=False)
                 mod_existente.destreza_indicadores = desc or mod_existente.destreza_indicadores
                 cambios.extend(["contenido_json", "destreza_indicadores"])
-            if mod_existente.evaluacion_vinculada_id != ev.id:
+            if mod_existente.evaluacion_vinculada_id is None and ev.id not in mapa_por_vinculo:
                 mod_existente.evaluacion_vinculada = ev
                 cambios.append("evaluacion_vinculada")
             if cambios:
-                mod_existente.save(update_fields=cambios)
-                actualizados_o_creados += 1
+                try:
+                    mod_existente.save(update_fields=cambios)
+                    mapa_por_vinculo[ev.id] = mod_existente
+                    actualizados_o_creados += 1
+                except Exception:
+                    pass
+            continue
+
+        # 3. Crear modulo nuevo si no existia
+        if not ev.curso_id:
             continue
 
         esp, par = _detectar_esp_par(ev.curso.nombre if ev.curso else "")
-        nuevo_mod = ModuloInteractivo.objects.create(
-            titulo=titulo_limpio[:200],
-            asignatura="Matem\u00e1tica",
-            curso=ev.curso,
-            especialidad=esp,
-            paralelo=par,
-            destreza_indicadores=desc,
-            tiempo_minutos=30,
-            contenido_json=json.dumps(contenido_legacy, ensure_ascii=False),
-            evaluacion_vinculada=ev,
-        )
-        mapa_existentes[clave_ev] = nuevo_mod
-        actualizados_o_creados += 1
+        try:
+            nuevo_mod = ModuloInteractivo.objects.create(
+                titulo=titulo_limpio[:200],
+                asignatura="Matem\u00e1tica",
+                curso=ev.curso,
+                especialidad=esp,
+                paralelo=par,
+                destreza_indicadores=desc,
+                tiempo_minutos=30,
+                contenido_json=json.dumps(contenido_legacy, ensure_ascii=False),
+                evaluacion_vinculada=ev,
+            )
+            mapa_existentes[clave_ev] = nuevo_mod
+            mapa_por_vinculo[ev.id] = nuevo_mod
+            actualizados_o_creados += 1
+        except Exception:
+            pass
 
     return actualizados_o_creados
