@@ -1,3 +1,4 @@
+from django import forms
 import json
 import re
 from django.contrib import admin
@@ -234,8 +235,31 @@ class ResultadoEvaluacionAdmin(admin.ModelAdmin):
     mostrar_tema.admin_order_field = "evaluacion__titulo"
 
 
+class ModuloInteractivoAdminForm(forms.ModelForm):
+    enlace_externo_github = forms.URLField(
+        required=False,
+        label="Enlace Externo (GitHub Pages / Actividad)",
+        help_text="Pega aqu\u00ed tu link de GitHub Pages (ej. https://edwinlliguipuma-byte.github.io/...). Si lo llenas, el m\u00f3dulo abrir\u00e1 ese enlace con los datos autom\u00e1ticos del estudiante.",
+    )
+
+    class Meta:
+        model = ModuloInteractivo
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and self.instance.contenido_json:
+            try:
+                data = json.loads(self.instance.contenido_json)
+                self.fields["enlace_externo_github"].initial = (data.get("enlace_externo") or "").strip()
+            except Exception:
+                pass
+
+
 @admin.register(ModuloInteractivo)
 class ModuloInteractivoAdmin(admin.ModelAdmin):
+    form = ModuloInteractivoAdminForm
+
     def get_fieldsets(self, request, obj=None):
         fieldsets = list(super().get_fieldsets(request, obj))
         if fieldsets:
@@ -245,24 +269,6 @@ class ModuloInteractivoAdmin(admin.ModelAdmin):
                 campos.append("enlace_externo_github")
                 fieldsets[0] = (titulo_fs, {**opts_fs, "fields": tuple(campos)})
         return fieldsets
-
-    def get_form(self, request, obj=None, **kwargs):
-        form = super().get_form(request, obj, **kwargs)
-        from django import forms
-        url_actual = ""
-        if obj and obj.contenido_json:
-            try:
-                data = json.loads(obj.contenido_json)
-                url_actual = (data.get("enlace_externo") or "").strip()
-            except Exception:
-                pass
-        form.base_fields["enlace_externo_github"] = forms.URLField(
-            required=False,
-            initial=url_actual,
-            label="Enlace Externo (GitHub Pages / Actividad)",
-            help_text="Si pegas aqu\u00ed tu link de GitHub Pages (ej. https://edwinlliguipuma-byte.github.io/...), el m\u00f3dulo abrir\u00e1 ese enlace con los datos autom\u00e1ticos del estudiante.",
-        )
-        return form
 
     def save_model(self, request, obj, form, change):
         url_gh = (form.cleaned_data.get("enlace_externo_github") or "").strip()
@@ -277,6 +283,7 @@ class ModuloInteractivoAdmin(admin.ModelAdmin):
                 data["instrucciones"] = obj.destreza_indicadores
             obj.contenido_json = json.dumps(data, ensure_ascii=False)
         super().save_model(request, obj, form, change)
+
 
     list_display = ("titulo", "tipo_columna_sabana", "curso", "especialidad", "paralelo", "fecha_creacion")
     list_filter = ("curso", "especialidad", "paralelo")
