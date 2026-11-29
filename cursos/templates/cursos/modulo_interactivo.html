@@ -1282,5 +1282,136 @@
 </script>
 <!-- FIN_PORTADA_Y_UNICO_INTENTO -->
 
+
+<!-- SISTEMA ANTI-TRAMPA BGU -->
+<style>
+  .at-no-copy { -webkit-user-select:none!important; -moz-user-select:none!important; user-select:none!important; }
+  #barraAntiTrampa { position:sticky; top:8px; z-index:9990; }
+</style>
+<div id="modalCierreAntiTrampa" class="hidden fixed inset-0 z-[9999] bg-slate-950/95 flex items-center justify-center p-4">
+  <div class="max-w-md w-full bg-slate-900 border-2 border-red-500 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+    <div class="inline-block px-3 py-1 rounded-full bg-red-500/20 border border-red-400 text-red-200 text-xs font-black uppercase">&#128680; Sistema Anti-Trampa Activado</div>
+    <h3 class="text-xl font-black text-white">Evaluaci&oacute;n Cerrada Autom&aacute;ticamente</h3>
+    <p id="motivoCierreAT" class="text-sm text-red-200 font-semibold"></p>
+    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
+      <p class="text-xs text-slate-400 uppercase font-bold">Calificaci&oacute;n hasta donde avanzaste</p>
+      <p id="notaCierreAT" class="text-3xl font-black text-amber-400 mt-1">Registrando...</p>
+      <p id="detalleCierreAT" class="text-xs text-slate-300 mt-1"></p>
+    </div>
+    <button type="button" onclick="document.getElementById('modalCierreAntiTrampa').classList.add('hidden')" class="w-full bg-red-600 hover:bg-red-500 text-white font-black py-3 rounded-xl text-sm cursor-pointer">Entendido &bull; Ver Resultado</button>
+  </div>
+</div>
+<script>
+(function(){
+  if(window.__AT_BGU__) return; window.__AT_BGU__=true;
+  let segs=30*60, timer=null, activa=false, cerrada=false, mezclada=false;
+
+  function evalVisible(){
+    if(cerrada) return false;
+    const els=document.querySelectorAll('#seccionEvaluacion,#paso4,#bloqueEvaluacion,#contenedorEvaluacion,#formEvaluacion,[data-paso="4"],[id*="eval" i]');
+    for(const el of els){
+      if(!el || /modalCierre|barraAntiTrampa|bloqueada|cerrada/i.test(el.id||'')) continue;
+      const st=getComputedStyle(el);
+      if(st.display!=='none' && st.visibility!=='hidden' && el.offsetHeight>80){
+        if(el.querySelectorAll('input[type="radio"],input[type="checkbox"],select,textarea').length>=2) return true;
+      }
+    }
+    if(location.pathname.includes('evaluacion')){
+      const b=document.querySelector('form button[type="submit"]');
+      if(b && !b.disabled && document.querySelectorAll('form input[type="radio"]').length>=2) return true;
+    }
+    return false;
+  }
+
+  function mezclarOpciones(){
+    if(mezclada) return; mezclada=true;
+    const g={};
+    document.querySelectorAll('input[type="radio"]').forEach(r=>{ if(r.name){ (g[r.name]=g[r.name]||[]).push(r); }});
+    Object.values(g).forEach(arr=>{
+      if(arr.length<2) return;
+      const items=arr.map(r=>r.closest('label')||r.parentElement).filter(Boolean);
+      const p=items[0]&&items[0].parentElement;
+      if(!p || !items.every(x=>x.parentElement===p)) return;
+      for(let i=items.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); p.appendChild(items[j]); items.splice(j,1); }
+    });
+  }
+
+  function iniciar(){
+    if(activa||cerrada) return; activa=true;
+    document.body.classList.add('at-no-copy');
+    mezclarOpciones();
+    if(!document.getElementById('barraAntiTrampa')){
+      const b=document.createElement('div'); b.id='barraAntiTrampa';
+      b.className='max-w-3xl mx-auto mb-3 bg-red-950/95 border border-red-500 text-red-100 px-4 py-2.5 rounded-2xl shadow-lg flex items-center justify-between gap-3 text-xs';
+      b.innerHTML='<div class="font-bold">&#128737;&#65039; Examen Vigilado (30 min): Si cambias de pesta&ntilde;a, sales de la pantalla o copias texto, se cerrar&aacute; y calificar&aacute; hasta donde llegaste.</div><div id="relojAT" class="font-mono font-black text-sm bg-slate-950 text-amber-300 px-3 py-1 rounded-xl border border-amber-500/40 shrink-0">30:00</div>';
+      document.body.insertBefore(b, document.body.firstChild);
+    }
+    timer=setInterval(()=>{
+      if(!activa||cerrada) return;
+      segs--;
+      const r=document.getElementById('relojAT');
+      if(r){
+        r.innerText=String(Math.max(0,Math.floor(segs/60))).padStart(2,'0')+':'+String(Math.max(0,segs%60)).padStart(2,'0');
+        if(segs<=60) r.classList.add('text-red-400','animate-pulse');
+      }
+      if(segs<=0) cerrarPorTrampa('Se agotó el tiempo límite de 30 minutos.');
+    },1000);
+  }
+
+  function detener(){
+    activa=false; document.body.classList.remove('at-no-copy');
+    if(timer){ clearInterval(timer); timer=null; }
+    const b=document.getElementById('barraAntiTrampa'); if(b) b.remove();
+  }
+
+  function cerrarPorTrampa(motivo){
+    if(cerrada) return; cerrada=true; detener();
+    window.__FORCE_PARTIAL_SUBMIT__=true;
+    const pregs=new Set(), resp=new Set();
+    document.querySelectorAll('input[type="radio"]').forEach(r=>{ if(r.name){ pregs.add(r.name); if(r.checked) resp.add(r.name); }});
+    const origA=window.alert, origC=window.confirm;
+    window.alert=function(){}; window.confirm=function(){ return true; };
+
+    let ok=false;
+    try{
+      for(const fn of ['calificarEvaluacion','finalizarEvaluacion','enviarEvaluacion','procesarEvaluacion','evaluarCuestionario']){
+        if(typeof window[fn]==='function'){ window[fn](true); ok=true; break; }
+      }
+      if(!ok){
+        const btn=Array.from(document.querySelectorAll('button')).find(b=>!b.disabled && b.offsetParent!==null && /calificar|finalizar evaluaci|enviar evaluaci|terminar evaluaci/i.test(b.innerText||''));
+        if(btn){ btn.click(); ok=true; }
+      }
+      if(!ok){
+        const f=document.querySelector('form[method="post" i]');
+        if(f){ f.submit(); ok=true; }
+      }
+    }catch(e){}
+    setTimeout(()=>{
+      window.alert=origA; window.confirm=origC;
+      document.querySelectorAll('input[type="radio"],input[type="checkbox"],select,textarea').forEach(el=>{ el.disabled=true; });
+      document.getElementById('motivoCierreAT').innerText=motivo;
+      document.getElementById('detalleCierreAT').innerText=pregs.size>0 ? `Respondiste ${resp.size} de ${pregs.size} preguntas antes del cierre.` : 'Se calificó tu avance hasta el cierre.';
+      let nota='Registrada';
+      const nEl=document.querySelector('#notaObtenida,#calificacionFinal,#notaFinalCerrada,[id*="nota" i]');
+      if(nEl && /[0-9]/.test(nEl.innerText||'')) nota=nEl.innerText.trim();
+      document.getElementById('notaCierreAT').innerText=nota;
+      document.getElementById('modalCierreAntiTrampa').classList.remove('hidden');
+    },450);
+  }
+
+  setInterval(()=>{ if(!cerrada){ evalVisible() ? iniciar() : detener(); } },700);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden && activa && !cerrada) cerrarPorTrampa('Cierre automático: cambiaste de pestaña o saliste de la pantalla durante la evaluación.'); });
+  window.addEventListener('blur',()=>{ if(activa && !cerrada) setTimeout(()=>{ if((document.hidden || !document.hasFocus()) && activa && !cerrada) cerrarPorTrampa('Cierre automático: se detectó cambio de ventana o pantalla dividida.'); },350); });
+  ['copy','cut','contextmenu'].forEach(ev=>document.addEventListener(ev,e=>{ if(activa && !cerrada){ e.preventDefault(); cerrarPorTrampa('Cierre automático: intentaste copiar texto o abrir menú contextual.'); } },true));
+  document.addEventListener('keydown',e=>{
+    if(!activa||cerrada) return;
+    const k=(e.key||'').toLowerCase();
+    if(e.key==='F12' || ((e.ctrlKey||e.metaKey)&&['c','x','u','s','p'].includes(k)) || ((e.ctrlKey||e.metaKey)&&e.shiftKey&&['i','j','c'].includes(k))){
+      e.preventDefault(); cerrarPorTrampa('Cierre automático: atajo de teclado no permitido en evaluación.');
+    }
+  },true);
+})();
+</script>
+
 </body>
 </html>

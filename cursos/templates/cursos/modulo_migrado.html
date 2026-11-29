@@ -290,6 +290,8 @@
                 u.searchParams.set("especialidad", infoActual.especialidad);
                 u.searchParams.set("paralelo", infoActual.paralelo);
                 u.searchParams.set("asignatura", ASIGNATURA_TXT);
+                u.searchParams.set("antitrampa", "1");
+                u.searchParams.set("tiempo_min", "30");
                 if (soloRepaso) {
                     u.searchParams.set("solo_repaso", "1");
                     u.searchParams.set("bloquear_eval", "1");
