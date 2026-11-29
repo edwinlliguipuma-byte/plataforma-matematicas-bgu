@@ -1,3 +1,4 @@
+import json
 import re
 from django.contrib import admin
 from django.urls import reverse
@@ -235,6 +236,38 @@ class ResultadoEvaluacionAdmin(admin.ModelAdmin):
 
 @admin.register(ModuloInteractivo)
 class ModuloInteractivoAdmin(admin.ModelAdmin):
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+        from django import forms
+        url_actual = ""
+        if obj and obj.contenido_json:
+            try:
+                data = json.loads(obj.contenido_json)
+                url_actual = (data.get("enlace_externo") or "").strip()
+            except Exception:
+                pass
+        form.base_fields["enlace_externo_github"] = forms.URLField(
+            required=False,
+            initial=url_actual,
+            label="Enlace Externo (GitHub Pages / Actividad)",
+            help_text="Si pegas aqu\u00ed tu link de GitHub Pages (ej. https://edwinlliguipuma-byte.github.io/...), el m\u00f3dulo abrir\u00e1 ese enlace con los datos autom\u00e1ticos del estudiante.",
+        )
+        return form
+
+    def save_model(self, request, obj, form, change):
+        url_gh = (form.cleaned_data.get("enlace_externo_github") or "").strip()
+        if url_gh:
+            try:
+                data = json.loads(obj.contenido_json) if obj.contenido_json else {}
+            except Exception:
+                data = {}
+            data["es_migrado_externo"] = True
+            data["enlace_externo"] = url_gh
+            if obj.destreza_indicadores and not data.get("instrucciones"):
+                data["instrucciones"] = obj.destreza_indicadores
+            obj.contenido_json = json.dumps(data, ensure_ascii=False)
+        super().save_model(request, obj, form, change)
+
     list_display = ("titulo", "tipo_columna_sabana", "curso", "especialidad", "paralelo", "fecha_creacion")
     list_filter = ("curso", "especialidad", "paralelo")
     search_fields = ("titulo", "asignatura")

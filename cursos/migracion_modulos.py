@@ -8,22 +8,22 @@ def limpiar_signos_utf8(texto):
     if not texto:
         return texto
     reemplazos = [
-        ("Matem?tica", "Matemática"),
-        ("matem?tica", "matemática"),
-        ("MATEM?TICA", "MATEMÁTICA"),
-        ("Inform?tica", "Informática"),
-        ("inform?tica", "informática"),
-        ("INFORM?TICA", "INFORMÁTICA"),
-        ("M?dulo", "Módulo"),
-        ("m?dulo", "módulo"),
-        ("M?DULO", "MÓDULO"),
-        ("Evaluaci?n", "Evaluación"),
-        ("evaluaci?n", "evaluación"),
-        ("EVALUACI?N", "EVALUACIÓN"),
-        ("Acad?mico", "Académico"),
-        ("Acad?mica", "Académica"),
-        ("C?dula", "Cédula"),
-        ("N?mero", "Número"),
+        ("Matem?tica", "Matem\u00e1tica"),
+        ("matem?tica", "matem\u00e1tica"),
+        ("MATEM?TICA", "MATEM\u00c1TICA"),
+        ("Inform?tica", "Inform\u00e1tica"),
+        ("inform?tica", "inform\u00e1tica"),
+        ("INFORM?TICA", "INFORM\u00c1TICA"),
+        ("M?dulo", "M\u00f3dulo"),
+        ("m?dulo", "m\u00f3dulo"),
+        ("M?DULO", "M\u00d3DULO"),
+        ("Evaluaci?n", "Evaluaci\u00f3n"),
+        ("evaluaci?n", "evaluaci\u00f3n"),
+        ("EVALUACI?N", "EVALUACI\u00d3N"),
+        ("Acad?mico", "Acad\u00e9mico"),
+        ("Acad?mica", "Acad\u00e9mica"),
+        ("C?dula", "C\u00e9dula"),
+        ("N?mero", "N\u00famero"),
     ]
     res = texto
     for mal, bien in reemplazos:
@@ -33,7 +33,8 @@ def limpiar_signos_utf8(texto):
 
 def _limpiar_titulo_comparacion(titulo):
     txt = limpiar_signos_utf8(titulo or "").strip()
-    txt = re.sub(r"^\[(?:m[oó]dulo\s*ia|eis|evaluaci[oó]n\s*ia)\]\s*", "", txt, flags=re.IGNORECASE)
+    txt = re.sub(r"^\[(?:m[o\u00f3]dulo\s*ia|eis|evaluaci[o\u00f3]n\s*ia)\]\s*", "", txt, flags=re.IGNORECASE)
+    txt = re.sub(r"\s*-\s*(?:1ro|2do|3ro)\s+BGU.*$", "", txt, flags=re.IGNORECASE)
     txt = "".join(
         c for c in unicodedata.normalize("NFD", txt.upper()) if unicodedata.category(c) != "Mn"
     )
@@ -42,11 +43,11 @@ def _limpiar_titulo_comparacion(titulo):
 
 def _detectar_esp_par(nombre_curso):
     texto = (nombre_curso or "").lower()
-    esp = "Informática"
+    esp = "Inform\u00e1tica"
     if "contab" in texto:
         esp = "Contabilidad"
     elif "inform" in texto:
-        esp = "Informática"
+        esp = "Inform\u00e1tica"
     elif "venta" in texto:
         esp = "Ventas"
     elif "agrop" in texto:
@@ -58,6 +59,25 @@ def _detectar_esp_par(nombre_curso):
             par = letra
             break
     return esp, par
+
+
+def _es_contenido_generico_relleno(contenido_json_str):
+    if not contenido_json_str:
+        return True
+    try:
+        data = json.loads(contenido_json_str)
+    except Exception:
+        return True
+    if data.get("es_migrado_externo") and (data.get("enlace_externo") or "").strip():
+        return False
+    raw = contenido_json_str.lower()
+    frases_genericas = [
+        "analizar la relacion entre terminos consecutivos",
+        "reconocer si es aritmetica, geometrica o especial",
+        "usar la ecuacion general del termino",
+        "obtener el valor solicitado o la suma",
+    ]
+    return any(f in raw for f in frases_genericas)
 
 
 def reparar_registros_corruptos():
@@ -83,36 +103,33 @@ def reparar_registros_corruptos():
 def migrar_evaluaciones_sin_sobrescribir():
     reparar_registros_corruptos()
 
-    existentes_por_vinculo = set(
-        ModuloInteractivo.objects.exclude(evaluacion_vinculada__isnull=True)
-        .values_list("evaluacion_vinculada_id", flat=True)
-    )
-
     mapa_existentes = {}
-    for mod in ModuloInteractivo.objects.select_related("curso").all():
+    duplicados_a_borrar = []
+    for mod in ModuloInteractivo.objects.select_related("curso").all().order_by("id"):
         clave = (mod.curso_id, _limpiar_titulo_comparacion(mod.titulo))
         if clave not in mapa_existentes:
             mapa_existentes[clave] = mod
+        else:
+            prev = mapa_existentes[clave]
+            # Conservar el que tenga enlace real o vinculacion, eliminar el duplicado generico
+            if _es_contenido_generico_relleno(prev.contenido_json) and not _es_contenido_generico_relleno(mod.contenido_json):
+                duplicados_a_borrar.append(prev.id)
+                mapa_existentes[clave] = mod
+            else:
+                duplicados_a_borrar.append(mod.id)
 
-    creados = 0
+    if duplicados_a_borrar:
+        ModuloInteractivo.objects.filter(id__in=duplicados_a_borrar).delete()
+
+    actualizados_o_creados = 0
     for ev in Evaluacion.objects.select_related("curso").all().order_by("id"):
-        if ev.id in existentes_por_vinculo:
-            continue
-
-        clave_ev = (ev.curso_id, _limpiar_titulo_comparacion(ev.titulo))
-        if clave_ev in mapa_existentes:
-            mod_existente = mapa_existentes[clave_ev]
-            if mod_existente.evaluacion_vinculada_id is None:
-                mod_existente.evaluacion_vinculada = ev
-                mod_existente.save(update_fields=["evaluacion_vinculada"])
-            continue
-
         titulo_limpio = re.sub(
-            r"^\[(?:m[oó]dulo\s*ia|eis|evaluaci[oó]n\s*ia)\]\s*",
+            r"^\[(?:m[o\u00f3]dulo\s*ia|eis|evaluaci[o\u00f3]n\s*ia)\]\s*",
             "",
             limpiar_signos_utf8(ev.titulo or "").strip(),
             flags=re.IGNORECASE,
-        ).strip() or "Módulo Académico"
+        ).strip() or "M\u00f3dulo Acad\u00e9mico"
+        titulo_limpio = re.sub(r"\s*-\s*(?:1ro|2do|3ro)\s+BGU.*$", "", titulo_limpio, flags=re.IGNORECASE).strip()
 
         desc = limpiar_signos_utf8(ev.descripcion or "").strip()
         url_ext = (ev.enlace_externo or "").strip()
@@ -121,7 +138,6 @@ def migrar_evaluaciones_sin_sobrescribir():
             if m_url:
                 url_ext = m_url.group(0).rstrip(".,;)")
 
-        esp, par = _detectar_esp_par(ev.curso.nombre if ev.curso else "")
         contenido_legacy = {
             "es_migrado_externo": True,
             "subtitulo": titulo_limpio,
@@ -135,9 +151,27 @@ def migrar_evaluaciones_sin_sobrescribir():
             "evaluacion_20": [],
         }
 
+        clave_ev = (ev.curso_id, _limpiar_titulo_comparacion(ev.titulo))
+        mod_existente = mapa_existentes.get(clave_ev)
+
+        if mod_existente:
+            cambios = []
+            if url_ext and _es_contenido_generico_relleno(mod_existente.contenido_json):
+                mod_existente.contenido_json = json.dumps(contenido_legacy, ensure_ascii=False)
+                mod_existente.destreza_indicadores = desc or mod_existente.destreza_indicadores
+                cambios.extend(["contenido_json", "destreza_indicadores"])
+            if mod_existente.evaluacion_vinculada_id != ev.id:
+                mod_existente.evaluacion_vinculada = ev
+                cambios.append("evaluacion_vinculada")
+            if cambios:
+                mod_existente.save(update_fields=cambios)
+                actualizados_o_creados += 1
+            continue
+
+        esp, par = _detectar_esp_par(ev.curso.nombre if ev.curso else "")
         nuevo_mod = ModuloInteractivo.objects.create(
             titulo=titulo_limpio[:200],
-            asignatura="Matemática",
+            asignatura="Matem\u00e1tica",
             curso=ev.curso,
             especialidad=esp,
             paralelo=par,
@@ -147,6 +181,6 @@ def migrar_evaluaciones_sin_sobrescribir():
             evaluacion_vinculada=ev,
         )
         mapa_existentes[clave_ev] = nuevo_mod
-        creados += 1
+        actualizados_o_creados += 1
 
-    return creados
+    return actualizados_o_creados

@@ -177,6 +177,7 @@
                 urlObj.searchParams.set("curso", datos.curso);
                 urlObj.searchParams.set("especialidad", datos.especialidad);
                 urlObj.searchParams.set("paralelo", datos.paralelo);
+                urlObj.searchParams.set("asignatura", "{{ asignatura_limpia|escapejs }}");
                 return urlObj.toString();
             } catch (e) {
                 const sep = ENLACE_BASE.includes("?") ? "&" : "?";
@@ -227,7 +228,7 @@
             const bloqueYa = document.getElementById("bloqueYaEvaluadoMigrado");
             const contAccion = document.getElementById("contenedorAccionMigrado");
 
-            if (info.ya_evaluado || yaHizoLocal) {
+            if (false) {
                 cancelarAutoApertura();
                 if (bloqueYa) bloqueYa.classList.remove("hidden");
                 if (contAccion) contAccion.classList.add("hidden");
