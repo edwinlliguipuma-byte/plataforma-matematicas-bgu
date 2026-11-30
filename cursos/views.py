@@ -290,7 +290,26 @@ def api_guardar_nota_evaluacion(request):
         if not cedula or not evaluacion_id:
             return _agregar_cors(JsonResponse({'ok': False, 'error': 'Faltan datos del estudiante o módulo'}, status=400))
 
-        estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
+        # CEDULA_PRUEBA_DOCENTE: acceso multi-curso (2do y 3ero BGU) para pruebas del docente
+            CursoModel = EstudiantePerfil._meta.get_field('curso').related_model
+            todos_cursos_prueba = list(CursoModel.objects.all().order_by('nombre'))
+            if cedula == '0912457215' and todos_cursos_prueba:
+                estudiante, _ = EstudiantePerfil.objects.get_or_create(
+                    cedula='0912457215',
+                    defaults={
+                        'apellidos_nombres': 'LLIGUIPUMA EDWIN (PRUEBA DOCENTE)',
+                        'curso': todos_cursos_prueba[0],
+                    }
+                )
+                curso_id_param = (request.POST.get('curso_id') or request.GET.get('curso_id') or '').strip()
+                if curso_id_param.isdigit():
+                    nuevo_curso = CursoModel.objects.filter(id=int(curso_id_param)).first()
+                    if nuevo_curso and estudiante.curso_id != nuevo_curso.id:
+                        estudiante.curso = nuevo_curso
+                        estudiante.save(update_fields=['curso'])
+                estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(id=estudiante.id)
+            else:
+                estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
         evaluacion = Evaluacion.objects.select_related('curso').get(id=evaluacion_id)
 
         if estudiante.curso_id != evaluacion.curso_id:
@@ -400,6 +419,7 @@ def subir_tarea(request, tarea_id):
         'tarea': tarea,
         'tipo_tarea': tipo,
         'error': error,
+        'todos_cursos_prueba': list(EstudiantePerfil._meta.get_field('curso').related_model.objects.all().order_by('nombre')) if cedula == '0912457215' else [],
         'cedula_inicial': cedula_inicial,
         'tiene_muestra_sello': tiene_muestra_sello,
     })
