@@ -82,7 +82,7 @@
 
   .en-main-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-columns: minmax(0, 1fr) 315px;
     gap: 1.35rem;
     align-items: start;
   }
@@ -139,11 +139,11 @@
   .en-kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1rem;
+    gap: 0.95rem;
     margin-bottom: 1.5rem;
   }
 
-  @media (max-width: 900px) {
+  @media (max-width: 960px) {
     .en-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
@@ -155,13 +155,14 @@
     background: #ffffff;
     border: 1px solid var(--en-border);
     border-radius: 18px;
-    padding: 1.1rem 1.15rem;
+    padding: 1rem 1.05rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
     box-shadow: 0 4px 16px rgba(11, 61, 46, 0.04);
     text-decoration: none !important;
+    min-width: 0;
   }
 
   .en-kpi-card:hover {
@@ -172,18 +173,19 @@
   .en-kpi-top {
     display: flex;
     align-items: center;
-    gap: 0.85rem;
-    margin-bottom: 0.85rem;
+    gap: 0.75rem;
+    margin-bottom: 0.8rem;
+    min-width: 0;
   }
 
   .en-kpi-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.25rem;
+    font-size: 1.15rem;
     flex-shrink: 0;
   }
 
@@ -193,16 +195,17 @@
   .en-kpi-purple { background: #f1ebfe; color: #6d28d9; }
 
   .en-kpi-num {
-    font-size: 1.25rem;
+    font-size: 1.06rem;
     font-weight: 800;
     color: #10231c;
-    line-height: 1.15;
+    line-height: 1.2;
   }
 
   .en-kpi-label {
-    font-size: 0.79rem;
+    font-size: 0.77rem;
     color: #5a6e66;
     font-weight: 600;
+    margin-top: 2px;
   }
 
   .en-kpi-link {
@@ -303,7 +306,7 @@
     font-size: 0.83rem;
     color: #5a6e66;
     margin: 0 0 0.9rem 0;
-    line-height: 1.4;
+    line-height: 1.45;
     flex: 1;
   }
 
@@ -351,6 +354,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.1rem;
+    align-items: start;
   }
 
   @media (max-width: 768px) {
@@ -541,20 +545,20 @@
       </div>
       <div>
         <div style="font-size:0.74rem; font-weight:700; color:#5a6e66; text-transform:uppercase;">Unidad Educativa</div>
-        <div style="font-size:1.05rem; font-weight:800; color:#0b3d2e;">"Dr. Enrique Noboa"</div>
-        <div style="font-size:0.74rem; font-weight:600; color:#b88917;">Ciencia, Matem?tica y Excelencia</div>
+        <div style="font-size:1.05rem; font-weight:800; color:#0b3d2e;">&quot;Dr. Enrique Noboa&quot;</div>
+        <div style="font-size:0.74rem; font-weight:600; color:#b88917;">Ciencia, Matem&aacute;tica y Excelencia</div>
       </div>
     </div>
 
     <div class="en-inst-center">
-      <h1 class="en-inst-title">PLATAFORMA ACAD?MICA BGU</h1>
-      <div class="en-inst-sub">Matem?tica Interactiva y Gesti?n Docente</div>
+      <h1 class="en-inst-title">PLATAFORMA ACAD&Eacute;MICA BGU</h1>
+      <div class="en-inst-sub">Matem&aacute;tica Interactiva y Gesti&oacute;n Docente</div>
     </div>
 
     <div class="en-inst-side">
       <div style="text-align:right;">
-        <div style="font-size:0.72rem; font-weight:700; color:#5a6e66; text-transform:uppercase;">Rep?blica del Ecuador</div>
-        <div style="font-size:0.95rem; font-weight:800; color:#0b3d2e;">MINISTERIO DE EDUCACI?N</div>
+        <div style="font-size:0.72rem; font-weight:700; color:#5a6e66; text-transform:uppercase;">Rep&uacute;blica del Ecuador</div>
+        <div style="font-size:0.95rem; font-weight:800; color:#0b3d2e;">MINISTERIO DE EDUCACI&Oacute;N</div>
         <div style="font-size:0.74rem; font-weight:600; color:#156b50;">Bachillerato General Unificado</div>
       </div>
     </div>
@@ -564,11 +568,11 @@
     <div>
       <div class="en-welcome-row">
         <div>
-          <h2 class="en-welcome-title">?Bienvenido/a, {{ user.first_name|default:user.username }}! ??</h2>
-          <p class="en-welcome-desc">Este es tu espacio de gesti?n acad?mica. Explora tus cursos, registra notas o crea m?dulos con IA.</p>
+          <h2 class="en-welcome-title">&iexcl;Bienvenido/a, {{ user.first_name|default:user.username }}! &#128075;</h2>
+          <p class="en-welcome-desc">Este es tu espacio de gesti&oacute;n acad&eacute;mica. Explora tus cursos, registra notas o crea m&oacute;dulos con IA.</p>
         </div>
         <div class="en-quick-search">
-          <input type="text" id="enDashFilter" placeholder="Filtrar m?dulos, cursos o herramientas..." autocomplete="off">
+          <input type="text" id="enDashFilter" placeholder="Filtrar m&oacute;dulos, cursos o herramientas..." autocomplete="off">
         </div>
       </div>
 
@@ -581,45 +585,45 @@
               <div class="en-kpi-label">Notas y cursos BGU</div>
             </div>
           </div>
-          <div class="en-kpi-link" style="color:#0f513c;">Abrir Panel Docente ?</div>
+          <div class="en-kpi-link" style="color:#0f513c;">Abrir Panel Docente &rarr;</div>
         </a>
 
-        <a href="/admin/cursos/moduloia/" data-sync-link="Crear M?dulo IA" class="en-kpi-card en-searchable">
+        <a href="/admin/cursos/moduloia/" data-sync-link="Crear M" class="en-kpi-card en-searchable">
           <div class="en-kpi-top">
             <div class="en-kpi-icon en-kpi-blue"><i class="fas fa-robot"></i></div>
             <div>
-              <div class="en-kpi-num">M?dulos IA</div>
+              <div class="en-kpi-num">M&oacute;dulos IA</div>
               <div class="en-kpi-label">Generador educativo</div>
             </div>
           </div>
-          <div class="en-kpi-link" style="color:#1d4ed8;">Crear M?dulo IA ?</div>
+          <div class="en-kpi-link" style="color:#1d4ed8;">Crear M&oacute;dulo IA &rarr;</div>
         </a>
 
         <a href="/admin/cursos/registroasistencia/" data-sync-link="Asistencia Offline" class="en-kpi-card en-searchable">
           <div class="en-kpi-top">
             <div class="en-kpi-icon en-kpi-gold"><i class="fas fa-mobile-alt"></i></div>
             <div>
-              <div class="en-kpi-num">Asistencia & Pizarra</div>
-              <div class="en-kpi-label">App m?vil en clase</div>
+              <div class="en-kpi-num">Asistencia &amp; Pizarra</div>
+              <div class="en-kpi-label">App m&oacute;vil en clase</div>
             </div>
           </div>
-          <div class="en-kpi-link" style="color:#b88917;">Abrir App Pizarra ?</div>
+          <div class="en-kpi-link" style="color:#b88917;">Abrir App Pizarra &rarr;</div>
         </a>
 
-        <a href="/admin/cursos/evaluacion/" data-sync-link="S?bana Trimestral" class="en-kpi-card en-searchable">
+        <a href="/admin/cursos/evaluacion/" data-sync-link="Trimestral" class="en-kpi-card en-searchable">
           <div class="en-kpi-top">
             <div class="en-kpi-icon en-kpi-purple"><i class="fas fa-table"></i></div>
             <div>
-              <div class="en-kpi-num">S?bana Trimestral</div>
+              <div class="en-kpi-num">S&aacute;bana Trimestral</div>
               <div class="en-kpi-label">Promedios y reportes</div>
             </div>
           </div>
-          <div class="en-kpi-link" style="color:#6d28d9;">Ver S?bana ?</div>
+          <div class="en-kpi-link" style="color:#6d28d9;">Ver S&aacute;bana &rarr;</div>
         </a>
       </div>
 
       <div class="en-section-head">
-        <h3 class="en-section-title"><i class="fas fa-book-open" style="color:#156b50;"></i> Herramientas Acad?micas Principales</h3>
+        <h3 class="en-section-title"><i class="fas fa-book-open" style="color:#156b50;"></i> Herramientas Acad&eacute;micas Principales</h3>
       </div>
 
       <div class="en-featured-grid">
@@ -631,9 +635,9 @@
             </svg>
           </div>
           <div class="en-course-body">
-            <span class="en-pill en-pill-emerald">Pizarra & Notas</span>
+            <span class="en-pill en-pill-emerald">Pizarra &amp; Notas</span>
             <h4 class="en-course-title">Panel Docente y Pizarra</h4>
-            <p class="en-course-desc">Calificaci?n r?pida en clase, m?ltiples notas por d?a y c?lculo autom?tico de promedios.</p>
+            <p class="en-course-desc">Calificaci&oacute;n r&aacute;pida en clase, m&uacute;ltiples notas por d&iacute;a y c&aacute;lculo autom&aacute;tico de promedios.</p>
             <div class="en-progress-row">
               <div class="en-progress-track"><div class="en-progress-fill-emerald"></div></div>
               <span style="font-size:0.76rem; font-weight:800; color:#0f513c;">Activo</span>
@@ -655,14 +659,14 @@
           </div>
           <div class="en-course-body">
             <span class="en-pill en-pill-blue">Inteligencia Artificial</span>
-            <h4 class="en-course-title">M?dulos Interactivos IA</h4>
-            <p class="en-course-desc">Generaci?n de gu?as did?cticas, ejercicios de Matem?tica BGU y recursos interactivos.</p>
+            <h4 class="en-course-title">M&oacute;dulos Interactivos IA</h4>
+            <p class="en-course-desc">Generaci&oacute;n de gu&iacute;as did&aacute;cticas, ejercicios de Matem&aacute;tica BGU y recursos interactivos.</p>
             <div class="en-progress-row">
               <div class="en-progress-track"><div class="en-progress-fill-blue"></div></div>
               <span style="font-size:0.76rem; font-weight:800; color:#1d4ed8;">IA Lista</span>
             </div>
             <div class="en-course-actions">
-              <a href="/admin/cursos/moduloia/" data-sync-link="Crear M?dulo IA" class="en-btn-open" style="background:#1d4ed8;">Crear / Abrir M?dulo IA</a>
+              <a href="/admin/cursos/moduloia/" data-sync-link="Crear M" class="en-btn-open" style="background:#1d4ed8;">Crear / Abrir M&oacute;dulo IA</a>
             </div>
           </div>
         </div>
@@ -677,10 +681,10 @@
           <div class="en-course-body">
             <span class="en-pill en-pill-gold">Seguimiento BGU</span>
             <h4 class="en-course-title">Aula Virtual y Reportes</h4>
-            <p class="en-course-desc">Portal estudiantil, control de tareas, esquelas de incumplimiento y s?bana trimestral.</p>
+            <p class="en-course-desc">Portal estudiantil, control de tareas, esquelas de incumplimiento y s&aacute;bana trimestral.</p>
             <div class="en-progress-row">
               <div class="en-progress-track"><div class="en-progress-fill-gold"></div></div>
-              <span style="font-size:0.76rem; font-weight:800; color:#b88917;">Al d?a</span>
+              <span style="font-size:0.76rem; font-weight:800; color:#b88917;">Al d&iacute;a</span>
             </div>
             <div class="en-course-actions">
               <a href="/admin/cursos/registrotarea/" data-sync-link="Aula Virtual" class="en-btn-open" style="background:#b88917;">Ir al Aula Virtual</a>
@@ -690,7 +694,7 @@
       </div>
 
       <div class="en-section-head">
-        <h3 class="en-section-title"><i class="fas fa-layer-group" style="color:#b88917;"></i> Administraci?n Completa del Sistema</h3>
+        <h3 class="en-section-title"><i class="fas fa-layer-group" style="color:#b88917;"></i> Administraci&oacute;n Completa del Sistema</h3>
       </div>
 
       <div class="en-modules-grid">
@@ -698,7 +702,7 @@
         <div class="en-app-box en-searchable">
           <div class="en-app-box-title">
             <span>{{ app.name }}</span>
-            <span style="font-size:0.74rem; background:#e6f4ef; color:#0f513c; padding:2px 9px; border-radius:99px;">{{ app.models|length }} m?dulos</span>
+            <span style="font-size:0.74rem; background:#e6f4ef; color:#0f513c; padding:2px 9px; border-radius:99px;">{{ app.models|length }} m&oacute;dulos</span>
           </div>
           {% for model in app.models %}
           <div class="en-model-row en-searchable">
@@ -709,7 +713,7 @@
             {% endif %}
             <div class="en-model-btns">
               {% if model.add_url %}
-                <a href="{{ model.add_url }}" class="en-tag-add">+ A?adir</a>
+                <a href="{{ model.add_url }}" class="en-tag-add">+ A&ntilde;adir</a>
               {% endif %}
               {% if model.admin_url %}
                 <a href="{{ model.admin_url }}" class="en-tag-edit">Gestionar</a>
@@ -726,7 +730,7 @@
       <div class="en-side-card">
         <div class="en-cal-header">
           <div style="font-weight:800; font-size:0.96rem; color:#0b3d2e;">
-            <i class="far fa-calendar-alt" style="color:#156b50; margin-right:5px;"></i> Calendario acad?mico
+            <i class="far fa-calendar-alt" style="color:#156b50; margin-right:5px;"></i> Calendario acad&eacute;mico
           </div>
           <div style="display:flex; gap:4px;">
             <button type="button" class="en-cal-nav" id="enCalPrev">&lt;</button>
@@ -759,7 +763,7 @@
                 {% endif %}
               </div>
               <div style="font-size:0.74rem; color:#5a6e66;">
-                {% if entry.content_type %}{{ entry.content_type.name|capfirst }}{% endif %} ? {{ entry.action_time|timesince }}
+                {% if entry.content_type %}{{ entry.content_type.name|capfirst }}{% endif %} &middot; {{ entry.action_time|timesince }}
               </div>
             </div>
           </div>
@@ -770,7 +774,7 @@
   </div>
 
   <div class="en-bottom-motto">
-    ? Formamos bachilleres con pensamiento cr?tico, rigor matem?tico y excelencia acad?mica ? U.E. "Dr. Enrique Noboa" ?
+    &#10022; Formamos bachilleres con pensamiento cr&iacute;tico, rigor matem&aacute;tico y excelencia acad&eacute;mica &middot; U.E. &quot;Dr. Enrique Noboa&quot; &#10022;
   </div>
 </div>
 
@@ -797,7 +801,7 @@
   }
 
   const meses = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-  const dias = ["Lun","Mar","Mi?","Jue","Vie","S?b","Dom"];
+  const dias = ["Lun","Mar","Mi\u00e9","Jue","Vie","S\u00e1b","Dom"];
   const hoy = new Date();
   let vista = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
 

@@ -27,32 +27,36 @@
     --en-border:      #e1eae5;
   }
 
-  body, .wrapper, .content-wrapper {
+  html body, html body .wrapper, html body .content-wrapper {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
     background-color: var(--en-bg) !important;
     color: var(--en-text) !important;
   }
 
-  .main-sidebar, .main-sidebar::before {
+  html body.sidebar-mini aside.main-sidebar,
+  html body aside.main-sidebar,
+  html body aside.main-sidebar::before,
+  html body .sidebar-dark-primary {
     background: linear-gradient(180deg, var(--en-emerald-900) 0%, var(--en-emerald-950) 100%) !important;
+    background-color: var(--en-emerald-900) !important;
     border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
-    box-shadow: 4px 0 24px rgba(7, 41, 31, 0.14) !important;
+    box-shadow: 4px 0 24px rgba(7, 41, 31, 0.16) !important;
   }
 
-  .brand-link {
-    background: rgba(7, 41, 31, 0.6) !important;
-    border-bottom: 1px solid rgba(212, 162, 35, 0.3) !important;
+  html body aside.main-sidebar .brand-link {
+    background: rgba(7, 41, 31, 0.65) !important;
+    border-bottom: 1px solid rgba(212, 162, 35, 0.35) !important;
     padding: 0.95rem 1rem !important;
   }
 
-  .brand-link .brand-text {
+  html body aside.main-sidebar .brand-link .brand-text {
     color: #ffffff !important;
     font-weight: 800 !important;
     letter-spacing: -0.01em !important;
     font-size: 1.02rem !important;
   }
 
-  .nav-sidebar .nav-header {
+  html body aside.main-sidebar .nav-sidebar .nav-header {
     color: var(--en-gold-400) !important;
     font-weight: 700 !important;
     font-size: 0.72rem !important;
@@ -61,8 +65,8 @@
     padding-top: 0.9rem !important;
   }
 
-  .nav-sidebar > .nav-item > .nav-link {
-    color: rgba(255, 255, 255, 0.88) !important;
+  html body aside.main-sidebar .nav-sidebar > .nav-item > .nav-link {
+    color: rgba(255, 255, 255, 0.9) !important;
     border-radius: 12px !important;
     margin: 3px 10px !important;
     padding: 0.62rem 0.9rem !important;
@@ -71,33 +75,32 @@
     transition: all 0.2s ease !important;
   }
 
-  .nav-sidebar > .nav-item > .nav-link:hover {
-    background-color: rgba(255, 255, 255, 0.11) !important;
+  html body aside.main-sidebar .nav-sidebar > .nav-item > .nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.12) !important;
     color: #ffffff !important;
     transform: translateX(2px);
   }
 
-  .nav-sidebar > .nav-item > .nav-link.active,
-  .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active {
+  html body aside.main-sidebar .nav-sidebar > .nav-item > .nav-link.active {
     background: linear-gradient(135deg, var(--en-gold-500) 0%, var(--en-gold-600) 100%) !important;
     color: #0b261d !important;
     font-weight: 800 !important;
     box-shadow: 0 4px 14px rgba(212, 162, 35, 0.35) !important;
   }
 
-  .nav-sidebar > .nav-item > .nav-link.active i,
-  .nav-sidebar > .nav-item > .nav-link.active p {
+  html body aside.main-sidebar .nav-sidebar > .nav-item > .nav-link.active i,
+  html body aside.main-sidebar .nav-sidebar > .nav-item > .nav-link.active p {
     color: #0b261d !important;
   }
 
-  .main-header.navbar {
+  html body .main-header.navbar {
     background-color: #ffffff !important;
     border-bottom: 1px solid var(--en-border) !important;
     box-shadow: 0 2px 12px rgba(11, 61, 46, 0.04) !important;
     padding: 0.5rem 1rem !important;
   }
 
-  .main-header .nav-link {
+  html body .main-header .nav-link {
     color: var(--en-emerald-900) !important;
     font-weight: 700 !important;
     font-size: 0.86rem !important;
@@ -106,12 +109,12 @@
     transition: all 0.18s ease !important;
   }
 
-  .main-header .nav-link:hover {
+  html body .main-header .nav-link:hover {
     background-color: var(--en-emerald-50) !important;
     color: var(--en-emerald-700) !important;
   }
 
-  .main-header .form-control-navbar {
+  html body .main-header .form-control-navbar {
     background-color: var(--en-bg) !important;
     border: 1px solid var(--en-border) !important;
     border-radius: 12px 0 0 12px !important;
@@ -119,7 +122,7 @@
     font-size: 0.86rem !important;
   }
 
-  .main-header .btn-navbar {
+  html body .main-header .btn-navbar {
     background-color: var(--en-emerald-800) !important;
     border: 1px solid var(--en-emerald-800) !important;
     color: #ffffff !important;
@@ -161,7 +164,7 @@
     margin: 14px 10px 18px 10px;
     padding: 12px;
     background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(212, 162, 35, 0.32);
+    border: 1px solid rgba(212, 162, 35, 0.35);
     border-radius: 14px;
     display: flex;
     align-items: center;
@@ -210,8 +213,8 @@ document.addEventListener("DOMContentLoaded", function () {
       <div class="en-sidebar-avatar">${initial}</div>
       <div style="min-width:0; flex:1;">
         <div style="font-weight:800; font-size:0.86rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${userName}</div>
-        <div style="font-size:0.74rem; color:rgba(255,255,255,0.75);">Docente ? BGU</div>
-        <div class="en-sidebar-status">En l?nea</div>
+        <div style="font-size:0.74rem; color:rgba(255,255,255,0.78);">Docente &middot; BGU</div>
+        <div class="en-sidebar-status">En l&iacute;nea</div>
       </div>
     `;
     sidebar.appendChild(profileBox);
