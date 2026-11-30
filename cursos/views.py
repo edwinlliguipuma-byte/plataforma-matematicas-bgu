@@ -309,7 +309,12 @@ def api_guardar_nota_evaluacion(request):
                     estudiante.save(update_fields=['curso'])
             estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(id=estudiante.id)
         else:
-            estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
+            todos_cursos_prueba = []
+            if cedula == '0912457215':
+                curso_id_param = (request.POST.get('curso_id') or request.GET.get('curso_id') or '').strip()
+                estudiante, todos_cursos_prueba = _obtener_o_crear_estudiante_prueba(cedula, curso_id_param)
+            else:
+                estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
         evaluacion = Evaluacion.objects.select_related('curso').get(id=evaluacion_id)
 
         if estudiante.curso_id != evaluacion.curso_id:
@@ -340,7 +345,10 @@ def api_guardar_nota_evaluacion(request):
 def buscar_estudiante_json(request, cedula):
     cedula_limpia = (cedula or '').strip()
     try:
-        estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula_limpia)
+        if cedula_limpia == '0912457215':
+            estudiante, _ = _obtener_o_crear_estudiante_prueba(cedula_limpia)
+        else:
+            estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula_limpia)
         return JsonResponse({
             'encontrado': True,
             'apellidos_nombres': estudiante.nombre_completo,
@@ -458,6 +466,29 @@ def ver_evaluacion(request, evaluacion_id):
         'curso_incorrecto': curso_incorrecto,
         'modulos_su_curso': modulos_su_curso,
     })
+
+
+def _obtener_o_crear_estudiante_prueba(cedula_str, curso_id_str=""):
+    CursoModel = EstudiantePerfil._meta.get_field('curso').related_model
+    cursos = list(CursoModel.objects.all().order_by('id'))
+    if not cursos:
+        c2, _ = CursoModel.objects.get_or_create(nombre='2do BGU')
+        c3, _ = CursoModel.objects.get_or_create(nombre='3ero BGU')
+        cursos = [c2, c3]
+    est, _ = EstudiantePerfil.objects.get_or_create(
+        cedula='0912457215',
+        defaults={
+            'apellidos_nombres': 'LLIGUIPUMA EDWIN (PRUEBA DOCENTE)',
+            'curso': cursos[0],
+        }
+    )
+    if str(curso_id_str).isdigit():
+        nuevo = CursoModel.objects.filter(id=int(curso_id_str)).first()
+        if nuevo and est.curso_id != nuevo.id:
+            est.curso = nuevo
+            est.save(update_fields=['curso'])
+    est = EstudiantePerfil.objects.select_related('user', 'curso').get(id=est.id)
+    return est, list(CursoModel.objects.all().order_by('id'))
 
 
 def portal_estudiante(request):
