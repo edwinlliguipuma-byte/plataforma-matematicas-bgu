@@ -70,6 +70,43 @@
             <!-- MÓDULOS DE CLASE Y LECCIÓN -->
             <div class="mb-6">
                 <h2 class="text-sm font-black uppercase tracking-wider text-blue-400 mb-3">
+
+  <!-- PODIO TOP 5 Y NIVEL BUHO MATEMATICO -->
+  <section id="podio-buho-bgu" class="mb-6 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-indigo-500/40 p-5 text-white shadow-xl">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-400/50 flex items-center justify-center text-2xl">&#129417;</div>
+        <div>
+          <span class="text-[11px] uppercase tracking-wider font-bold text-amber-300">Liga B&uacute;ho Matem&aacute;tico BGU</span>
+          <h3 class="text-lg font-extrabold text-white">
+            Tus Puntos: <span class="text-amber-300">{{ estudiante.xp_total|default:0 }} XP</span>
+            <span class="ml-2 text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/40 text-indigo-200">
+              {% if estudiante.xp_total >= 500 %}&#127942; Maestro BGU{% elif estudiante.xp_total >= 200 %}&#128640; Explorador BGU{% else %}&#127793; Aprendiz BGU{% endif %}
+            </span>
+          </h3>
+        </div>
+      </div>
+      <div class="text-xs text-slate-300 bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-700/60">
+        &#128293; Racha activa: <strong class="text-emerald-400">{{ estudiante.racha_modulos|default:0 }} m&oacute;dulos</strong>
+      </div>
+    </div>
+    {% if podio_top5 %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+      {% for top in podio_top5 %}
+      <div class="p-3 rounded-xl bg-slate-950/75 border {% if top.id == estudiante.id %}border-amber-400 ring-1 ring-amber-400/50{% else %}border-slate-800{% endif %} flex items-center justify-between">
+        <div class="truncate pr-2">
+          <div class="text-xs font-bold {% if forloop.counter == 1 %}text-amber-300{% elif forloop.counter == 2 %}text-slate-200{% elif forloop.counter == 3 %}text-amber-600{% else %}text-indigo-300{% endif %}">
+            {% if forloop.counter == 1 %}&#129351; #1{% elif forloop.counter == 2 %}&#129352; #2{% elif forloop.counter == 3 %}&#129353; #3{% else %}#{{ forloop.counter }}{% endif %}
+          </div>
+          <div class="text-xs font-semibold text-white truncate">{{ top.apellidos_nombres }}</div>
+        </div>
+        <span class="text-xs font-extrabold text-amber-300 shrink-0">{{ top.xp_total }} XP</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
                     📘 Módulos de Clase, Deber y Lección ({{ modulos_con_nota|length }})
                 </h2>
                 {% if modulos_con_nota %}

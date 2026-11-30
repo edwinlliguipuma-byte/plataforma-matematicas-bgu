@@ -50,6 +50,79 @@
 
     <main class="max-w-5xl mx-auto px-4 mt-8 space-y-8">
 
+  <!-- AVISO DE PLAZO PUNTUAL (SOBRE 10 VS SOBRE 7) -->
+  {% if esta_atrasado %}
+  <div class="rounded-2xl bg-amber-950/90 border-2 border-amber-400 p-4 text-amber-100 shadow-lg flex items-center gap-3">
+    <span class="text-2xl">&#9200;</span>
+    <div class="text-sm">
+      <strong class="text-amber-300 uppercase">Plazo puntual vencido ({{ fecha_limite_str }}):</strong>
+      Puedes rendir esta evaluaci&oacute;n ahora mismo, pero el sistema la calificar&aacute; autom&aacute;ticamente <strong>sobre 7.00 puntos</strong>.
+    </div>
+  </div>
+  {% elif fecha_limite_str %}
+  <div class="rounded-2xl bg-emerald-950/80 border border-emerald-500/50 p-3.5 text-emerald-100 shadow flex items-center gap-3">
+    <span class="text-xl">&#9989;</span>
+    <div class="text-xs sm:text-sm">
+      Entrega puntual activa hasta <strong class="text-emerald-300">{{ fecha_limite_str }}</strong> &mdash; Evaluaci&oacute;n calificada <strong>sobre 10.00 puntos</strong> + Bonificaci&oacute;n XP.
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- MASCOTA INTERACTIVA: BUHO MATEMATICO BGU -->
+  <section id="buho-guia-banner" class="rounded-2xl bg-gradient-to-r from-indigo-950 via-slate-900 to-blue-950 border border-indigo-400/40 p-4 sm:p-5 text-white shadow-xl">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div id="buho-avatar-box" onclick="buhoHablarTip()" title="Haz clic para otro consejo del Buho" class="cursor-pointer select-none w-16 h-16 rounded-2xl bg-indigo-500/20 border-2 border-amber-300/70 flex items-center justify-center shadow-inner transition-transform hover:scale-105">
+          <svg viewBox="0 0 64 64" class="w-12 h-12">
+            <circle cx="32" cy="34" r="22" fill="#4f46e5"/>
+            <path d="M16 18 L24 26 L14 28 Z" fill="#f59e0b"/>
+            <path d="M48 18 L40 26 L50 28 Z" fill="#f59e0b"/>
+            <circle cx="24" cy="31" r="7" fill="#ffffff"/>
+            <circle cx="40" cy="31" r="7" fill="#ffffff"/>
+            <circle cx="24" cy="31" r="3.5" fill="#0f172a"/>
+            <circle cx="40" cy="31" r="3.5" fill="#0f172a"/>
+            <polygon points="32,35 28,41 36,41" fill="#fbbf24"/>
+            <path d="M22 46 Q32 52 42 46" stroke="#a5b4fc" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">&#129417; B&uacute;ho Matem&aacute;tico BGU</span>
+            <span id="buho-escudo-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300">&#128737; Escudo Activo</span>
+          </div>
+          <p id="buho-mensaje-texto" class="text-sm sm:text-base text-slate-100 font-medium mt-1">
+            &iexcl;Hola! Soy tu B&uacute;ho gu&iacute;a. Explora la infograf&iacute;a t&aacute;ctil, entrena en la Zona de Juego y supera los 10 retos finales.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="toggleZonaJuegoBuho()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow transition">
+          &#127918; Zona de Juego
+        </button>
+        <button type="button" onclick="buhoLeerVoz()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-bold">
+          &#128266; Escuchar
+        </button>
+      </div>
+    </div>
+
+    <!-- ZONA DE JUEGO INTERACTIVA (RETO RELAMPAGO + PAREJAS) -->
+    <div id="zona-juego-buho" class="hidden mt-4 pt-4 border-t border-indigo-400/30">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex gap-2">
+          <button type="button" onclick="iniciarRetoRelampago()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">&#9889; Reto Rel&aacute;mpago (3 Vidas)</button>
+          <button type="button" onclick="iniciarParejasBuho()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">&#129513; Parejas Matem&aacute;ticas</button>
+        </div>
+        <div class="text-xs font-bold text-amber-300">
+          Vidas: <span id="juego-vidas">&#10084;&#10084;&#10084;</span> | Puntos Juego: <span id="juego-puntos">0</span>
+        </div>
+      </div>
+      <div id="juego-arena" class="p-4 rounded-xl bg-slate-950/90 border border-slate-700 text-sm text-slate-200">
+        Elige <strong>Reto Rel&aacute;mpago</strong> o <strong>Parejas Matem&aacute;ticas</strong> para entrenar antes de la evaluaci&oacute;n y desbloquear tu Escudo de Ayuda.
+      </div>
+    </div>
+  </section>
+
+
         <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm no-print">
             <h2 class="text-lg font-extrabold text-slate-900 border-b-2 border-blue-600 inline-block pb-1 mb-4">1. Datos Informativos del Estudiante</h2>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -1410,6 +1483,190 @@
       e.preventDefault(); cerrarPorTrampa('Cierre automático: atajo de teclado no permitido en evaluación.');
     }
   },true);
+})();
+</script>
+
+
+<script>
+(function() {
+  const BUHO_DATA = (typeof DATOS_MODULO !== 'undefined' && DATOS_MODULO.buho_guia) ? DATOS_MODULO.buho_guia : {};
+  const JUEGOS_DATA = (typeof DATOS_MODULO !== 'undefined' && DATOS_MODULO.juego_retos) ? DATOS_MODULO.juego_retos : {};
+  let vidasJuego = 3;
+  let puntosJuego = 0;
+  let idxRelampago = 0;
+  let selIzq = null;
+  let parejasResueltas = 0;
+
+  window.setMensajeBuho = function(txt) {
+    const el = document.getElementById('buho-mensaje-texto');
+    if (el && txt) el.textContent = txt;
+  };
+
+  window.buhoHablarTip = function() {
+    const tips = [
+      BUHO_DATA.bienvenida,
+      BUHO_DATA.tip_infografia,
+      BUHO_DATA.tip_juego,
+      "Recuerda: en los 2 problemas de razonamiento finales tienes un bot\u00f3n de Pista del B\u00faho."
+    ].filter(Boolean);
+    const elegido = tips[Math.floor(Math.random() * tips.length)];
+    window.setMensajeBuho(elegido);
+  };
+
+  window.buhoLeerVoz = function() {
+    const el = document.getElementById('buho-mensaje-texto');
+    if (!el || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(el.textContent);
+    u.lang = 'es-EC';
+    u.rate = 1.02;
+    window.speechSynthesis.speak(u);
+  };
+
+  window.toggleZonaJuegoBuho = function() {
+    const z = document.getElementById('zona-juego-buho');
+    if (!z) return;
+    z.classList.toggle('hidden');
+    if (!z.classList.contains('hidden')) {
+      window.setMensajeBuho(BUHO_DATA.tip_juego || "\u00a1Supera el minijuego para ganar tu Escudo de Ayuda!");
+      window.iniciarRetoRelampago();
+    }
+  };
+
+  window.iniciarRetoRelampago = function() {
+    vidasJuego = 3;
+    puntosJuego = 0;
+    idxRelampago = 0;
+    actualizarHudJuego();
+    renderRelampago();
+  };
+
+  function actualizarHudJuego() {
+    const vEl = document.getElementById('juego-vidas');
+    const pEl = document.getElementById('juego-puntos');
+    if (vEl) vEl.innerHTML = vidasJuego > 0 ? '&#10084;'.repeat(vidasJuego) : '&#128148;';
+    if (pEl) pEl.textContent = puntosJuego;
+  }
+
+  function renderRelampago() {
+    const arena = document.getElementById('juego-arena');
+    const retos = JUEGOS_DATA.retos_relampago || [];
+    if (!arena) return;
+    if (vidasJuego <= 0) {
+      arena.innerHTML = '<div class="text-center py-3"><p class="text-rose-400 font-bold mb-2">&iexcl;Te quedaste sin vidas! El B&uacute;ho te anima a intentarlo de nuevo.</p><button type="button" onclick="iniciarRetoRelampago()" class="px-4 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs">Reintentar</button></div>';
+      window.setMensajeBuho(BUHO_DATA.animo_error || "Revisa la infograf\u00eda y vuelve a intentarlo.");
+      return;
+    }
+    if (idxRelampago >= retos.length || retos.length === 0) {
+      arena.innerHTML = `<div class="text-center py-3"><p class="text-emerald-400 font-extrabold text-base">&#127942; &iexcl;Reto Rel&aacute;mpago Completado! (${puntosJuego} pts)</p><p class="text-xs text-slate-300 mt-1">Desbloqueaste el Escudo del B&uacute;ho para tu evaluaci&oacute;n.</p></div>`;
+      const badge = document.getElementById('buho-escudo-badge');
+      if (badge) badge.classList.remove('hidden');
+      window.setMensajeBuho(BUHO_DATA.victoria || "\u00a1Excelente! Ya est\u00e1s listo para la evaluaci\u00f3n de 10 preguntas.");
+      return;
+    }
+    const r = retos[idxRelampago];
+    const opsHtml = (r.opciones || []).map((op, i) =>
+      `<button type="button" onclick="responderRelampago(${i})" class="text-left p-2.5 rounded-lg bg-slate-900 hover:bg-indigo-900/60 border border-slate-700 text-xs text-white transition">${op}</button>`
+    ).join('');
+    arena.innerHTML = `<div class="text-xs text-indigo-300 font-bold mb-1">Reto ${idxRelampago + 1} de ${retos.length}</div><div class="font-bold text-white mb-3">${r.pregunta}</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${opsHtml}</div>`;
+  }
+
+  window.responderRelampago = function(i) {
+    const retos = JUEGOS_DATA.retos_relampago || [];
+    const r = retos[idxRelampago];
+    if (!r) return;
+    const okIdx = (r.correcta !== undefined) ? r.correcta : r.indice_correcto;
+    if (i === okIdx) {
+      puntosJuego += 25;
+      idxRelampago += 1;
+      window.setMensajeBuho("\ud83e\udd89 \u00a1Acertaste! +25 puntos de entrenamiento.");
+    } else {
+      vidasJuego -= 1;
+      window.setMensajeBuho("\ud83e\udd89 Pista: " + (r.pista_buho || "Revisa los signos y la f\u00f3rmula clave."));
+    }
+    actualizarHudJuego();
+    renderRelampago();
+  };
+
+  window.iniciarParejasBuho = function() {
+    const arena = document.getElementById('juego-arena');
+    const pares = JUEGOS_DATA.parejas_memoria || [];
+    if (!arena || !pares.length) return;
+    selIzq = null;
+    parejasResueltas = 0;
+    const derMezclada = pares.map((p, idx) => ({ txt: p.derecha, idx })).sort(() => Math.random() - 0.5);
+    const colIzq = pares.map((p, idx) => `<button type="button" id="p-izq-${idx}" onclick="selParejaIzq(${idx})" class="w-full text-left p-2.5 rounded-lg bg-slate-900 border border-indigo-500/40 text-xs text-white mb-2">${p.izquierda}</button>`).join('');
+    const colDer = derMezclada.map((d) => `<button type="button" id="p-der-${d.idx}" onclick="selParejaDer(${d.idx})" class="w-full text-left p-2.5 rounded-lg bg-slate-900 border border-emerald-500/40 text-xs text-emerald-200 mb-2">${d.txt}</button>`).join('');
+    arena.innerHTML = `<div class="text-xs text-amber-300 font-bold mb-2">Selecciona primero una tarjeta izquierda y luego su pareja derecha:</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div>${colIzq}</div><div>${colDer}</div></div>`;
+  };
+
+  window.selParejaIzq = function(idx) {
+    selIzq = idx;
+    document.querySelectorAll('[id^="p-izq-"]').forEach(b => b.classList.remove('ring-2', 'ring-amber-400'));
+    const el = document.getElementById(`p-izq-${idx}`);
+    if (el) el.classList.add('ring-2', 'ring-amber-400');
+  };
+
+  window.selParejaDer = function(idx) {
+    if (selIzq === null) return;
+    const totalPares = (JUEGOS_DATA.parejas_memoria || []).length;
+    if (selIzq === idx) {
+      const b1 = document.getElementById(`p-izq-${idx}`);
+      const b2 = document.getElementById(`p-der-${idx}`);
+      if (b1) { b1.disabled = true; b1.classList.add('opacity-40', 'line-through'); }
+      if (b2) { b2.disabled = true; b2.classList.add('opacity-40', 'line-through'); }
+      puntosJuego += 30;
+      parejasResueltas += 1;
+      selIzq = null;
+      actualizarHudJuego();
+      window.setMensajeBuho("\ud83e\udd89 \u00a1Pareja correcta! +30 puntos.");
+      if (parejasResueltas >= totalPares) {
+        const badge = document.getElementById('buho-escudo-badge');
+        if (badge) badge.classList.remove('hidden');
+        window.setMensajeBuho("\ud83c\udfc6 \u00a1Todas las parejas conectadas! Escudo del B\u00faho desbloqueado.");
+      }
+    } else {
+      vidasJuego = Math.max(0, vidasJuego - 1);
+      actualizarHudJuego();
+      window.setMensajeBuho("\ud83e\udd89 Esa pareja no coincide. Observa bien los coeficientes y signos.");
+    }
+  };
+
+  if (typeof window.irPaso === 'function') {
+    const origIrPaso = window.irPaso;
+    window.irPaso = function(num) {
+      origIrPaso(num);
+      if (num === 1) window.setMensajeBuho(BUHO_DATA.tip_infografia || "Paso 1: Toca cada tarjeta visual para dominar el concepto.");
+      if (num === 2) window.setMensajeBuho("Paso 2: Practica en el laboratorio interactivo antes de pasar al taller.");
+      if (num === 3) window.setMensajeBuho("Paso 3: Resuelve la pr\u00e1ctica guiada; si fallas, te muestro el paso a paso.");
+      if (num === 4) {
+        window.setMensajeBuho("Paso 4: Evaluaci\u00f3n final de 10 preguntas (8 ejercicios + 2 problemas de razonamiento). \u00a1T\u00fa puedes!");
+        inyectarPistasRazonamiento();
+      }
+    };
+  }
+
+  function inyectarPistasRazonamiento() {
+    setTimeout(() => {
+      const cards = document.querySelectorAll('#paso-4 > div, #contenedor-evaluacion > div');
+      cards.forEach((card, idx) => {
+        if (card.querySelector('.btn-pista-buho')) return;
+        const q = (typeof preguntasMezcladas !== 'undefined' && preguntasMezcladas[idx]) ? preguntasMezcladas[idx] : null;
+        if (!q) return;
+        if (q.tipo === 'razonamiento' || idx >= 8) {
+          const box = document.createElement('div');
+          box.className = 'mt-3 pt-2 border-t border-amber-500/30';
+          const pistaTxt = (q.pista_buho || q.explicacion || 'Identifica los datos conocidos y plantea la ecuacion paso a paso.').replace(/"/g, '&quot;');
+          box.innerHTML = `<span class="inline-block text-[11px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 mr-2">&#129504; Problema de Razonamiento</span><button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')" class="btn-pista-buho text-xs font-bold text-indigo-300 hover:text-amber-300 underline">&#129417; Pedir pista del B&uacute;ho</button><p class="hidden mt-1.5 text-xs text-amber-200 bg-slate-900/90 p-2.5 rounded-lg border border-amber-400/30">${pistaTxt}</p>`;
+          card.appendChild(box);
+        }
+      });
+    }, 120);
+  }
+
+  if (BUHO_DATA.bienvenida) {
+    window.setMensajeBuho(BUHO_DATA.bienvenida);
+  }
 })();
 </script>
 

@@ -531,6 +531,7 @@ def portal_estudiante(request):
             error = "La cédula ingresada no está registrada en la plataforma."
 
     return render(request, 'cursos/portal_estudiante.html', {
+        'podio_top5': list(EstudiantePerfil.objects.filter(curso=estudiante.curso, retirado=False).order_by('-xp_total', 'apellidos_nombres')[:5]) if 'estudiante' in locals() and estudiante and getattr(estudiante, 'curso', None) else [],
         'error': error,
         'estudiante': estudiante,
         'todos_cursos_prueba': locals().get('todos_cursos_prueba', []),

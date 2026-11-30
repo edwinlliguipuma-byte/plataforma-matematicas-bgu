@@ -118,6 +118,9 @@ class EstudiantePerfil(models.Model):
         estado = " [RETIRADO]" if self.retirado else ""
         return f"{self.nombre_completo} ({self.cedula}){estado}"
 
+    xp_total = models.PositiveIntegerField(default=0, verbose_name="Puntos XP acumulados")
+    racha_modulos = models.PositiveIntegerField(default=0, verbose_name="Racha de modulos")
+
 
 class Tarea(models.Model):
     TIPO_CHOICES = [
@@ -179,6 +182,9 @@ class Evaluacion(models.Model):
     def __str__(self):
         return f"{self.titulo} - {self.curso.nombre}"
 
+    fecha_limite = models.DateTimeField(null=True, blank=True, verbose_name="Fecha limite puntual (sobre 10)")
+    juego_json = models.TextField(blank=True, default="", verbose_name="Configuracion Buho y Juegos (JSON)")
+
 
 class ResultadoEvaluacion(models.Model):
     evaluacion = models.ForeignKey(Evaluacion, on_delete=models.CASCADE)
@@ -192,6 +198,17 @@ class ResultadoEvaluacion(models.Model):
 
     def __str__(self):
         return f"{self.estudiante.nombre_completo}: {self.nota_obtenida}"
+
+    entregado_atrasado = models.BooleanField(default=False, verbose_name="Entregado fuera de fecha (sobre 7)")
+    justificado_sobre_10 = models.BooleanField(default=False, verbose_name="Justificado (recalcular sobre 10)")
+    nota_original = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, verbose_name="Nota original (base 10)")
+    xp_ganados = models.PositiveIntegerField(default=0, verbose_name="Puntos XP Buho")
+
+    def save(self, *args, **kwargs):
+        if getattr(self, 'justificado_sobre_10', False) and getattr(self, 'nota_original', None) is not None:
+            self.nota_obtenida = self.nota_original
+            self.entregado_atrasado = False
+        super().save(*args, **kwargs)
 
 
 class ModuloInteractivo(models.Model):
@@ -257,6 +274,8 @@ class ModuloInteractivo(models.Model):
 
     def __str__(self):
         return f"{self.titulo} ({self.curso})"
+
+    fecha_limite = models.DateTimeField(null=True, blank=True, verbose_name="Fecha limite puntual (sobre 10)")
 
 
 class EsquelaIncumplimiento(models.Model):

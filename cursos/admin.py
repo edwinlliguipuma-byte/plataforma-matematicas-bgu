@@ -205,7 +205,8 @@ class EvaluacionSoloTemaFilter(admin.SimpleListFilter):
 
 @admin.register(ResultadoEvaluacion)
 class ResultadoEvaluacionAdmin(admin.ModelAdmin):
-    list_display = ("mostrar_estudiante", "mostrar_curso", "mostrar_tema", "nota_obtenida", "fecha_registro")
+    list_display = ("mostrar_estudiante", "mostrar_curso", "mostrar_tema", "nota_obtenida", "fecha_registro", 'entregado_atrasado', 'justificado_sobre_10')
+    list_editable = ('justificado_sobre_10',)
     search_fields = (
         "estudiante__apellidos_nombres",
         "estudiante__user__last_name",

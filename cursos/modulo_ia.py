@@ -1,3 +1,4 @@
+from django.utils.dateparse import parse_datetime
 def _nivel_bgu(n):
     u=(n or "").upper()
     if any(k in u for k in ("1RO","1ERO","PRIMERO")): return "1RO BGU"
@@ -431,6 +432,77 @@ def panel_docente_institucional(request):
 
 
 @staff_member_required
+
+def _parsear_fecha_limite_post(request):
+    raw = (request.POST.get("fecha_limite") or "").strip()
+    if not raw:
+        return None
+    dt = parse_datetime(raw)
+    if dt and timezone.is_naive(dt):
+        dt = timezone.make_aware(dt, timezone.get_current_timezone())
+    return dt
+
+def _normalizar_contenido_buho(parsed, titulo=""):
+    if not isinstance(parsed, dict):
+        parsed = {}
+    buho = parsed.get("buho_guia")
+    if not isinstance(buho, dict):
+        buho = {}
+    parsed["buho_guia"] = {
+        "nombre": "B\u00faho Matem\u00e1tico BGU",
+        "bienvenida": buho.get("bienvenida") or f"\u00a1Hola! Soy tu B\u00faho gu\u00eda. Domina {titulo} en 3 pasos cortos y gana puntos XP.",
+        "tip_infografia": buho.get("tip_infografia") or "Toca cada tarjeta para desbloquear el truco clave sin leer textos largos.",
+        "tip_juego": buho.get("tip_juego") or "\u00a1Supera el reto rel\u00e1mpago con tus 3 vidas para ganar un Escudo de Ayuda en el examen!",
+        "animo_error": buho.get("animo_error") or "No pasa nada, revisa la pista del paso a paso y vuelve a intentarlo.",
+        "victoria": buho.get("victoria") or "\u00a1Excelente trabajo! Subiste de rango a Maestro BGU.",
+    }
+    juegos = parsed.get("juego_retos")
+    if not isinstance(juegos, dict):
+        juegos = {}
+    retos = juegos.get("retos_relampago")
+    parejas = juegos.get("parejas_memoria")
+    evs = parsed.get("evaluacion_20") or []
+    if not isinstance(retos, list) or len(retos) < 3:
+        retos = []
+        for q in evs[:5]:
+            if isinstance(q, dict):
+                retos.append({
+                    "pregunta": q.get("pregunta", ""),
+                    "opciones": q.get("opciones", ["A", "B", "C", "D"]),
+                    "correcta": q.get("correcta", 0),
+                    "pista_buho": q.get("pista_buho") or q.get("explicacion") or "Aplica la regla principal de la infograf\u00eda.",
+                })
+    if not isinstance(parejas, list) or len(parejas) < 3:
+        parejas = []
+        for idx, q in enumerate(evs[:4], 1):
+            if isinstance(q, dict):
+                ops = q.get("opciones") or ["Resultado"]
+                c_idx = q.get("correcta", 0)
+                ans = ops[c_idx] if isinstance(c_idx, int) and 0 <= c_idx < len(ops) else ops[0]
+                parejas.append({
+                    "izquierda": f"Reto {idx}: {str(q.get('pregunta', ''))[:42]}",
+                    "derecha": str(ans)[:42],
+                })
+    parsed["juego_retos"] = {
+        "retos_relampago": retos[:5],
+        "parejas_memoria": parejas[:4],
+    }
+    clean_evs = []
+    for idx, q in enumerate(evs[:10]):
+        if not isinstance(q, dict):
+            continue
+        tipo = q.get("tipo") or ("razonamiento" if idx >= 8 else "ejercicio")
+        clean_evs.append({
+            "pregunta": q.get("pregunta", f"Ejercicio {idx+1}"),
+            "opciones": q.get("opciones", ["Opci\u00f3n A", "Opci\u00f3n B", "Opci\u00f3n C", "Opci\u00f3n D"]),
+            "correcta": q.get("correcta", 0),
+            "explicacion": q.get("explicacion", "Revisa el procedimiento en la infograf\u00eda."),
+            "tipo": tipo,
+            "pista_buho": q.get("pista_buho") or ("Identifica los datos del problema y plantea la ecuaci\u00f3n." if tipo == "razonamiento" else q.get("explicacion", "")),
+        })
+    parsed["evaluacion_20"] = clean_evs
+    return parsed
+
 def crear_modulo_ia(request):
     try:
         migrar_evaluaciones_sin_sobrescribir()
@@ -559,7 +631,7 @@ CANTIDADES EXACTAS: "anatomia_pasos" (4), "tarjetas_infografia" (5 con colores: 
 
             prompt_parte2 = f"""
 Eres docente de Bachillerato en Ecuador (U.E. Técnica "Dr. Enrique Noboa" - La Troncal).
-Genera una evaluación de 20 preguntas de opción múltiple claras y didácticas sobre:
+Genera el paquete gamificado del Búho Matemático y una evaluación exacta de 10 preguntas (8 ejercicios prácticos + 2 problemas de razonamiento aplicados a la vida real o especialidad técnica) sobre:
 - Tema: {titulo}
 - Asignatura: {asignatura}
 - Curso: {curso.nombre}
@@ -569,7 +641,7 @@ Genera una evaluación de 20 preguntas de opción múltiple claras y didácticas
 REGLAS:
 1. Usa LaTeX entre $...$ solo para fórmulas matemáticas (ej. $\\bar{{x}} = 12$). NUNCA pongas palabras en español ni \\text{{...}} dentro de $...$.
 2. Preguntas y opciones concisas y directas.
-3. Devuelve ÚNICAMENTE un JSON válido con exactamente 20 preguntas:
+3. Devuelve ÚNICAMENTE un JSON válido con "buho_guia", "juego_retos" (5 retos_relampago y 4 parejas_memoria) y "evaluacion_20" con EXACTAMENTE 10 preguntas (indices 0..7 tipo "ejercicio", indices 8..9 tipo "razonamiento" con "pista_buho"):
 {{
   "evaluacion_20": [
     {{
@@ -616,7 +688,10 @@ REGLAS:
                 prefijo_eval = "[EIS]" if es_eis else "[Evaluación IA]"
                 titulo_eval_vinculada = f"{prefijo_eval} {titulo}"
 
+                parsed = _normalizar_contenido_buho(parsed, titulo)
+                fecha_limite_dt = _parsear_fecha_limite_post(request)
                 evaluacion = Evaluacion.objects.create(
+                    fecha_limite=fecha_limite_dt,
                     titulo=titulo_eval_vinculada,
                     curso=curso,
                 )
@@ -686,6 +761,7 @@ REGLAS:
                             json_dest = json_dest.replace(curso.nombre.upper(), c_dest.nombre.upper())
 
                     mod_creado = ModuloInteractivo.objects.create(
+                        fecha_limite=fecha_limite_dt,
                         titulo=titulo,
                         asignatura=asignatura,
                         institucion=institucion,
@@ -775,6 +851,9 @@ def ver_modulo_interactivo(request, modulo_id):
             "cursos/modulo_migrado.html",
             {
                 "modulo": modulo,
+                "esta_atrasado": bool(getattr(modulo, "fecha_limite", None) and timezone.now() > modulo.fecha_limite),
+                "nota_maxima": "7.00" if (getattr(modulo, "fecha_limite", None) and timezone.now() > modulo.fecha_limite) else "10.00",
+                "fecha_limite_str": timezone.localtime(modulo.fecha_limite).strftime("%d/%m/%Y %H:%M") if getattr(modulo, "fecha_limite", None) else "",
                 "asignatura_limpia": limpiar_signos_utf8(modulo.asignatura or "Matemática"),
                 "cedula_inicial": cedula_inicial,
                 "instrucciones_limpias": instrucciones_limpias,
@@ -828,7 +907,11 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
         cedula = str(body.get("cedula", "")).strip()
         aciertos = int(body.get("aciertos", 0))
         total = int(body.get("total", 20)) or 20
-        nota_10 = round((aciertos / total) * 10.0, 2)
+        nota_base_10 = round((aciertos / total) * 10.0, 2)
+        fecha_lim = getattr(modulo, 'fecha_limite', None) or (getattr(modulo.evaluacion_vinculada, 'fecha_limite', None) if modulo.evaluacion_vinculada else None)
+        esta_atrasado = bool(fecha_lim and timezone.now() > fecha_lim)
+        nota_10 = round(nota_base_10 * 0.70, 2) if esta_atrasado else nota_base_10
+        xp_ganados = int(aciertos * 15 + (50 if nota_10 >= 7.0 else 15))
 
         est = EstudiantePerfil.objects.filter(cedula=cedula).first()
         if not est:
@@ -856,7 +939,14 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
                 estudiante=est,
                 evaluacion=modulo.evaluacion_vinculada,
                 nota_obtenida=nota_10,
+                nota_original=nota_base_10,
+                entregado_atrasado=esta_atrasado,
+                xp_ganados=xp_ganados,
             )
+            if hasattr(est, 'xp_total'):
+                est.xp_total = (est.xp_total or 0) + xp_ganados
+                est.racha_modulos = (est.racha_modulos or 0) + 1
+                est.save(update_fields=['xp_total', 'racha_modulos'])
 
         return JsonResponse(
             {
@@ -864,7 +954,7 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
                 "ya_registrada": False,
                 "nota_20": aciertos,
                 "nota_10": nota_10,
-                "mensaje": f"¡Evaluación registrada! Obtuviste {aciertos}/{total} puntos (Equivalente a {nota_10}/10).",
+                "entregado_atrasado": esta_atrasado, "xp_ganados": xp_ganados, "mensaje": f"🦉 ¡Evaluación registrada! {aciertos}/{total} aciertos -> Nota final: {nota_10}/10" + (" (Calificado sobre 7.00 por entrega fuera de fecha)." if esta_atrasado else f" (+{xp_ganados} XP Búho)."),
             }
         )
     except Exception as e:
