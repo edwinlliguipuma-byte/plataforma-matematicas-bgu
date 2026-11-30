@@ -521,7 +521,8 @@
 
 
 
-<!-- MEJORA LECTURA MOVIL VERTICAL (SIN CEDULA, NOMBRE MAXIMO 1 FILA Y ASISTENCIA 2 FILAS) -->
+
+<!-- MEJORA LECTURA MOVIL VERTICAL (SIN CEDULA, NOMBRE MAXIMO 1 FILA, ASISTENCIA 2 FILAS Y OK EN PIZARRA) -->
 <style>
   html, body {
     max-width: 100vw !important;
@@ -603,6 +604,17 @@
     font-weight: 700 !important;
     line-height: 1.1 !important;
   }
+  .boton-ok-pizarra {
+    min-width: 4.2rem !important;
+    font-size: 1.28rem !important;
+    font-weight: 900 !important;
+    letter-spacing: 0.03em !important;
+  }
+  .etiqueta-ok-pizarra {
+    font-size: 1.05rem !important;
+    font-weight: 900 !important;
+    letter-spacing: 0.03em !important;
+  }
   .input-nota-grande {
     min-height: 3.6rem !important;
     min-width: 4.5rem !important;
@@ -613,13 +625,13 @@
 </style>
 <script>
 (function(){
-  if(window.__MOVIL_1FILA_SIN_CEDULA__) return;
-  window.__MOVIL_1FILA_SIN_CEDULA__ = true;
+  if(window.__MOVIL_1FILA_PIZARRA_OK__) return;
+  window.__MOVIL_1FILA_PIZARRA_OK__ = true;
 
   function ajustarTamanoUnaFila(el) {
     if (!el || !el.offsetParent) return;
-    const maxPx = 27.0; // letra bien grande (~1.7rem)
-    const minPx = 14.5; // minimo legible para nombres muy largos
+    const maxPx = 27.0;
+    const minPx = 14.5;
     el.style.setProperty('white-space', 'nowrap', 'important');
     el.style.setProperty('font-size', maxPx + 'px', 'important');
     let actual = maxPx;
@@ -680,6 +692,39 @@
     }
   }
 
+  function reemplazarNotaPorOkEnPizarra(raiz) {
+    if (!raiz) return;
+    // 1. Botones que digan NOTA / Nota / Guardar Nota dentro de tarjetas o controles de pizarra
+    raiz.querySelectorAll('button').forEach(btn => {
+      const raw = (btn.textContent || '').trim();
+      if (/Múltiples Notas|Asistencia|Todos \(P\)/i.test(raw)) return;
+      if (/^(nota:?|guardar\s+nota|registrar\s+nota|asignar\s+nota|poner\s+nota)$/i.test(raw)) {
+        btn.textContent = 'OK';
+        btn.classList.add('boton-tarjeta-grande', 'boton-ok-pizarra');
+      }
+    });
+
+    // 2. Etiquetas / textos sueltos que digan NOTA / Nota: dentro de pizarra
+    raiz.querySelectorAll('label, span, div, p, strong, small').forEach(el => {
+      if (el.children.length > 0) return;
+      const tag = el.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'OPTION' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+      const raw = (el.textContent || '').trim();
+      if (/^nota:?$/i.test(raw)) {
+        el.textContent = 'OK';
+        el.classList.add('etiqueta-ok-pizarra');
+      }
+    });
+
+    // 3. Inputs cuyo placeholder diga Nota / NOTA
+    raiz.querySelectorAll('input').forEach(inp => {
+      const ph = (inp.getAttribute('placeholder') || '').trim();
+      if (/^nota:?$/i.test(ph)) {
+        inp.setAttribute('placeholder', 'OK');
+      }
+    });
+  }
+
   function optimizarVistaMovil() {
     const candidatos = document.querySelectorAll('h2, h3, h4, p, div, span, strong, td');
     candidatos.forEach(el => {
@@ -709,6 +754,7 @@
           tarjeta.querySelectorAll('input[type="number"], input[type="text"], input[inputmode="decimal"], input[inputmode="numeric"]').forEach(inp => {
             inp.classList.add('input-nota-grande');
           });
+          reemplazarNotaPorOkEnPizarra(tarjeta);
         }
       } else if (el.children.length === 0 && /^[0-9]{9,13}$/.test(txt)) {
         el.classList.add('cedula-estudiante-oculta');
@@ -722,10 +768,13 @@
 
     document.querySelectorAll('[data-nombre-1-fila="1"]').forEach(ajustarTamanoUnaFila);
 
+    // Reemplazo global seguro para cualquier control de Pizarra fuera de la tarjeta detectada
+    reemplazarNotaPorOkEnPizarra(document);
+
     document.querySelectorAll('button').forEach(btn => {
       const t = (btn.innerText || '').trim().replace(/\s+/g, ' ');
       if (
-        /^(10|[0-9](\.[0-9]+)?|\+|-|\+0\.5|-0\.5|\+1|-1)$/.test(t) ||
+        /^(10|[0-9](\.[0-9]+)?|\+|-|\+0\.5|-0\.5|\+1|-1|OK)$/.test(t) ||
         /^(P|A|J|F|FG)/.test(t)
       ) {
         if (!/Asistencia|Pizarra \(M|Todos \(P\)/i.test(t)) {
