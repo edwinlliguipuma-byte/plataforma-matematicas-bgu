@@ -438,5 +438,68 @@
     </div>
 </div>
 
+
+<!-- MEJORA LECTURA MOVIL VERTICAL (NOMBRE GRANDE) -->
+<style>
+  html, body {
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+  .nombre-estudiante-grande {
+    font-size: 1.5rem !important;
+    line-height: 1.25 !important;
+    font-weight: 900 !important;
+    color: #ffffff !important;
+    letter-spacing: 0.01em !important;
+    word-break: break-word !important;
+    white-space: normal !important;
+  }
+  .cedula-estudiante-grande {
+    font-size: 1.05rem !important;
+    line-height: 1.3 !important;
+    font-weight: 700 !important;
+    color: #cbd5e1 !important;
+  }
+</style>
+<script>
+(function(){
+  if(window.__MOVIL_NOMBRE_GRANDE__) return;
+  window.__MOVIL_NOMBRE_GRANDE__ = true;
+
+  function ampliarNombres(){
+    const candidatos = document.querySelectorAll('h2, h3, h4, p, div, span, strong, td');
+    candidatos.forEach(el => {
+      if (el.dataset.nombreAmpliado) return;
+      if (el.children.length > 2) return;
+      const txt = (el.textContent || '').trim();
+      if (/^[0-9]{1,2}\.\s+[A-ZÁÉÍÓÚÑÜ]{2,}(?:\s+[A-ZÁÉÍÓÚÑÜ]{2,}){1,5}$/.test(txt)) {
+        el.classList.add('nombre-estudiante-grande');
+        el.dataset.nombreAmpliado = '1';
+        const sig = el.nextElementSibling;
+        if (sig && /^[0-9]{9,13}$/.test((sig.textContent || '').trim())) {
+          sig.classList.add('cedula-estudiante-grande');
+        }
+      } else if (/^[0-9]{10}$/.test(txt)) {
+        el.classList.add('cedula-estudiante-grande');
+        el.dataset.nombreAmpliado = '1';
+        const prev = el.previousElementSibling;
+        if (prev && prev.children.length <= 2 && (prev.textContent || '').trim().length >= 6) {
+          prev.classList.add('nombre-estudiante-grande');
+          prev.dataset.nombreAmpliado = '1';
+        }
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ampliarNombres);
+  } else {
+    ampliarNombres();
+  }
+  const obs = new MutationObserver(() => ampliarNombres());
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+
 </body>
 </html>
