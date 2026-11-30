@@ -500,6 +500,35 @@ def _normalizar_contenido_buho(parsed, titulo=""):
             "tipo": tipo,
             "pista_buho": q.get("pista_buho") or ("Identifica los datos del problema y plantea la ecuaci\u00f3n." if tipo == "razonamiento" else q.get("explicacion", "")),
         })
+    # Garantizar 10 ejercicios de deber para casa graduados por dificultad (3 Basico, 4 Intermedio, 3 Avanzado)
+    raw_deber = parsed.get("tarea_guiada")
+    if not isinstance(raw_deber, list):
+        raw_deber = []
+    if len(raw_deber) < 10:
+        for extra in evs:
+            if len(raw_deber) >= 10:
+                break
+            if isinstance(extra, dict) and not any(
+                isinstance(d, dict) and d.get("pregunta") == extra.get("pregunta") for d in raw_deber
+            ):
+                raw_deber.append(dict(extra))
+    clean_deber = []
+    for idx, q in enumerate(raw_deber[:10]):
+        if not isinstance(q, dict):
+            continue
+        dif_default = "B\u00e1sico" if idx < 3 else ("Intermedio" if idx < 7 else "Avanzado")
+        dif = q.get("dificultad") or dif_default
+        c_val = q.get("indice_correcto") if q.get("indice_correcto") is not None else q.get("correcta", 0)
+        clean_deber.append({
+            "pregunta": q.get("pregunta", f"Ejercicio de deber {idx+1}"),
+            "opciones": q.get("opciones", ["Opci\u00f3n A", "Opci\u00f3n B", "Opci\u00f3n C", "Opci\u00f3n D"]),
+            "indice_correcto": c_val,
+            "correcta": c_val,
+            "dificultad": dif,
+            "explicacion": q.get("explicacion", "Aplica paso a paso la f\u00f3rmula estudiada en la infograf\u00eda."),
+            "pista_buho": q.get("pista_buho") or q.get("explicacion") or "Revisa la tarjeta correspondiente en la infograf\u00eda.",
+        })
+    parsed["tarea_guiada"] = clean_deber
     parsed["evaluacion_20"] = clean_evs
     return parsed
 
@@ -626,7 +655,7 @@ REGLAS:
     }}
   ]
 }}
-CANTIDADES EXACTAS: "anatomia_pasos" (4), "tarjetas_infografia" (5 con colores: "blue", "emerald", "purple", "amber", "rose"), "tarea_guiada" (6), "deber_casa" (10).
+CANTIDADES EXACTAS: "anatomia_pasos" (4), "tarjetas_infografia" (5 con colores: "blue", "emerald", "purple", "amber", "rose"), "tarea_guiada" (EXACTAMENTE 10 ejercicios de deber para casa graduados por dificultad: indices 0..2 con "dificultad": "Básico", indices 3..6 con "dificultad": "Intermedio", indices 7..9 con "dificultad": "Avanzado", incluyendo "pista_buho" y "explicacion"), "deber_casa" (10).
 """
 
             prompt_parte2 = f"""

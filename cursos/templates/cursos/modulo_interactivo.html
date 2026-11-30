@@ -69,6 +69,34 @@
   {% endif %}
 
   <!-- MASCOTA INTERACTIVA: BUHO MATEMATICO BGU -->
+  
+  <!-- MAPA COMPLETO DEL MODULO IA: JUEGOS, DEBER (10) Y EVALUACION (10) -->
+  <div id="mapa-completo-modulo" class="space-y-2.5">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <button type="button" onclick="irPaso(1)" class="p-3 rounded-xl bg-slate-900/90 hover:bg-indigo-950 border border-indigo-500/40 text-left transition shadow">
+        <div class="text-xs font-extrabold text-indigo-300">&#129417; 1. Infograf&iacute;a &amp; Gu&iacute;a</div>
+        <div class="text-[11px] text-slate-300 mt-0.5">Tarjetas t&aacute;ctiles + B&uacute;ho</div>
+      </button>
+      <button type="button" onclick="document.getElementById('zona-juego-buho')?.classList.remove('hidden'); document.getElementById('zona-juego-buho')?.scrollIntoView({behavior:'smooth'})" class="p-3 rounded-xl bg-slate-900/90 hover:bg-amber-950/60 border border-amber-500/40 text-left transition shadow">
+        <div class="text-xs font-extrabold text-amber-300">&#127918; 2. Zona de Juegos</div>
+        <div class="text-[11px] text-slate-300 mt-0.5">Reto Rel&aacute;mpago + Parejas</div>
+      </button>
+      <button type="button" onclick="irPaso(3)" class="p-3 rounded-xl bg-slate-900/90 hover:bg-emerald-950/60 border border-emerald-500/40 text-left transition shadow">
+        <div class="text-xs font-extrabold text-emerald-300">&#128221; 3. Deber para Casa</div>
+        <div class="text-[11px] text-slate-300 mt-0.5">10 ejercicios por dificultad</div>
+      </button>
+      <button type="button" onclick="irPaso(4)" class="p-3 rounded-xl bg-slate-900/90 hover:bg-rose-950/60 border border-rose-500/40 text-left transition shadow">
+        <div class="text-xs font-extrabold text-rose-300">&#127942; 4. Evaluaci&oacute;n Final</div>
+        <div class="text-[11px] text-slate-300 mt-0.5">8 ejercicios + 2 razonamiento</div>
+      </button>
+    </div>
+    <div class="flex justify-end">
+      <button type="button" id="btn-ver-todo-modulo" onclick="toggleVerTodoModulo()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow transition">
+        &#128065; Mostrar Todo Junto (Juegos + Deber 10 + Evaluaci&oacute;n 10)
+      </button>
+    </div>
+  </div>
+
   <section id="buho-guia-banner" class="rounded-2xl bg-gradient-to-r from-indigo-950 via-slate-900 to-blue-950 border border-indigo-400/40 p-4 sm:p-5 text-white shadow-xl">
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div class="flex items-center gap-4">
@@ -106,7 +134,7 @@
     </div>
 
     <!-- ZONA DE JUEGO INTERACTIVA (RETO RELAMPAGO + PAREJAS) -->
-    <div id="zona-juego-buho" class="hidden mt-4 pt-4 border-t border-indigo-400/30">
+    <div id="zona-juego-buho" class="mt-4 pt-4 border-t border-indigo-400/30">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div class="flex gap-2">
           <button type="button" onclick="iniciarRetoRelampago()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">&#9889; Reto Rel&aacute;mpago (3 Vidas)</button>
@@ -1666,6 +1694,75 @@
 
   if (BUHO_DATA.bienvenida) {
     window.setMensajeBuho(BUHO_DATA.bienvenida);
+  }
+})();
+</script>
+
+
+<script>
+(function() {
+  let viendoTodo = false;
+
+  window.toggleVerTodoModulo = function() {
+    viendoTodo = !viendoTodo;
+    const paneles = document.querySelectorAll('[data-tab-content]');
+    const btn = document.getElementById('btn-ver-todo-modulo');
+    if (viendoTodo) {
+      paneles.forEach(p => p.classList.remove('hidden'));
+      decorarDeberPorDificultad();
+      if (btn) btn.innerHTML = '&#128209; Volver a Vista por Pesta&ntilde;as';
+    } else {
+      if (typeof window.irPaso === 'function') window.irPaso(1);
+      if (btn) btn.innerHTML = '&#128065; Mostrar Todo Junto (Juegos + Deber 10 + Evaluaci&oacute;n 10)';
+    }
+  };
+
+  window.decorarDeberPorDificultad = function() {
+    const deberList = (typeof DATOS_MODULO !== 'undefined' && Array.isArray(DATOS_MODULO.tarea_guiada)) ? DATOS_MODULO.tarea_guiada : [];
+    const cont = document.querySelector('#tab-deber > div') || document.getElementById('contenedor-deber') || document.querySelector('#paso-3 > div');
+    if (!cont || !deberList.length) return;
+    const cards = cont.children;
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i];
+      if (card.querySelector('.badge-dificultad-deber')) continue;
+      const item = deberList[i] || {};
+      const dif = item.dificultad || (i < 3 ? 'B\u00e1sico' : (i < 7 ? 'Intermedio' : 'Avanzado'));
+      let colorCls = 'bg-emerald-500/20 text-emerald-700 border-emerald-500/50';
+      let icon = '&#128994;';
+      if (dif.toLowerCase().includes('inter')) {
+        colorCls = 'bg-amber-500/20 text-amber-700 border-amber-500/50';
+        icon = '&#128993;';
+      } else if (dif.toLowerCase().includes('avan')) {
+        colorCls = 'bg-rose-500/20 text-rose-700 border-rose-500/50';
+        icon = '&#128308;';
+      }
+      const header = document.createElement('div');
+      header.className = 'badge-dificultad-deber flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-200';
+      const pista = (item.pista_buho || item.explicacion || 'Revisa el paso a paso en la infograf\u00eda.').replace(/"/g, '&quot;');
+      header.innerHTML = `<span class="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${colorCls}">${icon} Deber #${i + 1} &bull; Nivel ${dif}</span><button type="button" onclick="this.parentElement.nextElementSibling.classList.toggle('hidden')" class="text-xs font-bold text-indigo-700 hover:text-amber-600 underline">&#129417; Pista del B&uacute;ho</button>`;
+      const pistaBox = document.createElement('p');
+      pistaBox.className = 'hidden mb-2 text-xs text-slate-800 bg-amber-50 p-2.5 rounded-lg border border-amber-300';
+      pistaBox.textContent = pista;
+      card.insertBefore(pistaBox, card.firstChild);
+      card.insertBefore(header, card.firstChild);
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', function() {
+    if (typeof window.iniciarRetoRelampago === 'function') {
+      window.iniciarRetoRelampago();
+    }
+    setTimeout(window.decorarDeberPorDificultad, 180);
+  });
+
+  if (typeof window.irPaso === 'function') {
+    const prevIrPaso = window.irPaso;
+    window.irPaso = function(num) {
+      prevIrPaso(num);
+      if (num === 3) {
+        setTimeout(window.decorarDeberPorDificultad, 80);
+      }
+    };
   }
 })();
 </script>
