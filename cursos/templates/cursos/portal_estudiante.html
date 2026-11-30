@@ -11,12 +11,20 @@
 <div id="barra-prueba-docente-0912457215" style="background:linear-gradient(90deg,#0b3d2e,#156b50);color:#fff;padding:12px 16px;border-bottom:3px solid #eab308;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-family:sans-serif;z-index:9999;position:relative;">
   <div style="font-size:13px;">
     <strong style="color:#fde047;">MODO PRUEBA ESTUDIANTE (0912457215)</strong> &middot;
-    Viendo como alumno de: <span style="background:#eab308;color:#0b261d;padding:2px 8px;border-radius:6px;font-weight:800;">{{ estudiante.curso.nombre }}</span>
+    Viendo como alumno de: <span style="background:#eab308;color:#0b261d;padding:2px 8px;border-radius:6px;font-weight:800;">{{ estudiante.curso }}</span>
   </div>
   <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
     <span style="font-size:12px;opacity:0.9;">Cambiar curso:</span>
     {% for c in todos_cursos_prueba %}
       <a href="?cedula=0912457215&curso_id={{ c.id }}" style="padding:5px 11px;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;{% if c.id == estudiante.curso.id %}background:#fde047;color:#0b261d;{% else %}background:rgba(255,255,255,0.16);color:#ffffff;border:1px solid rgba(255,255,255,0.3);{% endif %}">
+        {{ c }}
+      </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+">
         {{ c.nombre }}
       </a>
     {% endfor %}
