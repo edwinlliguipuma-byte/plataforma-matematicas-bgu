@@ -842,15 +842,15 @@ def _construir_nomina_modulo(modulo):
         ev_info = evaluados_map.get(est.id)
         nomina_map[ced] = {
             "nombre": (
-                f"{cedula} - {est.apellidos_nombres.strip()}"
-                if getattr(est, "apellidos_nombres", "").strip() and est.apellidos_nombres.strip() != cedula
+                f"{(est.cedula or '').strip()} - {est.apellidos_nombres.strip()}"
+                if getattr(est, "apellidos_nombres", "").strip() and est.apellidos_nombres.strip() != (est.cedula or "").strip()
                 else (
-                    f"{cedula} - {est.user.get_full_name().strip()}"
-                    if getattr(est, "user", None) and est.user.get_full_name().strip() and est.user.get_full_name().strip() != cedula
+                    f"{(est.cedula or '').strip()} - {est.user.get_full_name().strip()}"
+                    if getattr(est, "user", None) and est.user.get_full_name().strip() and est.user.get_full_name().strip() != (est.cedula or "").strip()
                     else (
-                        f"{cedula} - {est.nombre_completo.strip()}"
-                        if getattr(est, "nombre_completo", "").strip() and est.nombre_completo.strip() != cedula
-                        else cedula
+                        f"{(est.cedula or '').strip()} - {est.nombre_completo.strip()}"
+                        if getattr(est, "nombre_completo", "").strip() and est.nombre_completo.strip() != (est.cedula or "").strip()
+                        else (est.cedula or "").strip()
                     )
                 )
             ), "curso_id": est.curso_id,
@@ -932,7 +932,19 @@ def api_buscar_estudiante(request):
     return JsonResponse(
         {
             "encontrado": True,
-            "nombre": est.nombre_completo,
+            "nombre": (
+                f"{(est.cedula or '').strip()} - {est.apellidos_nombres.strip()}"
+                if getattr(est, "apellidos_nombres", "").strip() and est.apellidos_nombres.strip() != (est.cedula or "").strip()
+                else (
+                    f"{(est.cedula or '').strip()} - {est.user.get_full_name().strip()}"
+                    if getattr(est, "user", None) and est.user.get_full_name().strip() and est.user.get_full_name().strip() != (est.cedula or "").strip()
+                    else (
+                        f"{(est.cedula or '').strip()} - {est.nombre_completo.strip()}"
+                        if getattr(est, "nombre_completo", "").strip() and est.nombre_completo.strip() != (est.cedula or "").strip()
+                        else (est.cedula or "").strip()
+                    )
+                )
+            ),
             "curso": est.curso.nombre if est.curso else "",
             "especialidad": esp,
             "paralelo": par,

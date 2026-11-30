@@ -205,5 +205,24 @@
             }
         }
     </script>
+
+<script>
+(function desbloquearBotonGenerarIA() {
+  function restaurarBtn() {
+    const btn = document.getElementById('btnGenerarIA');
+    if (btn && btn.disabled) {
+      btn.disabled = false;
+      btn.innerHTML = '&#10024; Generar M&oacute;dulo Completo con IA';
+    }
+  }
+  window.addEventListener('pageshow', restaurarBtn);
+  document.addEventListener('submit', function(e) {
+    if (e.target && e.target.querySelector('#btnGenerarIA')) {
+      setTimeout(restaurarBtn, 55000);
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
