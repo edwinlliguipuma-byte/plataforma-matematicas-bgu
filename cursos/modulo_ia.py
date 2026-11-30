@@ -204,7 +204,7 @@ def _llamar_gemini_json(api_key, base_url, parts):
                 method="POST",
             )
             try:
-                with urllib.request.urlopen(req, timeout=75) as resp:
+                with urllib.request.urlopen(req, timeout=115) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                 raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
                 return json.loads(raw_text)
@@ -444,6 +444,53 @@ def _parsear_fecha_limite_post(request):
         dt = timezone.make_aware(dt, timezone.get_current_timezone())
     return dt
 
+def _limpiar_latex_profesional(val, forzar_math=False):
+    if val is None:
+        return ""
+    s = str(val).strip()
+    if not s:
+        return ""
+    reparaciones = [
+        ("\x0crac", "\\frac"),
+        ("\x09imes", "\\times"),
+        ("\x09heta", "\\theta"),
+        ("\x09au", "\\tau"),
+        ("\x09ext", "\\text"),
+        ("\x09o", "\\to"),
+        ("\x08eta", "\\beta"),
+        ("\x08inom", "\\binom"),
+        ("\x08ar", "\\bar"),
+        ("\x0dight", "\\right"),
+        ("\x0dho", "\\rho"),
+        ("\x07lpha", "\\alpha"),
+        ("\x07pprox", "\\approx"),
+    ]
+    for roto, bien in reparaciones:
+        s = s.replace(roto, bien)
+    s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", s)
+    s = re.sub(r"(?<![A-Za-z\\])rac\{", r"\\frac{", s)
+    s = re.sub(r"(?<![A-Za-z\\])sqrt\{", r"\\sqrt{", s)
+    s = re.sub(r"(?<![A-Za-z\\])sqrt\[", r"\\sqrt[", s)
+    s = re.sub(r"(?<![A-Za-z\\])int\s*(?=[(\\a-zA-Z0-9-])", r"\\int ", s)
+    s = re.sub(r"(?<![A-Za-z\\])cdot(?![A-Za-z])", r"\\cdot", s)
+    s = re.sub(r"(?<![A-Za-z\\])times(?![A-Za-z])", r"\\times", s)
+    s = re.sub(r"(?<![A-Za-z\\])pm(?![A-Za-z])", r"\\pm", s)
+    s = re.sub(r"(?<![A-Za-z\\])leq(?![A-Za-z])", r"\\leq", s)
+    s = re.sub(r"(?<![A-Za-z\\])geq(?![A-Za-z])", r"\\geq", s)
+    s = re.sub(r"(?<![A-Za-z\\])neq(?![A-Za-z])", r"\\neq", s)
+    s = re.sub(r"(?<![A-Za-z\\])infty(?![A-Za-z])", r"\\infty", s)
+    s = s.replace("\\(", "$").replace("\\)", "$")
+    s = s.replace("\\[", "$$").replace("\\]", "$$")
+    s = re.sub(r"\\\\(frac|int|sqrt|sum|lim|left|right|cdot|times|pm|leq|geq|neq|infty|alpha|beta|theta|pi|sin|cos|tan|ln|log|text)", r"\\\1", s)
+    if forzar_math and "$" not in s:
+        if any(tok in s for tok in ("\\", "^", "_", "=", "+", "-")) and len(s) <= 280:
+            s = f"${s}$"
+    elif "$" not in s and any(cmd in s for cmd in ("\\frac", "\\int", "\\sqrt", "\\sum", "\\lim")):
+        if not re.search(r"[a-zA-Z\u00e1\u00e9\u00ed\u00f3\u00fa\u00c1\u00c9\u00cd\u00d3\u00da\u00f1\u00d1]{5,}", re.sub(r"\\[a-zA-Z]+", "", s)):
+            s = f"${s}$"
+    return s
+
+
 def _normalizar_contenido_buho(parsed, titulo=""):
     if not isinstance(parsed, dict):
         parsed = {}
@@ -451,88 +498,105 @@ def _normalizar_contenido_buho(parsed, titulo=""):
     if not isinstance(buho, dict):
         buho = {}
     parsed["buho_guia"] = {
-        "nombre": "B\u00faho Matem\u00e1tico BGU",
-        "bienvenida": buho.get("bienvenida") or f"\u00a1Hola! Soy tu B\u00faho gu\u00eda. Domina {titulo} en 3 pasos cortos y gana puntos XP.",
-        "tip_infografia": buho.get("tip_infografia") or "Toca cada tarjeta para desbloquear el truco clave sin leer textos largos.",
-        "tip_juego": buho.get("tip_juego") or "\u00a1Supera el reto rel\u00e1mpago con tus 3 vidas para ganar un Escudo de Ayuda en el examen!",
-        "animo_error": buho.get("animo_error") or "No pasa nada, revisa la pista del paso a paso y vuelve a intentarlo.",
-        "victoria": buho.get("victoria") or "\u00a1Excelente trabajo! Subiste de rango a Maestro BGU.",
+        "bienvenida": _limpiar_latex_profesional(buho.get("bienvenida") or f"Domina {titulo or 'este tema'} paso a paso."),
+        "tip_infografia": _limpiar_latex_profesional(buho.get("tip_infografia") or "Estudia la materia esencial y analiza cada ejercicio resuelto."),
+        "tip_juego": _limpiar_latex_profesional(buho.get("tip_juego") or "Resuelve cada ejercicio verificando signos y exponentes."),
+        "animo_error": _limpiar_latex_profesional(buho.get("animo_error") or "Revisa el procedimiento paso a paso y vuelve a intentarlo."),
+        "victoria": _limpiar_latex_profesional(buho.get("victoria") or "Excelente dominio del tema."),
     }
-    juegos = parsed.get("juego_retos")
-    if not isinstance(juegos, dict):
-        juegos = {}
-    retos = juegos.get("retos_relampago")
-    parejas = juegos.get("parejas_memoria")
-    evs = parsed.get("evaluacion_20") or []
-    if not isinstance(retos, list) or len(retos) < 3:
-        retos = []
-        for q in evs[:5]:
-            if isinstance(q, dict):
-                retos.append({
-                    "pregunta": q.get("pregunta", ""),
-                    "opciones": q.get("opciones", ["A", "B", "C", "D"]),
-                    "correcta": q.get("correcta", 0),
-                    "pista_buho": q.get("pista_buho") or q.get("explicacion") or "Aplica la regla principal de la infograf\u00eda.",
-                })
-    if not isinstance(parejas, list) or len(parejas) < 3:
-        parejas = []
-        for idx, q in enumerate(evs[:4], 1):
-            if isinstance(q, dict):
-                ops = q.get("opciones") or ["Resultado"]
-                c_idx = q.get("correcta", 0)
-                ans = ops[c_idx] if isinstance(c_idx, int) and 0 <= c_idx < len(ops) else ops[0]
-                parejas.append({
-                    "izquierda": f"Reto {idx}: {str(q.get('pregunta', ''))[:42]}",
-                    "derecha": str(ans)[:42],
-                })
-    parsed["juego_retos"] = {
-        "retos_relampago": retos[:5],
-        "parejas_memoria": parejas[:4],
-    }
-    clean_evs = []
-    for idx, q in enumerate(evs[:10]):
-        if not isinstance(q, dict):
-            continue
-        tipo = q.get("tipo") or ("razonamiento" if idx >= 8 else "ejercicio")
-        clean_evs.append({
-            "pregunta": q.get("pregunta", f"Ejercicio {idx+1}"),
-            "opciones": q.get("opciones", ["Opci\u00f3n A", "Opci\u00f3n B", "Opci\u00f3n C", "Opci\u00f3n D"]),
-            "correcta": q.get("correcta", 0),
-            "explicacion": q.get("explicacion", "Revisa el procedimiento en la infograf\u00eda."),
-            "tipo": tipo,
-            "pista_buho": q.get("pista_buho") or ("Identifica los datos del problema y plantea la ecuaci\u00f3n." if tipo == "razonamiento" else q.get("explicacion", "")),
-        })
-    # Garantizar 10 ejercicios de deber para casa graduados por dificultad (3 Basico, 4 Intermedio, 3 Avanzado)
-    raw_deber = parsed.get("tarea_guiada")
-    if not isinstance(raw_deber, list):
-        raw_deber = []
-    if len(raw_deber) < 10:
-        for extra in evs:
-            if len(raw_deber) >= 10:
-                break
-            if isinstance(extra, dict) and not any(
-                isinstance(d, dict) and d.get("pregunta") == extra.get("pregunta") for d in raw_deber
-            ):
-                raw_deber.append(dict(extra))
+
+    formula_prin = _limpiar_latex_profesional(
+        parsed.get("formula_principal") or parsed.get("notacion_general") or "",
+        forzar_math=True,
+    )
+    parsed["formula_principal"] = formula_prin
+    parsed["notacion_general"] = formula_prin
+
+    raw_mat = parsed.get("materia_esencial")
+    if not isinstance(raw_mat, list) or not raw_mat:
+        raw_mat = parsed.get("anatomia_pasos") if isinstance(parsed.get("anatomia_pasos"), list) else []
+    clean_mat = []
+    for idx, m in enumerate(raw_mat):
+        if isinstance(m, dict):
+            clean_mat.append({
+                "num": idx + 1,
+                "titulo": _limpiar_latex_profesional(m.get("titulo") or f"Regla clave {idx + 1}"),
+                "regla_latex": _limpiar_latex_profesional(m.get("regla_latex") or m.get("expresion") or "", forzar_math=True),
+                "explicacion": _limpiar_latex_profesional(m.get("explicacion") or m.get("detalle") or ""),
+                "nota_clave": _limpiar_latex_profesional(m.get("nota_clave") or ""),
+            })
+    parsed["materia_esencial"] = clean_mat
+
+    raw_res = parsed.get("ejercicios_resueltos")
+    if not isinstance(raw_res, list) or not raw_res:
+        raw_res = parsed.get("tarjetas_infografia") if isinstance(parsed.get("tarjetas_infografia"), list) else []
+    clean_res = []
+    for idx, r in enumerate(raw_res):
+        if isinstance(r, dict):
+            pasos_raw = r.get("pasos") or r.get("ejemplo_pasos") or []
+            if isinstance(pasos_raw, str):
+                pasos_raw = [p.strip() for p in pasos_raw.splitlines() if p.strip()]
+            pasos_clean = [_limpiar_latex_profesional(p) for p in pasos_raw if str(p).strip()]
+            clean_res.append({
+                "num": idx + 1,
+                "nivel": _limpiar_latex_profesional(r.get("nivel") or ("B\u00e1sico" if idx < 2 else ("Intermedio" if idx < 4 else "Avanzado"))),
+                "titulo": _limpiar_latex_profesional(r.get("titulo") or f"Ejercicio Resuelto {idx + 1}"),
+                "enunciado": _limpiar_latex_profesional(r.get("enunciado") or r.get("ejemplo_enunciado") or "", forzar_math=True),
+                "pasos": pasos_clean,
+                "resultado_final": _limpiar_latex_profesional(r.get("resultado_final") or r.get("ejemplo_resultado") or "", forzar_math=True),
+            })
+    parsed["ejercicios_resueltos"] = clean_res
+
+    raw_dc = parsed.get("deber_casa") if isinstance(parsed.get("deber_casa"), list) else []
+    clean_dc = []
+    for idx, d in enumerate(raw_dc):
+        if isinstance(d, dict):
+            dif = d.get("tema") or d.get("dificultad") or ("B\u00e1sico" if idx < 3 else ("Intermedio" if idx < 7 else "Avanzado"))
+            clean_dc.append({
+                "num": idx + 1,
+                "tema": _limpiar_latex_profesional(dif),
+                "enunciado": _limpiar_latex_profesional(d.get("enunciado") or d.get("pregunta") or ""),
+            })
+    parsed["deber_casa"] = clean_dc
+
+    raw_deber = parsed.get("tarea_guiada") if isinstance(parsed.get("tarea_guiada"), list) else []
     clean_deber = []
-    for idx, q in enumerate(raw_deber[:10]):
+    for idx, q in enumerate(raw_deber):
         if not isinstance(q, dict):
             continue
-        dif_default = "B\u00e1sico" if idx < 3 else ("Intermedio" if idx < 7 else "Avanzado")
-        dif = q.get("dificultad") or dif_default
+        dif = q.get("dificultad") or ("B\u00e1sico" if idx < 2 else ("Intermedio" if idx < 4 else "Avanzado"))
         c_val = q.get("indice_correcto") if q.get("indice_correcto") is not None else q.get("correcta", 0)
+        opts = [_limpiar_latex_profesional(o) for o in (q.get("opciones") or ["Opci\u00f3n A", "Opci\u00f3n B", "Opci\u00f3n C", "Opci\u00f3n D"])]
         clean_deber.append({
-            "pregunta": q.get("pregunta", f"Ejercicio de deber {idx+1}"),
-            "opciones": q.get("opciones", ["Opci\u00f3n A", "Opci\u00f3n B", "Opci\u00f3n C", "Opci\u00f3n D"]),
+            "pregunta": _limpiar_latex_profesional(q.get("pregunta", f"Ejercicio guiado {idx+1}")),
+            "opciones": opts,
             "indice_correcto": c_val,
             "correcta": c_val,
-            "dificultad": dif,
-            "explicacion": q.get("explicacion", "Aplica paso a paso la f\u00f3rmula estudiada en la infograf\u00eda."),
-            "pista_buho": q.get("pista_buho") or q.get("explicacion") or "Revisa la tarjeta correspondiente en la infograf\u00eda.",
+            "dificultad": _limpiar_latex_profesional(dif),
+            "explicacion": _limpiar_latex_profesional(q.get("explicacion", "Aplica paso a paso las reglas estudiadas en la materia.")),
+            "pista_buho": _limpiar_latex_profesional(q.get("pista_buho") or q.get("explicacion") or "Reescribe exponentes negativos o radicales antes de operar."),
         })
     parsed["tarea_guiada"] = clean_deber
+
+    evs = parsed.get("evaluacion_20") if isinstance(parsed.get("evaluacion_20"), list) else []
+    clean_evs = []
+    for idx, q in enumerate(evs):
+        if not isinstance(q, dict):
+            continue
+        c_val = q.get("indice_correcto") if q.get("indice_correcto") is not None else q.get("correcta", 0)
+        opts = [_limpiar_latex_profesional(o) for o in (q.get("opciones") or ["Opci\u00f3n A", "Opci\u00f3n B", "Opci\u00f3n C", "Opci\u00f3n D"])]
+        clean_evs.append({
+            "pregunta": _limpiar_latex_profesional(q.get("pregunta", f"Pregunta {idx+1}")),
+            "opciones": opts,
+            "indice_correcto": c_val,
+            "correcta": c_val,
+            "explicacion": _limpiar_latex_profesional(q.get("explicacion", "Verifica cada paso algebraico.")),
+            "pista_buho": _limpiar_latex_profesional(q.get("pista_buho") or q.get("explicacion") or "Identifica los datos y aplica la propiedad correspondiente."),
+        })
     parsed["evaluacion_20"] = clean_evs
     return parsed
+
+
 
 def crear_modulo_ia(request):
     try:
@@ -606,58 +670,63 @@ def crear_modulo_ia(request):
             destreza_txt = destreza if destreza else "Alineado al currículo vigente del Ministerio de Educación de Ecuador."
 
             prompt_parte1 = f"""
-Eres docente de Bachillerato en Ecuador (U.E. Técnica "Dr. Enrique Noboa" - La Troncal).
-Genera la guía didáctica sencilla y directa sobre:
-- Tema: {titulo}
-- Asignatura: {asignatura}
-- Curso: {curso.nombre}
-- Destreza e Indicadores: {destreza_txt}
-{"- Analiza también las imágenes adjuntas del texto escolar y extrae fielmente sus conceptos y ejercicios." if fotos else ""}
+Act\u00faa como un catedr\u00e1tico experto en Matem\u00e1tica de Bachillerato General Unificado (BGU - Ecuador) preparando una gu\u00eda de estudio de excelencia acad\u00e9mica.
+Tema: "{titulo}". Curso: "{curso_nombre}".
+Instrucciones adicionales del docente: "{instrucciones_docente}".
+{contexto_extra}
+- Analiza tambi\u00e9n las im\u00e1genes o documentos adjuntos y extrae fielmente sus ejercicios y rigor matem\u00e1tico.
 
-REGLAS:
-1. Usa LaTeX entre $...$ solo para fórmulas matemáticas (ej. $a_n = 3n + 1$, $\\frac{{2k+1}}{{k}}$). NUNCA pongas palabras en español ni \\text{{...}} dentro de $...$.
-2. Explicaciones y pasos muy claros y cortos (máximo 1 o 2 líneas), sin textos largos ni enfoques de especialidad técnica.
-3. Devuelve ÚNICAMENTE un JSON válido con esta estructura:
+REGLAS ESTRICTAS DE NOTACI\u00d3N MATEM\u00c1TICA Y CALIDAD PEDAG\u00d3GICA:
+1. Toda f\u00f3rmula, expresi\u00f3n algebraica, exponente, fracci\u00f3n o radical DEBE escribirse en LaTeX v\u00e1lido envuelto estrictamente entre signos de d\u00f3lar `$ ... $` (o `$$ ... $$` para f\u00f3rmulas principales).
+2. En JSON debes escapar correctamente la barra invertida de LaTeX (`\\frac{{a}}{{b}}`, `\\int`, `\\sqrt{{x}}`, `\\sqrt[3]{{x^2}}`, `\\cdot`). Nunca dejes comandos sin barra ni s\u00edmbolos rotos.
+3. NO generes infograf\u00edas decorativas. Genera \u00fanicamente MATERIA ESENCIAL (lo m\u00e1s importante, definiciones precisas, propiedades y reglas clave) y EJERCICIOS RESUELTOS PASO A PASO bien definidos.
+4. RIGOR EN EJERCICIOS Y DEBER EN CASA:
+   - Evita ejercicios triviales de un solo t\u00e9rmino.
+   - Los 10 ejercicios de "deber_casa" deben tener expresiones de 3 a 5 t\u00e9rminos e incluir obligatoriamente EXPONENTES NEGATIVOS (ej. $x^{{-3}}$, $\\frac{{5}}{{x^4}}$) y EXPONENTES FRACCIONARIOS / RADICALES (ej. $x^{{3/2}}$, $\\sqrt{{x}}$, $\\sqrt[3]{{x^2}}$, $\\frac{{2}}{{\\sqrt{{x}}}}$) adaptados al tema "{titulo}".
+
+Devuelve \u00daNICAMENTE un objeto JSON v\u00e1lido con esta estructura exacta:
 {{
-  "subtitulo": "Frase corta descriptiva del módulo",
-  "notacion_general": "Fórmula o principio central en LaTeX o texto corto",
-  "anatomia_pasos": [
-    {{"paso": "1. TÍTULO CORTO", "expresion": "Fórmula o ejemplo breve"}},
-    {{"paso": "2. TÍTULO CORTO", "expresion": "Fórmula o ejemplo breve"}},
-    {{"paso": "3. TÍTULO CORTO", "expresion": "Fórmula o ejemplo breve"}},
-    {{"paso": "4. TÍTULO CORTO", "expresion": "Resultado o conclusión"}}
-  ],
-  "tarjetas_infografia": [
+  "subtitulo": "Subt\u00edtulo acad\u00e9mico claro del tema",
+  "formula_principal": "$$\\text{{F\u00f3rmula o teorema central del tema en LaTeX}}$$",
+  "materia_esencial": [
     {{
-      "numero": 1,
-      "titulo": "Subtema 1",
-      "color": "blue",
-      "explicacion": "Explicación clara y directa",
-      "formula_clave": "Fórmula o regla destacada",
-      "ejemplo_enunciado": "Enunciado del ejercicio resuelto",
-      "ejemplo_pasos": ["Paso 1...", "Paso 2..."],
-      "ejemplo_respuesta": "Respuesta final clara"
+      "titulo": "Concepto o regla fundamental 1",
+      "regla_latex": "$\\text{{Expresi\u00f3n simb\u00f3lica o propiedad clave}}$",
+      "explicacion": "Explicaci\u00f3n clara, directa y rigurosa de c\u00f3mo y cu\u00e1ndo se aplica esta regla.",
+      "nota_clave": "Advertencia sobre errores comunes (signos, exponentes negativos o fraccionarios)."
+    }}
+  ],
+  "ejercicios_resueltos": [
+    {{
+      "nivel": "B\u00e1sico | Intermedio | Avanzado",
+      "titulo": "T\u00edtulo descriptivo del caso resuelto",
+      "enunciado": "$\\text{{Enunciado matem\u00e1tico completo del ejercicio}}$",
+      "pasos": [
+        "Paso 1: Reescribir radicales y potencias del denominador usando exponentes fraccionarios y negativos: $...$",
+        "Paso 2: Aplicar la regla correspondiente t\u00e9rmino a t\u00e9rmino: $...$",
+        "Paso 3: Simplificar coeficientes fraccionarios y expresar el resultado en forma ordenada: $...$"
+      ],
+      "resultado_final": "$\\text{{Respuesta final simplificada}}$"
     }}
   ],
   "tarea_guiada": [
     {{
-      "numero": 1,
-      "categoria": "SUBTEMA",
-      "pregunta": "Enunciado de entrenamiento",
-      "opciones": ["Opción A", "Opción B", "Opción C", "Opción D"],
+      "dificultad": "B\u00e1sico | Intermedio | Avanzado",
+      "pregunta": "Enunciado con LaTeX entre $...$ (incluyendo varios t\u00e9rminos, exponentes negativos y fraccionarios)",
+      "opciones": ["$Opci\u00f3n A$", "$Opci\u00f3n B$", "$Opci\u00f3n C$", "$Opci\u00f3n D$"],
       "indice_correcto": 0,
-      "explicacion": "Explicación breve de por qué esa es la respuesta"
+      "explicacion": "Soluci\u00f3n detallada paso a paso."
     }}
   ],
   "deber_casa": [
     {{
-      "numero": 1,
-      "tema": "Etiqueta corta",
-      "enunciado": "Ejercicio propuesto para resolver en el cuaderno"
+      "num": 1,
+      "tema": "B\u00e1sico | Intermedio | Avanzado",
+      "enunciado": "Resolver: $...$ (Ejercicios 1-3: 3-4 t\u00e9rminos; Ejercicios 4-7: 4 t\u00e9rminos con exponentes negativos y fracciones; Ejercicios 8-10: 4-5 t\u00e9rminos combinando exponentes negativos, fraccionarios y radicales)"
     }}
   ]
 }}
-CANTIDADES EXACTAS: "anatomia_pasos" (4), "tarjetas_infografia" (5 con colores: "blue", "emerald", "purple", "amber", "rose"), "tarea_guiada" (EXACTAMENTE 10 ejercicios de deber para casa graduados por dificultad: indices 0..2 con "dificultad": "Básico", indices 3..6 con "dificultad": "Intermedio", indices 7..9 con "dificultad": "Avanzado", incluyendo "pista_buho" y "explicacion"), "deber_casa" (10).
+CANTIDADES EXACTAS OBLIGATORIAS: "materia_esencial" (4 bloques esenciales), "ejercicios_resueltos" (6 ejercicios resueltos paso a paso: 2 B\u00e1sico, 2 Intermedio, 2 Avanzado), "tarea_guiada" (6 ejercicios), "deber_casa" (10 ejercicios rigurosos).
 """
 
             prompt_parte2 = f"""

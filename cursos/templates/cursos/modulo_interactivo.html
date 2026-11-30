@@ -7,10 +7,42 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         window.MathJax = {
-            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
-        };
-    </script>
-    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']],
+      processEscapes: true,
+      processEnvironments: true
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  html { font-size: 17px; }
+  @media (min-width: 1024px) {
+    html { font-size: 18px; }
+  }
+  mjx-container {
+    font-size: 1.18em !important;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    vertical-align: middle;
+  }
+  mjx-container[display="true"] {
+    display: block !important;
+    margin: 0.75rem 0 !important;
+    padding: 0.45rem 0.25rem;
+    font-size: 1.32em !important;
+  }
+  @media (max-width: 640px) {
+    mjx-container { font-size: 1.1em !important; }
+    mjx-container[display="true"] { font-size: 1.18em !important; }
+  }
+</style>
     <style>
         @media print { .no-print { display: none !important; } }
     </style>
@@ -18,7 +50,7 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen pb-16">
 
     <header class="bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 text-white py-8 px-4 shadow-xl">
-        <div class="max-w-5xl mx-auto text-center">
+        <div class="max-w-7xl mx-auto text-center">
             <p class="text-xs md:text-sm font-bold tracking-widest text-amber-400 uppercase">{{ modulo.institucion }}</p>
             <h1 class="text-2xl md:text-4xl font-black tracking-tight mt-2 uppercase">MÓDULO DE {{ modulo.asignatura }}</h1>
             <p class="text-blue-200 text-sm md:text-base mt-1 font-medium">Bachillerato Técnico • {{ modulo.titulo }} ({{ modulo.curso.nombre }})</p>
@@ -32,9 +64,9 @@
     </header>
 
     <nav class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
-        <div class="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 text-xs md:text-sm font-bold">
+        <div class="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 text-xs md:text-sm font-bold">
             <button onclick="irPaso(1)" id="tab-1" class="py-3.5 px-3 border-b-4 border-blue-600 text-blue-700 flex items-center justify-center gap-2">
-                <span class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs">1</span> Infografía y Materia
+                <span class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs">1</span> Materia y Ejercicios
             </button>
             <button onclick="irPaso(2)" id="tab-2" class="py-3.5 px-3 border-b-4 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-2">
                 <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs">2</span> Tarea Guiada (6 Ej.)
@@ -48,7 +80,7 @@
         </div>
     </nav>
 
-    <main class="max-w-5xl mx-auto px-4 mt-8 space-y-8">
+    <main class="max-w-7xl mx-auto px-4 mt-8 space-y-8">
 
   <!-- AVISO DE PLAZO PUNTUAL (SOBRE 10 VS SOBRE 7) -->
   {% if esta_atrasado %}
@@ -310,8 +342,8 @@
                         {% for d in contenido.deber_casa %}
                         <tr class="hover:bg-slate-50">
                             <td class="py-3.5 px-4 font-extrabold text-slate-900">{{ d.numero }}</td>
-                            <td class="py-3.5 px-4"><span class="bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1 rounded-full text-xs font-bold">{{ d.tema }}</span></td>
-                            <td class="py-3.5 px-4 text-slate-800 font-medium">{{ d.enunciado }}</td>
+                            <td class="py-4 px-3 md:px-5 align-top"><span class="bg-blue-50 text-blue-800 text-xs md:text-sm font-extrabold px-3 py-1 rounded-full whitespace-nowrap border border-blue-200 px-3 py-1 rounded-full text-xs font-bold">{{ d.tema }}</span></td>
+                            <td class="py-4 px-3 md:px-5 text-slate-900 font-semibold text-base md:text-xl leading-relaxed overflow-x-auto">{{ d.enunciado }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -502,7 +534,18 @@
             const resp = await fetch(`/api/estudiante/?cedula=${encodeURIComponent(ced)}`);
             const data = await resp.json();
             if (data.encontrado) {
-                document.getElementById("est-nombre").value = data.nombre;
+                (() => {
+            const rawN = (data.nombre || "").toString().trim();
+            const cleanN = rawN.replace(new RegExp("^" + ced.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[-\u2013:|]\\s*"), "").trim();
+            const elN = document.getElementById("est-nombre");
+            if (cleanN && cleanN !== ced) {
+              elN.value = cleanN;
+            } else {
+              elN.value = "";
+              elN.readOnly = false;
+              elN.removeAttribute("readonly");
+            }
+          })();
                 document.getElementById("est-curso").value = data.curso;
                 document.getElementById("est-especialidad").value = data.especialidad;
                 document.getElementById("est-paralelo").value = data.paralelo;
@@ -1164,7 +1207,11 @@
                 el.dispatchEvent(new Event("change", { bubbles: true }));
             } else if (clave.includes("apellido") || clave.includes("nombre") || clave.includes("estudiante")) {
                 if (el.tagName === "INPUT") {
-                    el.value = datos.nombre;
+                    const rawNom = (datos.nombre || "").toString().trim();
+          const cedVal = (datos.cedula || "").toString().trim();
+          const cleanNom = cedVal ? rawNom.replace(new RegExp("^" + cedVal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[-\u2013:|]\\s*"), "").trim() : rawNom;
+          el.value = (cleanNom && cleanNom !== cedVal) ? cleanNom : "";
+          if (!el.value) { el.readOnly = false; el.removeAttribute("readonly"); }
                     el.readOnly = true;
                     el.dispatchEvent(new Event("input", { bubbles: true }));
                     el.dispatchEvent(new Event("change", { bubbles: true }));
@@ -1248,7 +1295,7 @@
                     </div>
                     <p class="text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
                         Ya realizaste esta evaluación y tu nota está guardada en la plataforma.
-                        Puedes seguir revisando libremente <strong>1. Infografía y Materia</strong>,
+                        Puedes seguir revisando libremente <strong>1. Materia y Ejercicios</strong>,
                         <strong>2. Tarea Guiada</strong> y <strong>3. Deber en Casa</strong> cuando desees.
                     </p>
                 </div>
