@@ -669,6 +669,12 @@ def crear_modulo_ia(request):
             curso = get_object_or_404(CursoBGU, id=curso_id)
             destreza_txt = destreza if destreza else "Alineado al currículo vigente del Ministerio de Educación de Ecuador."
 
+            curso_nombre = getattr(curso, "nombre", "") or ""
+
+            instrucciones_docente = destreza_txt if "destreza_txt" in locals() else (destreza if "destreza" in locals() else "")
+
+            contexto_extra = ""
+
             prompt_parte1 = f"""
 Act\u00faa como un catedr\u00e1tico experto en Matem\u00e1tica de Bachillerato General Unificado (BGU - Ecuador) preparando una gu\u00eda de estudio de excelencia acad\u00e9mica.
 Tema: "{titulo}". Curso: "{curso_nombre}".
@@ -775,9 +781,10 @@ REGLAS:
 
                 parsed = {
                     "subtitulo": res_1.get("subtitulo", titulo),
-                    "notacion_general": res_1.get("notacion_general", ""),
-                    "anatomia_pasos": res_1.get("anatomia_pasos", []),
-                    "tarjetas_infografia": res_1.get("tarjetas_infografia", []),
+                    "formula_principal": res_1.get("formula_principal") or res_1.get("notacion_general", ""),
+                    "notacion_general": res_1.get("formula_principal") or res_1.get("notacion_general", ""),
+                    "materia_esencial": res_1.get("materia_esencial") or res_1.get("anatomia_pasos", []),
+                    "ejercicios_resueltos": res_1.get("ejercicios_resueltos") or res_1.get("tarjetas_infografia", []),
                     "tarea_guiada": res_1.get("tarea_guiada", []),
                     "deber_casa": res_1.get("deber_casa", []),
                     "evaluacion_20": res_2.get("evaluacion_20", []),
