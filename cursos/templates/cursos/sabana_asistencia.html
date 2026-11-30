@@ -439,26 +439,47 @@
 </div>
 
 
-<!-- MEJORA LECTURA MOVIL VERTICAL (NOMBRE GRANDE) -->
+
+<!-- MEJORA LECTURA MOVIL VERTICAL (NOMBRE MEDIANO Y BOTONES GRANDES) -->
 <style>
   html, body {
     max-width: 100vw !important;
     overflow-x: hidden !important;
   }
   .nombre-estudiante-grande {
-    font-size: 1.5rem !important;
+    font-size: 1.18rem !important;
     line-height: 1.25 !important;
-    font-weight: 900 !important;
+    font-weight: 800 !important;
     color: #ffffff !important;
     letter-spacing: 0.01em !important;
     word-break: break-word !important;
     white-space: normal !important;
   }
   .cedula-estudiante-grande {
-    font-size: 1.05rem !important;
-    line-height: 1.3 !important;
-    font-weight: 700 !important;
+    font-size: 0.95rem !important;
+    line-height: 1.25 !important;
+    font-weight: 600 !important;
     color: #cbd5e1 !important;
+  }
+  .boton-calificar-grande {
+    min-height: 3.35rem !important;
+    padding-top: 0.65rem !important;
+    padding-bottom: 0.65rem !important;
+    padding-left: 0.25rem !important;
+    padding-right: 0.25rem !important;
+    font-size: 1.15rem !important;
+    font-weight: 900 !important;
+    line-height: 1.15 !important;
+  }
+  .boton-calificar-grande span,
+  .boton-calificar-grande small {
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+  }
+  .input-nota-grande {
+    min-height: 3.2rem !important;
+    font-size: 1.2rem !important;
+    font-weight: 800 !important;
   }
 </style>
 <script>
@@ -466,7 +487,7 @@
   if(window.__MOVIL_NOMBRE_GRANDE__) return;
   window.__MOVIL_NOMBRE_GRANDE__ = true;
 
-  function ampliarNombres(){
+  function ampliarElementos(){
     const candidatos = document.querySelectorAll('h2, h3, h4, p, div, span, strong, td');
     candidatos.forEach(el => {
       if (el.dataset.nombreAmpliado) return;
@@ -489,14 +510,38 @@
         }
       }
     });
+
+    // Ampliar botones de calificar (notas numericas, +, -, guardar) y asistencia en tarjetas
+    document.querySelectorAll('button').forEach(btn => {
+      if (btn.dataset.botonAmpliado) return;
+      const t = (btn.innerText || '').trim().replace(/\s+/g, ' ');
+      if (
+        /^(10|[0-9](\.[0-9]+)?|\+|-|\+0\.5|-0\.5|\+1|-1)$/.test(t) ||
+        /^(P|A|J|F|FG)/.test(t) ||
+        /calificar|nota|pizarra|guardar/i.test(t)
+      ) {
+        // Evitar agrandar en exceso los botones superiores de navegacion principales
+        if (!/Asistencia|Pizarra \(M|Todos \(P\)/i.test(t)) {
+          btn.classList.add('boton-calificar-grande');
+          btn.dataset.botonAmpliado = '1';
+        }
+      }
+    });
+
+    document.querySelectorAll('input[type="number"], input[inputmode="decimal"], input[inputmode="numeric"]').forEach(inp => {
+      if (!inp.dataset.inputAmpliado) {
+        inp.classList.add('input-nota-grande');
+        inp.dataset.inputAmpliado = '1';
+      }
+    });
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', ampliarNombres);
+    document.addEventListener('DOMContentLoaded', ampliarElementos);
   } else {
-    ampliarNombres();
+    ampliarElementos();
   }
-  const obs = new MutationObserver(() => ampliarNombres());
+  const obs = new MutationObserver(() => ampliarElementos());
   obs.observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
