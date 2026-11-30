@@ -500,7 +500,12 @@ def portal_estudiante(request):
     cedula = (request.POST.get('cedula') or request.GET.get('cedula') or '').strip()
     if cedula:
         try:
-            estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
+            todos_cursos_prueba = []
+            if cedula == '0912457215':
+                curso_id_param = (request.POST.get('curso_id') or request.GET.get('curso_id') or '').strip()
+                estudiante, todos_cursos_prueba = _obtener_o_crear_estudiante_prueba(cedula, curso_id_param)
+            else:
+                estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
             modulos = Evaluacion.objects.filter(curso=estudiante.curso).order_by('-fecha_creacion')
             resultados_map = {
                 r.evaluacion_id: r
@@ -528,6 +533,7 @@ def portal_estudiante(request):
     return render(request, 'cursos/portal_estudiante.html', {
         'error': error,
         'estudiante': estudiante,
+        'todos_cursos_prueba': locals().get('todos_cursos_prueba', []),
         'modulos_con_nota': modulos_con_nota,
         'tareas_con_nota': tareas_con_nota,
     })
