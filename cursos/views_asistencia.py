@@ -235,7 +235,7 @@ def sabana_asistencia_pizarra(request):
                     cnt_fg += 1
 
             marcadas = cnt_p + cnt_f + cnt_a + cnt_j + cnt_fg
-            asistidas = cnt_p + cnt_a + cnt_j
+            asistidas = (cnt_p * 1.0 + cnt_j * 0.9 + cnt_a * 0.7)
             porcentaje = round((asistidas / marcadas) * 100, 1) if marcadas > 0 else 0.0
             if marcadas > 0:
                 porcentajes_curso.append(porcentaje)
@@ -365,7 +365,7 @@ def exportar_sabana_csv(request):
                 elif val == "FG":
                     cnt_fg += 1
             marcadas = cnt_p + cnt_f + cnt_a + cnt_j + cnt_fg
-            asistidas = cnt_p + cnt_a + cnt_j
+            asistidas = (cnt_p * 1.0 + cnt_j * 0.9 + cnt_a * 0.7)
             pct = round((asistidas / marcadas) * 100, 1) if marcadas > 0 else 0.0
             fila.extend([cnt_p, cnt_f, cnt_a, cnt_j, cnt_fg, f"{pct}%".replace(".", ",")])
             writer.writerow(fila)
@@ -423,7 +423,7 @@ def exportar_sabana_csv(request):
                 elif val == "FG":
                     cnt_fg += 1
             marcadas = cnt_p + cnt_f + cnt_a + cnt_j + cnt_fg
-            asistidas = cnt_p + cnt_a + cnt_j
+            asistidas = (cnt_p * 1.0 + cnt_j * 0.9 + cnt_a * 0.7)
             pct = round((asistidas / marcadas) * 100, 1) if marcadas > 0 else 0.0
 
             notas = [mapa_piz[(est.id, f)] for f in fechas_piz if (est.id, f) in mapa_piz]
