@@ -441,18 +441,27 @@
 
 
 
-<!-- MEJORA LECTURA MOVIL VERTICAL (NOMBRE 1 FILA MAXIMO Y BOTONES GRANDES PIZARRA) -->
+
+<!-- MEJORA LECTURA MOVIL VERTICAL (SIN CEDULA, NOMBRE MAXIMO 1 FILA Y ASISTENCIA 2 FILAS) -->
 <style>
   html, body {
     max-width: 100vw !important;
     overflow-x: hidden !important;
   }
+  .cedula-estudiante-oculta {
+    display: none !important;
+  }
   .fila-encabezado-estudiante {
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    gap: 0.4rem !important;
+    gap: 0.45rem !important;
     width: 100% !important;
+  }
+  .estado-tarjeta-compacto {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    font-size: 0.82rem !important;
   }
   .nombre-estudiante-1fila {
     display: block !important;
@@ -462,20 +471,14 @@
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
-    font-size: 1.38rem;
+    font-size: 1.65rem;
     line-height: 1.25 !important;
     font-weight: 900 !important;
     color: #ffffff !important;
     letter-spacing: -0.01em !important;
   }
-  .cedula-estudiante-grande {
-    font-size: 0.95rem !important;
-    line-height: 1.2 !important;
-    font-weight: 700 !important;
-    color: #cbd5e1 !important;
-  }
   .grupo-botones-tarjeta {
-    gap: 0.5rem !important;
+    gap: 0.55rem !important;
   }
   @media (max-width: 640px) {
     .grupo-botones-pizarra-grid {
@@ -484,12 +487,29 @@
       gap: 0.5rem !important;
       width: 100% !important;
     }
+    .grupo-botones-asistencia-2filas {
+      display: grid !important;
+      grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+      gap: 0.55rem !important;
+      width: 100% !important;
+    }
+    .grupo-botones-asistencia-2filas > button:nth-child(1),
+    .grupo-botones-asistencia-2filas > button:nth-child(2),
+    .grupo-botones-asistencia-2filas > button:nth-child(3) {
+      grid-column: span 2 / span 2 !important;
+      width: 100% !important;
+    }
+    .grupo-botones-asistencia-2filas > button:nth-child(4),
+    .grupo-botones-asistencia-2filas > button:nth-child(5) {
+      grid-column: span 3 / span 3 !important;
+      width: 100% !important;
+    }
   }
   .boton-tarjeta-grande {
-    min-height: 3.85rem !important;
+    min-height: 3.9rem !important;
     min-width: 3.35rem !important;
     padding: 0.7rem 0.55rem !important;
-    font-size: 1.25rem !important;
+    font-size: 1.28rem !important;
     font-weight: 900 !important;
     line-height: 1.15 !important;
     border-radius: 0.85rem !important;
@@ -500,7 +520,7 @@
   }
   .boton-tarjeta-grande span,
   .boton-tarjeta-grande small {
-    font-size: 0.78rem !important;
+    font-size: 0.82rem !important;
     font-weight: 700 !important;
     line-height: 1.1 !important;
   }
@@ -514,21 +534,45 @@
 </style>
 <script>
 (function(){
-  if(window.__MOVIL_1FILA_PIZARRA__) return;
-  window.__MOVIL_1FILA_PIZARRA__ = true;
+  if(window.__MOVIL_1FILA_SIN_CEDULA__) return;
+  window.__MOVIL_1FILA_SIN_CEDULA__ = true;
 
   function ajustarTamanoUnaFila(el) {
     if (!el || !el.offsetParent) return;
-    const maxPx = 22.5; // lo mas grande posible (~1.4rem)
-    const minPx = 13.0; // minimo seguro para nombres muy largos
+    const maxPx = 27.0; // letra bien grande (~1.7rem)
+    const minPx = 14.5; // minimo legible para nombres muy largos
     el.style.setProperty('white-space', 'nowrap', 'important');
     el.style.setProperty('font-size', maxPx + 'px', 'important');
     let actual = maxPx;
     let guard = 0;
-    while (el.scrollWidth > el.clientWidth + 1 && actual > minPx && guard < 30) {
+    while (el.scrollWidth > el.clientWidth + 1 && actual > minPx && guard < 35) {
       actual -= 0.5;
       el.style.setProperty('font-size', actual + 'px', 'important');
       guard++;
+    }
+  }
+
+  function prepararEncabezadoNombre(el) {
+    if (!el) return;
+    el.classList.add('nombre-estudiante-1fila');
+    el.dataset.nombre1Fila = '1';
+    const parent = el.parentElement;
+    if (parent && parent.children.length <= 3) {
+      parent.classList.add('fila-encabezado-estudiante');
+      Array.from(parent.children).forEach(ch => {
+        if (ch !== el && ch.children.length <= 1) {
+          const t = (ch.textContent || '').trim();
+          if (/^[0-9]{9,13}$/.test(t)) {
+            ch.classList.add('cedula-estudiante-oculta');
+          } else if (t.length > 0 && t.length <= 24) {
+            ch.classList.add('estado-tarjeta-compacto');
+          }
+        }
+      });
+    }
+    const sig = el.nextElementSibling;
+    if (sig && sig.children.length === 0 && /^[0-9]{9,13}$/.test((sig.textContent || '').trim())) {
+      sig.classList.add('cedula-estudiante-oculta');
     }
   }
 
@@ -537,7 +581,6 @@
     for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
       const btns = cur.querySelectorAll('button');
       const txt = cur.textContent || '';
-      // Una tarjeta individual tiene botones de calificar/asistencia y solo 1 cedula de 10 digitos
       const cedulas = txt.match(/[0-9]{10}/g) || [];
       if (btns.length >= 2 && btns.length <= 16 && cedulas.length <= 1) {
         return cur;
@@ -547,59 +590,59 @@
     return null;
   }
 
+  function clasificarContenedorBotones(contenedor) {
+    if (!contenedor) return;
+    contenedor.classList.add('grupo-botones-tarjeta');
+    const btns = Array.from(contenedor.children).filter(c => c.tagName === 'BUTTON');
+    if (btns.length === 5 && btns.every(b => /^(P|A|J|F|FG)/.test((b.innerText || '').trim()))) {
+      contenedor.classList.add('grupo-botones-asistencia-2filas');
+    } else if (btns.length >= 6) {
+      contenedor.classList.add('grupo-botones-pizarra-grid');
+    }
+  }
+
   function optimizarVistaMovil() {
     const candidatos = document.querySelectorAll('h2, h3, h4, p, div, span, strong, td');
     candidatos.forEach(el => {
       if (el.children.length > 2) return;
+      const tag = el.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'OPTION' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+
       const txt = (el.textContent || '').trim();
       const esNombre = /^[0-9]{1,2}\.\s+[A-ZÁÉÍÓÚÑÜ]{2,}(?:\s+[A-ZÁÉÍÓÚÑÜ]{2,}){1,5}$/.test(txt);
-      if (esNombre) {
-        el.classList.add('nombre-estudiante-1fila');
-        el.dataset.nombre1Fila = '1';
-        if (el.parentElement && el.parentElement.children.length <= 3) {
-          el.parentElement.classList.add('fila-encabezado-estudiante');
-        }
-        ajustarTamanoUnaFila(el);
 
-        const sig = el.nextElementSibling;
-        if (sig && /^[0-9]{9,13}$/.test((sig.textContent || '').trim())) {
-          sig.classList.add('cedula-estudiante-grande');
-        }
+      if (esNombre) {
+        prepararEncabezadoNombre(el);
+        ajustarTamanoUnaFila(el);
 
         const tarjeta = encontrarTarjetaEstudiante(el);
         if (tarjeta) {
+          tarjeta.querySelectorAll('div, span, p').forEach(sub => {
+            if (sub.children.length === 0 && /^[0-9]{9,13}$/.test((sub.textContent || '').trim())) {
+              sub.classList.add('cedula-estudiante-oculta');
+            }
+          });
           const botones = Array.from(tarjeta.querySelectorAll('button'));
           botones.forEach(btn => {
             btn.classList.add('boton-tarjeta-grande');
-            if (btn.parentElement) {
-              btn.parentElement.classList.add('grupo-botones-tarjeta');
-              if (btn.parentElement.children.length >= 6) {
-                btn.parentElement.classList.add('grupo-botones-pizarra-grid');
-              }
-            }
+            clasificarContenedorBotones(btn.parentElement);
           });
           tarjeta.querySelectorAll('input[type="number"], input[type="text"], input[inputmode="decimal"], input[inputmode="numeric"]').forEach(inp => {
             inp.classList.add('input-nota-grande');
           });
         }
-      } else if (/^[0-9]{10}$/.test(txt)) {
-        el.classList.add('cedula-estudiante-grande');
+      } else if (el.children.length === 0 && /^[0-9]{9,13}$/.test(txt)) {
+        el.classList.add('cedula-estudiante-oculta');
         const prev = el.previousElementSibling;
         if (prev && prev.children.length <= 2 && (prev.textContent || '').trim().length >= 6) {
-          prev.classList.add('nombre-estudiante-1fila');
-          prev.dataset.nombre1Fila = '1';
-          if (prev.parentElement && prev.parentElement.children.length <= 3) {
-            prev.parentElement.classList.add('fila-encabezado-estudiante');
-          }
+          prepararEncabezadoNombre(prev);
           ajustarTamanoUnaFila(prev);
         }
       }
     });
 
-    // Reajustar todos los nombres ya marcados (por ejemplo al cambiar de Asistencia a Pizarra)
     document.querySelectorAll('[data-nombre-1-fila="1"]').forEach(ajustarTamanoUnaFila);
 
-    // Ampliar tambien botones sueltos de Pizarra si estan fuera del contenedor directo
     document.querySelectorAll('button').forEach(btn => {
       const t = (btn.innerText || '').trim().replace(/\s+/g, ' ');
       if (
@@ -608,12 +651,7 @@
       ) {
         if (!/Asistencia|Pizarra \(M|Todos \(P\)/i.test(t)) {
           btn.classList.add('boton-tarjeta-grande');
-          if (btn.parentElement) {
-            btn.parentElement.classList.add('grupo-botones-tarjeta');
-            if (btn.parentElement.children.length >= 6) {
-              btn.parentElement.classList.add('grupo-botones-pizarra-grid');
-            }
-          }
+          clasificarContenedorBotones(btn.parentElement);
         }
       }
     });
