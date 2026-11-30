@@ -291,6 +291,38 @@ class ModuloInteractivoAdmin(admin.ModelAdmin):
     search_fields = ("titulo", "asignatura")
     readonly_fields = ("enlace_modulo", "evaluacion_vinculada")
 
+    def _eliminar_modulo_y_vinculados(self, objs):
+        from django.db.models import Q
+        from .models import Evaluacion, Tarea
+        eval_ids = set()
+        pares = []
+        mod_ids = []
+        for obj in objs:
+            mod_ids.append(obj.pk)
+            if getattr(obj, "evaluacion_vinculada_id", None):
+                eval_ids.add(obj.evaluacion_vinculada_id)
+            tit = (getattr(obj, "titulo", "") or "").strip()
+            cid = getattr(obj, "curso_id", None)
+            if tit and cid:
+                pares.append((tit, cid))
+        if mod_ids:
+            ModuloInteractivo.objects.filter(pk__in=mod_ids).delete()
+        if eval_ids:
+            Evaluacion.objects.filter(pk__in=eval_ids).delete()
+        for tit, cid in pares:
+            if len(tit) >= 5:
+                Evaluacion.objects.filter(curso_id=cid).filter(Q(titulo=tit) | Q(titulo__endswith=tit)).delete()
+                Tarea.objects.filter(curso_id=cid).filter(Q(titulo=tit) | Q(titulo__endswith=tit)).delete()
+            else:
+                Evaluacion.objects.filter(curso_id=cid, titulo=tit).delete()
+                Tarea.objects.filter(curso_id=cid, titulo=tit).delete()
+
+    def delete_model(self, request, obj):
+        self._eliminar_modulo_y_vinculados([obj])
+
+    def delete_queryset(self, request, queryset):
+        self._eliminar_modulo_y_vinculados(list(queryset))
+
     def changelist_view(self, request, extra_context=None):
         try:
             migrar_evaluaciones_sin_sobrescribir()
