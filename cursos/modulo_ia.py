@@ -136,8 +136,8 @@ def _gemini_url(k):
         "models/gemini-2.5-flash-lite",
         "models/gemini-3.8-flash",
         "models/gemini-3.5-flash",
-        "models/gemini-flash-latest",
         "models/gemini-2.5-flash",
+        "models/gemini-flash-latest",
     ]
     try:
         u = f"https://generativelanguage.googleapis.com/v1beta/models?key={k}"
@@ -218,7 +218,7 @@ def _llamar_gemini_json(api_key, base_url, parts):
                 if he.code == 400 and "thinking" in err_txt.lower() and usar_thinking:
                     continue
                 if he.code in (404, 429, 500, 502, 503, 504):
-                    time.sleep(0.5)
+                    time.sleep(0.3 if he.code == 404 else 2.2)
                     break
                 raise last_err
             except Exception as te:
@@ -226,6 +226,8 @@ def _llamar_gemini_json(api_key, base_url, parts):
                 break
 
     if last_err:
+        if "503" in str(last_err) or "429" in str(last_err):
+            raise Exception("Los servidores de Gemini tienen alta demanda temporal (503). Espera 15 segundos y vuelve a presionar Generar.")
         raise last_err
     raise Exception("No se pudo obtener respuesta de Gemini.")
 
