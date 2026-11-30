@@ -841,7 +841,19 @@ def _construir_nomina_modulo(modulo):
         esp_e, par_e = _detectar_especialidad_paralelo(c_nom)
         ev_info = evaluados_map.get(est.id)
         nomina_map[ced] = {
-            "nombre": est.nombre_completo, "curso_id": est.curso_id,
+            "nombre": (
+                f"{cedula} - {est.apellidos_nombres.strip()}"
+                if getattr(est, "apellidos_nombres", "").strip() and est.apellidos_nombres.strip() != cedula
+                else (
+                    f"{cedula} - {est.user.get_full_name().strip()}"
+                    if getattr(est, "user", None) and est.user.get_full_name().strip() and est.user.get_full_name().strip() != cedula
+                    else (
+                        f"{cedula} - {est.nombre_completo.strip()}"
+                        if getattr(est, "nombre_completo", "").strip() and est.nombre_completo.strip() != cedula
+                        else cedula
+                    )
+                )
+            ), "curso_id": est.curso_id,
             "curso": c_nom,
             "especialidad": esp_e,
             "paralelo": par_e,
@@ -943,6 +955,7 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
         xp_ganados = int(aciertos * 15 + (50 if nota_10 >= 7.0 else 15))
 
         est = EstudiantePerfil.objects.filter(cedula=cedula).first()
+        estudiante = est
         if not est:
             return JsonResponse(
                 {"ok": False, "mensaje": "Cédula no encontrada en la nómina del colegio."}, status=400
