@@ -1,0 +1,835 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static log %}
+
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<style>
+  .en-dash-wrap {
+    padding: 0.25rem 0.25rem 1.5rem 0.25rem;
+    max-width: 1480px;
+    margin: 0 auto;
+  }
+
+  .en-inst-banner {
+    background: #ffffff;
+    border: 1px solid var(--en-border);
+    border-radius: 20px;
+    padding: 1.15rem 1.75rem;
+    margin-bottom: 1.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    box-shadow: 0 6px 24px rgba(11, 61, 46, 0.06);
+    flex-wrap: wrap;
+  }
+
+  .en-inst-side {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .en-crest {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #0b3d2e 0%, #156b50 100%);
+    border: 2px solid #d4a223;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #facc15;
+    box-shadow: 0 4px 12px rgba(11, 61, 46, 0.18);
+    flex-shrink: 0;
+  }
+
+  .en-inst-center {
+    text-align: center;
+    flex: 1;
+    min-width: 240px;
+  }
+
+  .en-inst-title {
+    font-size: 1.48rem;
+    font-weight: 800;
+    color: #0b3d2e;
+    letter-spacing: 0.02em;
+    margin: 0;
+    line-height: 1.15;
+  }
+
+  .en-inst-sub {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.3rem;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #b88917;
+  }
+
+  .en-inst-sub::before,
+  .en-inst-sub::after {
+    content: "";
+    width: 28px;
+    height: 2px;
+    background: #d4a223;
+    border-radius: 2px;
+  }
+
+  .en-main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 1.35rem;
+    align-items: start;
+  }
+
+  @media (max-width: 1100px) {
+    .en-main-grid { grid-template-columns: 1fr; }
+  }
+
+  .en-welcome-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.15rem;
+  }
+
+  .en-welcome-title {
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: #0b3d2e;
+    margin: 0;
+  }
+
+  .en-welcome-desc {
+    color: #5a6e66;
+    font-size: 0.9rem;
+    margin: 0.2rem 0 0 0;
+  }
+
+  .en-quick-search {
+    position: relative;
+    min-width: 270px;
+    flex: 0 1 320px;
+  }
+
+  .en-quick-search input {
+    width: 100%;
+    padding: 0.68rem 1rem;
+    border-radius: 14px;
+    border: 1px solid #d5e2dc;
+    background: #ffffff;
+    font-size: 0.88rem;
+    color: #10231c;
+    box-shadow: 0 2px 8px rgba(11, 61, 46, 0.04);
+    outline: none;
+  }
+
+  .en-quick-search input:focus {
+    border-color: #156b50;
+    box-shadow: 0 0 0 3px rgba(21, 107, 80, 0.12);
+  }
+
+  .en-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (max-width: 900px) {
+    .en-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 520px) {
+    .en-kpi-grid { grid-template-columns: 1fr; }
+  }
+
+  .en-kpi-card {
+    background: #ffffff;
+    border: 1px solid var(--en-border);
+    border-radius: 18px;
+    padding: 1.1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 4px 16px rgba(11, 61, 46, 0.04);
+    text-decoration: none !important;
+  }
+
+  .en-kpi-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 26px rgba(11, 61, 46, 0.1);
+  }
+
+  .en-kpi-top {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .en-kpi-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  .en-kpi-green  { background: #e6f4ef; color: #0f513c; }
+  .en-kpi-blue   { background: #e8f1fd; color: #1d4ed8; }
+  .en-kpi-gold   { background: #fdf6e2; color: #b88917; }
+  .en-kpi-purple { background: #f1ebfe; color: #6d28d9; }
+
+  .en-kpi-num {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #10231c;
+    line-height: 1.15;
+  }
+
+  .en-kpi-label {
+    font-size: 0.79rem;
+    color: #5a6e66;
+    font-weight: 600;
+  }
+
+  .en-kpi-link {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-align: center;
+    padding-top: 0.55rem;
+    border-top: 1px dashed #e5ede9;
+  }
+
+  .en-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.95rem;
+  }
+
+  .en-section-title {
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: #0b3d2e;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+  }
+
+  .en-featured-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.1rem;
+    margin-bottom: 1.65rem;
+  }
+
+  @media (max-width: 860px) {
+    .en-featured-grid { grid-template-columns: 1fr; }
+  }
+
+  .en-course-card {
+    background: #ffffff;
+    border: 1px solid var(--en-border);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px rgba(11, 61, 46, 0.05);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .en-course-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(11, 61, 46, 0.11);
+  }
+
+  .en-course-banner {
+    height: 112px;
+    padding: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .en-banner-emerald { background: linear-gradient(135deg, #0b3d2e 0%, #197254 100%); }
+  .en-banner-blue    { background: linear-gradient(135deg, #164e87 0%, #2563eb 100%); }
+  .en-banner-gold    { background: linear-gradient(135deg, #a16207 0%, #d97706 100%); }
+
+  .en-course-body {
+    padding: 1.1rem 1.2rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .en-pill {
+    display: inline-block;
+    padding: 0.22rem 0.65rem;
+    border-radius: 8px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 0.55rem;
+    width: fit-content;
+  }
+
+  .en-pill-emerald { background: #e6f4ef; color: #0f513c; }
+  .en-pill-blue    { background: #e8f1fd; color: #1d4ed8; }
+  .en-pill-gold    { background: #fdf6e2; color: #a16207; }
+
+  .en-course-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #10231c;
+    margin: 0 0 0.35rem 0;
+  }
+
+  .en-course-desc {
+    font-size: 0.83rem;
+    color: #5a6e66;
+    margin: 0 0 0.9rem 0;
+    line-height: 1.4;
+    flex: 1;
+  }
+
+  .en-progress-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .en-progress-track {
+    flex: 1;
+    height: 7px;
+    background: #e8efec;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .en-progress-fill-emerald { height: 100%; width: 92%; background: #156b50; border-radius: 99px; }
+  .en-progress-fill-blue    { height: 100%; width: 85%; background: #2563eb; border-radius: 99px; }
+  .en-progress-fill-gold    { height: 100%; width: 96%; background: #d97706; border-radius: 99px; }
+
+  .en-course-actions {
+    display: flex;
+    gap: 0.5rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid #eef3f0;
+  }
+
+  .en-btn-open {
+    flex: 1;
+    text-align: center;
+    padding: 0.48rem 0.75rem;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    background: #0f513c;
+    color: #ffffff !important;
+    text-decoration: none !important;
+  }
+
+  .en-btn-open:hover { background: #0b3d2e; }
+
+  .en-modules-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.1rem;
+  }
+
+  @media (max-width: 768px) {
+    .en-modules-grid { grid-template-columns: 1fr; }
+  }
+
+  .en-app-box {
+    background: #ffffff;
+    border: 1px solid var(--en-border);
+    border-radius: 18px;
+    padding: 1.15rem 1.25rem;
+    box-shadow: 0 4px 16px rgba(11, 61, 46, 0.04);
+  }
+
+  .en-app-box-title {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #0b3d2e;
+    padding-bottom: 0.65rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid #eef3f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .en-model-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.55rem 0.45rem;
+    border-bottom: 1px solid #f2f6f4;
+    border-radius: 10px;
+    transition: background 0.15s ease;
+  }
+
+  .en-model-row:last-child { border-bottom: none; }
+  .en-model-row:hover { background: #f6faf8; }
+
+  .en-model-name {
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: #163026 !important;
+    text-decoration: none !important;
+  }
+
+  .en-model-name:hover { color: #0f513c !important; }
+
+  .en-model-btns {
+    display: flex;
+    gap: 0.4rem;
+    flex-shrink: 0;
+  }
+
+  .en-tag-add {
+    background: #e6f4ef;
+    color: #0f513c !important;
+    border: 1px solid #bfe3d5;
+    padding: 0.25rem 0.62rem;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-decoration: none !important;
+  }
+
+  .en-tag-add:hover { background: #0f513c; color: #ffffff !important; }
+
+  .en-tag-edit {
+    background: #fdf6e2;
+    color: #9a6b0c !important;
+    border: 1px solid #f3dfa6;
+    padding: 0.25rem 0.62rem;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-decoration: none !important;
+  }
+
+  .en-tag-edit:hover { background: #d4a223; color: #0b261d !important; }
+
+  .en-right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+
+  .en-side-card {
+    background: #ffffff;
+    border: 1px solid var(--en-border);
+    border-radius: 18px;
+    padding: 1.15rem;
+    box-shadow: 0 4px 18px rgba(11, 61, 46, 0.05);
+  }
+
+  .en-cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+
+  .en-cal-nav {
+    background: #f2faf7;
+    border: 1px solid #d5e5de;
+    color: #0b3d2e;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .en-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+    font-size: 0.78rem;
+  }
+
+  .en-cal-dow {
+    font-weight: 700;
+    color: #6b7f77;
+    padding-bottom: 4px;
+  }
+
+  .en-cal-day {
+    padding: 6px 0;
+    border-radius: 50%;
+    font-weight: 600;
+    color: #1f352d;
+  }
+
+  .en-cal-today {
+    background: #0f513c !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    box-shadow: 0 3px 10px rgba(15, 81, 60, 0.35);
+  }
+
+  .en-cal-muted { color: #b5c3bd; }
+
+  .en-log-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid #f0f5f2;
+  }
+
+  .en-log-item:last-child { border-bottom: none; }
+
+  .en-log-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  .en-bottom-motto {
+    margin-top: 1.65rem;
+    background: linear-gradient(90deg, #0b3d2e 0%, #125641 50%, #0b3d2e 100%);
+    color: #fef3c7;
+    border-top: 3px solid #d4a223;
+    border-radius: 16px;
+    padding: 0.85rem 1.25rem;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.88rem;
+    letter-spacing: 0.02em;
+    box-shadow: 0 6px 20px rgba(11, 61, 46, 0.14);
+  }
+</style>
+
+<div class="en-dash-wrap">
+  <div class="en-inst-banner">
+    <div class="en-inst-side">
+      <div class="en-crest" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <div style="font-size:0.74rem; font-weight:700; color:#5a6e66; text-transform:uppercase;">Unidad Educativa</div>
+        <div style="font-size:1.05rem; font-weight:800; color:#0b3d2e;">"Dr. Enrique Noboa"</div>
+        <div style="font-size:0.74rem; font-weight:600; color:#b88917;">Ciencia, Matem?tica y Excelencia</div>
+      </div>
+    </div>
+
+    <div class="en-inst-center">
+      <h1 class="en-inst-title">PLATAFORMA ACAD?MICA BGU</h1>
+      <div class="en-inst-sub">Matem?tica Interactiva y Gesti?n Docente</div>
+    </div>
+
+    <div class="en-inst-side">
+      <div style="text-align:right;">
+        <div style="font-size:0.72rem; font-weight:700; color:#5a6e66; text-transform:uppercase;">Rep?blica del Ecuador</div>
+        <div style="font-size:0.95rem; font-weight:800; color:#0b3d2e;">MINISTERIO DE EDUCACI?N</div>
+        <div style="font-size:0.74rem; font-weight:600; color:#156b50;">Bachillerato General Unificado</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="en-main-grid">
+    <div>
+      <div class="en-welcome-row">
+        <div>
+          <h2 class="en-welcome-title">?Bienvenido/a, {{ user.first_name|default:user.username }}! ??</h2>
+          <p class="en-welcome-desc">Este es tu espacio de gesti?n acad?mica. Explora tus cursos, registra notas o crea m?dulos con IA.</p>
+        </div>
+        <div class="en-quick-search">
+          <input type="text" id="enDashFilter" placeholder="Filtrar m?dulos, cursos o herramientas..." autocomplete="off">
+        </div>
+      </div>
+
+      <div class="en-kpi-grid">
+        <a href="/admin/cursos/curso/" data-sync-link="Panel Docente" class="en-kpi-card en-searchable">
+          <div class="en-kpi-top">
+            <div class="en-kpi-icon en-kpi-green"><i class="fas fa-chalkboard-teacher"></i></div>
+            <div>
+              <div class="en-kpi-num">Panel Docente</div>
+              <div class="en-kpi-label">Notas y cursos BGU</div>
+            </div>
+          </div>
+          <div class="en-kpi-link" style="color:#0f513c;">Abrir Panel Docente ?</div>
+        </a>
+
+        <a href="/admin/cursos/moduloia/" data-sync-link="Crear M?dulo IA" class="en-kpi-card en-searchable">
+          <div class="en-kpi-top">
+            <div class="en-kpi-icon en-kpi-blue"><i class="fas fa-robot"></i></div>
+            <div>
+              <div class="en-kpi-num">M?dulos IA</div>
+              <div class="en-kpi-label">Generador educativo</div>
+            </div>
+          </div>
+          <div class="en-kpi-link" style="color:#1d4ed8;">Crear M?dulo IA ?</div>
+        </a>
+
+        <a href="/admin/cursos/registroasistencia/" data-sync-link="Asistencia Offline" class="en-kpi-card en-searchable">
+          <div class="en-kpi-top">
+            <div class="en-kpi-icon en-kpi-gold"><i class="fas fa-mobile-alt"></i></div>
+            <div>
+              <div class="en-kpi-num">Asistencia & Pizarra</div>
+              <div class="en-kpi-label">App m?vil en clase</div>
+            </div>
+          </div>
+          <div class="en-kpi-link" style="color:#b88917;">Abrir App Pizarra ?</div>
+        </a>
+
+        <a href="/admin/cursos/evaluacion/" data-sync-link="S?bana Trimestral" class="en-kpi-card en-searchable">
+          <div class="en-kpi-top">
+            <div class="en-kpi-icon en-kpi-purple"><i class="fas fa-table"></i></div>
+            <div>
+              <div class="en-kpi-num">S?bana Trimestral</div>
+              <div class="en-kpi-label">Promedios y reportes</div>
+            </div>
+          </div>
+          <div class="en-kpi-link" style="color:#6d28d9;">Ver S?bana ?</div>
+        </a>
+      </div>
+
+      <div class="en-section-head">
+        <h3 class="en-section-title"><i class="fas fa-book-open" style="color:#156b50;"></i> Herramientas Acad?micas Principales</h3>
+      </div>
+
+      <div class="en-featured-grid">
+        <div class="en-course-card en-searchable">
+          <div class="en-course-banner en-banner-emerald">
+            <svg width="72" height="72" viewBox="0 0 64 64" fill="none">
+              <rect x="8" y="12" width="48" height="34" rx="6" stroke="#a7f3d0" stroke-width="2.5"/>
+              <path d="M18 26h16M18 33h24M24 46l-4 8M40 46l4 8" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="en-course-body">
+            <span class="en-pill en-pill-emerald">Pizarra & Notas</span>
+            <h4 class="en-course-title">Panel Docente y Pizarra</h4>
+            <p class="en-course-desc">Calificaci?n r?pida en clase, m?ltiples notas por d?a y c?lculo autom?tico de promedios.</p>
+            <div class="en-progress-row">
+              <div class="en-progress-track"><div class="en-progress-fill-emerald"></div></div>
+              <span style="font-size:0.76rem; font-weight:800; color:#0f513c;">Activo</span>
+            </div>
+            <div class="en-course-actions">
+              <a href="/admin/cursos/leccion/" data-sync-link="Asistencia Offline" class="en-btn-open">Abrir Asistencia y Pizarra</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="en-course-card en-searchable">
+          <div class="en-course-banner en-banner-blue">
+            <svg width="72" height="72" viewBox="0 0 64 64" fill="none">
+              <rect x="14" y="14" width="36" height="26" rx="5" stroke="#bfdbfe" stroke-width="2.5"/>
+              <circle cx="26" cy="27" r="3" fill="#fde047"/>
+              <circle cx="38" cy="27" r="3" fill="#fde047"/>
+              <path d="M22 48h20M32 40v8" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="en-course-body">
+            <span class="en-pill en-pill-blue">Inteligencia Artificial</span>
+            <h4 class="en-course-title">M?dulos Interactivos IA</h4>
+            <p class="en-course-desc">Generaci?n de gu?as did?cticas, ejercicios de Matem?tica BGU y recursos interactivos.</p>
+            <div class="en-progress-row">
+              <div class="en-progress-track"><div class="en-progress-fill-blue"></div></div>
+              <span style="font-size:0.76rem; font-weight:800; color:#1d4ed8;">IA Lista</span>
+            </div>
+            <div class="en-course-actions">
+              <a href="/admin/cursos/moduloia/" data-sync-link="Crear M?dulo IA" class="en-btn-open" style="background:#1d4ed8;">Crear / Abrir M?dulo IA</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="en-course-card en-searchable">
+          <div class="en-course-banner en-banner-gold">
+            <svg width="72" height="72" viewBox="0 0 64 64" fill="none">
+              <path d="M18 14h22l8 8v28a4 4 0 01-4 4H18a4 4 0 01-4-4V18a4 4 0 014-4z" stroke="#fef3c7" stroke-width="2.5"/>
+              <path d="M23 32l6 6 12-12" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="en-course-body">
+            <span class="en-pill en-pill-gold">Seguimiento BGU</span>
+            <h4 class="en-course-title">Aula Virtual y Reportes</h4>
+            <p class="en-course-desc">Portal estudiantil, control de tareas, esquelas de incumplimiento y s?bana trimestral.</p>
+            <div class="en-progress-row">
+              <div class="en-progress-track"><div class="en-progress-fill-gold"></div></div>
+              <span style="font-size:0.76rem; font-weight:800; color:#b88917;">Al d?a</span>
+            </div>
+            <div class="en-course-actions">
+              <a href="/admin/cursos/registrotarea/" data-sync-link="Aula Virtual" class="en-btn-open" style="background:#b88917;">Ir al Aula Virtual</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="en-section-head">
+        <h3 class="en-section-title"><i class="fas fa-layer-group" style="color:#b88917;"></i> Administraci?n Completa del Sistema</h3>
+      </div>
+
+      <div class="en-modules-grid">
+        {% for app in app_list %}
+        <div class="en-app-box en-searchable">
+          <div class="en-app-box-title">
+            <span>{{ app.name }}</span>
+            <span style="font-size:0.74rem; background:#e6f4ef; color:#0f513c; padding:2px 9px; border-radius:99px;">{{ app.models|length }} m?dulos</span>
+          </div>
+          {% for model in app.models %}
+          <div class="en-model-row en-searchable">
+            {% if model.admin_url %}
+              <a href="{{ model.admin_url }}" class="en-model-name">{{ model.name }}</a>
+            {% else %}
+              <span class="en-model-name">{{ model.name }}</span>
+            {% endif %}
+            <div class="en-model-btns">
+              {% if model.add_url %}
+                <a href="{{ model.add_url }}" class="en-tag-add">+ A?adir</a>
+              {% endif %}
+              {% if model.admin_url %}
+                <a href="{{ model.admin_url }}" class="en-tag-edit">Gestionar</a>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="en-right-col">
+      <div class="en-side-card">
+        <div class="en-cal-header">
+          <div style="font-weight:800; font-size:0.96rem; color:#0b3d2e;">
+            <i class="far fa-calendar-alt" style="color:#156b50; margin-right:5px;"></i> Calendario acad?mico
+          </div>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="en-cal-nav" id="enCalPrev">&lt;</button>
+            <button type="button" class="en-cal-nav" id="enCalNext">&gt;</button>
+          </div>
+        </div>
+        <div id="enCalMonthLabel" style="text-align:center; font-weight:800; font-size:0.88rem; color:#156b50; margin-bottom:0.6rem; text-transform:capitalize;"></div>
+        <div class="en-cal-grid" id="enCalGrid"></div>
+      </div>
+
+      <div class="en-side-card">
+        <div style="font-weight:800; font-size:0.96rem; color:#0b3d2e; margin-bottom:0.75rem;">
+          <i class="fas fa-history" style="color:#b88917; margin-right:5px;"></i> Actividad reciente
+        </div>
+        {% get_admin_log 6 as admin_log for_user user %}
+        {% if not admin_log %}
+          <p style="font-size:0.84rem; color:#5a6e66; margin:0;">No hay movimientos recientes registrados.</p>
+        {% else %}
+          {% for entry in admin_log %}
+          <div class="en-log-item">
+            <div class="en-log-badge {% if entry.is_addition %}en-kpi-green{% elif entry.is_change %}en-kpi-blue{% else %}en-kpi-gold{% endif %}">
+              {% if entry.is_addition %}<i class="fas fa-plus"></i>{% elif entry.is_change %}<i class="fas fa-pen"></i>{% else %}<i class="fas fa-trash"></i>{% endif %}
+            </div>
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:0.83rem; font-weight:700; color:#10231c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                {% if entry.is_deletion or not entry.get_admin_url %}
+                  {{ entry.object_repr }}
+                {% else %}
+                  <a href="{{ entry.get_admin_url }}" style="color:#0b3d2e; text-decoration:none;">{{ entry.object_repr }}</a>
+                {% endif %}
+              </div>
+              <div style="font-size:0.74rem; color:#5a6e66;">
+                {% if entry.content_type %}{{ entry.content_type.name|capfirst }}{% endif %} ? {{ entry.action_time|timesince }}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="en-bottom-motto">
+    ? Formamos bachilleres con pensamiento cr?tico, rigor matem?tico y excelencia acad?mica ? U.E. "Dr. Enrique Noboa" ?
+  </div>
+</div>
+
+<script>
+(function () {
+  const navLinks = Array.from(document.querySelectorAll(".main-header a.nav-link, .main-sidebar a.nav-link"));
+  document.querySelectorAll("[data-sync-link]").forEach(card => {
+    const target = (card.getAttribute("data-sync-link") || "").toLowerCase();
+    const match = navLinks.find(a => (a.textContent || "").toLowerCase().includes(target) && a.getAttribute("href") && a.getAttribute("href") !== "#");
+    if (match) {
+      card.setAttribute("href", match.getAttribute("href"));
+    }
+  });
+
+  const input = document.getElementById("enDashFilter");
+  if (input) {
+    input.addEventListener("input", function () {
+      const q = this.value.toLowerCase().trim();
+      document.querySelectorAll(".en-searchable").forEach(el => {
+        const txt = (el.textContent || "").toLowerCase();
+        el.style.display = (!q || txt.includes(q)) ? "" : "none";
+      });
+    });
+  }
+
+  const meses = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  const dias = ["Lun","Mar","Mi?","Jue","Vie","S?b","Dom"];
+  const hoy = new Date();
+  let vista = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+
+  function renderCal() {
+    const label = document.getElementById("enCalMonthLabel");
+    const grid = document.getElementById("enCalGrid");
+    if (!label || !grid) return;
+
+    const year = vista.getFullYear();
+    const month = vista.getMonth();
+    label.textContent = meses[month] + " " + year;
+
+    let html = dias.map(d => `<div class="en-cal-dow">${d}</div>`).join("");
+    const firstDow = (new Date(year, month, 1).getDay() + 6) % 7;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const prevDays = new Date(year, month, 0).getDate();
+
+    for (let i = firstDow - 1; i >= 0; i--) {
+      html += `<div class="en-cal-day en-cal-muted">${prevDays - i}</div>`;
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const isToday = (d === hoy.getDate() && month === hoy.getMonth() && year === hoy.getFullYear());
+      html += `<div class="en-cal-day ${isToday ? "en-cal-today" : ""}">${d}</div>`;
+    }
+    grid.innerHTML = html;
+  }
+
+  const prevBtn = document.getElementById("enCalPrev");
+  const nextBtn = document.getElementById("enCalNext");
+  if (prevBtn) prevBtn.addEventListener("click", () => { vista.setMonth(vista.getMonth() - 1); renderCal(); });
+  if (nextBtn) nextBtn.addEventListener("click", () => { vista.setMonth(vista.getMonth() + 1); renderCal(); });
+  renderCal();
+})();
+</script>
+{% endblock %}

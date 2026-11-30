@@ -1,0 +1,221 @@
+{% extends "admin/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | U.E. Dr. Enrique Noboa{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --en-emerald-950: #07291f;
+    --en-emerald-900: #0b3d2e;
+    --en-emerald-800: #0f513c;
+    --en-emerald-700: #156b50;
+    --en-emerald-100: #e6f4ef;
+    --en-emerald-50:  #f2faf7;
+    --en-gold-600:    #b88917;
+    --en-gold-500:    #d4a223;
+    --en-gold-400:    #eab93b;
+    --en-gold-100:    #fdf6e2;
+    --en-bg:          #f4f7f5;
+    --en-card:        #ffffff;
+    --en-text:        #10231c;
+    --en-muted:       #5a6e66;
+    --en-border:      #e1eae5;
+  }
+
+  body, .wrapper, .content-wrapper {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    background-color: var(--en-bg) !important;
+    color: var(--en-text) !important;
+  }
+
+  .main-sidebar, .main-sidebar::before {
+    background: linear-gradient(180deg, var(--en-emerald-900) 0%, var(--en-emerald-950) 100%) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 4px 0 24px rgba(7, 41, 31, 0.14) !important;
+  }
+
+  .brand-link {
+    background: rgba(7, 41, 31, 0.6) !important;
+    border-bottom: 1px solid rgba(212, 162, 35, 0.3) !important;
+    padding: 0.95rem 1rem !important;
+  }
+
+  .brand-link .brand-text {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.01em !important;
+    font-size: 1.02rem !important;
+  }
+
+  .nav-sidebar .nav-header {
+    color: var(--en-gold-400) !important;
+    font-weight: 700 !important;
+    font-size: 0.72rem !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+    padding-top: 0.9rem !important;
+  }
+
+  .nav-sidebar > .nav-item > .nav-link {
+    color: rgba(255, 255, 255, 0.88) !important;
+    border-radius: 12px !important;
+    margin: 3px 10px !important;
+    padding: 0.62rem 0.9rem !important;
+    font-weight: 600 !important;
+    font-size: 0.88rem !important;
+    transition: all 0.2s ease !important;
+  }
+
+  .nav-sidebar > .nav-item > .nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.11) !important;
+    color: #ffffff !important;
+    transform: translateX(2px);
+  }
+
+  .nav-sidebar > .nav-item > .nav-link.active,
+  .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active {
+    background: linear-gradient(135deg, var(--en-gold-500) 0%, var(--en-gold-600) 100%) !important;
+    color: #0b261d !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 14px rgba(212, 162, 35, 0.35) !important;
+  }
+
+  .nav-sidebar > .nav-item > .nav-link.active i,
+  .nav-sidebar > .nav-item > .nav-link.active p {
+    color: #0b261d !important;
+  }
+
+  .main-header.navbar {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid var(--en-border) !important;
+    box-shadow: 0 2px 12px rgba(11, 61, 46, 0.04) !important;
+    padding: 0.5rem 1rem !important;
+  }
+
+  .main-header .nav-link {
+    color: var(--en-emerald-900) !important;
+    font-weight: 700 !important;
+    font-size: 0.86rem !important;
+    border-radius: 10px !important;
+    padding: 0.45rem 0.78rem !important;
+    transition: all 0.18s ease !important;
+  }
+
+  .main-header .nav-link:hover {
+    background-color: var(--en-emerald-50) !important;
+    color: var(--en-emerald-700) !important;
+  }
+
+  .main-header .form-control-navbar {
+    background-color: var(--en-bg) !important;
+    border: 1px solid var(--en-border) !important;
+    border-radius: 12px 0 0 12px !important;
+    color: var(--en-text) !important;
+    font-size: 0.86rem !important;
+  }
+
+  .main-header .btn-navbar {
+    background-color: var(--en-emerald-800) !important;
+    border: 1px solid var(--en-emerald-800) !important;
+    color: #ffffff !important;
+    border-radius: 0 12px 12px 0 !important;
+  }
+
+  .card {
+    background: var(--en-card) !important;
+    border: 1px solid var(--en-border) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 4px 18px rgba(11, 61, 46, 0.05) !important;
+  }
+
+  .card-header {
+    background: transparent !important;
+    border-bottom: 1px solid var(--en-border) !important;
+    font-weight: 800 !important;
+    color: var(--en-emerald-900) !important;
+  }
+
+  .btn-success, .btn-primary, input[type="submit"].default {
+    background: linear-gradient(135deg, var(--en-emerald-800) 0%, var(--en-emerald-700) 100%) !important;
+    border: none !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+    box-shadow: 0 3px 10px rgba(15, 81, 60, 0.22) !important;
+  }
+
+  .btn-info {
+    background: linear-gradient(135deg, var(--en-gold-500) 0%, var(--en-gold-600) 100%) !important;
+    border: none !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    color: #0b261d !important;
+  }
+
+  .en-sidebar-profile {
+    margin: 14px 10px 18px 10px;
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(212, 162, 35, 0.32);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #ffffff;
+  }
+  .en-sidebar-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--en-gold-400), var(--en-gold-600));
+    color: #0b261d;
+    font-weight: 800;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .en-sidebar-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.74rem;
+    color: #86efac;
+    font-weight: 600;
+  }
+  .en-sidebar-status::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+  }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const sidebar = document.querySelector(".main-sidebar .sidebar");
+  if (sidebar && !document.querySelector(".en-sidebar-profile")) {
+    const userName = "{{ user.get_full_name|default:user.username|escapejs }}" || "Docente";
+    const initial = userName.trim().charAt(0).toUpperCase() || "D";
+    const profileBox = document.createElement("div");
+    profileBox.className = "en-sidebar-profile";
+    profileBox.innerHTML = `
+      <div class="en-sidebar-avatar">${initial}</div>
+      <div style="min-width:0; flex:1;">
+        <div style="font-weight:800; font-size:0.86rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${userName}</div>
+        <div style="font-size:0.74rem; color:rgba(255,255,255,0.75);">Docente ? BGU</div>
+        <div class="en-sidebar-status">En l?nea</div>
+      </div>
+    `;
+    sidebar.appendChild(profileBox);
+  }
+});
+</script>
+{% endblock %}
