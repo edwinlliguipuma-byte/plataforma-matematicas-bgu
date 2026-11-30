@@ -444,7 +444,8 @@
 
 
 
-<!-- MEJORA LECTURA MOVIL VERTICAL (SIN CEDULA, NOMBRE 1 FILA, ASISTENCIA 2 FILAS, SIN INPUT NOTA Y OK AMARILLO VISIBLE) -->
+
+<!-- MEJORA LECTURA MOVIL VERTICAL (SIN CEDULA, NOMBRE 1 FILA, ASISTENCIA 2 FILAS, SIN INPUT NOTA Y OK AMARILLO VISIBLE - SIN BUCLE) -->
 <style>
   html, body { max-width: 100vw !important; overflow-x: hidden !important; }
   .cedula-estudiante-oculta, .input-nota-oculta { display: none !important; }
@@ -499,8 +500,12 @@
 </style>
 <script>
 (function(){
-  if(window.__MOVIL_OK_AMARILLO_PIZARRA__) return;
-  window.__MOVIL_OK_AMARILLO_PIZARRA__ = true;
+  if(window.__MOVIL_OK_AMARILLO_PIZARRA_V2__) return;
+  window.__MOVIL_OK_AMARILLO_PIZARRA_V2__ = true;
+
+  let ejecutando = false;
+  let rafPendiente = null;
+  let obs = null;
 
   function ajustarTamanoUnaFila(el) {
     if (!el || !el.offsetParent) return;
@@ -549,6 +554,7 @@
 
   function esBotonOkPizarra(btn) {
     if (!btn) return false;
+    if (btn.dataset.esOkPizarra === '1') return true;
     const raw = (btn.textContent || '').trim();
     if (/M?ltiples Notas|Asistencia|Todos \(P\)/i.test(raw)) return false;
     if (/^(ok|nota:?|guardar\s+nota|registrar\s+nota)$/i.test(raw)) return true;
@@ -558,6 +564,20 @@
     if (juntoAInput && raw.length <= 12) return true;
     if (/yellow|amber|#eab308|#facc15|#f59e0b/i.test(cls) && raw.length <= 12) return true;
     return false;
+  }
+
+  function aplicarEstiloBotonOk(btn) {
+    btn.dataset.esOkPizarra = '1';
+    if ((btn.textContent || '').trim() !== 'OK') {
+      btn.textContent = 'OK';
+    }
+    btn.classList.add('boton-ok-amarillo-pizarra');
+    if (btn.parentElement) {
+      const hermanos = Array.from(btn.parentElement.children).filter(
+        ch => ch !== btn && !ch.classList.contains('input-nota-oculta')
+      );
+      if (hermanos.length === 0) btn.parentElement.classList.add('contenedor-ok-pizarra');
+    }
   }
 
   function clasificarContenedorBotones(contenedor) {
@@ -594,12 +614,7 @@
     });
     Array.from(tarjeta.querySelectorAll('button')).forEach(btn => {
       if (esBotonOkPizarra(btn)) {
-        btn.textContent = 'OK';
-        btn.classList.add('boton-ok-amarillo-pizarra');
-        if (btn.parentElement) {
-          const hermanos = Array.from(btn.parentElement.children).filter(ch => ch !== btn && !ch.classList.contains('input-nota-oculta'));
-          if (hermanos.length === 0) btn.parentElement.classList.add('contenedor-ok-pizarra');
-        }
+        aplicarEstiloBotonOk(btn);
       } else {
         btn.classList.add('boton-tarjeta-grande');
         clasificarContenedorBotones(btn.parentElement);
@@ -608,51 +623,68 @@
   }
 
   function optimizarVistaMovil() {
-    document.querySelectorAll('h2, h3, h4, p, div, span, strong, td').forEach(el => {
-      if (el.children.length > 2) return;
-      if (['INPUT','SELECT','OPTION','BUTTON','TEXTAREA'].includes(el.tagName)) return;
-      const txt = (el.textContent || '').trim();
-      if (/^[0-9]{1,2}\.\s+[A-Z???????]{2,}(?:\s+[A-Z???????]{2,}){1,5}$/.test(txt)) {
-        prepararEncabezadoNombre(el);
-        ajustarTamanoUnaFila(el);
-        const tarjeta = encontrarTarjetaEstudiante(el);
-        if (tarjeta) configurarTarjeta(tarjeta);
-      } else if (el.children.length === 0 && /^[0-9]{9,13}$/.test(txt)) {
-        el.classList.add('cedula-estudiante-oculta');
-        const prev = el.previousElementSibling;
-        if (prev && prev.children.length <= 2 && (prev.textContent || '').trim().length >= 6) {
-          prepararEncabezadoNombre(prev);
-          ajustarTamanoUnaFila(prev);
+    if (ejecutando) return;
+    ejecutando = true;
+    if (obs) obs.disconnect();
+    try {
+      document.querySelectorAll('h2, h3, h4, p, div, span, strong, td').forEach(el => {
+        if (el.children.length > 2) return;
+        if (['INPUT','SELECT','OPTION','BUTTON','TEXTAREA'].includes(el.tagName)) return;
+        const txt = (el.textContent || '').trim();
+        if (/^[0-9]{1,2}\.\s+[A-Z???????]{2,}(?:\s+[A-Z???????]{2,}){1,5}$/.test(txt)) {
+          prepararEncabezadoNombre(el);
+          ajustarTamanoUnaFila(el);
+          const tarjeta = encontrarTarjetaEstudiante(el);
+          if (tarjeta) configurarTarjeta(tarjeta);
+        } else if (el.children.length === 0 && /^[0-9]{9,13}$/.test(txt)) {
+          el.classList.add('cedula-estudiante-oculta');
+          const prev = el.previousElementSibling;
+          if (prev && prev.children.length <= 2 && (prev.textContent || '').trim().length >= 6) {
+            prepararEncabezadoNombre(prev);
+            ajustarTamanoUnaFila(prev);
+          }
         }
-      }
-    });
-    document.querySelectorAll('[data-nombre-1-fila="1"]').forEach(ajustarTamanoUnaFila);
-    document.querySelectorAll('input').forEach(inp => {
-      const ph = (inp.getAttribute('placeholder') || '').trim();
-      const tp = (inp.getAttribute('type') || '').toLowerCase();
-      if (/^(nota:?|ok)$/i.test(ph) || tp === 'number') inp.classList.add('input-nota-oculta');
-    });
-    document.querySelectorAll('button').forEach(btn => {
-      const t = (btn.innerText || '').trim().replace(/\s+/g, ' ');
-      if (/Asistencia|Pizarra \(M|Todos \(P\)/i.test(t)) return;
-      if (esBotonOkPizarra(btn)) {
-        btn.textContent = 'OK';
-        btn.classList.add('boton-ok-amarillo-pizarra');
-        if (btn.parentElement) {
-          const hermanos = Array.from(btn.parentElement.children).filter(ch => ch !== btn && !ch.classList.contains('input-nota-oculta'));
-          if (hermanos.length === 0) btn.parentElement.classList.add('contenedor-ok-pizarra');
+      });
+      document.querySelectorAll('[data-nombre-1-fila="1"]').forEach(ajustarTamanoUnaFila);
+      document.querySelectorAll('input').forEach(inp => {
+        const ph = (inp.getAttribute('placeholder') || '').trim();
+        const tp = (inp.getAttribute('type') || '').toLowerCase();
+        if (/^(nota:?|ok)$/i.test(ph) || tp === 'number') inp.classList.add('input-nota-oculta');
+      });
+      document.querySelectorAll('button').forEach(btn => {
+        const t = (btn.innerText || '').trim().replace(/\s+/g, ' ');
+        if (/Asistencia|Pizarra \(M|Todos \(P\)/i.test(t)) return;
+        if (esBotonOkPizarra(btn)) {
+          aplicarEstiloBotonOk(btn);
+        } else if (/^(10|[0-9](\.[0-9]+)?|\+|-|\+0\.5|-0\.5|\+1|-1)$/.test(t) || /^(P|A|J|F|FG)/.test(t)) {
+          btn.classList.add('boton-tarjeta-grande');
+          clasificarContenedorBotones(btn.parentElement);
         }
-      } else if (/^(10|[0-9](\.[0-9]+)?|\+|-|\+0\.5|-0\.5|\+1|-1)$/.test(t) || /^(P|A|J|F|FG)/.test(t)) {
-        btn.classList.add('boton-tarjeta-grande');
-        clasificarContenedorBotones(btn.parentElement);
+      });
+    } finally {
+      ejecutando = false;
+      if (obs && document.body) {
+        obs.observe(document.body, { childList: true, subtree: true });
       }
+    }
+  }
+
+  function programarOptimizacion() {
+    if (rafPendiente !== null) return;
+    rafPendiente = requestAnimationFrame(() => {
+      rafPendiente = null;
+      optimizarVistaMovil();
     });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', optimizarVistaMovil);
-  else optimizarVistaMovil();
+  obs = new MutationObserver(programarOptimizacion);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', optimizarVistaMovil);
+  } else {
+    optimizarVistaMovil();
+  }
   window.addEventListener('resize', () => document.querySelectorAll('[data-nombre-1-fila="1"]').forEach(ajustarTamanoUnaFila));
-  new MutationObserver(() => optimizarVistaMovil()).observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
 
