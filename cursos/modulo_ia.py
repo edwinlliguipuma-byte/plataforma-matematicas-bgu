@@ -1071,13 +1071,47 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
         nota_10 = round(nota_base_10 * 0.70, 2) if esta_atrasado else nota_base_10
         xp_ganados = int(aciertos * 15 + (50 if nota_10 >= 7.0 else 15))
 
-        est = EstudiantePerfil.objects.filter(cedula=cedula).first()
+        est = EstudiantePerfil.objects.filter(cedula=cedula).first() if cedula else None
+        if not est:
+            nom_raw = str(body.get("nombre") or body.get("estudiante") or "").strip()
+            if nom_raw:
+                qs_nom = EstudiantePerfil.objects.all()
+                if getattr(modulo, "curso_id", None):
+                    qs_nom = qs_nom.filter(curso_id=modulo.curso_id)
+                est = qs_nom.filter(apellidos_nombres__icontains=nom_raw).first()
+                if not est:
+                    est = EstudiantePerfil.objects.filter(apellidos_nombres__icontains=nom_raw).first()
         estudiante = est
         if not est:
             return JsonResponse(
                 {"ok": False, "mensaje": "Cédula no encontrada en la nómina del colegio."}, status=400
             )
 
+        estudiante = est
+        if not getattr(modulo, "evaluacion_vinculada", None):
+            try:
+                EvalModel = modulo._meta.get_field("evaluacion_vinculada").related_model
+                ev_fields = {f.name for f in EvalModel._meta.fields}
+                ev_kwargs = {}
+                if "titulo" in ev_fields:
+                    ev_kwargs["titulo"] = f"[Evaluacion IA] {modulo.titulo}"[:180]
+                if "curso" in ev_fields:
+                    ev_kwargs["curso"] = getattr(modulo, "curso", None) or getattr(est, "curso", None)
+                if "asignatura" in ev_fields and getattr(modulo, "asignatura", None):
+                    ev_kwargs["asignatura"] = modulo.asignatura
+                if "parcial" in ev_fields:
+                    ev_kwargs["parcial"] = getattr(modulo, "parcial", 1) or 1
+                if "quimestre" in ev_fields:
+                    ev_kwargs["quimestre"] = getattr(modulo, "quimestre", 1) or 1
+                if "activa" in ev_fields:
+                    ev_kwargs["activa"] = True
+                if "publicada" in ev_fields:
+                    ev_kwargs["publicada"] = True
+                nueva_ev = EvalModel.objects.create(**ev_kwargs)
+                modulo.evaluacion_vinculada = nueva_ev
+                modulo.save(update_fields=["evaluacion_vinculada"])
+            except Exception:
+                pass
         if modulo.evaluacion_vinculada:
             if modulo.curso_id and estudiante.curso_id and _nivel_bgu(estudiante.curso.nombre) != _nivel_bgu(modulo.curso.nombre):
                 return JsonResponse({"ok": False, "mensaje": "Este modulo no corresponde a tu curso."}, status=403)
