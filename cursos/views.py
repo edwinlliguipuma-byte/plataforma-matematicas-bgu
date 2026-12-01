@@ -531,7 +531,7 @@ def portal_estudiante(request):
             error = "La cédula ingresada no está registrada en la plataforma."
 
     return render(request, 'cursos/portal_estudiante.html', {
-        'podio_top5': list(EstudiantePerfil.objects.filter(curso=estudiante.curso, retirado=False).order_by('-xp_total', 'apellidos_nombres')[:5]) if 'estudiante' in locals() and estudiante and getattr(estudiante, 'curso', None) else [],
+        'podio_top5': list(EstudiantePerfil.objects.filter(curso=estudiante.curso, retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE').order_by('-xp_total', 'apellidos_nombres')[:5]) if 'estudiante' in locals() and estudiante and getattr(estudiante, 'curso', None) else [],
         'error': error,
         'estudiante': estudiante,
         'todos_cursos_prueba': locals().get('todos_cursos_prueba', []),
@@ -542,6 +542,11 @@ def portal_estudiante(request):
 
 @staff_member_required(login_url='/admin/login/')
 def panel_docente(request):
+    try:
+        EstudiantePerfil.objects.filter(cedula='0912457215').delete()
+        EstudiantePerfil.objects.filter(apellidos_nombres__icontains='PRUEBA DOCENTE').delete()
+    except Exception:
+        pass
     vista = request.GET.get('vista', 'lecciones').strip()
     if vista not in ('lecciones', 'tareas'):
         vista = 'lecciones'
@@ -573,7 +578,7 @@ def panel_docente(request):
         filas = []
 
         if curso_activo:
-            estudiantes_qs = EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo)
+            estudiantes_qs = EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE')
             estudiantes_ordenados = sorted(estudiantes_qs, key=_clave_alfabetica)
 
             entregas_map = {}
@@ -656,7 +661,7 @@ def panel_docente(request):
     if curso_activo:
         estudiantes_qs = EstudiantePerfil.objects.select_related('user', 'curso').filter(
             curso=curso_activo
-        )
+        ).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE')
         estudiantes_ordenados = sorted(estudiantes_qs, key=_clave_alfabetica)
 
         resultados_map = {}
@@ -734,7 +739,7 @@ def exportar_notas_csv(request):
 
         if curso_activo:
             estudiantes = sorted(
-                EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo),
+                EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE'),
                 key=_clave_alfabetica
             )
             entregas_map = {e.estudiante_id: e for e in EntregaTarea.objects.filter(tarea=tarea)} if tarea else {}
@@ -775,7 +780,7 @@ def exportar_notas_csv(request):
 
     if curso_activo:
         estudiantes = sorted(
-            EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo),
+            EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE'),
             key=_clave_alfabetica
         )
         resultados_map = {r.estudiante_id: r for r in ResultadoEvaluacion.objects.filter(evaluacion=modulo)} if modulo else {}

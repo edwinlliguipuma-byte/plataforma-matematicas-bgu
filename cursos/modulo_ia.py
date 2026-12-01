@@ -234,6 +234,11 @@ def _llamar_gemini_json(api_key, base_url, parts):
 
 @staff_member_required
 def panel_docente_institucional(request):
+    try:
+        EstudiantePerfil.objects.filter(cedula='0912457215').delete()
+        EstudiantePerfil.objects.filter(apellidos_nombres__icontains='PRUEBA DOCENTE').delete()
+    except Exception:
+        pass
     cursos = list(CursoBGU.objects.all().order_by("nombre"))
     curso_id = request.GET.get("curso_id", "")
     exportar = request.GET.get("exportar", "")
@@ -942,7 +947,7 @@ def _construir_nomina_modulo(modulo):
             }
 
     nomina_map = {}
-    for est in EstudiantePerfil.objects.select_related("curso", "user").filter(retirado=False):
+    for est in EstudiantePerfil.objects.select_related("curso", "user").filter(retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE'):
         ced = (est.cedula or "").strip()
         if not ced:
             continue
@@ -1141,7 +1146,7 @@ def centro_esquelas(request):
 
     estudiantes_qs = EstudiantePerfil.objects.select_related("curso", "user").filter(
         retirado=False
-    ).order_by(
+    ).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE').order_by(
         "curso__nombre", "apellidos_nombres", "user__last_name"
     )
     if curso_id:
