@@ -58,7 +58,7 @@
             <div class="flex flex-wrap justify-center gap-3 mt-5 text-xs md:text-sm">
                 <span class="bg-white/10 border border-white/15 px-4 py-1.5 rounded-full">📚 Asignatura: <strong>{{ modulo.asignatura }}</strong></span>
                 <span class="bg-white/10 border border-white/15 px-4 py-1.5 rounded-full">⏱️ Tiempo Evaluación: <strong>{{ modulo.tiempo_minutos }} Minutos</strong></span>
-                <span class="bg-white/10 border border-white/15 px-4 py-1.5 rounded-full">📊 Valoración: <strong>20 Puntos (Equivalente a 10 pts)</strong></span>
+                <span class="bg-white/10 border border-white/15 px-4 py-1.5 rounded-full">📊 Valoración: <strong>10 Puntos (10 Preguntas \u2022 1 pt c/u)</strong></span>
             </div>
         </div>
     </header>
@@ -396,9 +396,7 @@
       if (num === 4 && typeof intervaloReloj !== "undefined" && !intervaloReloj && typeof evaluacionEnviada !== "undefined" && !evaluacionEnviada && typeof iniciarReloj === "function") {
         iniciarReloj();
       }
-      if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
-        window.MathJax.typesetPromise().catch(() => {});
-      }
+      if (typeof window.renderAllMath === "function" && sec) { window.renderAllMath(sec); }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -528,6 +526,7 @@
             const elN = document.getElementById("est-nombre");
             if (cleanN && cleanN !== ced) {
               elN.value = cleanN;
+      if (elN && /^\d{6,15}$/.test((elN.value || "").trim())) { elN.value = ""; }
             } else {
               elN.value = "";
               elN.readOnly = false;
@@ -623,443 +622,117 @@
 </style>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 <script>
-(function() {
-  const MATH_FUNCS = new Set([
-    "sin","cos","tan","sec","csc","cot","arcsin","arccos","arctan",
-    "sinh","cosh","tanh","ln","log","exp","lim","sup","inf","max","min",
-    "mod","det","dim","ker","gcd","lcm","dx","dy","dz","dt","du","dv"
-  ]);
-
-  function escHtml(s) {
-    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
-
-  function unwrapTextCmds(s) {
-    let prev;
-    do {
-      prev = s;
-      s = s.replace(/\\(?:text|textbf|textit|textrm|mathrm)\{([^{}]*)\}/g, " $1 ");
-    } while (s !== prev);
-    return s.replace(/\s{2,}/g, " ");
-  }
-
-  function hasSpanishProse(tex) {
-    const stripped = tex.replace(/\\[a-zA-Z]+/g, " ");
-    if (/[¿¡áéíóúüñÁÉÍÓÚÜÑ]/.test(stripped)) return true;
-    const words = stripped.match(/\b[A-Za-z]{2,}\b/g) || [];
-    for (const w of words) {
-      if (!MATH_FUNCS.has(w.toLowerCase())) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  function renderPureTex(tex, displayMode) {
-    const clean = tex.trim();
-    if (!clean) return "";
-    try {
-      return katex.renderToString(clean, {
-        throwOnError: false,
-        displayMode: !!displayMode,
-        strict: false
-      });
-    } catch (e) {
-      return escHtml(clean);
-    }
-  }
-
-  function renderSmartDollar(inner, displayMode) {
-    const unwrapped = unwrapTextCmds(inner).trim();
-    if (!unwrapped) return "";
-
-    if (!hasSpanishProse(unwrapped)) {
-      return renderPureTex(unwrapped, displayMode);
-    }
-
-    const prosePieceRegex = /([¿¡]?\s*(?:[A-Za-záéíóúüñÁÉÍÓÚÜÑ]{2,})(?:\s+(?:[A-Za-záéíóúüñÁÉÍÓÚÜÑ]+|[¿¡]))*[.,;:?!)]*)/g;
-    let out = "";
-    let last = 0;
-    let m;
-
-    while ((m = prosePieceRegex.exec(unwrapped)) !== null) {
-      const candidate = m[0];
-      const alphaTokens = candidate.match(/[A-Za-záéíóúüñÁÉÍÓÚÜÑ]+/g) || [];
-      const isOnlyMathFunc = alphaTokens.length === 1 && MATH_FUNCS.has(alphaTokens[0].toLowerCase()) && !/[¿¡áéíóúüñÁÉÍÓÚÜÑ]/.test(candidate);
-      if (isOnlyMathFunc) continue;
-
-      let mathBefore = unwrapped.slice(last, m.index);
-      let proseText = candidate;
-
-      const trailingPunct = mathBefore.match(/([,;:]+|\()\s*$/);
-      if (trailingPunct) {
-        mathBefore = mathBefore.slice(0, mathBefore.length - trailingPunct[0].length);
-        proseText = trailingPunct[0] + proseText;
-      }
-
-      if (mathBefore.trim()) {
-        const leadSpace = /^\s/.test(mathBefore) ? " " : "";
-        const trailSpace = /\s$/.test(mathBefore) ? " " : "";
-        out += leadSpace + renderPureTex(mathBefore.trim(), false) + trailSpace;
-      } else if (mathBefore) {
-        out += escHtml(mathBefore);
-      }
-
-      out += escHtml(proseText);
-      last = prosePieceRegex.lastIndex;
-    }
-
-    const tailMath = unwrapped.slice(last);
-    if (tailMath.trim()) {
-      const leadSpace = /^\s/.test(tailMath) ? " " : "";
-      const trailSpace = /\s$/.test(tailMath) ? " " : "";
-      out += leadSpace + renderPureTex(tailMath.trim(), false) + trailSpace;
-    } else if (tailMath) {
-      out += escHtml(tailMath);
-    }
-
-    return out;
-  }
-
-  function isPureMathLine(str) {
-    const t = str.trim();
-    if (!t || t.length > 260) return false;
-    const hasLatexCmd = /\\(int|frac|dfrac|tfrac|sqrt|left|right|cdot|times|div|pm|mp|sum|prod|lim|infty|pi|theta|alpha|beta|gamma|Delta|le|ge|neq|approx|equiv|ln|log|sin|cos|tan|sec|csc|cot|vec|overline|underline|dots|cdots|ldots|,|;|quad)/.test(t);
-    const hasPowerOrSub = /[A-Za-z0-9)\]}]\s*[\^_]\s*(\{[^}]+\}|[-+]?[A-Za-z0-9]+)/.test(t);
-    if (!hasLatexCmd && !hasPowerOrSub) return false;
-    return !hasSpanishProse(t);
-  }
-
-  function formatMixedText(text) {
-    let out = "";
-    let lastIdx = 0;
-    const delimRegex = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|(?<!\\)\$(?!\s*\$)([^$\n]+?)(?<!\\)\$(?!\d))/g;
-    let m;
-    while ((m = delimRegex.exec(text)) !== null) {
-      if (m.index > lastIdx) {
-        out += formatRawLatexInline(text.slice(lastIdx, m.index));
-      }
-      const token = m[0];
-      if (token.startsWith("$$")) {
-        out += renderSmartDollar(token.slice(2, -2), true);
-      } else if (token.startsWith("\\[")) {
-        out += renderSmartDollar(token.slice(2, -2), true);
-      } else if (token.startsWith("\\(")) {
-        out += renderSmartDollar(token.slice(2, -2), false);
-      } else {
-        out += renderSmartDollar(token.slice(1, -1), false);
-      }
-      lastIdx = delimRegex.lastIndex;
-    }
-    if (lastIdx < text.length) {
-      out += formatRawLatexInline(text.slice(lastIdx));
-    }
-    return out;
-  }
-
-  function formatRawLatexInline(segment) {
-    if (!segment) return "";
-    segment = unwrapTextCmds(segment);
-    if (isPureMathLine(segment)) {
-      return renderPureTex(segment, false);
-    }
-    const inlineMathRegex = /((?:\\(?:int|dfrac|tfrac|frac|sqrt|left|right|cdot|times|div|pm|mp|sum|lim|infty|pi|theta|alpha|beta|le|ge|neq|approx|ln|log|sin|cos|tan|dots|cdots|ldots)(?:\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})*|[A-Za-z0-9)\]}]+\s*\^\s*(?:\{[^{}]+\}|[-+]?[A-Za-z0-9]+)|[A-Za-z]\s*_\s*(?:\{[^{}]+\}|[0-9]+))(?:\s*(?:[+\-=<>*/(),.;]|\\,|\\;|\\dots|\\cdots|\\ldots|\\left\(|\\right\)|\\frac\{[^{}]*\}\{[^{}]*\}|\\sqrt\{[^{}]*\}|\\cdot|\\times|\\div|\\pm|\\le|\\ge|\\neq|[A-Za-z0-9]+\s*\^\s*(?:\{[^{}]+\}|[-+]?[A-Za-z0-9]+)|[A-Za-z0-9]+))*)/g;
-    let res = "";
-    let idx = 0;
-    let match;
-    while ((match = inlineMathRegex.exec(segment)) !== null) {
-      const frag = match[0].trim();
-      if (!/[\\^_]/.test(frag)) continue;
-      if (match.index > idx) {
-        res += escHtml(segment.slice(idx, match.index));
-      }
-      let trail = "";
-      let core = frag;
-      if (/[.,;:!?]$/.test(core) && !/\\,$/.test(core)) {
-        trail = core.slice(-1);
-        core = core.slice(0, -1);
-      }
-      res += renderPureTex(core, false) + escHtml(trail);
-      idx = inlineMathRegex.lastIndex;
-    }
-    if (idx < segment.length) {
-      res += escHtml(segment.slice(idx));
-    }
-    return res;
-  }
-
-  function renderAllMath(root) {
-    if (typeof katex === "undefined") return;
-    const container = root || document.body;
-    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
-      acceptNode: function(node) {
-        if (!node.nodeValue || !/[\\^_$]/.test(node.nodeValue)) return NodeFilter.FILTER_REJECT;
-        const p = node.parentElement;
-        if (!p) return NodeFilter.FILTER_REJECT;
-        if (p.closest("script, style, textarea, input, select, option, code, pre, .katex")) {
-          return NodeFilter.FILTER_REJECT;
-        }
-        return NodeFilter.FILTER_ACCEPT;
-      }
-    });
-    const nodes = [];
-    let n;
-    while ((n = walker.nextNode())) nodes.push(n);
-    nodes.forEach(function(textNode) {
-      const orig = textNode.nodeValue;
-      const html = formatMixedText(orig);
-      if (html && html !== escHtml(orig)) {
-        const span = document.createElement("span");
-        span.innerHTML = html;
-        textNode.parentNode.replaceChild(span, textNode);
-      }
-    });
-  }
-
-  function normalizeCursoLabel(val) {
-    const raw = (val || "").trim();
-    if (!raw) return raw;
-    if (/^(2do|2°|segundo)\b/i.test(raw)) return "2DO BGU";
-    if (/^(3ro|3ero|3°|tercero)\b/i.test(raw)) return "3ERO DE BGU";
-    return raw;
-  }
-
-  function formatCursoAndAsignaturaFields(scope) {
-    const root = scope || document;
-    root.querySelectorAll("label").forEach(function(lbl) {
-      const lblText = (lbl.textContent || "").trim();
-      const box = lbl.closest("div") || lbl.parentElement;
-      if (!box) return;
-
-      if (/\bASIGNATURA\b/i.test(lblText)) {
-        const inp = box.querySelector("input:not([type='hidden'])");
-        if (inp) {
-          inp.value = "Matemática";
-        } else {
-          box.querySelectorAll("div, span, p").forEach(function(el) {
-            if (/Matem[aá]tica\s+Aplicada/i.test(el.textContent || "")) {
-              el.textContent = "Matemática";
-            }
-          });
-        }
-      }
-
-      if (/\bCURSO\b/i.test(lblText)) {
-        const inp = box.querySelector("input:not([type='hidden'])");
-        if (inp) {
-          const norm = normalizeCursoLabel(inp.value);
-          if (norm && inp.value !== norm) {
-            inp.value = norm;
+  (function() {
+    function repararDelimitadoresTexto(txt) {
+      if (!txt || typeof txt !== "string") return txt;
+      let s = txt;
+      s = s.replace(/\\int\s*egral/gi, "integral");
+      s = s.replace(/(?<![A-Za-z\\])rac\{/g, "\\frac{");
+      s = s.replace(/(?<![A-Za-z\\])frac\{/g, "\\frac{");
+      s = s.replace(/(?<![A-Za-z\\])int(?![A-Za-z])/g, "\\int");
+      s = s.replace(/(?<![A-Za-z\\])quad(?![A-Za-z])/g, "\\quad");
+      s = s.replace(/(?<![A-Za-z\\])neq(?![A-Za-z])/g, "\\neq");
+      const countDollar = (s.match(/\$/g) || []).length;
+      if (countDollar % 2 === 1) {
+        const trimmed = s.trim();
+        if (trimmed.endsWith("$") && !trimmed.startsWith("$")) {
+          const idx = trimmed.indexOf(":");
+          if (idx !== -1 && idx < 45) {
+            s = trimmed.slice(0, idx + 1) + " $" + trimmed.slice(idx + 1).trim();
+          } else {
+            s = "$" + trimmed;
           }
+        } else if (trimmed.startsWith("$") && !trimmed.endsWith("$")) {
+          s = trimmed + "$";
         }
-        const sel = box.querySelector("select");
-        if (sel && !sel.dataset.cursoSimplified) {
-          sel.dataset.cursoSimplified = "1";
-          let currentLevel = "";
-          const selectedOpt = sel.options[sel.selectedIndex];
-          if (selectedOpt) {
-            currentLevel = normalizeCursoLabel(selectedOpt.textContent || selectedOpt.value);
-          }
-          if (!currentLevel) {
-            for (let i = 0; i < sel.options.length; i++) {
-              const n = normalizeCursoLabel(sel.options[i].textContent || "");
-              if (n === "2DO BGU" || n === "3ERO DE BGU") {
-                currentLevel = n;
-                break;
+      }
+      if (s.indexOf("$") === -1 && /\\(frac|int|sqrt|sum|lim|neq|quad)/.test(s)) {
+        const sinCmds = s.replace(/\\[a-zA-Z]+/g, "");
+        if (!/[a-zA-Z\u00e1\u00e9\u00ed\u00f3\u00fa\u00c1\u00c9\u00cd\u00d3\u00da\u00f1\u00d1]{5,}/.test(sinCmds)) {
+          s = "$" + s.trim() + "$";
+        }
+      }
+      return s;
+    }
+
+    function renderizarContenedorSeguro(root) {
+      const target = root || document.body;
+      if (!target) return;
+      const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT, null);
+      const textNodes = [];
+      let node;
+      while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        if (!parent) continue;
+        if (parent.closest("script, style, textarea, input, select, .katex, mjx-container")) continue;
+        if (node.nodeValue && (node.nodeValue.indexOf("$") !== -1 || /\\(frac|int|sqrt|neq|quad)/.test(node.nodeValue))) {
+          textNodes.push(node);
+        }
+      }
+      for (let i = 0; i < textNodes.length; i++) {
+        const tn = textNodes[i];
+        const fixed = repararDelimitadoresTexto(tn.nodeValue);
+        if (fixed !== tn.nodeValue) {
+          tn.nodeValue = fixed;
+        }
+        if (window.katex && fixed.indexOf("$") !== -1) {
+          const parts = fixed.split(/(\${1,2}[^$]+?\${1,2})/g);
+          if (parts.length > 1) {
+            const frag = document.createDocumentFragment();
+            for (let j = 0; j < parts.length; j++) {
+              const part = parts[j];
+              if (!part) continue;
+              if ((part.startsWith("$$") && part.endsWith("$$") && part.length > 4) ||
+                  (part.startsWith("$") && part.endsWith("$") && part.length > 2)) {
+                const isDisplay = part.startsWith("$$");
+                const tex = isDisplay ? part.slice(2, -2) : part.slice(1, -1);
+                const span = document.createElement("span");
+                try {
+                  window.katex.render(tex, span, {
+                    displayMode: isDisplay,
+                    throwOnError: false,
+                    errorColor: "inherit",
+                    strict: false
+                  });
+                  frag.appendChild(span);
+                } catch (e) {
+                  frag.appendChild(document.createTextNode(tex));
+                }
+              } else {
+                frag.appendChild(document.createTextNode(part));
               }
             }
-          }
-          sel.innerHTML = "";
-          [
-            { v: "2DO BGU", t: "2DO BGU" },
-            { v: "3ERO DE BGU", t: "3ERO DE BGU" }
-          ].forEach(function(item) {
-            const opt = document.createElement("option");
-            opt.value = item.v;
-            opt.textContent = item.t;
-            if (currentLevel === item.v) opt.selected = true;
-            sel.appendChild(opt);
-          });
-        }
-      }
-    });
-  }
-
-  function unifyDatosInformativos() { return;
-    if (window.__datosInformativosUnified) return;
-    const headings = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, p, span")).filter(function(el) {
-      if (el.children.length > 2) return false;
-      const t = (el.textContent || "").trim();
-      return /Datos Informativos del Estudiante/i.test(t) && t.length < 80;
-    });
-
-    const cards = [];
-    headings.forEach(function(h) {
-      let cur = h.parentElement;
-      let found = null;
-      while (cur && cur !== document.body) {
-        const inputsCount = cur.querySelectorAll("input, select").length;
-        if (inputsCount >= 3 && inputsCount <= 12) {
-          found = cur;
-          break;
-        }
-        cur = cur.parentElement;
-      }
-      if (found && !cards.includes(found)) {
-        cards.push(found);
-      }
-    });
-
-    if (cards.length === 0) {
-      formatCursoAndAsignaturaFields(document);
-      return;
-    }
-
-    window.__datosInformativosUnified = true;
-    cards.forEach(formatCursoAndAsignaturaFields);
-
-    const sourceCard = cards[0];
-    const masterCard = sourceCard.cloneNode(true);
-    masterCard.id = "datos-informativos-unico-master";
-    masterCard.style.display = "block";
-    masterCard.style.marginBottom = "1rem";
-
-    masterCard.querySelectorAll("[id]").forEach(function(el) {
-      el.dataset.origId = el.id;
-      el.removeAttribute("id");
-    });
-
-    const tabAnchor = document.querySelector("[role='tablist'], .tabs, #tabs, main form, form");
-    if (tabAnchor && tabAnchor.parentElement) {
-      tabAnchor.parentElement.insertBefore(masterCard, tabAnchor);
-    } else if (sourceCard.parentElement) {
-      sourceCard.parentElement.insertBefore(masterCard, sourceCard);
-    }
-
-    cards.forEach(function(c) {
-      c.style.display = "none";
-      c.setAttribute("aria-hidden", "true");
-    });
-
-    function fieldKey(el, idx) {
-      return el.getAttribute("name") || el.dataset.origId || el.id || ("idx_" + idx);
-    }
-
-    function syncMasterToAll() {
-      const masterFields = Array.from(masterCard.querySelectorAll("input, select, textarea"));
-      cards.forEach(function(hiddenCard) {
-        const targetFields = Array.from(hiddenCard.querySelectorAll("input, select, textarea"));
-        masterFields.forEach(function(mEl, idx) {
-          const key = fieldKey(mEl, idx);
-          let tEl = targetFields.find(function(cand, cIdx) {
-            return fieldKey(cand, cIdx) === key;
-          }) || targetFields[idx];
-          if (!tEl) return;
-          if (tEl.tagName === "SELECT" && mEl.tagName === "SELECT") {
-            if (tEl.options.length !== mEl.options.length) {
-              tEl.innerHTML = mEl.innerHTML;
+            if (tn.parentNode) {
+              tn.parentNode.replaceChild(frag, tn);
             }
           }
-          if (tEl.value !== mEl.value) {
-            tEl.value = mEl.value;
-            tEl.dispatchEvent(new Event("change", { bubbles: true }));
-          }
-        });
-      });
-    }
-
-    const masterInputs = Array.from(masterCard.querySelectorAll("input, select, textarea"));
-    masterInputs.forEach(function(mEl, idx) {
-      const handler = function() {
-        const key = fieldKey(mEl, idx);
-        cards.forEach(function(hiddenCard) {
-          const targetFields = Array.from(hiddenCard.querySelectorAll("input, select, textarea"));
-          const tEl = targetFields.find(function(cand, cIdx) { return fieldKey(cand, cIdx) === key; }) || targetFields[idx];
-          if (tEl && tEl.value !== mEl.value) {
-            tEl.value = mEl.value;
-            tEl.dispatchEvent(new Event("input", { bubbles: true }));
-            tEl.dispatchEvent(new Event("change", { bubbles: true }));
-          }
-        });
-      };
-      mEl.addEventListener("input", handler);
-      mEl.addEventListener("change", handler);
-      mEl.addEventListener("blur", handler);
-    });
-
-    function normalizeValueByField(el, val) {
-      const box = el.closest("div");
-      const lbl = box ? box.querySelector("label") : null;
-      const t = lbl ? (lbl.textContent || "") : "";
-      if (/\bCURSO\b/i.test(t)) return normalizeCursoLabel(val);
-      if (/\bASIGNATURA\b/i.test(t)) return "Matemática";
-      return val;
-    }
-
-    const firstHiddenFields = Array.from(cards[0].querySelectorAll("input, select, textarea"));
-    firstHiddenFields.forEach(function(hEl, idx) {
-      const pullBack = function() {
-        const mEl = masterInputs[idx];
-        if (mEl && hEl.value && mEl.value !== hEl.value) {
-          mEl.value = normalizeValueByField(mEl, hEl.value);
-          syncMasterToAll();
         }
-      };
-      hEl.addEventListener("input", pullBack);
-      hEl.addEventListener("change", pullBack);
-    });
-
-    setInterval(function() {
-      firstHiddenFields.forEach(function(hEl, idx) {
-        const mEl = masterInputs[idx];
-        if (!mEl) return;
-        const box = mEl.closest("div");
-        const lbl = box ? box.querySelector("label") : null;
-        const isCedula = lbl && /C[ÉE]DULA/i.test(lbl.textContent || "");
-        if (!isCedula && hEl.value && !mEl.value) {
-          mEl.value = normalizeValueByField(mEl, hEl.value);
-        }
-      });
-      syncMasterToAll();
-    }, 500);
-
-    document.addEventListener("submit", syncMasterToAll, true);
-    document.addEventListener("click", function(ev) {
-      if (ev.target && ev.target.closest("button, input[type='submit']")) {
-        syncMasterToAll();
       }
-    }, true);
-
-    syncMasterToAll();
-  }
-
-  function bootMath() {
-    if (typeof katex === "undefined") {
-      setTimeout(bootMath, 80);
-      return;
     }
-    unifyDatosInformativos();
-    renderAllMath(document.body);
-    const obs = new MutationObserver(function(muts) {
-      muts.forEach(function(m) {
-        m.addedNodes.forEach(function(nd) {
-          if (nd.nodeType === 1 && !nd.classList.contains("katex")) {
-            renderAllMath(nd);
-          }
-        });
-      });
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
-  }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bootMath);
-  } else {
-    bootMath();
-  }
-})();
-</script>
-<!-- KATEX_MATH_RENDERER_END -->
+    window.renderAllMath = renderizarContenedorSeguro;
+
+    function iniciarRenderSeguro() {
+      renderizarContenedorSeguro(document.body);
+      const elCed = document.getElementById("est-cedula");
+      const elNom = document.getElementById("est-nombre");
+      if (elCed && elNom) {
+        const cVal = (elCed.value || "").trim();
+        const nVal = (elNom.value || "").trim();
+        if (nVal && (nVal === cVal || /^\d{6,15}$/.test(nVal))) {
+          elNom.value = "";
+        }
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function() { setTimeout(iniciarRenderSeguro, 60); });
+    } else {
+      setTimeout(iniciarRenderSeguro, 60);
+    }
+  })();
+  </script>
+  <!-- KATEX_MATH_RENDERER_END -->
 <!-- INICIO_PORTADA_Y_UNICO_INTENTO -->
 <div id="pantallaPrincipalModulo" class="fixed inset-0 z-50 bg-slate-950/98 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
     <div class="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden my-auto">

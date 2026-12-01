@@ -455,7 +455,7 @@ def _limpiar_latex_profesional(val, forzar_math=False):
     s = re.sub(r"\\int\s*ervalo", "intervalo", s, flags=re.IGNORECASE)
     s = re.sub(r"\\int\s*erpret", "interpret", s, flags=re.IGNORECASE)
     s = re.sub(r"\\int\s*roducci", "introducci", s, flags=re.IGNORECASE)
-    # 2. Reparar caracteres de control JSON (\f -> \frac, \t -> \times/\text, \r -> \right, \b -> \beta)
+    # 2. Reparar caracteres de control JSON
     reparaciones = [
         ("\x0crac", "\\frac"),
         ("\x09imes", "\\times"),
@@ -474,7 +474,7 @@ def _limpiar_latex_profesional(val, forzar_math=False):
     for roto, bien in reparaciones:
         s = s.replace(roto, bien)
     s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", s)
-    # 3. Reparar comandos LaTeX sueltos sin barra invertida (solo comandos exactos)
+    # 3. Reparar comandos LaTeX sueltos sin barra invertida
     s = re.sub(r"(?<![A-Za-z\\])rac\{", r"\\frac{", s)
     s = re.sub(r"(?<![A-Za-z\\])frac\{", r"\\frac{", s)
     s = re.sub(r"(?<![A-Za-z\\])sqrt\{", r"\\sqrt{", s)
@@ -492,7 +492,19 @@ def _limpiar_latex_profesional(val, forzar_math=False):
     s = s.replace("\\(", "$").replace("\\)", "$")
     s = s.replace("\\[", "$$").replace("\\]", "$$")
     s = re.sub(r"\\\\(frac|int|sqrt|sum|lim|left|right|cdot|times|pm|leq|geq|neq|infty|alpha|beta|theta|pi|sin|cos|tan|ln|log|text|quad)", r"\\\1", s)
-    # 5. Envolver en $...$ solo si es formula pura o envolver la parte matematica despues de ':'
+    # 5. Reparar signos $ desbalanceados (ej. "\frac{3}{2}x^4 ... + C$" sin $ al inicio)
+    if s.count("$") % 2 == 1:
+        if s.endswith("$") and not s.startswith("$"):
+            if ":" in s:
+                pref, rest = s.split(":", 1)
+                s = f"{pref}: ${rest.lstrip()}"
+            else:
+                s = f"${s}"
+        elif s.startswith("$") and not s.endswith("$"):
+            s = f"{s}$"
+        else:
+            s = s.replace("$", "")
+    # 6. Envolver en $...$ si aun no tiene delimitadores
     if "$" not in s:
         sin_cmds = re.sub(r"\\[a-zA-Z]+", "", s)
         tiene_prosa = bool(re.search(r"[a-zA-Z\u00e1\u00e9\u00ed\u00f3\u00fa\u00c1\u00c9\u00cd\u00d3\u00da\u00f1\u00d1]{5,}", sin_cmds))
