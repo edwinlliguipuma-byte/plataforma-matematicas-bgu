@@ -103,195 +103,138 @@
   <!-- MASCOTA INTERACTIVA: BUHO MATEMATICO BGU -->
   
   <!-- MAPA COMPLETO DEL MODULO IA: JUEGOS, DEBER (10) Y EVALUACION (10) -->
-  <div id="mapa-completo-modulo" class="space-y-2.5">
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-      <button type="button" onclick="irPaso(1)" class="p-3 rounded-xl bg-slate-900/90 hover:bg-indigo-950 border border-indigo-500/40 text-left transition shadow">
-        <div class="text-xs font-extrabold text-indigo-300">&#129417; 1. Infograf&iacute;a &amp; Gu&iacute;a</div>
-        <div class="text-[11px] text-slate-300 mt-0.5">Tarjetas t&aacute;ctiles + B&uacute;ho</div>
-      </button>
-      <button type="button" onclick="document.getElementById('zona-juego-buho')?.classList.remove('hidden'); document.getElementById('zona-juego-buho')?.scrollIntoView({behavior:'smooth'})" class="p-3 rounded-xl bg-slate-900/90 hover:bg-amber-950/60 border border-amber-500/40 text-left transition shadow">
-        <div class="text-xs font-extrabold text-amber-300">&#127918; 2. Zona de Juegos</div>
-        <div class="text-[11px] text-slate-300 mt-0.5">Reto Rel&aacute;mpago + Parejas</div>
-      </button>
-      <button type="button" onclick="irPaso(3)" class="p-3 rounded-xl bg-slate-900/90 hover:bg-emerald-950/60 border border-emerald-500/40 text-left transition shadow">
-        <div class="text-xs font-extrabold text-emerald-300">&#128221; 3. Deber para Casa</div>
-        <div class="text-[11px] text-slate-300 mt-0.5">10 ejercicios por dificultad</div>
-      </button>
-      <button type="button" onclick="irPaso(4)" class="p-3 rounded-xl bg-slate-900/90 hover:bg-rose-950/60 border border-rose-500/40 text-left transition shadow">
-        <div class="text-xs font-extrabold text-rose-300">&#127942; 4. Evaluaci&oacute;n Final</div>
-        <div class="text-[11px] text-slate-300 mt-0.5">8 ejercicios + 2 razonamiento</div>
-      </button>
-    </div>
-    <div class="flex justify-end">
-      <button type="button" id="btn-ver-todo-modulo" onclick="toggleVerTodoModulo()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow transition">
-        &#128065; Mostrar Todo Junto (Juegos + Deber 10 + Evaluaci&oacute;n 10)
-      </button>
-    </div>
-  </div>
+  
 
-  <section id="buho-guia-banner" class="rounded-2xl bg-gradient-to-r from-indigo-950 via-slate-900 to-blue-950 border border-indigo-400/40 p-4 sm:p-5 text-white shadow-xl">
-    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-      <div class="flex items-center gap-4">
-        <div id="buho-avatar-box" onclick="buhoHablarTip()" title="Haz clic para otro consejo del Buho" class="cursor-pointer select-none w-16 h-16 rounded-2xl bg-indigo-500/20 border-2 border-amber-300/70 flex items-center justify-center shadow-inner transition-transform hover:scale-105">
-          <svg viewBox="0 0 64 64" class="w-12 h-12">
-            <circle cx="32" cy="34" r="22" fill="#4f46e5"/>
-            <path d="M16 18 L24 26 L14 28 Z" fill="#f59e0b"/>
-            <path d="M48 18 L40 26 L50 28 Z" fill="#f59e0b"/>
-            <circle cx="24" cy="31" r="7" fill="#ffffff"/>
-            <circle cx="40" cy="31" r="7" fill="#ffffff"/>
-            <circle cx="24" cy="31" r="3.5" fill="#0f172a"/>
-            <circle cx="40" cy="31" r="3.5" fill="#0f172a"/>
-            <polygon points="32,35 28,41 36,41" fill="#fbbf24"/>
-            <path d="M22 46 Q32 52 42 46" stroke="#a5b4fc" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-          </svg>
+            <!-- PASO 1: MATERIA ESENCIAL Y EJERCICIOS RESUELTOS -->
+    <div id="seccion-1" class="space-y-8">
+      <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white rounded-3xl p-6 md:p-9 shadow-xl border border-blue-800/60">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <span class="bg-amber-400/20 text-amber-300 border border-amber-400/40 text-xs md:text-sm font-extrabold px-3.5 py-1 rounded-full uppercase tracking-wider">
+            Materia Esencial • BGU Matemática
+          </span>
+          <span class="text-blue-200 text-sm md:text-base font-semibold">{{ contenido.subtitulo|default:modulo.titulo }}</span>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">&#129417; B&uacute;ho Matem&aacute;tico BGU</span>
-            <span id="buho-escudo-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300">&#128737; Escudo Activo</span>
+        <h2 class="text-2xl md:text-4xl font-black tracking-tight text-white mb-5">{{ modulo.titulo }}</h2>
+        {% if contenido.formula_principal or contenido.notacion_general %}
+        <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-5 md:p-6">
+          <p class="text-xs md:text-sm font-extrabold uppercase tracking-widest text-amber-300 mb-2">Fórmula / Principio Fundamental</p>
+          <div class="text-lg md:text-2xl font-bold text-white overflow-x-auto">
+            {{ contenido.formula_principal|default:contenido.notacion_general }}
           </div>
-          <p id="buho-mensaje-texto" class="text-sm sm:text-base text-slate-100 font-medium mt-1">
-            &iexcl;Hola! Soy tu B&uacute;ho gu&iacute;a. Explora la infograf&iacute;a t&aacute;ctil, entrena en la Zona de Juego y supera los 10 retos finales.
-          </p>
         </div>
+        {% endif %}
       </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button type="button" onclick="toggleZonaJuegoBuho()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow transition">
-          &#127918; Zona de Juego
-        </button>
-        <button type="button" onclick="buhoLeerVoz()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-bold">
-          &#128266; Escuchar
+
+      <section class="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
+        <div class="border-b border-slate-200 pb-4">
+          <h3 class="text-xl md:text-2xl font-black text-slate-900">1. Materia Esencial y Reglas Clave</h3>
+          <p class="text-slate-600 text-base md:text-lg mt-1">Fundamentos teóricos, propiedades algebraicas y manejo de exponentes negativos, fraccionarios y radicales.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
+          {% if contenido.materia_esencial %}
+            {% for m in contenido.materia_esencial %}
+            <article class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-5 md:p-6 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-3 mb-3">
+                  <span class="w-8 h-8 rounded-xl bg-blue-700 text-white font-black text-sm md:text-base flex items-center justify-center shrink-0">{{ forloop.counter }}</span>
+                  <h4 class="text-lg md:text-xl font-extrabold text-slate-900 leading-snug">{{ m.titulo }}</h4>
+                </div>
+                {% if m.regla_latex %}
+                <div class="bg-white border border-blue-200 rounded-xl px-4 py-3 my-3 text-base md:text-lg font-bold text-blue-950 overflow-x-auto">
+                  {{ m.regla_latex }}
+                </div>
+                {% endif %}
+                <p class="text-slate-700 text-base md:text-lg leading-relaxed">{{ m.explicacion }}</p>
+              </div>
+              {% if m.nota_clave %}
+              <div class="mt-4 bg-amber-50 border-l-4 border-amber-500 rounded-r-xl px-4 py-2.5 text-sm md:text-base text-amber-950 font-medium">
+                <strong>Importante:</strong> {{ m.nota_clave }}
+              </div>
+              {% endif %}
+            </article>
+            {% endfor %}
+          {% else %}
+            {% for p in contenido.anatomia_pasos %}
+            <article class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-5 md:p-6">
+              <p class="text-sm font-black text-blue-700 uppercase">{{ p.titulo|default:"Regla clave" }}</p>
+              <p class="text-lg font-bold text-slate-900 mt-2">{{ p.expresion }}</p>
+              <p class="text-base text-slate-700 mt-1">{{ p.detalle }}</p>
+            </article>
+            {% endfor %}
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
+        <div class="border-b border-slate-200 pb-4">
+          <h3 class="text-xl md:text-2xl font-black text-slate-900">2. Ejercicios Resueltos Paso a Paso</h3>
+          <p class="text-slate-600 text-base md:text-lg mt-1">Procedimiento detallado paso a paso desde ejercicios básicos hasta polinomios con exponentes negativos y fraccionarios.</p>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {% if contenido.ejercicios_resueltos %}
+            {% for ej in contenido.ejercicios_resueltos %}
+            <article class="bg-white border-2 border-slate-200 rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-full bg-blue-600 text-white font-black text-sm flex items-center justify-center shrink-0">{{ forloop.counter }}</span>
+                    <h4 class="text-base md:text-lg font-extrabold leading-tight">{{ ej.titulo }}</h4>
+                  </div>
+                  <span class="text-xs font-extrabold uppercase px-3 py-1 rounded-full bg-white/15 text-amber-300 shrink-0">{{ ej.nivel }}</span>
+                </div>
+                <div class="p-5 md:p-6 space-y-4">
+                  <div class="bg-blue-50/80 border-l-4 border-blue-700 rounded-r-xl p-4">
+                    <span class="block text-xs font-black uppercase tracking-wider text-blue-800 mb-1">Enunciado</span>
+                    <div class="text-lg md:text-xl font-bold text-slate-900 overflow-x-auto">{{ ej.enunciado }}</div>
+                  </div>
+                  <div class="space-y-2.5">
+                    <span class="block text-xs font-black uppercase tracking-wider text-slate-500">Resolución paso a paso</span>
+                    <ol class="space-y-2.5">
+                      {% for paso in ej.pasos %}
+                      <li class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-base md:text-lg text-slate-800 leading-relaxed overflow-x-auto">
+                        {{ paso }}
+                      </li>
+                      {% endfor %}
+                    </ol>
+                  </div>
+                </div>
+              </div>
+              <div class="px-5 md:px-6 pb-5 md:pb-6">
+                <div class="bg-emerald-50 border-2 border-emerald-500 rounded-xl px-4 py-3">
+                  <span class="block text-xs font-black uppercase tracking-wider text-emerald-800 mb-1">Resultado Final</span>
+                  <div class="text-lg md:text-xl font-black text-emerald-950 overflow-x-auto">{{ ej.resultado_final }}</div>
+                </div>
+              </div>
+            </article>
+            {% endfor %}
+          {% else %}
+            {% for t in contenido.tarjetas_infografia %}
+            <article class="bg-white border-2 border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+              <div class="bg-slate-900 text-white px-5 py-4 font-extrabold text-lg">{{ forloop.counter }}. {{ t.titulo }}</div>
+              <div class="p-5 space-y-3">
+                <p class="text-base text-slate-700">{{ t.explicacion }}</p>
+                <div class="bg-blue-50 border-l-4 border-blue-700 p-4 rounded-r-xl font-bold text-lg text-slate-900">{{ t.ejemplo_enunciado }}</div>
+                <div class="space-y-2">
+                  {% for paso in t.ejemplo_pasos %}
+                  <p class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-base text-slate-800">{{ paso }}</p>
+                  {% endfor %}
+                </div>
+                <div class="bg-emerald-50 border-2 border-emerald-500 rounded-xl px-4 py-3 font-black text-lg text-emerald-950">Resultado: {{ t.ejemplo_resultado }}</div>
+              </div>
+            </article>
+            {% endfor %}
+          {% endif %}
+        </div>
+      </section>
+
+      <div class="text-center pt-2">
+        <button type="button" onclick="irPaso(2)" class="w-full sm:w-auto bg-blue-700 hover:bg-blue-600 text-white font-extrabold text-base md:text-lg px-8 py-4 rounded-2xl shadow-lg transition">
+          Continuar a Práctica Guiada &rarr;
         </button>
       </div>
     </div>
 
-    <!-- ZONA DE JUEGO INTERACTIVA (RETO RELAMPAGO + PAREJAS) -->
-    <div id="zona-juego-buho" class="mt-4 pt-4 border-t border-indigo-400/30">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div class="flex gap-2">
-          <button type="button" onclick="iniciarRetoRelampago()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">&#9889; Reto Rel&aacute;mpago (3 Vidas)</button>
-          <button type="button" onclick="iniciarParejasBuho()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">&#129513; Parejas Matem&aacute;ticas</button>
-        </div>
-        <div class="text-xs font-bold text-amber-300">
-          Vidas: <span id="juego-vidas">&#10084;&#10084;&#10084;</span> | Puntos Juego: <span id="juego-puntos">0</span>
-        </div>
-      </div>
-      <div id="juego-arena" class="p-4 rounded-xl bg-slate-950/90 border border-slate-700 text-sm text-slate-200">
-        Elige <strong>Reto Rel&aacute;mpago</strong> o <strong>Parejas Matem&aacute;ticas</strong> para entrenar antes de la evaluaci&oacute;n y desbloquear tu Escudo de Ayuda.
-      </div>
-    </div>
-  </section>
 
-
-        <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm no-print">
-            <h2 class="text-lg font-extrabold text-slate-900 border-b-2 border-blue-600 inline-block pb-1 mb-4">1. Datos Informativos del Estudiante</h2>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div>
-                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Cédula del Estudiante *</label>
-                    <input type="text" id="est-cedula" value="{{ cedula_inicial }}" onblur="buscarPorCedula()" placeholder="Ej: 0350043238" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:border-blue-600 focus:outline-none">
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Apellidos y Nombres *</label>
-                    <input type="text" id="est-nombre" value="{% if estudiante_inicial %}{{ estudiante_inicial.nombre_completo }}{% endif %}" placeholder="Escribe tu cédula para autocompletar" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-slate-50">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Asignatura</label>
-                    <input type="text" readonly value="{{ modulo.asignatura }}" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-100 font-semibold text-slate-700">
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Figura Profesional (Especialidad Técnico) *</label>
-                    <select id="est-especialidad" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
-                        <option value="Informática" {% if modulo.especialidad == "Informática" %}selected{% endif %}>Informática</option>
-                        <option value="Contabilidad" {% if modulo.especialidad == "Contabilidad" %}selected{% endif %}>Contabilidad</option>
-                        <option value="Ventas" {% if modulo.especialidad == "Ventas" %}selected{% endif %}>Ventas</option>
-                        <option value="Agropecuaria" {% if modulo.especialidad == "Agropecuaria" %}selected{% endif %}>Agropecuaria</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Curso *</label>
-                    <input type="text" id="est-curso" value="{{ modulo.curso.nombre }}" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-slate-50">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Paralelo *</label>
-                    <select id="est-paralelo" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
-                        <option value="A" {% if modulo.paralelo == "A" %}selected{% endif %}>Paralelo A</option>
-                        <option value="B" {% if modulo.paralelo == "B" %}selected{% endif %}>Paralelo B</option>
-                        <option value="C" {% if modulo.paralelo == "C" %}selected{% endif %}>Paralelo C</option>
-                    </select>
-                </div>
-            </div>
-        </section>
-
-        <!-- PASO 1: INFOGRAFÍA -->
-        <div id="seccion-1" class="space-y-6">
-            <div class="bg-gradient-to-r from-blue-800 to-blue-600 text-white rounded-2xl p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <span class="bg-blue-950/60 text-blue-200 text-xs font-bold px-3 py-1 rounded-full uppercase">Infografía Didáctica • {{ modulo.curso.nombre }}</span>
-                    <h2 class="text-2xl md:text-3xl font-black uppercase mt-2">{{ modulo.titulo }}</h2>
-                    <p class="text-blue-100 text-sm mt-1">{{ contenido.subtitulo }}</p>
-                </div>
-                <div class="bg-blue-950/50 border border-blue-400/30 rounded-xl px-5 py-3 text-right">
-                    <span class="block text-xs text-blue-200 font-bold uppercase">Notación General:</span>
-                    <span class="text-lg font-extrabold text-white">{{ contenido.notacion_general }}</span>
-                </div>
-            </div>
-
-            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-                <h3 class="text-center text-xs font-extrabold uppercase tracking-wider text-blue-900 mb-4">¿Cómo Funciona? (Anatomía del Concepto)</h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    {% for p in contenido.anatomia_pasos %}
-                    <div class="border-2 {% if forloop.last %}border-emerald-500 bg-emerald-50/40{% else %}border-blue-500 bg-blue-50/30{% endif %} rounded-xl p-4 text-center">
-                        <p class="text-xs font-black {% if forloop.last %}text-emerald-700{% else %}text-blue-700{% endif %} uppercase">{{ p.paso }}</p>
-                        <p class="text-base font-bold text-slate-900 mt-2">{{ p.expresion }}</p>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {% for t in contenido.tarjetas_infografia %}
-                <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm flex flex-col">
-                    <div class="p-4 text-white font-bold flex items-center gap-3
-                        {% if t.color == 'emerald' %}bg-emerald-600
-                        {% elif t.color == 'purple' %}bg-purple-600
-                        {% elif t.color == 'amber' %}bg-amber-600
-                        {% elif t.color == 'rose' %}bg-rose-600
-                        {% else %}bg-blue-600{% endif %}">
-                        <span class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-sm font-black">{{ t.numero }}</span>
-                        <h4 class="text-base leading-tight">{{ t.titulo }}</h4>
-                    </div>
-                    <div class="p-5 space-y-4 flex-1 flex flex-col justify-between">
-                        <div>
-                            <p class="text-sm text-slate-600 leading-relaxed">{{ t.explicacion }}</p>
-                            <div class="mt-3 bg-slate-100 border-l-4 border-blue-600 rounded-r-lg p-3 font-bold text-sm text-slate-900">
-                                {{ t.formula_clave }}
-                            </div>
-                        </div>
-                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm">
-                            <p class="text-xs font-extrabold text-emerald-700 uppercase mb-1">✓ Ejercicio Resuelto Paso a Paso</p>
-                            <p class="font-semibold text-slate-800 mb-2">{{ t.ejemplo_enunciado }}</p>
-                            <ul class="list-disc pl-4 space-y-1 text-slate-600 text-xs">
-                                {% for paso in t.ejemplo_pasos %}
-                                <li>{{ paso }}</li>
-                                {% endfor %}
-                            </ul>
-                            <div class="mt-3 inline-block bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1 rounded-full text-xs font-extrabold">
-                                Respuesta: {{ t.ejemplo_respuesta }}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-
-            <div class="text-center pt-4">
-                <button onclick="irPaso(2)" class="bg-blue-700 hover:bg-blue-600 text-white font-extrabold px-8 py-4 rounded-xl shadow-lg">
-                    Continuar al Paso 2: Tarea Guiada (6 Ejercicios) →
-                </button>
-            </div>
-        </div>
-
-        <!-- PASO 2: TAREA GUIADA -->
         <div id="seccion-2" class="hidden space-y-5">
             <div class="bg-amber-50 border border-amber-300 rounded-2xl p-5">
                 <h2 class="text-lg font-extrabold text-amber-900">🧠 Tarea Guiada de Entrenamiento (6 Ejercicios)</h2>
@@ -357,6 +300,45 @@
 
         <!-- PASO 4: EVALUACIÓN CALIFICADA -->
         <div id="seccion-4" class="hidden space-y-5">
+      <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm no-print">
+            <h2 class="text-lg font-extrabold text-slate-900 border-b-2 border-blue-600 inline-block pb-1 mb-4">1. Datos Informativos del Estudiante</h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Cédula del Estudiante *</label>
+                    <input type="text" id="est-cedula" value="{{ cedula_inicial }}" onblur="buscarPorCedula()" placeholder="Ej: 0350043238" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:border-blue-600 focus:outline-none">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Apellidos y Nombres *</label>
+                    <input type="text" id="est-nombre" value="{% if estudiante_inicial %}{{ estudiante_inicial.nombre_completo }}{% endif %}" placeholder="Escribe tu cédula para autocompletar" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-slate-50">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Asignatura</label>
+                    <input type="text" readonly value="{{ modulo.asignatura }}" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-100 font-semibold text-slate-700">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Figura Profesional (Especialidad Técnico) *</label>
+                    <select id="est-especialidad" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+                        <option value="Informática" {% if modulo.especialidad == "Informática" %}selected{% endif %}>Informática</option>
+                        <option value="Contabilidad" {% if modulo.especialidad == "Contabilidad" %}selected{% endif %}>Contabilidad</option>
+                        <option value="Ventas" {% if modulo.especialidad == "Ventas" %}selected{% endif %}>Ventas</option>
+                        <option value="Agropecuaria" {% if modulo.especialidad == "Agropecuaria" %}selected{% endif %}>Agropecuaria</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Curso *</label>
+                    <input type="text" id="est-curso" value="{{ modulo.curso.nombre }}" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-slate-50">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Paralelo *</label>
+                    <select id="est-paralelo" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+                        <option value="A" {% if modulo.paralelo == "A" %}selected{% endif %}>Paralelo A</option>
+                        <option value="B" {% if modulo.paralelo == "B" %}selected{% endif %}>Paralelo B</option>
+                        <option value="C" {% if modulo.paralelo == "C" %}selected{% endif %}>Paralelo C</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
             <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-lg">
                 <div>
                     <h2 class="text-lg font-extrabold">🎯 Evaluación Calificada (10 Preguntas • Sobre 10 Puntos)</h2>
@@ -397,22 +379,28 @@
         }
 
         function irPaso(num) {
-            for (let i = 1; i <= 4; i++) {
-                document.getElementById(`seccion-${i}`).classList.toggle("hidden", i !== num);
-                const tab = document.getElementById(`tab-${i}`);
-                if (i === num) {
-                    tab.classList.add("border-blue-600", "text-blue-700");
-                    tab.classList.remove("border-transparent", "text-slate-500");
-                } else {
-                    tab.classList.remove("border-blue-600", "text-blue-700");
-                    tab.classList.add("border-transparent", "text-slate-500");
-                }
-            }
-            if (num === 4 && !intervaloReloj && !evaluacionEnviada) {
-                iniciarReloj();
-            }
-            window.scrollTo({ top: 180, behavior: "smooth" });
+      for (let i = 1; i <= 4; i++) {
+        const sec = document.getElementById(`seccion-${i}`);
+        if (sec) sec.classList.toggle("hidden", i !== num);
+        const tab = document.getElementById(`tab-${i}`);
+        if (tab) {
+          if (i === num) {
+            tab.classList.add("border-blue-600", "text-blue-700");
+            tab.classList.remove("border-transparent", "text-slate-500", "text-slate-600");
+          } else {
+            tab.classList.remove("border-blue-600", "text-blue-700");
+            tab.classList.add("border-transparent", "text-slate-600");
+          }
         }
+      }
+      if (num === 4 && typeof intervaloReloj !== "undefined" && !intervaloReloj && typeof evaluacionEnviada !== "undefined" && !evaluacionEnviada && typeof iniciarReloj === "function") {
+        iniciarReloj();
+      }
+      if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
+        window.MathJax.typesetPromise().catch(() => {});
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 
         function renderizarTareaGuiada() {
             const cont = document.getElementById("contenedor-guiada");
@@ -897,7 +885,7 @@
     });
   }
 
-  function unifyDatosInformativos() {
+  function unifyDatosInformativos() { return;
     if (window.__datosInformativosUnified) return;
     const headings = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, p, span")).filter(function(el) {
       if (el.children.length > 2) return false;
@@ -1564,185 +1552,11 @@
 
 <script>
 (function() {
-  const BUHO_DATA = (typeof DATOS_MODULO !== 'undefined' && DATOS_MODULO.buho_guia) ? DATOS_MODULO.buho_guia : {};
-  const JUEGOS_DATA = (typeof DATOS_MODULO !== 'undefined' && DATOS_MODULO.juego_retos) ? DATOS_MODULO.juego_retos : {};
-  let vidasJuego = 3;
-  let puntosJuego = 0;
-  let idxRelampago = 0;
-  let selIzq = null;
-  let parejasResueltas = 0;
-
-  window.setMensajeBuho = function(txt) {
-    const el = document.getElementById('buho-mensaje-texto');
-    if (el && txt) el.textContent = txt;
-  };
-
-  window.buhoHablarTip = function() {
-    const tips = [
-      BUHO_DATA.bienvenida,
-      BUHO_DATA.tip_infografia,
-      BUHO_DATA.tip_juego,
-      "Recuerda: en los 2 problemas de razonamiento finales tienes un bot\u00f3n de Pista del B\u00faho."
-    ].filter(Boolean);
-    const elegido = tips[Math.floor(Math.random() * tips.length)];
-    window.setMensajeBuho(elegido);
-  };
-
-  window.buhoLeerVoz = function() {
-    const el = document.getElementById('buho-mensaje-texto');
-    if (!el || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(el.textContent);
-    u.lang = 'es-EC';
-    u.rate = 1.02;
-    window.speechSynthesis.speak(u);
-  };
-
-  window.toggleZonaJuegoBuho = function() {
-    const z = document.getElementById('zona-juego-buho');
-    if (!z) return;
-    z.classList.toggle('hidden');
-    if (!z.classList.contains('hidden')) {
-      window.setMensajeBuho(BUHO_DATA.tip_juego || "\u00a1Supera el minijuego para ganar tu Escudo de Ayuda!");
-      window.iniciarRetoRelampago();
-    }
-  };
-
-  window.iniciarRetoRelampago = function() {
-    vidasJuego = 3;
-    puntosJuego = 0;
-    idxRelampago = 0;
-    actualizarHudJuego();
-    renderRelampago();
-  };
-
-  function actualizarHudJuego() {
-    const vEl = document.getElementById('juego-vidas');
-    const pEl = document.getElementById('juego-puntos');
-    if (vEl) vEl.innerHTML = vidasJuego > 0 ? '&#10084;'.repeat(vidasJuego) : '&#128148;';
-    if (pEl) pEl.textContent = puntosJuego;
-  }
-
-  function renderRelampago() {
-    const arena = document.getElementById('juego-arena');
-    const retos = JUEGOS_DATA.retos_relampago || [];
-    if (!arena) return;
-    if (vidasJuego <= 0) {
-      arena.innerHTML = '<div class="text-center py-3"><p class="text-rose-400 font-bold mb-2">&iexcl;Te quedaste sin vidas! El B&uacute;ho te anima a intentarlo de nuevo.</p><button type="button" onclick="iniciarRetoRelampago()" class="px-4 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs">Reintentar</button></div>';
-      window.setMensajeBuho(BUHO_DATA.animo_error || "Revisa la infograf\u00eda y vuelve a intentarlo.");
-      return;
-    }
-    if (idxRelampago >= retos.length || retos.length === 0) {
-      arena.innerHTML = `<div class="text-center py-3"><p class="text-emerald-400 font-extrabold text-base">&#127942; &iexcl;Reto Rel&aacute;mpago Completado! (${puntosJuego} pts)</p><p class="text-xs text-slate-300 mt-1">Desbloqueaste el Escudo del B&uacute;ho para tu evaluaci&oacute;n.</p></div>`;
-      const badge = document.getElementById('buho-escudo-badge');
-      if (badge) badge.classList.remove('hidden');
-      window.setMensajeBuho(BUHO_DATA.victoria || "\u00a1Excelente! Ya est\u00e1s listo para la evaluaci\u00f3n de 10 preguntas.");
-      return;
-    }
-    const r = retos[idxRelampago];
-    const opsHtml = (r.opciones || []).map((op, i) =>
-      `<button type="button" onclick="responderRelampago(${i})" class="text-left p-2.5 rounded-lg bg-slate-900 hover:bg-indigo-900/60 border border-slate-700 text-xs text-white transition">${op}</button>`
-    ).join('');
-    arena.innerHTML = `<div class="text-xs text-indigo-300 font-bold mb-1">Reto ${idxRelampago + 1} de ${retos.length}</div><div class="font-bold text-white mb-3">${r.pregunta}</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${opsHtml}</div>`;
-  }
-
-  window.responderRelampago = function(i) {
-    const retos = JUEGOS_DATA.retos_relampago || [];
-    const r = retos[idxRelampago];
-    if (!r) return;
-    const okIdx = (r.correcta !== undefined) ? r.correcta : r.indice_correcto;
-    if (i === okIdx) {
-      puntosJuego += 25;
-      idxRelampago += 1;
-      window.setMensajeBuho("\ud83e\udd89 \u00a1Acertaste! +25 puntos de entrenamiento.");
-    } else {
-      vidasJuego -= 1;
-      window.setMensajeBuho("\ud83e\udd89 Pista: " + (r.pista_buho || "Revisa los signos y la f\u00f3rmula clave."));
-    }
-    actualizarHudJuego();
-    renderRelampago();
-  };
-
-  window.iniciarParejasBuho = function() {
-    const arena = document.getElementById('juego-arena');
-    const pares = JUEGOS_DATA.parejas_memoria || [];
-    if (!arena || !pares.length) return;
-    selIzq = null;
-    parejasResueltas = 0;
-    const derMezclada = pares.map((p, idx) => ({ txt: p.derecha, idx })).sort(() => Math.random() - 0.5);
-    const colIzq = pares.map((p, idx) => `<button type="button" id="p-izq-${idx}" onclick="selParejaIzq(${idx})" class="w-full text-left p-2.5 rounded-lg bg-slate-900 border border-indigo-500/40 text-xs text-white mb-2">${p.izquierda}</button>`).join('');
-    const colDer = derMezclada.map((d) => `<button type="button" id="p-der-${d.idx}" onclick="selParejaDer(${d.idx})" class="w-full text-left p-2.5 rounded-lg bg-slate-900 border border-emerald-500/40 text-xs text-emerald-200 mb-2">${d.txt}</button>`).join('');
-    arena.innerHTML = `<div class="text-xs text-amber-300 font-bold mb-2">Selecciona primero una tarjeta izquierda y luego su pareja derecha:</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div>${colIzq}</div><div>${colDer}</div></div>`;
-  };
-
-  window.selParejaIzq = function(idx) {
-    selIzq = idx;
-    document.querySelectorAll('[id^="p-izq-"]').forEach(b => b.classList.remove('ring-2', 'ring-amber-400'));
-    const el = document.getElementById(`p-izq-${idx}`);
-    if (el) el.classList.add('ring-2', 'ring-amber-400');
-  };
-
-  window.selParejaDer = function(idx) {
-    if (selIzq === null) return;
-    const totalPares = (JUEGOS_DATA.parejas_memoria || []).length;
-    if (selIzq === idx) {
-      const b1 = document.getElementById(`p-izq-${idx}`);
-      const b2 = document.getElementById(`p-der-${idx}`);
-      if (b1) { b1.disabled = true; b1.classList.add('opacity-40', 'line-through'); }
-      if (b2) { b2.disabled = true; b2.classList.add('opacity-40', 'line-through'); }
-      puntosJuego += 30;
-      parejasResueltas += 1;
-      selIzq = null;
-      actualizarHudJuego();
-      window.setMensajeBuho("\ud83e\udd89 \u00a1Pareja correcta! +30 puntos.");
-      if (parejasResueltas >= totalPares) {
-        const badge = document.getElementById('buho-escudo-badge');
-        if (badge) badge.classList.remove('hidden');
-        window.setMensajeBuho("\ud83c\udfc6 \u00a1Todas las parejas conectadas! Escudo del B\u00faho desbloqueado.");
-      }
-    } else {
-      vidasJuego = Math.max(0, vidasJuego - 1);
-      actualizarHudJuego();
-      window.setMensajeBuho("\ud83e\udd89 Esa pareja no coincide. Observa bien los coeficientes y signos.");
-    }
-  };
-
-  if (typeof window.irPaso === 'function') {
-    const origIrPaso = window.irPaso;
-    window.irPaso = function(num) {
-      origIrPaso(num);
-      if (num === 1) window.setMensajeBuho(BUHO_DATA.tip_infografia || "Paso 1: Toca cada tarjeta visual para dominar el concepto.");
-      if (num === 2) window.setMensajeBuho("Paso 2: Practica en el laboratorio interactivo antes de pasar al taller.");
-      if (num === 3) window.setMensajeBuho("Paso 3: Resuelve la pr\u00e1ctica guiada; si fallas, te muestro el paso a paso.");
-      if (num === 4) {
-        window.setMensajeBuho("Paso 4: Evaluaci\u00f3n final de 10 preguntas (8 ejercicios + 2 problemas de razonamiento). \u00a1T\u00fa puedes!");
-        inyectarPistasRazonamiento();
-      }
-    };
-  }
-
-  function inyectarPistasRazonamiento() {
-    setTimeout(() => {
-      const cards = document.querySelectorAll('#paso-4 > div, #contenedor-evaluacion > div');
-      cards.forEach((card, idx) => {
-        if (card.querySelector('.btn-pista-buho')) return;
-        const q = (typeof preguntasMezcladas !== 'undefined' && preguntasMezcladas[idx]) ? preguntasMezcladas[idx] : null;
-        if (!q) return;
-        if (q.tipo === 'razonamiento' || idx >= 8) {
-          const box = document.createElement('div');
-          box.className = 'mt-3 pt-2 border-t border-amber-500/30';
-          const pistaTxt = (q.pista_buho || q.explicacion || 'Identifica los datos conocidos y plantea la ecuacion paso a paso.').replace(/"/g, '&quot;');
-          box.innerHTML = `<span class="inline-block text-[11px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 mr-2">&#129504; Problema de Razonamiento</span><button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')" class="btn-pista-buho text-xs font-bold text-indigo-300 hover:text-amber-300 underline">&#129417; Pedir pista del B&uacute;ho</button><p class="hidden mt-1.5 text-xs text-amber-200 bg-slate-900/90 p-2.5 rounded-lg border border-amber-400/30">${pistaTxt}</p>`;
-          card.appendChild(box);
-        }
-      });
-    }, 120);
-  }
-
-  if (BUHO_DATA.bienvenida) {
-    window.setMensajeBuho(BUHO_DATA.bienvenida);
-  }
-})();
+  window.setMensajeBuho = function() {};
+    window.buhoHablarTip = function() {};
+    window.iniciarRetoRelampago = function() {};
+    window.iniciarParejasBuho = function() {};
+    window.toggleVerTodoModulo = function() {};
 </script>
 
 

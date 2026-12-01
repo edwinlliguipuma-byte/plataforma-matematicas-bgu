@@ -450,6 +450,12 @@ def _limpiar_latex_profesional(val, forzar_math=False):
     s = str(val).strip()
     if not s:
         return ""
+    # 1. Reparar palabras espanolas rotas por reemplazos previos de \int
+    s = re.sub(r"\\int\s*egral", "integral", s, flags=re.IGNORECASE)
+    s = re.sub(r"\\int\s*ervalo", "intervalo", s, flags=re.IGNORECASE)
+    s = re.sub(r"\\int\s*erpret", "interpret", s, flags=re.IGNORECASE)
+    s = re.sub(r"\\int\s*roducci", "introducci", s, flags=re.IGNORECASE)
+    # 2. Reparar caracteres de control JSON (\f -> \frac, \t -> \times/\text, \r -> \right, \b -> \beta)
     reparaciones = [
         ("\x0crac", "\\frac"),
         ("\x09imes", "\\times"),
@@ -468,10 +474,13 @@ def _limpiar_latex_profesional(val, forzar_math=False):
     for roto, bien in reparaciones:
         s = s.replace(roto, bien)
     s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", s)
+    # 3. Reparar comandos LaTeX sueltos sin barra invertida (solo comandos exactos)
     s = re.sub(r"(?<![A-Za-z\\])rac\{", r"\\frac{", s)
+    s = re.sub(r"(?<![A-Za-z\\])frac\{", r"\\frac{", s)
     s = re.sub(r"(?<![A-Za-z\\])sqrt\{", r"\\sqrt{", s)
     s = re.sub(r"(?<![A-Za-z\\])sqrt\[", r"\\sqrt[", s)
-    s = re.sub(r"(?<![A-Za-z\\])int\s*(?=[(\\a-zA-Z0-9-])", r"\\int ", s)
+    s = re.sub(r"(?<![A-Za-z\\])int(?![A-Za-z])", r"\\int", s)
+    s = re.sub(r"(?<![A-Za-z\\])quad(?![A-Za-z])", r"\\quad", s)
     s = re.sub(r"(?<![A-Za-z\\])cdot(?![A-Za-z])", r"\\cdot", s)
     s = re.sub(r"(?<![A-Za-z\\])times(?![A-Za-z])", r"\\times", s)
     s = re.sub(r"(?<![A-Za-z\\])pm(?![A-Za-z])", r"\\pm", s)
@@ -479,16 +488,26 @@ def _limpiar_latex_profesional(val, forzar_math=False):
     s = re.sub(r"(?<![A-Za-z\\])geq(?![A-Za-z])", r"\\geq", s)
     s = re.sub(r"(?<![A-Za-z\\])neq(?![A-Za-z])", r"\\neq", s)
     s = re.sub(r"(?<![A-Za-z\\])infty(?![A-Za-z])", r"\\infty", s)
+    # 4. Normalizar delimitadores y barras duplicadas
     s = s.replace("\\(", "$").replace("\\)", "$")
     s = s.replace("\\[", "$$").replace("\\]", "$$")
-    s = re.sub(r"\\\\(frac|int|sqrt|sum|lim|left|right|cdot|times|pm|leq|geq|neq|infty|alpha|beta|theta|pi|sin|cos|tan|ln|log|text)", r"\\\1", s)
-    if forzar_math and "$" not in s:
-        if any(tok in s for tok in ("\\", "^", "_", "=", "+", "-")) and len(s) <= 280:
+    s = re.sub(r"\\\\(frac|int|sqrt|sum|lim|left|right|cdot|times|pm|leq|geq|neq|infty|alpha|beta|theta|pi|sin|cos|tan|ln|log|text|quad)", r"\\\1", s)
+    # 5. Envolver en $...$ solo si es formula pura o envolver la parte matematica despues de ':'
+    if "$" not in s:
+        sin_cmds = re.sub(r"\\[a-zA-Z]+", "", s)
+        tiene_prosa = bool(re.search(r"[a-zA-Z\u00e1\u00e9\u00ed\u00f3\u00fa\u00c1\u00c9\u00cd\u00d3\u00da\u00f1\u00d1]{5,}", sin_cmds))
+        if forzar_math and not tiene_prosa and any(tok in s for tok in ("\\", "^", "_", "=", "+", "-")) and len(s) <= 320:
             s = f"${s}$"
-    elif "$" not in s and any(cmd in s for cmd in ("\\frac", "\\int", "\\sqrt", "\\sum", "\\lim")):
-        if not re.search(r"[a-zA-Z\u00e1\u00e9\u00ed\u00f3\u00fa\u00c1\u00c9\u00cd\u00d3\u00da\u00f1\u00d1]{5,}", re.sub(r"\\[a-zA-Z]+", "", s)):
-            s = f"${s}$"
+        elif any(cmd in s for cmd in ("\\frac", "\\int", "\\sqrt", "\\sum", "\\lim", "\\neq", "\\quad")):
+            if not tiene_prosa:
+                s = f"${s}$"
+            elif ":" in s:
+                pref, rest = s.split(":", 1)
+                rest_st = rest.strip()
+                if rest_st and any(cmd in rest_st for cmd in ("\\frac", "\\int", "\\sqrt", "\\sum", "\\lim")):
+                    s = f"{pref}: ${rest_st}$"
     return s
+
 
 
 def _normalizar_contenido_buho(parsed, titulo=""):
@@ -944,6 +963,7 @@ def ver_modulo_interactivo(request, modulo_id):
         pass
     modulo = get_object_or_404(ModuloInteractivo, id=modulo_id)
     contenido = json.loads(modulo.contenido_json)
+    contenido = _normalizar_contenido_buho(dict(contenido) if isinstance(contenido, dict) else {}, getattr(modulo, "titulo", ""))
     nomina_map = _construir_nomina_modulo(modulo)
     nomina_json_str = json.dumps(nomina_map, ensure_ascii=False)
     cedula_inicial = request.GET.get("cedula", "").strip()
