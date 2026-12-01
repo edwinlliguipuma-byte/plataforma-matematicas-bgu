@@ -1,3 +1,4 @@
+from cursos.management.commands.sincronizar_sheets_evaluaciones import vista_sincronizar_sheets_admin
 from django.urls import path
 from cursos import views
 from .modulo_ia import (
@@ -19,6 +20,7 @@ from .views_asistencia import (
 from .views_excel import exportar_plantilla_xlsm
 
 urlpatterns = [
+    path("sincronizar-sheets-evaluaciones/", vista_sincronizar_sheets_admin, name="sincronizar_sheets_evaluaciones"),
     path('docente/', panel_docente_institucional, name='panel_docente'),
     path('docente/exportar-xlsm/', exportar_plantilla_xlsm, name='exportar_plantilla_xlsm'),
     path('docente/crear-modulo-ia/', crear_modulo_ia, name='crear_modulo_ia'),
