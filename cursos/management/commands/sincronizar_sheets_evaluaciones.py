@@ -1,4 +1,5 @@
 import csv
+import difflib
 import io
 import re
 import unicodedata
@@ -41,6 +42,15 @@ def _norm(txt):
     s = "".join(c for c in s if not unicodedata.combining(c))
     s = re.sub(r"[^A-Za-z0-9\s]", " ", s).upper()
     return " ".join(s.split())
+
+
+def _fonetico_es(token):
+    t = _norm(token)
+    t = t.replace("H", "")
+    t = t.replace("Z", "S").replace("C", "S").replace("X", "S")
+    t = t.replace("V", "B").replace("Y", "I").replace("LL", "I")
+    t = re.sub(r"(.)\1+", r"\1", t)
+    return t
 
 
 def _extraer_nivel(txt):
@@ -100,6 +110,33 @@ def _parsear_nota_sobre_10(nota_raw, escala_default=10.0):
     return None, None
 
 
+def _descargar_csv_sheet(sheet_id, gid="0"):
+    urls = [
+        f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&gid={gid}",
+        f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv&gid={gid}",
+        f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv",
+        f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv",
+    ]
+    ultimo_error = "No se pudo descargar la hoja"
+    for url in urls:
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
+            )
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                raw_bytes = resp.read()
+            texto = raw_bytes.decode("utf-8-sig", errors="replace")
+            if "<html" in texto.lower()[:500]:
+                ultimo_error = "Google Sheets devolvio pagina HTML (verifica permiso 'Cualquier usuario con el vinculo -> Lector')."
+                continue
+            if texto.strip():
+                return texto, None
+        except Exception as exc:
+            ultimo_error = str(exc)
+    return None, ultimo_error
+
+
 def _resolver_curso(curso_raw, esp_raw, nivel_default, cursos_lista):
     nivel = _extraer_nivel(curso_raw) or nivel_default
     par = _extraer_paralelo(curso_raw)
@@ -132,20 +169,19 @@ def _buscar_estudiante(nombre_raw, curso_obj, nivel_default, todos_estudiantes):
     nom_norm = _norm(nombre_raw)
     if not nom_norm or len(nom_norm) < 4:
         return None
-    tokens_busqueda = [t for t in nom_norm.split() if len(t) >= 2]
-    if not tokens_busqueda:
+    tokens_q = [t for t in nom_norm.split() if len(t) >= 2]
+    if not tokens_q:
         return None
+    fon_q = [_fonetico_es(t) for t in tokens_q]
+    set_q = set(tokens_q)
+    set_fon_q = set(fon_q)
+    sorted_q = " ".join(sorted(tokens_q))
 
-    candidatos = (
-        [e for e in todos_estudiantes if e.curso_id == curso_obj.id]
-        if curso_obj
-        else todos_estudiantes
-    )
-
-    def _match_en_lista(lista):
+    def _evaluar_lista(lista):
+        if not lista:
+            return None
         exactos = []
-        parciales = []
-        set_q = set(tokens_busqueda)
+        subconjuntos = []
         for est in lista:
             if (est.cedula or "").strip() == CEDULA_EXCLUIDA:
                 continue
@@ -153,27 +189,70 @@ def _buscar_estudiante(nombre_raw, curso_obj, nivel_default, todos_estudiantes):
             if e_norm == nom_norm:
                 exactos.append(est)
                 continue
-            set_e = set(e_norm.split())
+            tokens_e = [t for t in e_norm.split() if len(t) >= 2]
+            set_e = set(tokens_e)
             if len(set_q) >= 2 and set_q.issubset(set_e):
-                parciales.append((len(set_q), est))
+                subconjuntos.append((len(set_q), est))
         if exactos:
             return exactos[0]
-        if len(parciales) == 1:
-            return parciales[0][1]
-        if parciales:
-            parciales.sort(key=lambda x: x[0], reverse=True)
-            return parciales[0][1]
+        if len(subconjuntos) == 1:
+            return subconjuntos[0][1]
+        if subconjuntos:
+            subconjuntos.sort(key=lambda x: x[0], reverse=True)
+            return subconjuntos[0][1]
+
+        fon_matches = []
+        for est in lista:
+            if (est.cedula or "").strip() == CEDULA_EXCLUIDA:
+                continue
+            tokens_e = [t for t in _norm(est.apellidos_nombres).split() if len(t) >= 2]
+            set_fon_e = set(_fonetico_es(t) for t in tokens_e)
+            inter = len(set_fon_q.intersection(set_fon_e))
+            if inter >= min(len(set_fon_q), 2) and inter >= 2:
+                ratio = inter / max(len(set_fon_q), 1)
+                if ratio >= 0.66:
+                    fon_matches.append((inter, ratio, est))
+        if len(fon_matches) == 1:
+            return fon_matches[0][2]
+        if fon_matches:
+            fon_matches.sort(key=lambda x: (x[0], x[1]), reverse=True)
+            if fon_matches[0][0] > fon_matches[1][0] or fon_matches[0][1] >= 0.99:
+                return fon_matches[0][2]
+
+        mejor_est = None
+        mejor_sim = 0.0
+        segundo_sim = 0.0
+        for est in lista:
+            if (est.cedula or "").strip() == CEDULA_EXCLUIDA:
+                continue
+            tokens_e = [t for t in _norm(est.apellidos_nombres).split() if len(t) >= 2]
+            sorted_e = " ".join(sorted(tokens_e))
+            sim = difflib.SequenceMatcher(None, sorted_q, sorted_e).ratio()
+            if sim > mejor_sim:
+                segundo_sim = mejor_sim
+                mejor_sim = sim
+                mejor_est = est
+            elif sim > segundo_sim:
+                segundo_sim = sim
+        if mejor_est and mejor_sim >= 0.78 and (mejor_sim - segundo_sim) >= 0.04:
+            return mejor_est
         return None
 
-    res = _match_en_lista(candidatos)
-    if res:
-        return res
+    if curso_obj:
+        candidatos_curso = [e for e in todos_estudiantes if e.curso_id == curso_obj.id]
+        res = _evaluar_lista(candidatos_curso)
+        if res:
+            return res
 
-    mismo_nivel = [
+    candidatos_nivel = [
         e for e in todos_estudiantes
         if e.curso and _extraer_nivel(e.curso.nombre) == nivel_default
     ]
-    return _match_en_lista(mismo_nivel)
+    res_niv = _evaluar_lista(candidatos_nivel)
+    if res_niv:
+        return res_niv
+
+    return _evaluar_lista(todos_estudiantes)
 
 
 def _obtener_evaluacion_curso(curso_obj, tema_default):
@@ -191,7 +270,7 @@ def _obtener_evaluacion_curso(curso_obj, tema_default):
 def ejecutar_sincronizacion_sheets():
     ResultadoEvaluacion.objects.filter(estudiante__cedula=CEDULA_EXCLUIDA).delete()
 
-    cursos_lista = list(CursoBGU.objects.all())
+    cursos_lista = list(CursoBGU.objects.all().order_by("id"))
     todos_estudiantes = list(
         EstudiantePerfil.objects.select_related("curso").exclude(cedula=CEDULA_EXCLUIDA)
     )
@@ -202,29 +281,22 @@ def ejecutar_sincronizacion_sheets():
         "ya_existian": 0,
         "no_encontrados": [],
         "errores": [],
+        "cursos_info": [],
     }
 
+    for c in cursos_lista:
+        cnt = sum(1 for e in todos_estudiantes if e.curso_id == c.id)
+        resumen["cursos_info"].append(f"{c.nombre}: {cnt} estudiantes en nomina")
+
     for hoja in HOJAS_SHEETS:
-        url_csv = (
-            f"https://docs.google.com/spreadsheets/d/{hoja['sheet_id']}"
-            f"/export?format=csv&gid={hoja['gid']}"
-        )
+        texto, err_descarga = _descargar_csv_sheet(hoja["sheet_id"], hoja["gid"])
+        if err_descarga or not texto:
+            resumen["errores"].append(f"{hoja['nombre']}: {err_descarga}")
+            continue
+
         filas_leidas = 0
         nuevos_hoja = 0
         try:
-            req = urllib.request.Request(
-                url_csv,
-                headers={"User-Agent": "Mozilla/5.0"},
-            )
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                raw_bytes = resp.read()
-            texto = raw_bytes.decode("utf-8-sig", errors="replace")
-            if "<html" in texto.lower()[:400]:
-                resumen["errores"].append(
-                    f"{hoja['nombre']}: activa 'Compartir -> Cualquier persona con el enlace (Lector)' en Google Sheets."
-                )
-                continue
-
             reader = csv.reader(io.StringIO(texto))
             mejores_por_estudiante = {}
             for row in reader:
@@ -235,7 +307,7 @@ def ejecutar_sincronizacion_sheets():
                 curso_col = (row[5] or "").strip()
                 nota_col = (row[6] or "").strip()
 
-                if not nombre_col or _norm(nombre_col) in ("APELLIDOS Y NOMBRES", "ESTUDIANTE", "NOMBRE"):
+                if not nombre_col or _norm(nombre_col) in ("APELLIDOS Y NOMBRES", "APELLIDOS Y NOMBRE", "ESTUDIANTE", "NOMBRE"):
                     continue
 
                 nota_10, nota_orig = _parsear_nota_sobre_10(nota_col, hoja["escala_default"])
@@ -325,16 +397,21 @@ def vista_sincronizar_sheets_admin(request):
     res = ejecutar_sincronizacion_sheets()
     items_hojas = "".join(f"<li>{escape(h)}</li>" for h in res["hojas"])
     items_err = "".join(f"<li style='color:#dc2626;'>{escape(e)}</li>" for e in res["errores"])
-    items_no = "".join(f"<li>{escape(n)}</li>" for n in res["no_encontrados"][:40])
+    items_no = "".join(f"<li>{escape(n)}</li>" for n in res["no_encontrados"][:50])
+    items_cursos = "".join(f"<li>{escape(ci)}</li>" for ci in res["cursos_info"])
     html = f"""<!DOCTYPE html>
 <html lang="es">
 <head><meta charset="utf-8"><title>Sincronizacion Google Sheets</title></head>
-<body style="font-family:system-ui,sans-serif;max-width:760px;margin:32px auto;padding:20px;background:#f8fafc;color:#0f172a;">
+<body style="font-family:system-ui,sans-serif;max-width:780px;margin:32px auto;padding:20px;background:#f8fafc;color:#0f172a;">
   <div style="background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:24px;">
     <h2 style="margin-top:0;color:#065f46;">Sincronizaci&oacute;n de Evaluaciones Online (2do y 3ro BGU)</h2>
     <p><strong>Notas nuevas importadas:</strong> {res['nuevos']} &nbsp;|&nbsp; <strong>Ya registradas previamente:</strong> {res['ya_existian']}</p>
     <ul>{items_hojas}</ul>
     {f'<h4>Avisos:</h4><ul>{items_err}</ul>' if items_err else ''}
+    <details style="margin:12px 0;font-size:13px;color:#334155;">
+      <summary style="cursor:pointer;font-weight:600;">Ver cursos cargados en la plataforma ({len(res['cursos_info'])})</summary>
+      <ul>{items_cursos}</ul>
+    </details>
     {f'<h4>Filas sin coincidencia en nomina ({len(res["no_encontrados"])}):</h4><ul style="font-size:13px;color:#475569;">{items_no}</ul>' if items_no else ''}
     <div style="margin-top:20px;">
       <a href="/admin/cursos/resultadoevaluacion/" style="display:inline-block;padding:10px 16px;background:#059669;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Ver Evaluaciones Online ahora &rarr;</a>
