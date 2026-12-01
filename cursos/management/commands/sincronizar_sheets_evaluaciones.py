@@ -18,7 +18,12 @@ CEDULA_EXCLUIDA = "0912457215"
 HOJAS_SHEETS = [
     {
         "nombre": "actividades-2do-BGU",
-        "sheet_id": "1mH44ekkNuQ5zqrFVbH-AarlrMWHd30el3246x-XOTjg",
+        "sheet_ids": [
+            "1mH44ekkNuQ5zqrFVbH-AarlrMWHd30el3246x-XOTjg",
+            "1mH44ekkNuQ5zqrFVbH-AarIrMWHd30el3246x-XOTjg",
+            "1mH44ekkNuQ5zqrFVbH-AarlrMWHd30eI3246x-XOTjg",
+            "1mH44ekkNuQ5zqrFVbH-AarIrMWHd30eI3246x-XOTjg",
+        ],
         "gid": "0",
         "nivel_default": "2",
         "escala_default": 20.0,
@@ -26,7 +31,9 @@ HOJAS_SHEETS = [
     },
     {
         "nombre": "ACTIV-3ERO BGU",
-        "sheet_id": "19qAML1vsKrMyvbJHhy9bc6N99gcNJLBcuhb49o5eb1c",
+        "sheet_ids": [
+            "19qAML1vsKrMyvbJHhy9bc6N99gcNJLBcuhb49o5eb1c",
+        ],
         "gid": "0",
         "nivel_default": "3",
         "escala_default": 10.0,
@@ -110,30 +117,31 @@ def _parsear_nota_sobre_10(nota_raw, escala_default=10.0):
     return None, None
 
 
-def _descargar_csv_sheet(sheet_id, gid="0"):
-    urls = [
-        f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&gid={gid}",
-        f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv&gid={gid}",
-        f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv",
-        f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv",
-    ]
+def _descargar_csv_sheet(sheet_ids, gid="0"):
     ultimo_error = "No se pudo descargar la hoja"
-    for url in urls:
-        try:
-            req = urllib.request.Request(
-                url,
-                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
-            )
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                raw_bytes = resp.read()
-            texto = raw_bytes.decode("utf-8-sig", errors="replace")
-            if "<html" in texto.lower()[:500]:
-                ultimo_error = "Google Sheets devolvio pagina HTML (verifica permiso 'Cualquier usuario con el vinculo -> Lector')."
-                continue
-            if texto.strip():
-                return texto, None
-        except Exception as exc:
-            ultimo_error = str(exc)
+    for sid in sheet_ids:
+        urls = [
+            f"https://docs.google.com/spreadsheets/d/{sid}/gviz/tq?tqx=out:csv&gid={gid}",
+            f"https://docs.google.com/spreadsheets/d/{sid}/export?format=csv&gid={gid}",
+            f"https://docs.google.com/spreadsheets/d/{sid}/gviz/tq?tqx=out:csv",
+            f"https://docs.google.com/spreadsheets/d/{sid}/export?format=csv",
+        ]
+        for url in urls:
+            try:
+                req = urllib.request.Request(
+                    url,
+                    headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
+                )
+                with urllib.request.urlopen(req, timeout=20) as resp:
+                    raw_bytes = resp.read()
+                texto = raw_bytes.decode("utf-8-sig", errors="replace")
+                if "<html" in texto.lower()[:500]:
+                    ultimo_error = "Google Sheets devolvio HTML (verifica 'Cualquier usuario con el vinculo -> Lector')."
+                    continue
+                if texto.strip():
+                    return texto, None
+            except Exception as exc:
+                ultimo_error = str(exc)
     return None, ultimo_error
 
 
@@ -285,11 +293,13 @@ def ejecutar_sincronizacion_sheets():
     }
 
     for c in cursos_lista:
-        cnt = sum(1 for e in todos_estudiantes if e.curso_id == c.id)
-        resumen["cursos_info"].append(f"{c.nombre}: {cnt} estudiantes en nomina")
+        ests_c = [e for e in todos_estudiantes if e.curso_id == c.id]
+        muestra = ", ".join(e.apellidos_nombres for e in ests_c[:3])
+        extra = f" (ej: {muestra})" if muestra else ""
+        resumen["cursos_info"].append(f"{c.nombre}: {len(ests_c)} estudiantes en nomina{extra}")
 
     for hoja in HOJAS_SHEETS:
-        texto, err_descarga = _descargar_csv_sheet(hoja["sheet_id"], hoja["gid"])
+        texto, err_descarga = _descargar_csv_sheet(hoja["sheet_ids"], hoja["gid"])
         if err_descarga or not texto:
             resumen["errores"].append(f"{hoja['nombre']}: {err_descarga}")
             continue
@@ -408,8 +418,8 @@ def vista_sincronizar_sheets_admin(request):
     <p><strong>Notas nuevas importadas:</strong> {res['nuevos']} &nbsp;|&nbsp; <strong>Ya registradas previamente:</strong> {res['ya_existian']}</p>
     <ul>{items_hojas}</ul>
     {f'<h4>Avisos:</h4><ul>{items_err}</ul>' if items_err else ''}
-    <details style="margin:12px 0;font-size:13px;color:#334155;">
-      <summary style="cursor:pointer;font-weight:600;">Ver cursos cargados en la plataforma ({len(res['cursos_info'])})</summary>
+    <details open style="margin:12px 0;font-size:13px;color:#334155;">
+      <summary style="cursor:pointer;font-weight:600;">Cursos cargados en la plataforma ({len(res['cursos_info'])})</summary>
       <ul>{items_cursos}</ul>
     </details>
     {f'<h4>Filas sin coincidencia en nomina ({len(res["no_encontrados"])}):</h4><ul style="font-size:13px;color:#475569;">{items_no}</ul>' if items_no else ''}
