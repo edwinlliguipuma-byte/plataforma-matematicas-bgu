@@ -124,7 +124,7 @@
                     id="btnAbrirMaterial3Pasos"
                     href="{{ enlace_externo }}"
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="opener"
                     onclick="registrarAperturaMaterial()"
                     class="block w-full text-center bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-black py-3.5 px-4 rounded-2xl text-sm shadow-lg transition"
                 >
@@ -204,8 +204,8 @@
                         id="btnIniciarEvalUnica"
                         href="{{ enlace_externo }}"
                         target="_blank"
-                        rel="noopener noreferrer"
-                        onclick="consumirUnicoIntentoEval()"
+                        rel="opener"
+                        onclick="return abrirEvaluacionExternaIntegrada(event, this)"
                         class="block w-full text-center bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3.5 px-4 rounded-xl text-sm shadow-lg transition"
                     >
                         &#128221; Realizar Evaluaci&oacute;n Ahora (1 Solo Intento)
@@ -512,5 +512,169 @@
             }
         });
     </script>
+
+  <!-- PUENTE_EVALUACION_EXTERNA_START -->
+  <div id="modalVisorEvalExterna" style="display:none;position:fixed;inset:0;z-index:9999;background:#0f172a;flex-direction:column;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:#1e293b;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,sans-serif;font-size:13px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="display:inline-block;width:10px;height:10px;border-radius:999px;background:#10b981;"></span>
+        <strong id="estadoPuenteEvalTxt">Conectado a Evaluaciones Online: tu nota se registrar&aacute; autom&aacute;ticamente al finalizar</strong>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <a id="linkFallbackPestana" href="#" target="_blank" rel="opener" style="padding:6px 10px;border-radius:8px;background:#334155;color:#e2e8f0;text-decoration:none;font-weight:600;">Abrir en pesta&ntilde;a</a>
+        <button type="button" onclick="cerrarVisorEvalExterna()" style="padding:6px 12px;border-radius:8px;background:#dc2626;color:#fff;border:none;font-weight:700;cursor:pointer;">Cerrar</button>
+      </div>
+    </div>
+    <iframe id="iframeEvalExterna" src="about:blank" style="flex:1;width:100%;height:100%;border:0;background:#fff;" allow="fullscreen"></iframe>
+  </div>
+  <script>
+  (function() {
+    let notaExternaEnviada = false;
+
+    function construirUrlConDatos(baseHref) {
+      try {
+        const u = new URL(baseHref || (typeof URL_BASE_EXTERNA !== "undefined" ? URL_BASE_EXTERNA : ""), window.location.origin);
+        const ced = (typeof cedulaActual !== "undefined" && cedulaActual) ? cedulaActual : ((document.getElementById("inputCedulaMig") || {}).value || "").trim();
+        if (ced) u.searchParams.set("cedula", ced);
+        if (typeof infoActual !== "undefined" && infoActual) {
+          if (infoActual.nombre) u.searchParams.set("nombre", infoActual.nombre);
+          if (infoActual.curso) u.searchParams.set("curso", infoActual.curso);
+          if (infoActual.especialidad) u.searchParams.set("especialidad", infoActual.especialidad);
+          if (infoActual.paralelo) u.searchParams.set("paralelo", infoActual.paralelo);
+        }
+        u.searchParams.set("plataforma_origen", window.location.origin);
+        u.searchParams.set("modulo_id", String(typeof MODULO_ID !== "undefined" ? MODULO_ID : ""));
+        return u.toString();
+      } catch (e) {
+        return baseHref;
+      }
+    }
+
+    window.abrirEvaluacionExternaIntegrada = function(ev, anchorEl) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      if (typeof consumirUnicoIntentoEval === "function") {
+        try { consumirUnicoIntentoEval(); } catch (e) {}
+      }
+      const rawHref = (anchorEl && anchorEl.getAttribute("href")) || (typeof URL_BASE_EXTERNA !== "undefined" ? URL_BASE_EXTERNA : "");
+      const finalUrl = construirUrlConDatos(rawHref);
+      const modal = document.getElementById("modalVisorEvalExterna");
+      const iframe = document.getElementById("iframeEvalExterna");
+      const fallback = document.getElementById("linkFallbackPestana");
+      if (fallback) fallback.href = finalUrl;
+      if (modal && iframe) {
+        iframe.src = finalUrl;
+        modal.style.display = "flex";
+        return false;
+      }
+      window.open(finalUrl, "_blank", "opener");
+      return false;
+    };
+
+    window.cerrarVisorEvalExterna = function() {
+      const modal = document.getElementById("modalVisorEvalExterna");
+      const iframe = document.getElementById("iframeEvalExterna");
+      if (iframe) iframe.src = "about:blank";
+      if (modal) modal.style.display = "none";
+    };
+
+    async function enviarNotaExternaADjango(payload) {
+      if (notaExternaEnviada) return;
+      const modId = (typeof MODULO_ID !== "undefined" ? MODULO_ID : "").toString().trim();
+      if (!modId) return;
+
+      const ced = String(
+        payload.cedula ||
+        (typeof cedulaActual !== "undefined" ? cedulaActual : "") ||
+        ((document.getElementById("inputCedulaMig") || {}).value || "")
+      ).trim();
+
+      const nom = String(
+        payload.nombre ||
+        payload.estudiante ||
+        ((typeof infoActual !== "undefined" && infoActual && infoActual.nombre) ? infoActual.nombre : "")
+      ).trim();
+
+      let aciertos = Number(payload.aciertos);
+      let total = Number(payload.total || payload.total_preguntas || payload.preguntas);
+
+      if (!Number.isFinite(aciertos) || !Number.isFinite(total) || total <= 0) {
+        const rawScore = Number(
+          payload.nota_10 ?? payload.nota ?? payload.puntaje ?? payload.score ?? payload.calificacion ?? payload.nota_final
+        );
+        if (!Number.isFinite(rawScore)) return;
+        if (rawScore <= 10) {
+          total = 20;
+          aciertos = Math.round(rawScore * 2 * 100) / 100;
+        } else if (rawScore <= 20) {
+          total = 20;
+          aciertos = rawScore;
+        } else {
+          total = 100;
+          aciertos = rawScore;
+        }
+      }
+
+      notaExternaEnviada = true;
+      const estadoTxt = document.getElementById("estadoPuenteEvalTxt");
+      if (estadoTxt) estadoTxt.textContent = "Guardando calificaci\u00f3n en Evaluaciones Online...";
+
+      try {
+        const resp = await fetch("/api/modulo/" + encodeURIComponent(modId) + "/guardar/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            cedula: ced,
+            nombre: nom,
+            aciertos: aciertos,
+            total: total
+          })
+        });
+        const res = await resp.json();
+        if (res && res.ok) {
+          const notaFinal = res.nota_10 !== undefined ? res.nota_10 : ((aciertos / total) * 10).toFixed(2);
+          const elNota = document.getElementById("notaFinalCerrada");
+          if (elNota) elNota.innerText = notaFinal + " / 10";
+          const elCerrada = document.getElementById("evalCerradaDefinitiva");
+          if (elCerrada) elCerrada.classList.remove("hidden");
+          if (typeof guardarEstadoLocal === "function") {
+            try { guardarEstadoLocal(); } catch (e) {}
+          }
+          if (estadoTxt) {
+            estadoTxt.textContent = "\u2705 Calificaci\u00f3n (" + notaFinal + " / 10) registrada en Evaluaciones Online";
+          }
+        } else {
+          notaExternaEnviada = false;
+          if (estadoTxt && res && res.mensaje) {
+            estadoTxt.textContent = "Aviso: " + res.mensaje;
+          }
+        }
+      } catch (err) {
+        notaExternaEnviada = false;
+      }
+    }
+
+    window.addEventListener("message", function(event) {
+      let data = event.data;
+      if (!data) return;
+      if (typeof data === "string") {
+        try { data = JSON.parse(data); } catch (e) { return; }
+      }
+      if (typeof data !== "object") return;
+      const tieneNota = (
+        data.aciertos !== undefined ||
+        data.nota !== undefined ||
+        data.nota_10 !== undefined ||
+        data.puntaje !== undefined ||
+        data.score !== undefined ||
+        data.calificacion !== undefined ||
+        data.nota_final !== undefined
+      );
+      if (tieneNota) {
+        enviarNotaExternaADjango(data);
+      }
+    });
+  })();
+  </script>
+  <!-- PUENTE_EVALUACION_EXTERNA_END -->
 </body>
 </html>
