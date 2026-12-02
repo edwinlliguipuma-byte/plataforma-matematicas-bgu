@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sábana III Trimestre — Asistencia y Promedio de Pizarra</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            margin: 0;
+        }
+
+        .topbar {
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 12px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        .brand {
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .nav-links a {
+            text-decoration: none;
+            color: #334155;
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 7px 12px;
+            border-radius: 8px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+        .nav-links a:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .main {
+            max-width: 1450px;
+            margin: 20px auto;
+            padding: 0 18px 30px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #fff;
+            padding: 22px 24px;
+            border-radius: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 18px;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
+        }
+        .header h1 { margin: 0; font-size: 1.38rem; font-weight: 800; }
+        .header p { margin: 5px 0 0; color: #94a3b8; font-size: 0.9rem; }
+
+        .controles {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        select {
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 2px solid #38bdf8;
+            font-size: 0.98rem;
+            font-weight: 700;
+            background: #0f172a;
+            color: #fff;
+            cursor: pointer;
+            min-width: 260px;
+        }
+        .btn {
+            padding: 10px 16px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.9rem;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: filter 0.15s ease;
+        }
+        .btn:hover { filter: brightness(1.06); }
+        .btn-green { background: #10b981; color: #fff; }
+        .btn-indigo { background: #4f46e5; color: #fff; }
+        .btn-blue { background: #2563eb; color: #fff; }
+        .btn-dark { background: #334155; color: #fff; }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .kpi-card {
+            background: #fff;
+            border-radius: 14px;
+            padding: 16px 18px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        .kpi-card small {
+            display: block;
+            color: #64748b;
+            font-weight: 700;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 4px;
+        }
+        .kpi-card .valor {
+            font-size: 1.55rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .kpi-card .detalle {
+            font-size: 0.82rem;
+            color: #475569;
+            margin-top: 2px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+            border: 1px solid #e2e8f0;
+            margin-bottom: 24px;
+        }
+        .card-head {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            gap: 12px;
+        }
+        .card-head h2 { margin: 0; font-size: 1.16rem; color: #0f172a; }
+        .leyenda {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-top: 6px;
+        }
+        .leyenda span {
+            padding: 3px 9px;
+            border-radius: 6px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+            white-space: nowrap;
+        }
+        th, td {
+            border: 1px solid #e2e8f0;
+            padding: 8px 10px;
+            text-align: center;
+        }
+        th {
+            background: #1e293b;
+            color: #fff;
+            font-weight: 700;
+        }
+        td.nombre {
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            left: 0;
+            background: #fff;
+            z-index: 1;
+        }
+        th.nombre {
+            text-align: left;
+            position: sticky;
+            left: 0;
+            z-index: 2;
+        }
+        tr:hover td { background-color: #f8fafc; }
+        tr.fila-retirada { opacity: 0.65; background-color: #f8fafc; }
+
+        .tag-retirado {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+            font-size: 0.68rem;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 5px;
+            margin-left: 6px;
+        }
+
+        .est-P { background: #dcfce7 !important; color: #166534; font-weight: 800; }
+        .est-F { background: #fee2e2 !important; color: #991b1b; font-weight: 800; }
+        .est-A { background: #fef3c7 !important; color: #92400e; font-weight: 800; }
+        .est-J { background: #dbeafe !important; color: #1e40af; font-weight: 800; }
+        .est-FG { background: #f3e8ff !important; color: #6b21a8; font-weight: 800; }
+
+        .nota-10 { background: #dcfce7 !important; color: #166534; font-weight: 800; }
+        .nota-9 { background: #d1fae5 !important; color: #065f46; font-weight: 800; }
+        .nota-8 { background: #dbeafe !important; color: #1e40af; font-weight: 800; }
+        .nota-7 { background: #e0f2fe !important; color: #0369a1; font-weight: 800; }
+        .nota-6 { background: #fef3c7 !important; color: #92400e; font-weight: 800; }
+        .nota-5 { background: #ffedd5 !important; color: #9a3412; font-weight: 800; }
+        .nota-4 { background: #fee2e2 !important; color: #991b1b; font-weight: 800; }
+        .nota-2 { background: #fee2e2 !important; color: #991b1b; font-weight: 800; }
+
+        .resumen-col { background: #f8fafc; font-weight: 700; color: #334155; }
+        .total-col { background: #f1f5f9; font-weight: 800; font-size: 0.96rem; color: #0f172a; }
+        .bajo { color: #dc2626 !important; background: #fef2f2 !important; }
+        .aprobado { color: #15803d !important; background: #f0fdf4 !important; }
+
+        @media print {
+            @page { size: landscape; margin: 10mm; }
+            body { background: #fff; }
+            .no-print { display: none !important; }
+            .main { margin: 0; padding: 0; max-width: 100%; }
+            .card { box-shadow: none; border: 1px solid #cbd5e1; page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="topbar no-print">
+    <div class="brand">📘 Matemáticas BGU Técnico — U.E. "Dr. Enrique Noboa" • Msc. Edwin Lliguipuma</div>
+    <div class="nav-links">
+        <a href="/admin/">🏠 Panel Admin</a>
+        <a href="/docente/">📊 Panel Docente (Notas y Excel)</a>
+        <a href="/docente/asistencia-offline/">📱 App Asistencia y Pizarra</a>
+    </div>
+</div>
+
+<div class="main">
+    <div class="header">
+        <div>
+            <h1>📊 Control Trimestral — {% if curso_actual %}{{ curso_actual.nombre }}{% endif %}</h1>
+            <p>U.E. "Dr. Enrique Noboa Arízaga" • III Trimestre • Msc. Edwin Lliguipuma E.</p>
+        </div>
+        <div class="controles no-print">
+            <form method="get" style="margin:0;">
+                <select name="curso" onchange="this.form.submit()">
+                    {% for c in cursos %}
+                        <option value="{{ c.id }}" {% if curso_actual and c.id == curso_actual.id %}selected{% endif %}>
+                            {{ c.nombre }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </form>
+            {% if curso_actual %}
+            <a href="{% url 'exportar_sabana_csv' %}?curso={{ curso_actual.id }}&tipo=consolidado" class="btn btn-indigo">
+                📑 Excel Consolidado Trimestre
+            </a>
+            {% endif %}
+            <button onclick="window.print()" class="btn btn-dark">🖨️ Imprimir</button>
+            <a href="/docente/asistencia-offline/" class="btn btn-blue">📱 Tomar Lista</a>
+        </div>
+    </div>
+
+    <div class="kpi-grid no-print">
+        <div class="kpi-card">
+            <small>Estudiantes en Nómina</small>
+            <div class="valor">{{ filas_asistencia|length }}</div>
+            <div class="detalle">Ordenados alfabéticamente</div>
+        </div>
+        <div class="kpi-card">
+            <small>Sesiones de Asistencia</small>
+            <div class="valor">{{ fechas_asistencia|length }}</div>
+            <div class="detalle">Promedio activos: <strong>{{ promedio_general_asistencia }}%</strong></div>
+        </div>
+        <div class="kpi-card">
+            <small>Fechas de Pizarra</small>
+            <div class="valor">{{ fechas_pizarra|length }}</div>
+            <div class="detalle">Promedio activos: <strong>{{ promedio_general_pizarra }} / 10</strong></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>📋 1. Asistencia por Fechas y Porcentaje Trimestral</h2>
+                <div class="leyenda">
+                    <span class="est-P">P = Presente (1)</span>
+                    <span class="est-J">J = Justificado (0,9)</span>
+                    <span class="est-A">A = Atraso (0,7)</span>
+                    <span class="est-F">F = Falta (0)</span>
+                    <span class="est-FG">FG = Fuga (0)</span>
+                </div>
+            </div>
+            {% if curso_actual %}
+            <a href="{% url 'exportar_sabana_csv' %}?curso={{ curso_actual.id }}&tipo=asistencia" class="btn btn-green no-print">
+                📥 Excel Asistencia (.csv)
+            </a>
+            {% endif %}
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>N°</th>
+                        <th class="nombre">Apellidos y Nombres</th>
+                        {% for f in fechas_asistencia %}
+                            <th>{{ f|date:"d/m" }}</th>
+                        {% endfor %}
+                        <th>P</th>
+                        <th>F</th>
+                        <th>A</th>
+                        <th>J</th>
+                        <th>FG</th>
+                        <th>% Asistencia Trimestral</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fila in filas_asistencia %}
+                    <tr class="{% if fila.retirado %}fila-retirada{% endif %}">
+                        <td>{{ fila.num }}</td>
+                        <td class="nombre">
+                            {{ fila.estudiante.nombre_completo }}
+                            {% if fila.retirado %}<span class="tag-retirado">🔒 RETIRADO</span>{% endif %}
+                        </td>
+                        {% for c in fila.celdas %}
+                            <td class="est-{{ c }}">{{ c }}</td>
+                        {% endfor %}
+                        <td class="resumen-col">{{ fila.cnt_p }}</td>
+                        <td class="resumen-col">{{ fila.cnt_f }}</td>
+                        <td class="resumen-col">{{ fila.cnt_a }}</td>
+                        <td class="resumen-col">{{ fila.cnt_j }}</td>
+                        <td class="resumen-col">{{ fila.cnt_fg|default:"0" }}</td>
+                        <td class="total-col {% if fila.marcadas > 0 and fila.porcentaje < 85 %}bajo{% elif fila.marcadas > 0 %}aprobado{% endif %}">
+                            {{ fila.porcentaje }}%
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" style="padding:20px; color:#64748b;">
+                            No hay registros de asistencia sincronizados en este curso todavía.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>✏️ 2. Calificaciones de Pizarra y Promedio Trimestral</h2>
+                <div class="leyenda">
+                    <span class="nota-10">10</span>
+                    <span class="nota-9">9</span>
+                    <span class="nota-8">8</span>
+                    <span class="nota-7">7</span>
+                    <span class="nota-6">6</span>
+                    <span class="nota-5">5</span>
+                    <span class="nota-2">2</span>
+                </div>
+            </div>
+            {% if curso_actual %}
+            <a href="{% url 'exportar_sabana_csv' %}?curso={{ curso_actual.id }}&tipo=pizarra" class="btn btn-green no-print">
+                📥 Excel Pizarra (.csv)
+            </a>
+            {% endif %}
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>N°</th>
+                        <th class="nombre">Apellidos y Nombres</th>
+                        {% for f in fechas_pizarra %}
+                            <th>{{ f|date:"d/m" }}</th>
+                        {% endfor %}
+                        <th>N° Notas</th>
+                        <th>Promedio Pizarra</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fila in filas_pizarra %}
+                    <tr class="{% if fila.retirado %}fila-retirada{% endif %}">
+                        <td>{{ fila.num }}</td>
+                        <td class="nombre">
+                            {{ fila.estudiante.nombre_completo }}
+                            {% if fila.retirado %}<span class="tag-retirado">🔒 RETIRADO</span>{% endif %}
+                        </td>
+                        {% for c in fila.celdas %}
+                            <td class="{% if c %}nota-{{ c }}{% endif %}">
+                                {% if c %}{{ c }}{% else %}-{% endif %}
+                            </td>
+                        {% endfor %}
+                        <td class="resumen-col">{{ fila.cantidad_notas }}</td>
+                        <td class="total-col {% if fila.tiene_notas and fila.promedio_num < 7 %}bajo{% elif fila.tiene_notas %}aprobado{% endif %}">
+                            {{ fila.promedio }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" style="padding:20px; color:#64748b;">
+                            No hay notas de pizarra registradas en este curso todavía.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+<!-- MEJORA LECTURA MOVIL VERTICAL (SIN CEDULA, NOMBRE 1 FILA, ASISTENCIA 2 FILAS, SIN INPUT NOTA Y SOLO OK DEL INPUT EN AMARILLO) -->
+<style>
+  html, body { max-width: 100vw !important; overflow-x: hidden !important; }
+  .cedula-estudiante-oculta, .input-nota-oculta { display: none !important; }
+  .fila-encabezado-estudiante {
+    display: flex !important; align-items: center !important;
+    justify-content: space-between !important; gap: 0.45rem !important; width: 100% !important;
+  }
+  .estado-tarjeta-compacto { flex-shrink: 0 !important; white-space: nowrap !important; font-size: 0.82rem !important; }
+  .nombre-estudiante-1fila {
+    display: block !important; flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    font-size: 1.65rem; line-height: 1.25 !important; font-weight: 900 !important;
+    color: #ffffff !important; letter-spacing: -0.01em !important;
+  }
+  .grupo-botones-tarjeta { gap: 0.5rem !important; max-width: 100% !important; box-sizing: border-box !important; }
+  .contenedor-ok-pizarra {
+    display: flex !important; align-items: center !important; justify-content: center !important;
+    width: 100% !important; max-width: 100% !important; margin-top: 0.45rem !important;
+    overflow: visible !important; box-sizing: border-box !important;
+  }
+  @media (max-width: 640px) {
+    .grupo-botones-pizarra-grid {
+      display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      gap: 0.5rem !important; width: 100% !important; max-width: 100% !important;
+    }
+    .grupo-botones-asistencia-2filas {
+      display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+      gap: 0.55rem !important; width: 100% !important;
+    }
+    .grupo-botones-asistencia-2filas > button:nth-child(1),
+    .grupo-botones-asistencia-2filas > button:nth-child(2),
+    .grupo-botones-asistencia-2filas > button:nth-child(3) { grid-column: span 2 / span 2 !important; width: 100% !important; }
+    .grupo-botones-asistencia-2filas > button:nth-child(4),
+    .grupo-botones-asistencia-2filas > button:nth-child(5) { grid-column: span 3 / span 3 !important; width: 100% !important; }
+  }
+  .boton-tarjeta-grande {
+    min-height: 3.85rem !important; min-width: 3.1rem !important; padding: 0.65rem 0.45rem !important;
+    font-size: 1.25rem !important; font-weight: 900 !important; line-height: 1.15 !important;
+    border-radius: 0.85rem !important; display: inline-flex !important; flex-direction: column !important;
+    align-items: center !important; justify-content: center !important; box-sizing: border-box !important;
+  }
+  .boton-tarjeta-grande span, .boton-tarjeta-grande small { font-size: 0.82rem !important; font-weight: 700 !important; line-height: 1.1 !important; }
+  .boton-ok-amarillo-pizarra {
+    display: inline-flex !important; visibility: visible !important; opacity: 1 !important;
+    flex-direction: row !important; align-items: center !important; justify-content: center !important;
+    width: 100% !important; max-width: 100% !important; min-height: 3.7rem !important;
+    padding: 0.65rem 1rem !important; background: #eab308 !important; background-color: #eab308 !important;
+    color: #0f172a !important; border: 2px solid #fde047 !important; border-radius: 0.85rem !important;
+    font-size: 1.35rem !important; font-weight: 900 !important; letter-spacing: 0.05em !important;
+    box-shadow: 0 2px 8px rgba(234, 179, 8, 0.35) !important; grid-column: 1 / -1 !important; box-sizing: border-box !important;
+  }
+</style>
+<script>
+(function(){
+  if(window.__MOVIL_OK_AMARILLO_PIZARRA_V3__) return;
+  window.__MOVIL_OK_AMARILLO_PIZARRA_V3__ = true;
+
+  let ejecutando = false;
+  let rafPendiente = null;
+  let obs = null;
+
+  function ajustarTamanoUnaFila(el) {
+    if (!el || !el.offsetParent) return;
+    const maxPx = 27.0, minPx = 14.5;
+    el.style.setProperty('white-space', 'nowrap', 'important');
+    el.style.setProperty('font-size', maxPx + 'px', 'important');
+    let actual = maxPx, guard = 0;
+    while (el.scrollWidth > el.clientWidth + 1 && actual > minPx && guard < 35) {
+      actual -= 0.5;
+      el.style.setProperty('font-size', actual + 'px', 'important');
+      guard++;
+    }
+  }
+
+  function prepararEncabezadoNombre(el) {
+    if (!el) return;
+    el.classList.add('nombre-estudiante-1fila');
+    el.dataset.nombre1Fila = '1';
+    const parent = el.parentElement;
+    if (parent && parent.children.length <= 3) {
+      parent.classList.add('fila-encabezado-estudiante');
+      Array.from(parent.children).forEach(ch => {
+        if (ch !== el && ch.children.length <= 1) {
+          const t = (ch.textContent || '').trim();
+          if (/^[0-9]{9,13}$/.test(t)) ch.classList.add('cedula-estudiante-oculta');
+          else if (t.length > 0 && t.length <= 24) ch.classList.add('estado-tarjeta-compacto');
+        }
+      });
+    }
+    const sig = el.nextElementSibling;
+    if (sig && sig.children.length === 0 && /^[0-9]{9,13}$/.test((sig.textContent || '').trim())) {
+      sig.classList.add('cedula-estudiante-oculta');
+    }
+  }
+
+  function encontrarTarjetaEstudiante(el) {
+    let cur = el.parentElement;
+    for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
+      const btns = cur.querySelectorAll('button');
+      const cedulas = (cur.textContent || '').match(/[0-9]{10}/g) || [];
+      if (btns.length >= 2 && btns.length <= 30 && cedulas.length <= 1) return cur;
+      cur = cur.parentElement;
+    }
+    return null;
+  }
+
+  function esNumeroONotaGuardada(texto) {
+    const t = (texto || '').trim().replace(/\s+/g, ' ');
+    return /^[+-]?[0-9]+([.,][0-9]+)?$/.test(t) || /^(P|A|J|F|FG)/.test(t);
+  }
+
+  function esBotonConfirmarInput(btn) {
+    if (!btn) return false;
+    if (btn.dataset.esOkPizarra === '1') return true;
+    const raw = (btn.textContent || '').trim();
+    if (!raw || esNumeroONotaGuardada(raw)) return false;
+    if (/M?ltiples Notas|Asistencia|Todos \(P\)|Prom|Limpiar|Borrar|Eliminar/i.test(raw)) return false;
+
+    const prev = btn.previousElementSibling;
+    const next = btn.nextElementSibling;
+    const juntoAInput = (prev && prev.tagName === 'INPUT') || (next && next.tagName === 'INPUT');
+
+    if (juntoAInput && /^(ok|nota:?|guardar|agregar|?|?)$/i.test(raw)) return true;
+    if (/^(ok|nota:?)$/i.test(raw)) return true;
+    return false;
+  }
+
+  function aplicarEstiloBotonOk(btn) {
+    btn.dataset.esOkPizarra = '1';
+    if ((btn.textContent || '').trim() !== 'OK') {
+      btn.textContent = 'OK';
+    }
+    btn.classList.remove('boton-tarjeta-grande');
+    btn.classList.add('boton-ok-amarillo-pizarra');
+    if (btn.parentElement) {
+      const hermanos = Array.from(btn.parentElement.children).filter(
+        ch => ch !== btn && !ch.classList.contains('input-nota-oculta')
+      );
+      if (hermanos.length === 0) btn.parentElement.classList.add('contenedor-ok-pizarra');
+    }
+  }
+
+  function clasificarContenedorBotones(contenedor) {
+    if (!contenedor) return;
+    const btns = Array.from(contenedor.children).filter(c => c.tagName === 'BUTTON');
+    if (btns.length === 0) return;
+    if (btns.length === 1 && esBotonConfirmarInput(btns[0])) {
+      contenedor.classList.add('contenedor-ok-pizarra');
+      return;
+    }
+    contenedor.classList.add('grupo-botones-tarjeta');
+    if (btns.length === 5 && btns.every(b => /^(P|A|J|F|FG)/.test((b.innerText || '').trim()))) {
+      contenedor.classList.add('grupo-botones-asistencia-2filas');
+    } else if (btns.length >= 5) {
+      contenedor.classList.add('grupo-botones-pizarra-grid');
+    }
+  }
+
+  function configurarTarjeta(tarjeta) {
+    if (!tarjeta) return;
+    tarjeta.querySelectorAll('div, span, p').forEach(sub => {
+      if (sub.children.length === 0 && /^[0-9]{9,13}$/.test((sub.textContent || '').trim())) {
+        sub.classList.add('cedula-estudiante-oculta');
+      }
+    });
+
+    tarjeta.querySelectorAll('input').forEach(inp => {
+      inp.classList.add('input-nota-oculta');
+      const parent = inp.parentElement;
+      if (parent) {
+        const btnsEnParent = Array.from(parent.querySelectorAll(':scope > button'));
+        if (btnsEnParent.length === 1 && !esNumeroONotaGuardada(btnsEnParent[0].textContent)) {
+          aplicarEstiloBotonOk(btnsEnParent[0]);
+          parent.classList.add('contenedor-ok-pizarra');
+        } else if (parent.nextElementSibling && parent.nextElementSibling.tagName === 'BUTTON' && !esNumeroONotaGuardada(parent.nextElementSibling.textContent)) {
+          aplicarEstiloBotonOk(parent.nextElementSibling);
+        }
+      }
+    });
+
+    Array.from(tarjeta.querySelectorAll('button')).forEach(btn => {
+      if (esBotonConfirmarInput(btn)) {
+        aplicarEstiloBotonOk(btn);
+      } else {
+        const t = (btn.innerText || '').trim().replace(/\s+/g, ' ');
+        if (/^(10|[0-9]([.,][0-9]+)?|\+|-|\+0\.5|-0\.5|\+1|-1)$/.test(t) || /^(P|A|J|F|FG)/.test(t)) {
+          btn.classList.add('boton-tarjeta-grande');
+          clasificarContenedorBotones(btn.parentElement);
+        }
+      }
+    });
+  }
+
+  function optimizarVistaMovil() {
+    if (ejecutando) return;
+    ejecutando = true;
+    if (obs) obs.disconnect();
+    try {
+      document.querySelectorAll('h2, h3, h4, p, div, span, strong, td').forEach(el => {
+        if (el.children.length > 2) return;
+        if (['INPUT','SELECT','OPTION','BUTTON','TEXTAREA'].includes(el.tagName)) return;
+        const txt = (el.textContent || '').trim();
+        if (/^[0-9]{1,2}\.\s+[A-Z???????]{2,}(?:\s+[A-Z???????]{2,}){1,5}$/.test(txt)) {
+          prepararEncabezadoNombre(el);
+          ajustarTamanoUnaFila(el);
+          const tarjeta = encontrarTarjetaEstudiante(el);
+          if (tarjeta) configurarTarjeta(tarjeta);
+        } else if (el.children.length === 0 && /^[0-9]{9,13}$/.test(txt)) {
+          el.classList.add('cedula-estudiante-oculta');
+          const prev = el.previousElementSibling;
+          if (prev && prev.children.length <= 2 && (prev.textContent || '').trim().length >= 6) {
+            prepararEncabezadoNombre(prev);
+            ajustarTamanoUnaFila(prev);
+          }
+        }
+      });
+      document.querySelectorAll('[data-nombre-1-fila="1"]').forEach(ajustarTamanoUnaFila);
+      document.querySelectorAll('input').forEach(inp => {
+        const ph = (inp.getAttribute('placeholder') || '').trim();
+        const tp = (inp.getAttribute('type') || '').toLowerCase();
+        if (/^(nota:?|ok|0-10)$/i.test(ph) || tp === 'number') {
+          inp.classList.add('input-nota-oculta');
+          const parent = inp.parentElement;
+          if (parent) {
+            const btnsEnParent = Array.from(parent.querySelectorAll(':scope > button'));
+            if (btnsEnParent.length === 1 && !esNumeroONotaGuardada(btnsEnParent[0].textContent)) {
+              aplicarEstiloBotonOk(btnsEnParent[0]);
+              parent.classList.add('contenedor-ok-pizarra');
+            }
+          }
+        }
+      });
+      document.querySelectorAll('button').forEach(btn => {
+        const t = (btn.innerText || '').trim().replace(/\s+/g, ' ');
+        if (/Asistencia|Pizarra \(M|Todos \(P\)/i.test(t)) return;
+        if (esBotonConfirmarInput(btn)) {
+          aplicarEstiloBotonOk(btn);
+        } else if (/^(10|[0-9]([.,][0-9]+)?|\+|-|\+0\.5|-0\.5|\+1|-1)$/.test(t) || /^(P|A|J|F|FG)/.test(t)) {
+          btn.classList.add('boton-tarjeta-grande');
+          clasificarContenedorBotones(btn.parentElement);
+        }
+      });
+    } finally {
+      ejecutando = false;
+      if (obs && document.body) {
+        obs.observe(document.body, { childList: true, subtree: true });
+      }
+    }
+  }
+
+  function programarOptimizacion() {
+    if (rafPendiente !== null) return;
+    rafPendiente = requestAnimationFrame(() => {
+      rafPendiente = null;
+      optimizarVistaMovil();
+    });
+  }
+
+  obs = new MutationObserver(programarOptimizacion);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', optimizarVistaMovil);
+  } else {
+    optimizarVistaMovil();
+  }
+  window.addEventListener('resize', () => document.querySelectorAll('[data-nombre-1-fila="1"]').forEach(ajustarTamanoUnaFila));
+})();
+</script>
+
+
+<!-- === INICIO MODO OFFLINE CELULAR + TAMANO DE LETRA === -->
+<style id="docente-mobile-font-offline-style">
+  :root {
+    --docente-font-scale: 1.08;
+  }
+  html {
+    font-size: calc(16px * var(--docente-font-scale)) !important;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-size: 1rem !important;
+    line-height: 1.45 !important;
+  }
+  table th, table td {
+    font-size: 0.96rem !important;
+    padding-top: 9px !important;
+    padding-bottom: 9px !important;
+  }
+  input, select, textarea, button, .btn {
+    font-size: 0.98rem !important;
+  }
+  @media (max-width: 768px) {
+    html {
+      font-size: calc(16.5px * var(--docente-font-scale)) !important;
+    }
+    table th, table td {
+      font-size: 0.98rem !important;
+      padding: 10px 8px !important;
+    }
+    input[type="text"], input[type="number"], select {
+      min-height: 38px !important;
+      font-size: 1rem !important;
+      padding: 4px 8px !important;
+    }
+    button, .btn {
+      min-height: 38px !important;
+      font-size: 0.98rem !important;
+    }
+  }
+  #barra-offline-docente {
+    position: sticky;
+    top: 0;
+    z-index: 9999;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 0.92rem !important;
+    border-bottom: 2px solid #38bdf8;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  #barra-offline-docente.sin-internet {
+    background: #7c2d12;
+    border-bottom-color: #fb923c;
+  }
+  #barra-offline-docente .grupo-controles {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #barra-offline-docente button {
+    min-height: 32px !important;
+    padding: 4px 10px !important;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.35);
+    background: #1e293b;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.9rem !important;
+  }
+  #barra-offline-docente button.btn-sync {
+    background: #0284c7;
+    border-color: #38bdf8;
+  }
+</style>
+
+<script>
+(function () {
+  if (window.__docenteOfflineInit) return;
+  window.__docenteOfflineInit = true;
+
+  const SCALE_KEY = "docente_font_scale_v1";
+  const QUEUE_KEY = "docente_offline_queue_v1";
+  const STATE_KEY = "docente_offline_state_" + location.pathname;
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw-docente.js", { scope: "/" }).catch(function () {});
+  }
+
+  let scale = parseFloat(localStorage.getItem(SCALE_KEY) || "1.08");
+  if (isNaN(scale) || scale < 0.95 || scale > 1.45) scale = 1.08;
+  function aplicarEscala(val) {
+    scale = Math.min(1.45, Math.max(0.95, Math.round(val * 100) / 100));
+    document.documentElement.style.setProperty("--docente-font-scale", String(scale));
+    localStorage.setItem(SCALE_KEY, String(scale));
+  }
+  aplicarEscala(scale);
+
+  function leerCola() {
+    try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch (e) { return []; }
+  }
+  function guardarCola(arr) {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(arr));
+    actualizarBarra();
+  }
+  function getCsrfToken() {
+    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+
+  function claveCampo(el, idx) {
+    return el.id || el.name || (el.dataset && (el.dataset.id || el.dataset.estudiante || el.dataset.key)) || ("campo_" + idx);
+  }
+  function guardarEstadoCampos() {
+    const mapa = {};
+    document.querySelectorAll("input, select, textarea").forEach(function (el, idx) {
+      if (el.type === "hidden" || el.type === "password") return;
+      const k = claveCampo(el, idx);
+      mapa[k] = (el.type === "checkbox" || el.type === "radio") ? el.checked : el.value;
+    });
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(mapa)); } catch (e) {}
+  }
+  function restaurarEstadoCamposSiOffline() {
+    if (navigator.onLine && leerCola().length === 0) return;
+    let mapa = {};
+    try { mapa = JSON.parse(localStorage.getItem(STATE_KEY) || "{}"); } catch (e) {}
+    if (!mapa || Object.keys(mapa).length === 0) return;
+    document.querySelectorAll("input, select, textarea").forEach(function (el, idx) {
+      if (el.type === "hidden" || el.type === "password") return;
+      const k = claveCampo(el, idx);
+      if (Object.prototype.hasOwnProperty.call(mapa, k)) {
+        if (el.type === "checkbox" || el.type === "radio") el.checked = Boolean(mapa[k]);
+        else el.value = mapa[k];
+      }
+    });
+  }
+
+  document.addEventListener("input", guardarEstadoCampos, true);
+  document.addEventListener("change", guardarEstadoCampos, true);
+
+  const origFetch = window.fetch ? window.fetch.bind(window) : null;
+  if (origFetch) {
+    window.fetch = async function (resource, init) {
+      const url = typeof resource === "string" ? resource : (resource && resource.url) || "";
+      const method = ((init && init.method) || (resource && resource.method) || "GET").toUpperCase();
+      if (method === "GET" || method === "HEAD") {
+        return origFetch(resource, init);
+      }
+      const bodyStr = init && typeof init.body === "string" ? init.body : null;
+      const headersObj = {};
+      if (init && init.headers) {
+        if (init.headers instanceof Headers) {
+          init.headers.forEach(function (v, k) { headersObj[k] = v; });
+        } else if (typeof init.headers === "object") {
+          Object.assign(headersObj, init.headers);
+        }
+      }
+      if (!navigator.onLine) {
+        const q = leerCola();
+        q.push({ url: url, method: method, headers: headersObj, body: bodyStr, ts: Date.now() });
+        guardarCola(q);
+        guardarEstadoCampos();
+        return new Response(JSON.stringify({ ok: true, status: "ok", offline: true, message: "Guardado en el celular (sin internet)" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+      try {
+        return await origFetch(resource, init);
+      } catch (err) {
+        const q = leerCola();
+        q.push({ url: url, method: method, headers: headersObj, body: bodyStr, ts: Date.now() });
+        guardarCola(q);
+        guardarEstadoCampos();
+        return new Response(JSON.stringify({ ok: true, status: "ok", offline: true, message: "Guardado localmente por falta de senal" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+    };
+  }
+
+  document.addEventListener("submit", function (ev) {
+    const form = ev.target;
+    if (!form || (form.method || "GET").toUpperCase() === "GET") return;
+    guardarEstadoCampos();
+    if (!navigator.onLine) {
+      ev.preventDefault();
+      const fd = new FormData(form);
+      const params = new URLSearchParams();
+      fd.forEach(function (v, k) { if (typeof v === "string") params.append(k, v); });
+      const q = leerCola();
+      q.push({
+        url: form.action || location.href,
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: params.toString(),
+        ts: Date.now()
+      });
+      guardarCola(q);
+      alert("Sin internet: lista y notas guardadas en el celular. Se subiran al volver la senal.");
+    }
+  }, true);
+
+  async function sincronizarPendientes(manual) {
+    const q = leerCola();
+    if (!q.length) {
+      if (manual) alert("Todo esta sincronizado al dia.");
+      actualizarBarra();
+      return;
+    }
+    if (!navigator.onLine) {
+      if (manual) alert("Aun no tienes internet en el celular. Los " + q.length + " cambios siguen seguros en memoria.");
+      return;
+    }
+    const restantes = [];
+    for (let i = 0; i < q.length; i++) {
+      const item = q[i];
+      try {
+        const hdrs = Object.assign({}, item.headers || {});
+        const csrf = getCsrfToken();
+        if (csrf) hdrs["X-CSRFToken"] = csrf;
+        const r = await origFetch(item.url, {
+          method: item.method || "POST",
+          headers: hdrs,
+          body: item.body,
+          credentials: "same-origin"
+        });
+        if (!r.ok && r.status >= 500) restantes.push(item);
+      } catch (e) {
+        restantes.push(item);
+      }
+    }
+    guardarCola(restantes);
+    if (restantes.length === 0) {
+      localStorage.removeItem(STATE_KEY);
+      if (manual) alert("Sincronizacion completada con exito.");
+    }
+  }
+
+  let barraEl = null;
+  function actualizarBarra() {
+    if (!barraEl) return;
+    const online = navigator.onLine;
+    const pend = leerCola().length;
+    barraEl.classList.toggle("sin-internet", !online);
+    const txt = barraEl.querySelector(".estado-texto");
+    if (txt) {
+      if (!online) {
+        txt.textContent = "SIN INTERNET (Modo Celular Activo" + (pend ? " - " + pend + " guardados" : "") + ")";
+      } else if (pend > 0) {
+        txt.textContent = "Con internet - " + pend + " cambios pendientes por subir";
+      } else {
+        txt.textContent = "En linea - Lista y Pizarra listas";
+      }
+    }
+  }
+
+  function montarBarra() {
+    if (!document.body || document.getElementById("barra-offline-docente")) return;
+    barraEl = document.createElement("div");
+    barraEl.id = "barra-offline-docente";
+    barraEl.innerHTML =
+      '<span class="estado-texto"></span>' +
+      '<div class="grupo-controles">' +
+        '<button type="button" id="btn-font-menos" title="Reducir letra">A-</button>' +
+        '<button type="button" id="btn-font-mas" title="Aumentar letra">A+</button>' +
+        '<button type="button" id="btn-sync-ahora" class="btn-sync">Sincronizar</button>' +
+      '</div>';
+    document.body.insertBefore(barraEl, document.body.firstChild);
+    document.getElementById("btn-font-menos").addEventListener("click", function () { aplicarEscala(scale - 0.06); });
+    document.getElementById("btn-font-mas").addEventListener("click", function () { aplicarEscala(scale + 0.06); });
+    document.getElementById("btn-sync-ahora").addEventListener("click", function () { sincronizarPendientes(true); });
+    restaurarEstadoCamposSiOffline();
+    actualizarBarra();
+    if (navigator.onLine && leerCola().length > 0) {
+      sincronizarPendientes(false);
+    }
+  }
+
+  window.addEventListener("online", function () { actualizarBarra(); sincronizarPendientes(false); });
+  window.addEventListener("offline", function () { guardarEstadoCampos(); actualizarBarra(); });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", montarBarra);
+  } else {
+    montarBarra();
+  }
+})();
+</script>
+<!-- === FIN MODO OFFLINE CELULAR + TAMANO DE LETRA === -->
+
+</body>
+</html>
