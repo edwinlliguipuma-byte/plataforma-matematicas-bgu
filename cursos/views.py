@@ -1,3 +1,15 @@
+import json as _json_loads_views_orig
+try:
+    from .modulo_ia import sanitizar_contenido_modulo_ia as _sanitizar_mod_views
+except Exception:
+    _sanitizar_mod_views = None
+
+def _json_loads_modulo_safe(s, *a, **kw):
+    res = _json_loads_views_orig.loads(s, *a, **kw)
+    if _sanitizar_mod_views and isinstance(res, dict) and any(k in res for k in ('evaluacion', 'tarea_guiada', 'teoria', 'ejercicios')):
+        return _sanitizar_mod_views(res)
+    return res
+
 import base64
 import csv
 import json
@@ -222,10 +234,10 @@ def calificar_cuaderno_con_gemini(tarea, archivos):
 
     try:
         with urllib.request.urlopen(req, timeout=55) as resp:
-            body = json.loads(resp.read().decode('utf-8'))
+            body = _json_loads_modulo_safe(resp.read().decode('utf-8'))
             texto_respuesta = body['candidates'][0]['content']['parts'][0]['text'].strip()
             texto_respuesta = re.sub(r'^```json\s*|\s*```$', '', texto_respuesta).strip()
-            resultado = json.loads(texto_respuesta)
+            resultado = _json_loads_modulo_safe(texto_respuesta)
 
             if tipo == 'materia':
                 nota_raw = float(resultado.get('nota', 7.0))
@@ -281,7 +293,7 @@ def api_guardar_nota_evaluacion(request):
         return _agregar_cors(JsonResponse({'ok': False, 'error': 'Método no permitido'}, status=405))
 
     try:
-        datos = json.loads(request.body.decode('utf-8'))
+        datos = _json_loads_modulo_safe(request.body.decode('utf-8'))
         cedula = str(datos.get('cedula', '')).strip()
         evaluacion_id = datos.get('evaluacion_id')
         nota = float(str(datos.get('nota', 0)).replace(',', '.'))

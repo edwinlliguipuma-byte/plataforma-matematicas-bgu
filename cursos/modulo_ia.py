@@ -6,55 +6,190 @@ import unicodedata as _ud_ia
 REGLAS_MATEMATICAS_Y_SUCESIONES_IA = (
     "\nREGLAS OBLIGATORIAS DE ESCRITURA MATEMATICA Y CONTENIDO (CUMPLIMIENTO ESTRICTO):\n"
     "1. FORMATO DE TEXTO Y LATEX (PROHIBIDO USAR \\text{...} PARA ORACIONES):\n"
-    "   - Escribe TODA la explicacion y enunciados en espanol normal FUERA de los signos de dolar ($ ... $).\n"
-    "   - NUNCA encierres oraciones en espanol dentro de \\text{...}. Ejemplo PROHIBIDO: \\text{Determine el termino } a_3. Ejemplo CORRECTO: Determine el termino $a_3$ de la sucesion $a_n = n^{\\frac{3}{2}} - n^{-\\frac{1}{2}}$.\n"
-    "   - Encierra UNICAMENTE las expresiones matematicas, variables ($a_n$, $a_1$, $n$), exponentes ($n^{-1}$, $n^{\\frac{3}{2}}$), fracciones ($\\frac{n+1}{2n-1}$), raices ($\\sqrt{3}$), desigualdades ($a_{n+1} > a_n$) y conjuntos ($\\mathbb{N}$, \\mathbb{R}$) entre signos de dolar simples $ ... $.\n"
+    "   - Escribe TODA la explicacion y enunciados en espanol normal FUERA de los signos de dolar ($ ... $), dejando siempre un espacio entre las palabras y los signos $ ... $.\n"
+    "   - NUNCA encierres oraciones en espanol dentro de \\text{...}. Ejemplo CORRECTO: Determine el termino $a_3$ de la sucesion $a_n = n^{\\frac{3}{2}} - n^{-\\frac{1}{2}}$.\n"
+    "   - Encierra UNICAMENTE las expresiones matematicas ($a_n$, $a_1$, $n$, $n^{-1}$, $\\frac{n+1}{2n-1}$, $\\sqrt{3}$, $a_{n+1} > a_n$, $\\mathbb{N}$, $\\mathbb{R}$) entre signos de dolar simples $ ... $.\n"
     "   - Dentro del JSON, escapa siempre la barra invertida doble (\\frac, \\sqrt, \\le, \\ge, \\neq, \\cdot, \\mathbb).\n"
-    "   - En resultado_final, escribe la formula en $ ... $ y la clasificacion en espanol normal fuera de $ ... $, por ejemplo: $a_1 = 2,\\; a_2 = 2,\\; a_3 = 2,\\; a_4 = 2$ - Sucesion constante.\n"
-    "2. METADATOS OBLIGATORIOS EN CADA EJERCICIO Y PREGUNTA:\n"
-    "   - Incluye siempre los campos tipo='Sucesiones Reales', categoria='Sucesion Numerica Real', nivel='Basico' (o 'Intermedio' / 'Aplicacion') y dificultad='Media' para que nunca aparezca undefined.\n"
-    "3. ENFOQUE TEMATICO EXCLUSIVO EN SUCESIONES NUMERICAS REALES (SI EL TEMA ES SUCESIONES):\n"
-    "   - Centra el 100% de la teoria, ejemplos, tarea guiada (6 ejercicios), deber (10 ejercicios) y evaluacion (10 preguntas) EXCLUSIVAMENTE en Sucesiones Numericas Reales ($a_n : \\mathbb{N} \\to \\mathbb{R}$):\n"
-    "     a) Calculo de terminos a partir del termino general $a_n$ (polinomicos, racionales/fraccionarios, con radicales, exponentes negativos/fraccionarios y alternantes con $(-1)^n$ o $(-1)^{n+1}$).\n"
-    "     b) Identificacion o deduccion del termino general $a_n$ a partir de los primeros terminos de una sucesion real.\n"
-    "     c) Sucesiones definidas por leyes de recurrencia (ejemplo: $a_n = 2a_{n-1} - 1$, $a_n = a_{n-1} + a_{n-2}$).\n"
-    "     d) Monotonia de sucesiones reales: estrictamente creciente ($a_{n+1} > a_n$), creciente ($a_{n+1} \\ge a_n$), estrictamente decreciente ($a_{n+1} < a_n$), decreciente ($a_{n+1} \\le a_n$), constante ($a_{n+1} = a_n$) y oscilante/no monotona.\n"
-    "     e) Acotacion de sucesiones reales: cota superior, cota inferior, sucesion acotada ($m \\le a_n \\le M$) y comportamiento de terminos para $n$ grande (ej. $a_n = \\frac{1}{n}$, $a_n = \\frac{n}{n+1}$).\n"
-    "   - PROHIBICION ABSOLUTA: NO incluyas NINGUNA pregunta, formula ni mencion sobre progresiones aritmeticas (diferencia comun $d$, $a_n = a_1 + (n-1)d$, suma $S_n$ de progresion aritmetica) ni sobre progresiones geometricas (razon comun $r$, $a_n = a_1 r^{n-1}$, suma $S_n$ de progresion geometrica). Tampoco uses los terminos 'sucesion aritmetica' ni 'sucesion geometrica'.\n"
+    "2. EVALUACION OBLIGATORIA DE 20 EJERCICIOS CALIFICADA SOBRE 10 (0.5 PTS C/U):\n"
+    "   - El arreglo 'evaluacion' DEBE contener EXACTAMENTE 20 preguntas de opcion multiple (0.5 puntos cada una = 10 puntos en total):\n"
+    "     * Preguntas 1 a 10 (nivel='Basico', dificultad='Sencilla'): ejercicios directos y sencillos (calcular $a_1$, $a_2$, $a_3$ o $a_4$ en formulas simples como $a_n = 2n + 1$, $a_n = n^2$, $a_n = 3n - 2$, identificar el siguiente termino de una sucesion sencilla, concepto basico de sucesion real $a_n : \\mathbb{N} \\to \\mathbb{R}$).\n"
+    "     * Preguntas 11 a 20 (nivel='Intermedio', dificultad='Media'): calculo con fracciones, radicales, exponentes negativos o alternantes $(-1)^n$, deduccion del termino general $a_n$, leyes de recurrencia, monotonia ($a_{n+1} > a_n$, $a_{n+1} < a_n$, constante, oscilante) y acotacion ($m \\le a_n \\le M$).\n"
+    "   - PROHIBICION ABSOLUTA: NO incluyas NINGUNA pregunta, formula ni mencion sobre progresiones aritmeticas ni progresiones geometricas.\n"
 )
 
-_BANCO_SUCESIONES_REALES = [
+_BANCO_SUCESIONES_SENCILLAS = [
     {
         "tipo": "Sucesiones Reales",
         "categoria": "Sucesion Numerica Real",
         "nivel": "Basico",
-        "dificultad": "Media",
-        "pregunta": "Dada la sucesion real definida por $a_n = \\frac{2n^2 - 1}{n + 2}$, cual es el valor del cuarto termino $a_4$?",
-        "enunciado": "Dada la sucesion real definida por $a_n = \\frac{2n^2 - 1}{n + 2}$, cual es el valor del cuarto termino $a_4$?",
-        "opciones": ["$\\frac{31}{6}$", "$\\frac{15}{6}$", "$\\frac{33}{6}$", "$\\frac{31}{4}$"],
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "Dada la sucesion real definida por $a_n = 2n + 3$, ?cual es el valor del primer termino $a_1$?",
+        "enunciado": "Dada la sucesion real definida por $a_n = 2n + 3$, ?cual es el valor del primer termino $a_1$?",
+        "opciones": ["$5$", "$3$", "$6$", "$4$"],
         "respuesta_correcta": 0,
         "correcta": 0,
-        "explicacion": "Sustituimos $n = 4$ en el termino general: $a_4 = \\frac{2(4)^2 - 1}{4 + 2} = \\frac{32 - 1}{6} = \\frac{31}{6}$."
+        "explicacion": "Sustituimos $n = 1$ en $a_n = 2n + 3$: $a_1 = 2(1) + 3 = 5$."
     },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "Si el termino general de una sucesion real es $a_n = n^2 + 1$, ?cual es el valor de $a_3$?",
+        "enunciado": "Si el termino general de una sucesion real es $a_n = n^2 + 1$, ?cual es el valor de $a_3$?",
+        "opciones": ["$10$", "$7$", "$9$", "$8$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Para $n = 3$, calculamos $a_3 = 3^2 + 1 = 9 + 1 = 10$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "En la sucesion real $a_n = 4n - 1$, ?cual es el segundo termino $a_2$?",
+        "enunciado": "En la sucesion real $a_n = 4n - 1$, ?cual es el segundo termino $a_2$?",
+        "opciones": ["$7$", "$8$", "$5$", "$9$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Sustituyendo $n = 2$: $a_2 = 4(2) - 1 = 8 - 1 = 7$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "?Cual es el cuarto termino $a_4$ de la sucesion real $a_n = 10 - n$?",
+        "enunciado": "?Cual es el cuarto termino $a_4$ de la sucesion real $a_n = 10 - n$?",
+        "opciones": ["$6$", "$4$", "$7$", "$5$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Reemplazamos $n = 4$: $a_4 = 10 - 4 = 6$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "Dada la sucesion real $a_n = \\frac{n}{2}$, ?cual es el valor del sexto termino $a_6$?",
+        "enunciado": "Dada la sucesion real $a_n = \\frac{n}{2}$, ?cual es el valor del sexto termino $a_6$?",
+        "opciones": ["$3$", "$6$", "$2$", "$4$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Para $n = 6$: $a_6 = \\frac{6}{2} = 3$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "?Cuales son los tres primeros terminos ($a_1, a_2, a_3$) de la sucesion real $a_n = 3n$?",
+        "enunciado": "?Cuales son los tres primeros terminos ($a_1, a_2, a_3$) de la sucesion real $a_n = 3n$?",
+        "opciones": ["$3, 6, 9$", "$1, 2, 3$", "$3, 4, 5$", "$0, 3, 6$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Calculando para $n = 1, 2, 3$: $a_1 = 3$, $a_2 = 6$, $a_3 = 9$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "Una sucesion numerica real es una funcion cuyo dominio es el conjunto de los numeros:",
+        "enunciado": "Una sucesion numerica real es una funcion cuyo dominio es el conjunto de los numeros:",
+        "opciones": [
+            "Naturales $\\mathbb{N} = \\{1, 2, 3, \\dots\\}$",
+            "Irracionales $\\mathbb{I}$",
+            "Complejos $\\mathbb{C}$",
+            "Negativos exclusivamente"
+        ],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Toda sucesion numerica real asigna a cada numero natural $n \\in \\mathbb{N}$ un unico numero real $a_n \\in \\mathbb{R}$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "En la sucesion constante definida por $a_n = 7$ para todo $n \\in \\mathbb{N}$, ?cual es el valor de $a_{15}$?",
+        "enunciado": "En la sucesion constante definida por $a_n = 7$ para todo $n \\in \\mathbb{N}$, ?cual es el valor de $a_{15}$?",
+        "opciones": ["$7$", "$15$", "$22$", "$1$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "En una sucesion constante todos los terminos tienen el mismo valor, por lo que $a_{15} = 7$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "Si una sucesion real esta definida por $a_n = n^3$, ?cual es el valor del segundo termino $a_2$?",
+        "enunciado": "Si una sucesion real esta definida por $a_n = n^3$, ?cual es el valor del segundo termino $a_2$?",
+        "opciones": ["$8$", "$6$", "$4$", "$9$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Sustituyendo $n = 2$: $a_2 = 2^3 = 8$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "?Que termino continua en la sucesion de cuadrados perfectos $1, 4, 9, 16, \\dots$?",
+        "enunciado": "?Que termino continua en la sucesion de cuadrados perfectos $1, 4, 9, 16, \\dots$?",
+        "opciones": ["$25$", "$20$", "$24$", "$36$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "El termino general es $a_n = n^2$; para $n = 5$ se obtiene $a_5 = 5^2 = 25$."
+    }
+]
+
+_BANCO_SUCESIONES_INTERMEDIAS = [
     {
         "tipo": "Sucesiones Reales",
         "categoria": "Sucesion Numerica Real",
         "nivel": "Intermedio",
         "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "Dada la sucesion real definida por $a_n = \\frac{2n^2 - 1}{n + 2}$, ?cual es el valor del cuarto termino $a_4$?",
+        "enunciado": "Dada la sucesion real definida por $a_n = \\frac{2n^2 - 1}{n + 2}$, ?cual es el valor del cuarto termino $a_4$?",
+        "opciones": ["$\\frac{31}{6}$", "$\\frac{15}{6}$", "$\\frac{33}{6}$", "$\\frac{31}{4}$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Sustituimos $n = 4$: $a_4 = \\frac{2(4)^2 - 1}{4 + 2} = \\frac{31}{6}$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Alternante",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
         "pregunta": "Determine el tercer termino $a_3$ de la sucesion real $a_n = (-1)^n \\cdot \\frac{3n + 1}{2n - 1}$.",
         "enunciado": "Determine el tercer termino $a_3$ de la sucesion real $a_n = (-1)^n \\cdot \\frac{3n + 1}{2n - 1}$.",
         "opciones": ["$-2$", "$2$", "$-\\frac{10}{7}$", "$\\frac{10}{5}$"],
         "respuesta_correcta": 0,
         "correcta": 0,
-        "explicacion": "Para $n = 3$, $(-1)^3 = -1$ y $\\frac{3(3)+1}{2(3)-1} = \\frac{10}{5} = 2$, por lo que $a_3 = -2$."
+        "explicacion": "Para $n = 3$, $(-1)^3 = -1$ y $\\frac{10}{5} = 2$, por lo que $a_3 = -2$."
     },
     {
         "tipo": "Sucesiones Reales",
         "categoria": "Monotonia de Sucesiones",
         "nivel": "Intermedio",
         "dificultad": "Media",
-        "pregunta": "Como se clasifica segun su monotonia la sucesion real $a_n = \\frac{n}{n + 1}$ para todo $n \\in \\mathbb{N}$?",
-        "enunciado": "Como se clasifica segun su monotonia la sucesion real $a_n = \\frac{n}{n + 1}$ para todo $n \\in \\mathbb{N}$?",
+        "puntaje": 0.5,
+        "pregunta": "?Como se clasifica segun su monotonia la sucesion real $a_n = \\frac{n}{n + 1}$ para todo $n \\in \\mathbb{N}$?",
+        "enunciado": "?Como se clasifica segun su monotonia la sucesion real $a_n = \\frac{n}{n + 1}$ para todo $n \\in \\mathbb{N}$?",
         "opciones": [
             "Estrictamente creciente ($a_{n+1} > a_n$)",
             "Estrictamente decreciente ($a_{n+1} < a_n$)",
@@ -63,15 +198,16 @@ _BANCO_SUCESIONES_REALES = [
         ],
         "respuesta_correcta": 0,
         "correcta": 0,
-        "explicacion": "Calculando los primeros terminos: $a_1 = \\frac{1}{2}$, $a_2 = \\frac{2}{3}$, $a_3 = \\frac{3}{4}$. Como $a_{n+1} - a_n = \\frac{1}{(n+1)(n+2)} > 0$, es estrictamente creciente."
+        "explicacion": "Como $a_1 = \\frac{1}{2}, a_2 = \\frac{2}{3}, a_3 = \\frac{3}{4}$ y $a_{n+1} - a_n > 0$, es estrictamente creciente."
     },
     {
         "tipo": "Sucesiones Reales",
         "categoria": "Acotacion de Sucesiones",
-        "nivel": "Aplicacion",
+        "nivel": "Intermedio",
         "dificultad": "Media",
-        "pregunta": "Para la sucesion real $a_n = \\frac{1}{n}$ con $n \\in \\mathbb{N} = \\{1, 2, 3, \\dots\\}$, cual afirmacion es correcta respecto a su acotacion?",
-        "enunciado": "Para la sucesion real $a_n = \\frac{1}{n}$ con $n \\in \\mathbb{N} = \\{1, 2, 3, \\dots\\}$, cual afirmacion es correcta respecto a su acotacion?",
+        "puntaje": 0.5,
+        "pregunta": "Para la sucesion real $a_n = \\frac{1}{n}$ con $n \\in \\mathbb{N} = \\{1, 2, 3, \\dots\\}$, ?cual afirmacion es correcta respecto a su acotacion?",
+        "enunciado": "Para la sucesion real $a_n = \\frac{1}{n}$ con $n \\in \\mathbb{N} = \\{1, 2, 3, \\dots\\}$, ?cual afirmacion es correcta respecto a su acotacion?",
         "opciones": [
             "Esta acotada inferiormente por $0$ y superiormente por $1$ ($0 < a_n \\le 1$)",
             "No tiene cota superior ni cota inferior",
@@ -80,15 +216,16 @@ _BANCO_SUCESIONES_REALES = [
         ],
         "respuesta_correcta": 0,
         "correcta": 0,
-        "explicacion": "Como $n \\ge 1$, todos los terminos cumplen $0 < \\frac{1}{n} \\le 1$; por tanto, esta acotada tanto superiormente ($M = 1$) como inferiormente ($m = 0$)."
+        "explicacion": "Como $n \\ge 1$, todos los terminos cumplen $0 < \\frac{1}{n} \\le 1$; esta acotada superior e inferiormente."
     },
     {
         "tipo": "Sucesiones Reales",
         "categoria": "Termino General",
         "nivel": "Intermedio",
         "dificultad": "Media",
-        "pregunta": "Cual es el termino general $a_n$ que genera la sucesion real $\\frac{1}{2}, \\frac{2}{5}, \\frac{3}{10}, \\frac{4}{17}, \\dots$?",
-        "enunciado": "Cual es el termino general $a_n$ que genera la sucesion real $\\frac{1}{2}, \\frac{2}{5}, \\frac{3}{10}, \\frac{4}{17}, \\dots$?",
+        "puntaje": 0.5,
+        "pregunta": "?Cual es el termino general $a_n$ que genera la sucesion real $\\frac{1}{2}, \\frac{2}{5}, \\frac{3}{10}, \\frac{4}{17}, \\dots$?",
+        "enunciado": "?Cual es el termino general $a_n$ que genera la sucesion real $\\frac{1}{2}, \\frac{2}{5}, \\frac{3}{10}, \\frac{4}{17}, \\dots$?",
         "opciones": [
             "$a_n = \\frac{n}{n^2 + 1}$",
             "$a_n = \\frac{n}{2n + 1}$",
@@ -97,9 +234,86 @@ _BANCO_SUCESIONES_REALES = [
         ],
         "respuesta_correcta": 0,
         "correcta": 0,
-        "explicacion": "El numerador coincide con $n$ ($1, 2, 3, 4$) y el denominador es $n^2 + 1$ ($1^2+1=2$, $2^2+1=5$, $3^2+1=10$, $4^2+1=17$)."
+        "explicacion": "El numerador coincide con $n$ ($1, 2, 3, 4$) y el denominador es $n^2 + 1$ ($2, 5, 10, 17$)."
     },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion por Recurrencia",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "Dada la sucesion definida por recurrencia $a_1 = 2$ y $a_n = 2a_{n-1} - 1$ para $n \\ge 2$, ?cual es el valor de $a_4$?",
+        "enunciado": "Dada la sucesion definida por recurrencia $a_1 = 2$ y $a_n = 2a_{n-1} - 1$ para $n \\ge 2$, ?cual es el valor de $a_4$?",
+        "opciones": ["$9$", "$5$", "$7$", "$17$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Calculamos paso a paso: $a_1 = 2$, $a_2 = 3$, $a_3 = 5$, $a_4 = 2(5) - 1 = 9$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Monotonia de Sucesiones",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "La sucesion real $a_n = (-1)^n \\cdot n$ se clasifica segun su monotonia como:",
+        "enunciado": "La sucesion real $a_n = (-1)^n \\cdot n$ se clasifica segun su monotonia como:",
+        "opciones": [
+            "Oscilante (no monotona)",
+            "Estrictamente creciente",
+            "Estrictamente decreciente",
+            "Constante"
+        ],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Sus primeros terminos son $-1, 2, -3, 4, \\dots$, alternando signos, por lo que es oscilante."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion con Radicales",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "Determine el valor de $a_4$ en la sucesion real $a_n = \\sqrt{3n + 4}$.",
+        "enunciado": "Determine el valor de $a_4$ en la sucesion real $a_n = \\sqrt{3n + 4}$.",
+        "opciones": ["$4$", "$\\sqrt{12}$", "$16$", "$2\\sqrt{3}$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Sustituimos $n = 4$: $a_4 = \\sqrt{3(4) + 4} = \\sqrt{16} = 4$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion por Recurrencia",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "En la sucesion de Fibonacci definida por $a_1 = 1$, $a_2 = 1$ y $a_n = a_{n-1} + a_{n-2}$, ?cual es el sexto termino $a_6$?",
+        "enunciado": "En la sucesion de Fibonacci definida por $a_1 = 1$, $a_2 = 1$ y $a_n = a_{n-1} + a_{n-2}$, ?cual es el sexto termino $a_6$?",
+        "opciones": ["$8$", "$5$", "$13$", "$6$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Los terminos son $a_1 = 1, a_2 = 1, a_3 = 2, a_4 = 3, a_5 = 5, a_6 = 8$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Monotonia de Sucesiones",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "?Cual de las siguientes sucesiones reales es estrictamente decreciente para todo $n \\in \\mathbb{N}$?",
+        "enunciado": "?Cual de las siguientes sucesiones reales es estrictamente decreciente para todo $n \\in \\mathbb{N}$?",
+        "opciones": [
+            "$a_n = \\frac{5}{n + 1}$",
+            "$a_n = n^2 + 2$",
+            "$a_n = (-1)^n + 3$",
+            "$a_n = 2n - 5$"
+        ],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "En $a_n = \\frac{5}{n + 1}$, al crecer $n$ disminuye el valor de cada termino ($a_{n+1} < a_n$)."
+    }
 ]
+
+_BANCO_SUCESIONES_REALES = _BANCO_SUCESIONES_SENCILLAS + _BANCO_SUCESIONES_INTERMEDIAS
 
 def _leer_grupo_llaves_ia(s, idx):
     if idx >= len(s) or s[idx] != "{":
@@ -224,6 +438,7 @@ def limpiar_latex_esp_ia(texto):
     if not isinstance(texto, str) or not texto:
         return texto
     s = texto
+    s = s.replace("\u2022", "•")
     s = s.replace("\x09ext{", "\\text{")
     s = s.replace("\x09imes", "\\times")
     s = s.replace("\x09heta", "\\theta")
@@ -244,7 +459,7 @@ def limpiar_latex_esp_ia(texto):
         if idx % 2 == 1:
             resultado.append(parte)
             continue
-        txt = parte
+        txt = parte.replace("\\;", " ")
         while "\\text{" in txt:
             m = _re_ia.search(r"\\text\{", txt)
             if not m:
@@ -256,7 +471,16 @@ def limpiar_latex_esp_ia(texto):
         txt = _envolver_matematica_suelta_ia(txt)
         resultado.append(txt)
 
-    final = "".join(resultado)
+    partes2 = _re_ia.split(r"(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)", "".join(resultado))
+    for idx in range(0, len(partes2), 2):
+        t = partes2[idx].replace("\\;", " ")
+        if idx > 0 and t and _re_ia.match(r"^[A-Za-z\u00c1\u00c9\u00cd\u00d3\u00da\u00e1\u00e9\u00ed\u00f3\u00fa\u00d1\u00f10-9\(]", t):
+            t = " " + t
+        if idx + 1 < len(partes2) and t and _re_ia.search(r"[A-Za-z\u00c1\u00c9\u00cd\u00d3\u00da\u00e1\u00e9\u00ed\u00f3\u00fa\u00d1\u00f10-9\)\]]$", t):
+            t = t + " "
+        partes2[idx] = t
+
+    final = "".join(partes2)
     final = _re_ia.sub(r"[ \t]{2,}", " ", final).strip()
     return final
 
@@ -279,6 +503,38 @@ def _es_progresion_prohibida(texto):
     )
     return any(p in norm for p in patrones)
 
+def asegurar_evaluacion_20_sobre_10(lista_eval):
+    if not isinstance(lista_eval, list):
+        lista_eval = []
+    limpias = []
+    for item in lista_eval:
+        if isinstance(item, dict):
+            limpias.append(sanitizar_contenido_modulo_ia(item))
+
+    sencillas = [sanitizar_contenido_modulo_ia(dict(q)) for q in _BANCO_SUCESIONES_SENCILLAS]
+    intermedias = []
+    for q in limpias:
+        if len(intermedias) < 10:
+            q_copy = dict(q)
+            q_copy["puntaje"] = 0.5
+            q_copy["nivel"] = "Intermedio"
+            intermedias.append(q_copy)
+    for bq in _BANCO_SUCESIONES_INTERMEDIAS:
+        if len(intermedias) >= 10:
+            break
+        enun_b = bq["pregunta"]
+        if not any(enun_b == x.get("pregunta") for x in intermedias):
+            intermedias.append(sanitizar_contenido_modulo_ia(dict(bq)))
+
+    final_20 = (sencillas[:10] + intermedias[:10])[:20]
+    for idx_q, q_obj in enumerate(final_20, start=1):
+        q_obj["numero"] = idx_q
+        q_obj["puntaje"] = 0.5
+        if idx_q <= 10:
+            q_obj["nivel"] = "Basico"
+            q_obj["dificultad"] = "Sencilla"
+    return final_20
+
 def sanitizar_contenido_modulo_ia(data, tema_hint=""):
     if isinstance(data, str):
         return limpiar_latex_esp_ia(data)
@@ -287,7 +543,10 @@ def sanitizar_contenido_modulo_ia(data, tema_hint=""):
     if isinstance(data, dict):
         limpio = {}
         for k, v in data.items():
-            limpio[k] = sanitizar_contenido_modulo_ia(v, tema_hint)
+            if k == "evaluacion" and isinstance(v, list):
+                limpio[k] = asegurar_evaluacion_20_sobre_10(v)
+            else:
+                limpio[k] = sanitizar_contenido_modulo_ia(v, tema_hint)
 
         if any(campo in limpio for campo in ("pregunta", "enunciado", "opciones")):
             if not limpio.get("tipo") or str(limpio.get("tipo")).strip().lower() == "undefined":
@@ -558,8 +817,6 @@ def _llamar_gemini_json(api_key, base_url, parts):
             raise Exception("Los servidores de Gemini tienen alta demanda temporal (503). Espera 15 segundos y vuelve a presionar Generar.")
         raise last_err
     raise Exception("No se pudo obtener respuesta de Gemini.")
-
-
 @_envolver_sanitizador_ia
 @staff_member_required
 def panel_docente_institucional(request):
@@ -960,9 +1217,6 @@ def _normalizar_contenido_buho(parsed, titulo=""):
         })
     parsed["evaluacion_20"] = clean_evs
     return parsed
-
-
-
 @_envolver_sanitizador_ia
 def crear_modulo_ia(request):
     try:
@@ -1301,8 +1555,6 @@ def _construir_nomina_modulo(modulo):
             "fecha_evaluacion": ev_info["fecha"] if ev_info else "",
         }
     return nomina_map
-
-
 @_envolver_sanitizador_ia
 def ver_modulo_interactivo(request, modulo_id):
     try:
@@ -1362,8 +1614,6 @@ def ver_modulo_interactivo(request, modulo_id):
             "ir_evaluacion": ir_evaluacion,
         },
     )
-
-
 @_envolver_sanitizador_ia
 def api_buscar_estudiante(request):
     cedula = request.GET.get("cedula", "").strip()
@@ -1387,8 +1637,6 @@ def api_buscar_estudiante(request):
             "paralelo": par,
         }
     )
-
-
 @_envolver_sanitizador_ia
 @require_POST
 def api_guardar_evaluacion_modulo(request, modulo_id):
@@ -1485,8 +1733,6 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
         )
     except Exception as e:
         return JsonResponse({"ok": False, "mensaje": str(e)}, status=400)
-
-
 @_envolver_sanitizador_ia
 @staff_member_required
 def centro_esquelas(request):
@@ -1607,8 +1853,6 @@ def centro_esquelas(request):
             "reporte": reporte,
         },
     )
-
-
 @_envolver_sanitizador_ia
 @staff_member_required
 def imprimir_esquela(request, estudiante_id):

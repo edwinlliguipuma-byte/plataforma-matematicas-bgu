@@ -308,21 +308,48 @@
     overflow-x: auto !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
-    line-height: 1.6 !important;
+    line-height: 1.65 !important;
+    color: #090d16 !important;
+    font-weight: 600 !important;
+  }
+  .pregunta-texto, .enunciado, [class*="pregunta"], [class*="ejercicio"] p, [class*="ejercicio"] h4, [class*="ejercicio"] strong,
+  #tarea-guiada p, #tarea-guiada label, #evaluacion p, #evaluacion label {
+    color: #090d16 !important;
+    opacity: 1 !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.005em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+  label.opcion, .opcion-item, .opcion-card, [class*="opcion"] {
+    color: #090d16 !important;
+    opacity: 1 !important;
+    font-weight: 600 !important;
+    font-size: 1.05rem !important;
   }
   .katex {
-    font-size: 1.06em !important;
+    color: #050811 !important;
+    opacity: 1 !important;
+    font-size: 1.12em !important;
+    font-weight: 600 !important;
     white-space: nowrap;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+  .katex .mord, .katex .mbin, .katex .mrel, .katex .mopen, .katex .mclose, .katex .mpunct, .katex .minner {
+    color: #050811 !important;
+    opacity: 1 !important;
   }
   .katex-display {
     overflow-x: auto;
     overflow-y: hidden;
-    padding: 4px 0;
+    padding: 6px 0;
     max-width: 100%;
   }
   input.nombre-editable-activo {
     background-color: #ffffff !important;
-    color: #111827 !important;
+    color: #090d16 !important;
+    font-weight: 600 !important;
     cursor: text !important;
     pointer-events: auto !important;
     opacity: 1 !important;
@@ -340,9 +367,29 @@
   .ayuda-apellidos-nombres {
     display: block;
     margin-top: 4px;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     color: #1d4ed8;
-    font-weight: 500;
+    font-weight: 600;
+  }
+  .banner-eval-bloqueada {
+    background: linear-gradient(135deg, #fef2f2 0%, #fff1f2 100%);
+    border: 2px solid #dc2626;
+    border-radius: 14px;
+    padding: 24px;
+    margin: 18px 0;
+    color: #7f1d1d;
+    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.12);
+  }
+  .banner-eval-bloqueada h3 {
+    margin: 0 0 8px 0;
+    color: #991b1b;
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+  .banner-eval-bloqueada p {
+    margin: 6px 0;
+    color: #7f1d1d !important;
+    font-weight: 600 !important;
   }
 </style>
 <script>
@@ -373,6 +420,9 @@
   window.limpiarTextoMatematico = function(texto) {
     if (typeof texto !== 'string' || !texto) return texto;
     let s = texto;
+    s = s.replace(/\\u2022/g, '\u2022');
+    s = s.replace(/10\s*Preguntas\s*(?:\u2022|\.)?\s*1\s*pt\s*c\/u/gi, '20 Preguntas \u2022 0.5 pts c/u');
+    s = s.replace(/\(10\s*Preg\.?\)/gi, '(20 Preg.)');
     s = s.replace(/\x09ext\{/g, '\\text{');
     s = s.replace(/\x09imes/g, '\\times');
     s = s.replace(/\x0crac\{/g, '\\frac{');
@@ -384,7 +434,7 @@
     const partes = s.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g);
     for (let idx = 0; idx < partes.length; idx++) {
       if (idx % 2 === 1) continue;
-      let txt = partes[idx];
+      let txt = partes[idx].replace(/\\;/g, ' ');
       while (txt.indexOf('\\text{') !== -1) {
         const pos = txt.indexOf('\\text{');
         const fin = leerGrupoLlaves(txt, pos + 5);
@@ -395,7 +445,19 @@
       txt = txt.replace(/\bUNDEFINED\b/gi, 'SUCESI\u00d3N REAL');
       partes[idx] = envolverMatSuelta(txt);
     }
-    return partes.join('').replace(/[ \t]{2,}/g, ' ').trim();
+
+    const partesEsp = partes.join('').split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g);
+    for (let idx = 0; idx < partesEsp.length; idx += 2) {
+      let t = partesEsp[idx].replace(/\\;/g, ' ');
+      if (idx > 0 && t && /^[A-Za-z\u00c1\u00c9\u00cd\u00d3\u00da\u00e1\u00e9\u00ed\u00f3\u00fa\u00d1\u00f10-9\(]/.test(t)) {
+        t = ' ' + t;
+      }
+      if (idx + 1 < partesEsp.length && t && /[A-Za-z\u00c1\u00c9\u00cd\u00d3\u00da\u00e1\u00e9\u00ed\u00f3\u00fa\u00d1\u00f10-9\)\]]$/.test(t)) {
+        t = t + ' ';
+      }
+      partesEsp[idx] = t;
+    }
+    return partesEsp.join('').replace(/[ \t]{2,}/g, ' ').trim();
   };
 
   function limpiarNodoDOM(root) {
@@ -467,6 +529,151 @@
     return null;
   }
 
+  function obtenerClaveBloqueoEval() {
+    const pathKey = window.location.pathname.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const inpCed = buscarInputPorLabel(/c[e\u00e9]dula/i) || document.querySelector('input[name*="cedula" i], input[id*="cedula" i]');
+    const ced = inpCed && inpCed.value ? inpCed.value.trim() : 'anon';
+    return 'eval_concluida_' + pathKey + '_' + ced;
+  }
+
+  function bloquearSoloEvaluacion(motivo, notaTexto) {
+    const clave = obtenerClaveBloqueoEval();
+    const infoPrev = localStorage.getItem(clave);
+    let datos = { motivo: motivo || 'Evaluaci\u00f3n concluida.', nota: notaTexto || '' };
+    if (infoPrev) {
+      try {
+        const parsed = JSON.parse(infoPrev);
+        if (parsed && typeof parsed === 'object') {
+          if (!motivo && parsed.motivo) datos.motivo = parsed.motivo;
+          if (!notaTexto && parsed.nota) datos.nota = parsed.nota;
+        }
+      } catch (e) {}
+    }
+    localStorage.setItem(clave, JSON.stringify(datos));
+    window.__evaluacionConcluida = true;
+
+    const contEval = document.querySelector('#tab-evaluacion, #seccion-evaluacion, #evaluacion, [data-tab="evaluacion"], [id*="evaluacion"]');
+    if (!contEval) return;
+
+    const inputs = contEval.querySelectorAll('input, select, textarea, button');
+    inputs.forEach(function(el) {
+      el.disabled = true;
+      el.setAttribute('disabled', 'disabled');
+    });
+
+    if (!contEval.querySelector('.banner-eval-bloqueada')) {
+      const banner = document.createElement('div');
+      banner.className = 'banner-eval-bloqueada';
+      banner.innerHTML =
+        '<h3>Evaluaci\u00f3n Concluida y Bloqueada</h3>' +
+        '<p>' + datos.motivo + '</p>' +
+        (datos.nota ? '<p><strong>Calificaci\u00f3n registrada (sobre 10): ' + datos.nota + '</strong></p>' : '') +
+        '<p>Ya no puedes volver a rendir esta evaluaci\u00f3n, pero puedes seguir revisando libremente la Materia, Ejemplos, Tarea Guiada y Deber.</p>';
+      contEval.insertBefore(banner, contEval.firstChild);
+    }
+  }
+
+  function activarVigilanciaEvaluacion() {
+    if (window.__vigilanciaEvalInstalada) return;
+    window.__vigilanciaEvalInstalada = true;
+    let cierreEnCurso = false;
+
+    function evaluacionEstaActiva() {
+      if (window.__evaluacionConcluida) return false;
+      const contEval = document.querySelector('#tab-evaluacion, #seccion-evaluacion, #evaluacion, [data-tab="evaluacion"], [id*="evaluacion"]');
+      if (!contEval) return false;
+      return contEval.offsetParent !== null;
+    }
+
+    function calcularNotaParcialSobre10(contEval) {
+      const radiosMarcados = contEval.querySelectorAll('input[type="radio"]:checked');
+      if (!radiosMarcados.length) return '0.00 / 10 (0 preguntas respondidas)';
+      let aciertos = 0;
+      let detectables = 0;
+      radiosMarcados.forEach(function(r) {
+        const val = (r.value || '').trim();
+        const corr = r.getAttribute('data-correcta') || (r.closest('[data-correcta]') ? r.closest('[data-correcta]').getAttribute('data-correcta') : null);
+        if (corr !== null) {
+          detectables++;
+          if (val === String(corr).trim() || r.getAttribute('data-es-correcta') === 'true') aciertos++;
+        }
+      });
+      if (detectables > 0) {
+        const pts = (aciertos * 0.5).toFixed(2);
+        return pts + ' / 10 (' + aciertos + ' aciertos de ' + radiosMarcados.length + ' respondidas)';
+      }
+      return radiosMarcados.length + ' de 20 preguntas respondidas (0.5 pts c/u)';
+    }
+
+    function dispararCierrePorInfraccion(razon) {
+      if (cierreEnCurso || !evaluacionEstaActiva()) return;
+      cierreEnCurso = true;
+      const contEval = document.querySelector('#tab-evaluacion, #seccion-evaluacion, #evaluacion, [data-tab="evaluacion"], [id*="evaluacion"]');
+      const resumenNota = contEval ? calcularNotaParcialSobre10(contEval) : '';
+      const msg = 'Examen cerrado autom\u00e1ticamente por actividad no permitida (' + razon + '). Se calific\u00f3 hasta donde llegaste.';
+
+      bloquearSoloEvaluacion(msg, resumenNota);
+
+      const form = contEval ? (contEval.querySelector('form') || contEval.closest('form')) : null;
+      if (form) {
+        let hiddenFlag = form.querySelector('input[name="cerrado_por_infraccion"]');
+        if (!hiddenFlag) {
+          hiddenFlag = document.createElement('input');
+          hiddenFlag.type = 'hidden';
+          hiddenFlag.name = 'cerrado_por_infraccion';
+          form.appendChild(hiddenFlag);
+        }
+        hiddenFlag.value = razon;
+        try {
+          const fd = new FormData(form);
+          fetch(form.action || window.location.href, {
+            method: (form.method || 'POST').toUpperCase(),
+            body: fd,
+            credentials: 'same-origin'
+          }).catch(function() {});
+        } catch (e) {}
+      }
+      alert(msg + (resumenNota ? '\nResultado: ' + resumenNota : ''));
+    }
+
+    document.addEventListener('visibilitychange', function() {
+      if (document.hidden && evaluacionEstaActiva()) {
+        dispararCierrePorInfraccion('cambio de pesta\u00f1a o minimizaci\u00f3n');
+      }
+    });
+
+    window.addEventListener('blur', function() {
+      setTimeout(function() {
+        if (!document.hasFocus() && evaluacionEstaActiva()) {
+          dispararCierrePorInfraccion('salida de la ventana del examen');
+        }
+      }, 200);
+    });
+
+    ['copy', 'cut', 'contextmenu'].forEach(function(ev) {
+      document.addEventListener(ev, function(e) {
+        if (evaluacionEstaActiva()) {
+          e.preventDefault();
+          dispararCierrePorInfraccion('intento de copiar o men\u00fa contextual');
+        }
+      }, true);
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (!evaluacionEstaActiva()) return;
+      const key = (e.key || '').toLowerCase();
+      if (
+        e.key === 'F12' ||
+        e.key === 'PrintScreen' ||
+        ((e.ctrlKey || e.metaKey) && (key === 'c' || key === 'u' || key === 's' || key === 'p')) ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && (key === 'i' || key === 'j' || key === 'c'))
+      ) {
+        e.preventDefault();
+        dispararCierrePorInfraccion('atajo de teclado prohibido durante el examen');
+      }
+    }, true);
+  }
+
   function configurarCampoApellidosNombres() {
     let inputCedula = buscarInputPorLabel(/c[e\u00e9]dula/i);
     if (!inputCedula) {
@@ -495,7 +702,6 @@
       inputNombre.required = true;
       inputNombre.classList.add('nombre-editable-activo');
       inputNombre.placeholder = 'OBLIGATORIO: Apellidos y Nombres (Ej: P\u00e9rez L\u00f3pez Juan Carlos)';
-      inputNombre.title = 'Escribe primero tus Apellidos y luego tus Nombres';
 
       if (inputNombre.parentElement && !inputNombre.parentElement.querySelector('.ayuda-apellidos-nombres')) {
         const nota = document.createElement('small');
@@ -547,22 +753,15 @@
       }
     });
 
-    inputNombre.addEventListener('blur', function() {
-      const ced = inputCedula ? (inputCedula.value || '').trim() : '';
-      const limpio = (inputNombre.value || '').trim().replace(/\s+/g, ' ');
-      if (limpio) inputNombre.value = limpio;
-      if (!esNombreCompletoValido(limpio, ced)) {
-        inputNombre.classList.add('nombre-incompleto-alerta');
-      } else {
-        inputNombre.classList.remove('nombre-incompleto-alerta');
-      }
-    });
-
     if (inputCedula) {
       ['change', 'blur', 'input'].forEach(function(ev) {
         inputCedula.addEventListener(ev, function() {
-          setTimeout(habilitarYLimpiar, 150);
-          setTimeout(habilitarYLimpiar, 600);
+          setTimeout(function() {
+            habilitarYLimpiar();
+            if (localStorage.getItem(obtenerClaveBloqueoEval())) {
+              bloquearSoloEvaluacion();
+            }
+          }, 150);
         });
       });
     }
@@ -589,7 +788,13 @@
     const form = inputNombre.closest('form');
     if (form && !form._validacionNombreActiva) {
       form._validacionNombreActiva = true;
-      form.addEventListener('submit', validarAntesDeEnviar, true);
+      form.addEventListener('submit', function(e) {
+        if (!validarAntesDeEnviar(e)) return;
+        const contEval = document.querySelector('#tab-evaluacion, #seccion-evaluacion, #evaluacion, [data-tab="evaluacion"], [id*="evaluacion"]');
+        if (contEval && (contEval.contains(form) || form === contEval.querySelector('form'))) {
+          bloquearSoloEvaluacion('Ya entregaste esta evaluaci\u00f3n.');
+        }
+      }, true);
     }
 
     if (!document._validacionBotonNombreActiva) {
@@ -599,7 +804,13 @@
         if (!btn) return;
         const txtBtn = (btn.textContent || btn.value || '').trim();
         if (/^(enviar|finalizar|entregar|guardar\s+y\s+enviar)/i.test(txtBtn) || btn.type === 'submit') {
-          validarAntesDeEnviar(e);
+          if (!validarAntesDeEnviar(e)) return;
+          const contEval = document.querySelector('#tab-evaluacion, #seccion-evaluacion, #evaluacion, [data-tab="evaluacion"], [id*="evaluacion"]');
+          if (contEval && contEval.contains(btn)) {
+            setTimeout(function() {
+              bloquearSoloEvaluacion('Ya entregaste esta evaluaci\u00f3n.');
+            }, 300);
+          }
         }
       }, true);
     }
@@ -608,6 +819,10 @@
   document.addEventListener('DOMContentLoaded', function() {
     limpiarNodoDOM(document.body);
     configurarCampoApellidosNombres();
+    activarVigilanciaEvaluacion();
+    if (localStorage.getItem(obtenerClaveBloqueoEval())) {
+      bloquearSoloEvaluacion();
+    }
     let timer = null;
     const obs = new MutationObserver(function() {
       clearTimeout(timer);
@@ -615,6 +830,9 @@
         obs.disconnect();
         limpiarNodoDOM(document.body);
         configurarCampoApellidosNombres();
+        if (localStorage.getItem(obtenerClaveBloqueoEval())) {
+          bloquearSoloEvaluacion();
+        }
         obs.observe(document.body, {childList: true, subtree: true});
       }, 80);
     });
