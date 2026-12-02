@@ -3,13 +3,149 @@ import json as _json_orig_ia
 import re as _re_ia
 import unicodedata as _ud_ia
 
+# === INICIO FALLBACK MULTIMODELO (GEMINI -> GROQ/QWEN -> CLAUDE -> OPENROUTER) ===
+import json as _json_fb
+import os as _os_fb
+import re as _re_fb
+import time as _time_fb
+import urllib.request as _urlreq_fb
 
-# === INICIO REINTENTO AUTOMATICO GEMINI 503 ===
-import time as _time_g503
+class _RespuestaIAFallback:
+    def __init__(self, text, provider="fallback"):
+        self.text = text
+        self.provider = provider
+
+def _extraer_prompt_y_sistema(args, kwargs):
+    contents = kwargs.get("contents")
+    if contents is None and len(args) >= 2:
+        contents = args[1]
+    elif contents is None and len(args) == 1 and not isinstance(args[0], str):
+        contents = args[0]
+
+    if isinstance(contents, list):
+        partes = []
+        for item in contents:
+            if isinstance(item, str):
+                partes.append(item)
+            elif hasattr(item, "text") and item.text:
+                partes.append(str(item.text))
+            else:
+                partes.append(str(item))
+        prompt_text = chr(10).join(partes)
+    else:
+        prompt_text = str(contents or "")
+
+    sys_text = ""
+    cfg = kwargs.get("config")
+    if isinstance(cfg, dict):
+        sys_text = str(cfg.get("system_instruction") or "")
+    elif cfg is not None and hasattr(cfg, "system_instruction"):
+        sys_text = str(getattr(cfg, "system_instruction") or "")
+
+    return prompt_text, sys_text
+
+def _post_json_http(url, headers, payload, timeout=90):
+    data = _json_fb.dumps(payload).encode("utf-8")
+    req = _urlreq_fb.Request(url, data=data, headers=headers, method="POST")
+    with _urlreq_fb.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
+        return _json_fb.loads(raw)
+
+def _llamar_groq_qwen_llama(prompt_text, sys_text):
+    api_key = (_os_fb.environ.get("GROQ_API_KEY") or "").strip()
+    if not api_key:
+        return None
+    modelos = [
+        _os_fb.environ.get("GROQ_MODEL") or "qwen/qwen3-32b",
+        "llama-3.3-70b-versatile",
+    ]
+    messages = []
+    if sys_text:
+        messages.append({"role": "system", "content": sys_text})
+    messages.append({"role": "user", "content": prompt_text})
+
+    for mod in modelos:
+        try:
+            payload = {
+                "model": mod,
+                "messages": messages,
+                "temperature": 0.3,
+            }
+            if "json" in prompt_text.lower():
+                payload["response_format"] = {"type": "json_object"}
+            res = _post_json_http(
+                "https://api.groq.com/openai/v1/chat/completions",
+                {
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                    "User-Agent": "PlataformaMatematicas/1.0",
+                },
+                payload,
+            )
+            txt = res["choices"][0]["message"]["content"]
+            txt = _re_fb.sub(r"<think>[\s\S]*?</think>\s*", "", txt).strip()
+            if txt:
+                return _RespuestaIAFallback(txt, provider=f"groq:{mod}")
+        except Exception:
+            continue
+    return None
+
+def _llamar_claude_directo(prompt_text, sys_text):
+    api_key = (_os_fb.environ.get("ANTHROPIC_API_KEY") or "").strip()
+    if not api_key:
+        return None
+    mod = (_os_fb.environ.get("CLAUDE_MODEL") or "claude-sonnet-4-20250514").strip()
+    payload = {
+        "model": mod,
+        "max_tokens": 8192,
+        "messages": [{"role": "user", "content": prompt_text}],
+    }
+    if sys_text:
+        payload["system"] = sys_text
+    res = _post_json_http(
+        "https://api.anthropic.com/v1/messages",
+        {
+            "x-api-key": api_key,
+            "anthropic-version": "2023-06-01",
+            "Content-Type": "application/json",
+        },
+        payload,
+    )
+    bloques = res.get("content") or []
+    txt = "".join(b.get("text", "") for b in bloques if isinstance(b, dict)).strip()
+    if txt:
+        return _RespuestaIAFallback(txt, provider=f"claude:{mod}")
+    return None
+
+def _llamar_openrouter(prompt_text, sys_text):
+    api_key = (_os_fb.environ.get("OPENROUTER_API_KEY") or "").strip()
+    if not api_key:
+        return None
+    mod = (_os_fb.environ.get("OPENROUTER_MODEL") or "qwen/qwen-2.5-72b-instruct").strip()
+    messages = []
+    if sys_text:
+        messages.append({"role": "system", "content": sys_text})
+    messages.append({"role": "user", "content": prompt_text})
+    payload = {
+        "model": mod,
+        "messages": messages,
+        "temperature": 0.3,
+    }
+    res = _post_json_http(
+        "https://openrouter.ai/api/v1/chat/completions",
+        {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://plataforma-matematicas-bgu.onrender.com",
+            "X-Title": "Plataforma Matematicas BGU",
+        },
+        payload,
+    )
+    txt = res["choices"][0]["message"]["content"].strip()
+    return _RespuestaIAFallback(txt, provider=f"openrouter:{mod}")
 
 def _llamar_gemini_con_reintentos(fn_llamada, *args, **kwargs):
-    # Reintenta automaticamente hasta 4 veces ante errores 503 / sobrecarga de Gemini
-    esperas = [4, 8, 14, 20]
+    esperas = [3, 6]
     ultimo_error = None
     for intento in range(len(esperas) + 1):
         try:
@@ -17,15 +153,29 @@ def _llamar_gemini_con_reintentos(fn_llamada, *args, **kwargs):
         except Exception as exc:
             ultimo_error = exc
             msg = str(exc).lower()
-            es_temporal = any(k in msg for k in ("503", "unavailable", "overloaded", "alta demanda", "429", "resource_exhausted", "timeout", "timed out"))
-            if not es_temporal or intento >= len(esperas):
+            es_temporal = any(k in msg for k in (
+                "503", "unavailable", "overloaded", "alta demanda",
+                "429", "resource_exhausted", "quota", "timeout", "timed out"
+            ))
+            if not es_temporal:
                 raise
-            if intento >= 2 and "model" in kwargs and isinstance(kwargs["model"], str) and "pro" in kwargs["model"]:
-                kwargs = dict(kwargs)
-                kwargs["model"] = "gemini-2.5-flash"
-            _time_g503.sleep(esperas[intento])
+            if intento < len(esperas):
+                if intento >= 1 and "model" in kwargs and isinstance(kwargs["model"], str) and "pro" in kwargs["model"]:
+                    kwargs = dict(kwargs)
+                    kwargs["model"] = "gemini-2.5-flash"
+                _time_fb.sleep(esperas[intento])
+
+    prompt_text, sys_text = _extraer_prompt_y_sistema(args, kwargs)
+    for proveedor in (_llamar_groq_qwen_llama, _llamar_claude_directo, _llamar_openrouter):
+        try:
+            res_fb = proveedor(prompt_text, sys_text)
+            if res_fb and getattr(res_fb, "text", "").strip():
+                return res_fb
+        except Exception:
+            continue
+
     raise ultimo_error
-# === FIN REINTENTO AUTOMATICO GEMINI 503 ===
+# === FIN FALLBACK MULTIMODELO (GEMINI -> GROQ/QWEN -> CLAUDE -> OPENROUTER) ===
 
 REGLAS_MATEMATICAS_Y_SUCESIONES_IA = (
     "\nREGLAS OBLIGATORIAS DE CONTENIDO, DIFICULTAD Y FORMATO MATEMATICO:\n"
