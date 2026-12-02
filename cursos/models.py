@@ -134,7 +134,7 @@ class Tarea(models.Model):
     curso = models.ForeignKey(CursoBGU, on_delete=models.CASCADE, verbose_name="Curso BGU")
     fecha_limite = models.DateTimeField(default=timezone.now, verbose_name="Fecha Límite")
     tipo_tarea = models.CharField(
-        max_length=20, choices=TIPO_CHOICES, default="DEBER", verbose_name="Tipo"
+        max_length=10, choices=TIPO_CHOICES, default="DEBER", verbose_name="Tipo"
     )
     total_sellos_esperados = models.PositiveIntegerField(
         default=10, verbose_name="Total de Sellos/Firmas Esperados"

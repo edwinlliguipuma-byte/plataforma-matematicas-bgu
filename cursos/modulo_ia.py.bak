@@ -1,0 +1,1919 @@
+# === INICIO SANITIZADOR MATEMATICO IA ===
+import json as _json_orig_ia
+import re as _re_ia
+import unicodedata as _ud_ia
+
+REGLAS_MATEMATICAS_Y_SUCESIONES_IA = (
+    "\nREGLAS OBLIGATORIAS DE ESCRITURA MATEMATICA Y CONTENIDO (CUMPLIMIENTO ESTRICTO):\n"
+    "1. FORMATO DE TEXTO Y LATEX (PROHIBIDO USAR \\text{...} PARA ORACIONES):\n"
+    "   - Escribe TODA la explicacion y enunciados en espanol normal FUERA de los signos de dolar ($ ... $), dejando siempre un espacio entre las palabras y los signos $ ... $.\n"
+    "   - NUNCA encierres oraciones en espanol dentro de \\text{...}. Ejemplo CORRECTO: Determine el termino $a_3$ de la sucesion $a_n = n^{\\frac{3}{2}} - n^{-\\frac{1}{2}}$.\n"
+    "   - Encierra UNICAMENTE las expresiones matematicas ($a_n$, $a_1$, $n$, $n^{-1}$, $\\frac{n+1}{2n-1}$, $\\sqrt{3}$, $a_{n+1} > a_n$, $\\mathbb{N}$, $\\mathbb{R}$) entre signos de dolar simples $ ... $.\n"
+    "   - Dentro del JSON, escapa siempre la barra invertida doble (\\frac, \\sqrt, \\le, \\ge, \\neq, \\cdot, \\mathbb).\n"
+    "2. EVALUACION OBLIGATORIA DE 20 EJERCICIOS CALIFICADA SOBRE 10 (0.5 PTS C/U):\n"
+    "   - El arreglo 'evaluacion' DEBE contener EXACTAMENTE 20 preguntas de opcion multiple (0.5 puntos cada una = 10 puntos en total):\n"
+    "     * Preguntas 1 a 10 (nivel='Basico', dificultad='Sencilla'): ejercicios directos y sencillos (calcular $a_1$, $a_2$, $a_3$ o $a_4$ en formulas simples como $a_n = 2n + 1$, $a_n = n^2$, $a_n = 3n - 2$, identificar el siguiente termino de una sucesion sencilla, concepto basico de sucesion real $a_n : \\mathbb{N} \\to \\mathbb{R}$).\n"
+    "     * Preguntas 11 a 20 (nivel='Intermedio', dificultad='Media'): calculo con fracciones, radicales, exponentes negativos o alternantes $(-1)^n$, deduccion del termino general $a_n$, leyes de recurrencia, monotonia ($a_{n+1} > a_n$, $a_{n+1} < a_n$, constante, oscilante) y acotacion ($m \\le a_n \\le M$).\n"
+    "   - PROHIBICION ABSOLUTA: NO incluyas NINGUNA pregunta, formula ni mencion sobre progresiones aritmeticas ni progresiones geometricas.\n"
+)
+
+_BANCO_SUCESIONES_SENCILLAS = [
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "Dada la sucesion real definida por $a_n = 2n + 3$, ?cual es el valor del primer termino $a_1$?",
+        "enunciado": "Dada la sucesion real definida por $a_n = 2n + 3$, ?cual es el valor del primer termino $a_1$?",
+        "opciones": ["$5$", "$3$", "$6$", "$4$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Sustituimos $n = 1$ en $a_n = 2n + 3$: $a_1 = 2(1) + 3 = 5$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "Si el termino general de una sucesion real es $a_n = n^2 + 1$, ?cual es el valor de $a_3$?",
+        "enunciado": "Si el termino general de una sucesion real es $a_n = n^2 + 1$, ?cual es el valor de $a_3$?",
+        "opciones": ["$10$", "$7$", "$9$", "$8$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Para $n = 3$, calculamos $a_3 = 3^2 + 1 = 9 + 1 = 10$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "En la sucesion real $a_n = 4n - 1$, ?cual es el segundo termino $a_2$?",
+        "enunciado": "En la sucesion real $a_n = 4n - 1$, ?cual es el segundo termino $a_2$?",
+        "opciones": ["$7$", "$8$", "$5$", "$9$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Sustituyendo $n = 2$: $a_2 = 4(2) - 1 = 8 - 1 = 7$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "?Cual es el cuarto termino $a_4$ de la sucesion real $a_n = 10 - n$?",
+        "enunciado": "?Cual es el cuarto termino $a_4$ de la sucesion real $a_n = 10 - n$?",
+        "opciones": ["$6$", "$4$", "$7$", "$5$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Reemplazamos $n = 4$: $a_4 = 10 - 4 = 6$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "Dada la sucesion real $a_n = \\frac{n}{2}$, ?cual es el valor del sexto termino $a_6$?",
+        "enunciado": "Dada la sucesion real $a_n = \\frac{n}{2}$, ?cual es el valor del sexto termino $a_6$?",
+        "opciones": ["$3$", "$6$", "$2$", "$4$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Para $n = 6$: $a_6 = \\frac{6}{2} = 3$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "?Cuales son los tres primeros terminos ($a_1, a_2, a_3$) de la sucesion real $a_n = 3n$?",
+        "enunciado": "?Cuales son los tres primeros terminos ($a_1, a_2, a_3$) de la sucesion real $a_n = 3n$?",
+        "opciones": ["$3, 6, 9$", "$1, 2, 3$", "$3, 4, 5$", "$0, 3, 6$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Calculando para $n = 1, 2, 3$: $a_1 = 3$, $a_2 = 6$, $a_3 = 9$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "Una sucesion numerica real es una funcion cuyo dominio es el conjunto de los numeros:",
+        "enunciado": "Una sucesion numerica real es una funcion cuyo dominio es el conjunto de los numeros:",
+        "opciones": [
+            "Naturales $\\mathbb{N} = \\{1, 2, 3, \\dots\\}$",
+            "Irracionales $\\mathbb{I}$",
+            "Complejos $\\mathbb{C}$",
+            "Negativos exclusivamente"
+        ],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Toda sucesion numerica real asigna a cada numero natural $n \\in \\mathbb{N}$ un unico numero real $a_n \\in \\mathbb{R}$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "En la sucesion constante definida por $a_n = 7$ para todo $n \\in \\mathbb{N}$, ?cual es el valor de $a_{15}$?",
+        "enunciado": "En la sucesion constante definida por $a_n = 7$ para todo $n \\in \\mathbb{N}$, ?cual es el valor de $a_{15}$?",
+        "opciones": ["$7$", "$15$", "$22$", "$1$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "En una sucesion constante todos los terminos tienen el mismo valor, por lo que $a_{15} = 7$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "Si una sucesion real esta definida por $a_n = n^3$, ?cual es el valor del segundo termino $a_2$?",
+        "enunciado": "Si una sucesion real esta definida por $a_n = n^3$, ?cual es el valor del segundo termino $a_2$?",
+        "opciones": ["$8$", "$6$", "$4$", "$9$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Sustituyendo $n = 2$: $a_2 = 2^3 = 8$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Sencilla",
+        "puntaje": 0.5,
+        "pregunta": "?Que termino continua en la sucesion de cuadrados perfectos $1, 4, 9, 16, \\dots$?",
+        "enunciado": "?Que termino continua en la sucesion de cuadrados perfectos $1, 4, 9, 16, \\dots$?",
+        "opciones": ["$25$", "$20$", "$24$", "$36$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "El termino general es $a_n = n^2$; para $n = 5$ se obtiene $a_5 = 5^2 = 25$."
+    }
+]
+
+_BANCO_SUCESIONES_INTERMEDIAS = [
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "Dada la sucesion real definida por $a_n = \\frac{2n^2 - 1}{n + 2}$, ?cual es el valor del cuarto termino $a_4$?",
+        "enunciado": "Dada la sucesion real definida por $a_n = \\frac{2n^2 - 1}{n + 2}$, ?cual es el valor del cuarto termino $a_4$?",
+        "opciones": ["$\\frac{31}{6}$", "$\\frac{15}{6}$", "$\\frac{33}{6}$", "$\\frac{31}{4}$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Sustituimos $n = 4$: $a_4 = \\frac{2(4)^2 - 1}{4 + 2} = \\frac{31}{6}$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Alternante",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "Determine el tercer termino $a_3$ de la sucesion real $a_n = (-1)^n \\cdot \\frac{3n + 1}{2n - 1}$.",
+        "enunciado": "Determine el tercer termino $a_3$ de la sucesion real $a_n = (-1)^n \\cdot \\frac{3n + 1}{2n - 1}$.",
+        "opciones": ["$-2$", "$2$", "$-\\frac{10}{7}$", "$\\frac{10}{5}$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Para $n = 3$, $(-1)^3 = -1$ y $\\frac{10}{5} = 2$, por lo que $a_3 = -2$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Monotonia de Sucesiones",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "?Como se clasifica segun su monotonia la sucesion real $a_n = \\frac{n}{n + 1}$ para todo $n \\in \\mathbb{N}$?",
+        "enunciado": "?Como se clasifica segun su monotonia la sucesion real $a_n = \\frac{n}{n + 1}$ para todo $n \\in \\mathbb{N}$?",
+        "opciones": [
+            "Estrictamente creciente ($a_{n+1} > a_n$)",
+            "Estrictamente decreciente ($a_{n+1} < a_n$)",
+            "Constante ($a_{n+1} = a_n$)",
+            "Oscilante o no monotona"
+        ],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Como $a_1 = \\frac{1}{2}, a_2 = \\frac{2}{3}, a_3 = \\frac{3}{4}$ y $a_{n+1} - a_n > 0$, es estrictamente creciente."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Acotacion de Sucesiones",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "Para la sucesion real $a_n = \\frac{1}{n}$ con $n \\in \\mathbb{N} = \\{1, 2, 3, \\dots\\}$, ?cual afirmacion es correcta respecto a su acotacion?",
+        "enunciado": "Para la sucesion real $a_n = \\frac{1}{n}$ con $n \\in \\mathbb{N} = \\{1, 2, 3, \\dots\\}$, ?cual afirmacion es correcta respecto a su acotacion?",
+        "opciones": [
+            "Esta acotada inferiormente por $0$ y superiormente por $1$ ($0 < a_n \\le 1$)",
+            "No tiene cota superior ni cota inferior",
+            "Esta acotada inferiormente por $1$ y no tiene cota superior",
+            "Su cota superior minima es $0$"
+        ],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Como $n \\ge 1$, todos los terminos cumplen $0 < \\frac{1}{n} \\le 1$; esta acotada superior e inferiormente."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Termino General",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "?Cual es el termino general $a_n$ que genera la sucesion real $\\frac{1}{2}, \\frac{2}{5}, \\frac{3}{10}, \\frac{4}{17}, \\dots$?",
+        "enunciado": "?Cual es el termino general $a_n$ que genera la sucesion real $\\frac{1}{2}, \\frac{2}{5}, \\frac{3}{10}, \\frac{4}{17}, \\dots$?",
+        "opciones": [
+            "$a_n = \\frac{n}{n^2 + 1}$",
+            "$a_n = \\frac{n}{2n + 1}$",
+            "$a_n = \\frac{n + 1}{n^2 + 1}$",
+            "$a_n = \\frac{2n - 1}{n^2 + 1}$"
+        ],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "El numerador coincide con $n$ ($1, 2, 3, 4$) y el denominador es $n^2 + 1$ ($2, 5, 10, 17$)."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion por Recurrencia",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "Dada la sucesion definida por recurrencia $a_1 = 2$ y $a_n = 2a_{n-1} - 1$ para $n \\ge 2$, ?cual es el valor de $a_4$?",
+        "enunciado": "Dada la sucesion definida por recurrencia $a_1 = 2$ y $a_n = 2a_{n-1} - 1$ para $n \\ge 2$, ?cual es el valor de $a_4$?",
+        "opciones": ["$9$", "$5$", "$7$", "$17$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Calculamos paso a paso: $a_1 = 2$, $a_2 = 3$, $a_3 = 5$, $a_4 = 2(5) - 1 = 9$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Monotonia de Sucesiones",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "La sucesion real $a_n = (-1)^n \\cdot n$ se clasifica segun su monotonia como:",
+        "enunciado": "La sucesion real $a_n = (-1)^n \\cdot n$ se clasifica segun su monotonia como:",
+        "opciones": [
+            "Oscilante (no monotona)",
+            "Estrictamente creciente",
+            "Estrictamente decreciente",
+            "Constante"
+        ],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Sus primeros terminos son $-1, 2, -3, 4, \\dots$, alternando signos, por lo que es oscilante."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion con Radicales",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "Determine el valor de $a_4$ en la sucesion real $a_n = \\sqrt{3n + 4}$.",
+        "enunciado": "Determine el valor de $a_4$ en la sucesion real $a_n = \\sqrt{3n + 4}$.",
+        "opciones": ["$4$", "$\\sqrt{12}$", "$16$", "$2\\sqrt{3}$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Sustituimos $n = 4$: $a_4 = \\sqrt{3(4) + 4} = \\sqrt{16} = 4$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion por Recurrencia",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "En la sucesion de Fibonacci definida por $a_1 = 1$, $a_2 = 1$ y $a_n = a_{n-1} + a_{n-2}$, ?cual es el sexto termino $a_6$?",
+        "enunciado": "En la sucesion de Fibonacci definida por $a_1 = 1$, $a_2 = 1$ y $a_n = a_{n-1} + a_{n-2}$, ?cual es el sexto termino $a_6$?",
+        "opciones": ["$8$", "$5$", "$13$", "$6$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Los terminos son $a_1 = 1, a_2 = 1, a_3 = 2, a_4 = 3, a_5 = 5, a_6 = 8$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Monotonia de Sucesiones",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "puntaje": 0.5,
+        "pregunta": "?Cual de las siguientes sucesiones reales es estrictamente decreciente para todo $n \\in \\mathbb{N}$?",
+        "enunciado": "?Cual de las siguientes sucesiones reales es estrictamente decreciente para todo $n \\in \\mathbb{N}$?",
+        "opciones": [
+            "$a_n = \\frac{5}{n + 1}$",
+            "$a_n = n^2 + 2$",
+            "$a_n = (-1)^n + 3$",
+            "$a_n = 2n - 5$"
+        ],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "En $a_n = \\frac{5}{n + 1}$, al crecer $n$ disminuye el valor de cada termino ($a_{n+1} < a_n$)."
+    }
+]
+
+_BANCO_SUCESIONES_REALES = _BANCO_SUCESIONES_SENCILLAS + _BANCO_SUCESIONES_INTERMEDIAS
+
+def _leer_grupo_llaves_ia(s, idx):
+    if idx >= len(s) or s[idx] != "{":
+        return idx
+    depth = 1
+    i = idx + 1
+    while i < len(s) and depth > 0:
+        if s[i] == "{":
+            depth += 1
+        elif s[i] == "}":
+            depth -= 1
+        i += 1
+    return i
+
+def _envolver_matematica_suelta_ia(txt):
+    n = len(txt)
+    out = []
+    i = 0
+
+    def _consumir_atomo(pos):
+        p = pos
+        if p >= n:
+            return pos
+        if txt[p] == "\\":
+            m = _re_ia.match(r"\\[a-zA-Z]+", txt[p:])
+            if m:
+                p += len(m.group(0))
+                if p < n and txt[p] == "[":
+                    end_b = txt.find("]", p)
+                    if end_b != -1:
+                        p = end_b + 1
+                while p < n and txt[p] == "{":
+                    p = _leer_grupo_llaves_ia(txt, p)
+                while p < n and txt[p] in "^_":
+                    p += 1
+                    if p < n and txt[p] == "{":
+                        p = _leer_grupo_llaves_ia(txt, p)
+                    elif p < n and _re_ia.match(r"[A-Za-z0-9\-]", txt[p]):
+                        p += 1
+                return p
+            return pos
+
+        if txt[p] in "([":
+            cierre = ")" if txt[p] == "(" else "]"
+            depth = 1
+            q = p + 1
+            while q < n and depth > 0:
+                if txt[q] == txt[p]:
+                    depth += 1
+                elif txt[q] == cierre:
+                    depth -= 1
+                q += 1
+            if depth == 0:
+                interno = txt[p + 1:q - 1]
+                tiene_math = bool(_re_ia.search(r"[\\^_=<>+\-*/]|[a-zA-Z]_[0-9a-zA-Z{]", interno))
+                tiene_exp_post = q < n and txt[q] in "^_"
+                if tiene_math or tiene_exp_post:
+                    p = q
+                    while p < n and txt[p] in "^_":
+                        p += 1
+                        if p < n and txt[p] == "{":
+                            p = _leer_grupo_llaves_ia(txt, p)
+                        elif p < n and _re_ia.match(r"[A-Za-z0-9\-]", txt[p]):
+                            p += 1
+                    return p
+            return pos
+
+        m_id = _re_ia.match(r"[A-Za-z0-9]+", txt[p:])
+        if m_id:
+            p2 = p + len(m_id.group(0))
+            if p2 < n and txt[p2] in "^_":
+                p = p2
+                while p < n and txt[p] in "^_":
+                    p += 1
+                    if p < n and txt[p] == "{":
+                        p = _leer_grupo_llaves_ia(txt, p)
+                    elif p < n and _re_ia.match(r"[A-Za-z0-9\-]", txt[p]):
+                        p += 1
+                return p
+            if len(m_id.group(0)) == 1 and _re_ia.match(r"\s*(?:=|<=|>=|!=|<|>|\\le|\\ge|\\neq|\\in)", txt[p2:]):
+                return p2
+        return pos
+
+    while i < n:
+        if i > 0 and _re_ia.match(r"[A-Za-z0-9_]", txt[i - 1]):
+            out.append(txt[i])
+            i += 1
+            continue
+
+        fin = _consumir_atomo(i)
+        if fin > i:
+            while fin < n:
+                m_op = _re_ia.match(
+                    r"\s*(?:=|<=|>=|!=|<|>|\\le|\\ge|\\neq|\\in|\\cdot|\\times|\+|-|\*|/)\s*",
+                    txt[fin:],
+                )
+                if not m_op:
+                    break
+                despues_op = fin + len(m_op.group(0))
+                fin_sig = _consumir_atomo(despues_op)
+                if fin_sig == despues_op:
+                    m_simple = _re_ia.match(r"(?:-?\d+(?:\.\d+)?|[a-zA-Z])(?![a-zA-Z]{2,})", txt[despues_op:])
+                    if m_simple:
+                        fin_sig = despues_op + len(m_simple.group(0))
+                if fin_sig > despues_op:
+                    fin = fin_sig
+                else:
+                    break
+
+            expr = txt[i:fin].strip()
+            if _re_ia.search(r"[\\^_=<>]", expr):
+                out.append(f"${expr}$")
+                i = fin
+                continue
+
+        out.append(txt[i])
+        i += 1
+
+    return "".join(out)
+
+def limpiar_latex_esp_ia(texto):
+    if not isinstance(texto, str) or not texto:
+        return texto
+    s = texto
+    s = s.replace("\u2022", "•")
+    s = s.replace("\x09ext{", "\\text{")
+    s = s.replace("\x09imes", "\\times")
+    s = s.replace("\x09heta", "\\theta")
+    s = s.replace("\x09an", "\\tan")
+    s = _re_ia.sub(r"\x09o(?![a-zA-Z])", r"\\to", s)
+    s = s.replace("\x0crac{", "\\frac{")
+    s = s.replace("\x0dight", "\\right")
+    s = s.replace("\x08eta", "\\beta")
+    s = s.replace("\x08ar{", "\\bar{")
+    s = _re_ia.sub(r"(?:^|(?<=\s))ext\{", r"\\text{", s)
+    s = _re_ia.sub(r"^xt\{", r"\\text{", s)
+    s = s.replace("\\(", "$").replace("\\)", "$")
+    s = s.replace("\\[", "$$").replace("\\]", "$$")
+
+    partes = _re_ia.split(r"(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)", s)
+    resultado = []
+    for idx, parte in enumerate(partes):
+        if idx % 2 == 1:
+            resultado.append(parte)
+            continue
+        txt = parte.replace("\\;", " ")
+        while "\\text{" in txt:
+            m = _re_ia.search(r"\\text\{", txt)
+            if not m:
+                break
+            start = m.start()
+            end_grp = _leer_grupo_llaves_ia(txt, m.end() - 1)
+            inner = txt[m.end():end_grp - 1] if end_grp > m.end() else txt[m.end():]
+            txt = txt[:start] + inner + txt[end_grp:]
+        txt = _envolver_matematica_suelta_ia(txt)
+        resultado.append(txt)
+
+    partes2 = _re_ia.split(r"(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)", "".join(resultado))
+    for idx in range(0, len(partes2), 2):
+        t = partes2[idx].replace("\\;", " ")
+        if idx > 0 and t and _re_ia.match(r"^[A-Za-z\u00c1\u00c9\u00cd\u00d3\u00da\u00e1\u00e9\u00ed\u00f3\u00fa\u00d1\u00f10-9\(]", t):
+            t = " " + t
+        if idx + 1 < len(partes2) and t and _re_ia.search(r"[A-Za-z\u00c1\u00c9\u00cd\u00d3\u00da\u00e1\u00e9\u00ed\u00f3\u00fa\u00d1\u00f10-9\)\]]$", t):
+            t = t + " "
+        partes2[idx] = t
+
+    final = "".join(partes2)
+    final = _re_ia.sub(r"[ \t]{2,}", " ", final).strip()
+    return final
+
+def _es_progresion_prohibida(texto):
+    if not isinstance(texto, str):
+        return False
+    norm = _ud_ia.normalize("NFKD", texto)
+    norm = "".join(c for c in norm if not _ud_ia.combining(c)).lower()
+    patrones = (
+        "progresion aritmetica",
+        "progresiones aritmeticas",
+        "sucesion aritmetica",
+        "sucesiones aritmeticas",
+        "progresion geometrica",
+        "progresiones geometricas",
+        "sucesion geometrica",
+        "sucesiones geometricas",
+        "diferencia comun",
+        "razon comun",
+    )
+    return any(p in norm for p in patrones)
+
+def asegurar_evaluacion_20_sobre_10(lista_eval):
+    if not isinstance(lista_eval, list):
+        lista_eval = []
+    limpias = []
+    for item in lista_eval:
+        if isinstance(item, dict):
+            limpias.append(sanitizar_contenido_modulo_ia(item))
+
+    sencillas = [sanitizar_contenido_modulo_ia(dict(q)) for q in _BANCO_SUCESIONES_SENCILLAS]
+    intermedias = []
+    for q in limpias:
+        if len(intermedias) < 10:
+            q_copy = dict(q)
+            q_copy["puntaje"] = 0.5
+            q_copy["nivel"] = "Intermedio"
+            intermedias.append(q_copy)
+    for bq in _BANCO_SUCESIONES_INTERMEDIAS:
+        if len(intermedias) >= 10:
+            break
+        enun_b = bq["pregunta"]
+        if not any(enun_b == x.get("pregunta") for x in intermedias):
+            intermedias.append(sanitizar_contenido_modulo_ia(dict(bq)))
+
+    final_20 = (sencillas[:10] + intermedias[:10])[:20]
+    for idx_q, q_obj in enumerate(final_20, start=1):
+        q_obj["numero"] = idx_q
+        q_obj["puntaje"] = 0.5
+        if idx_q <= 10:
+            q_obj["nivel"] = "Basico"
+            q_obj["dificultad"] = "Sencilla"
+    return final_20
+
+def sanitizar_contenido_modulo_ia(data, tema_hint=""):
+    if isinstance(data, str):
+        return limpiar_latex_esp_ia(data)
+    if isinstance(data, list):
+        return [sanitizar_contenido_modulo_ia(x, tema_hint) for x in data]
+    if isinstance(data, dict):
+        limpio = {}
+        for k, v in data.items():
+            if k == "evaluacion" and isinstance(v, list):
+                limpio[k] = asegurar_evaluacion_20_sobre_10(v)
+            else:
+                limpio[k] = sanitizar_contenido_modulo_ia(v, tema_hint)
+
+        if any(campo in limpio for campo in ("pregunta", "enunciado", "opciones")):
+            if not limpio.get("tipo") or str(limpio.get("tipo")).strip().lower() == "undefined":
+                limpio["tipo"] = "Sucesiones Reales"
+            if not limpio.get("categoria") or str(limpio.get("categoria")).strip().lower() == "undefined":
+                limpio["categoria"] = "Sucesion Numerica Real"
+            if not limpio.get("nivel") or str(limpio.get("nivel")).strip().lower() == "undefined":
+                limpio["nivel"] = "Practica"
+            if not limpio.get("dificultad") or str(limpio.get("dificultad")).strip().lower() == "undefined":
+                limpio["dificultad"] = "Media"
+
+            texto_q = f"{limpio.get('pregunta', '')} {limpio.get('enunciado', '')} {limpio.get('explicacion', '')}"
+            if _es_progresion_prohibida(texto_q):
+                idx_b = abs(hash(texto_q)) % len(_BANCO_SUCESIONES_REALES)
+                reemplazo = dict(_BANCO_SUCESIONES_REALES[idx_b])
+                for rk, rv in reemplazo.items():
+                    limpio[rk] = sanitizar_contenido_modulo_ia(rv, tema_hint)
+
+        return limpio
+    return data
+
+def _json_loads_sanitizado_ia(s, *args, **kwargs):
+    obj = _json_orig_ia.loads(s, *args, **kwargs)
+    if isinstance(obj, (dict, list)):
+        return sanitizar_contenido_modulo_ia(obj)
+    return obj
+
+def _envolver_sanitizador_ia(fn):
+    def _wrapped(*args, **kwargs):
+        res = fn(*args, **kwargs)
+        if isinstance(res, (dict, list)):
+            return sanitizar_contenido_modulo_ia(res)
+        return res
+    _wrapped.__name__ = fn.__name__
+    _wrapped.__doc__ = fn.__doc__
+    return _wrapped
+# === FIN SANITIZADOR MATEMATICO IA ===
+
+from django.utils.dateparse import parse_datetime
+def _nivel_bgu(n):
+    u=(n or "").upper()
+    if any(k in u for k in ("1RO","1ERO","PRIMERO")): return "1RO BGU"
+    if any(k in u for k in ("2DO","SEGUNDO")): return "2DO BGU"
+    if any(k in u for k in ("3RO","3ERO","TERCERO")): return "3RO BGU"
+    return u.strip()
+
+import re
+import os
+import io
+import csv
+import json
+import time
+import base64
+import urllib.request
+import urllib.error
+from concurrent.futures import ThreadPoolExecutor
+from collections import defaultdict
+from urllib.parse import quote
+from PIL import Image
+
+from django.shortcuts import render, get_object_or_404, redirect
+from django.http import JsonResponse, HttpResponse
+from django.utils import timezone
+from django.db.models import Avg, Q
+from django.contrib.admin.views.decorators import staff_member_required
+from django.views.decorators.http import require_POST
+
+from .migracion_modulos import migrar_evaluaciones_sin_sobrescribir, reparar_registros_corruptos, limpiar_signos_utf8
+from .models import (
+    CursoBGU,
+    EstudiantePerfil,
+    Tarea,
+    EntregaTarea,
+    Evaluacion,
+    ResultadoEvaluacion,
+    ModuloInteractivo,
+    EsquelaIncumplimiento,
+    RegistroAsistencia,
+    RegistroPizarra,
+)
+
+
+def _normalizar_curso_bgu_post(request):
+    if getattr(request, 'method', '') != 'POST':
+        return
+    raw = (request.POST.get('curso') or '').strip()
+    if raw not in ('2DO BGU', '3ERO DE BGU', '2DO DE BGU'):
+        return
+    import re as _re
+    pref = '2DO' if raw.startswith('2') else '3RO'
+    esp = (request.POST.get('especialidad') or '').strip().lower()
+    par = _re.sub(r'^paralelo\s+', '', (request.POST.get('paralelo') or '').strip().lower()).strip()
+    cands = [
+        c for c in CursoBGU.objects.all().order_by('id')
+        if (_re.match(r'^(2do|2°|segundo)\b', (c.nombre or '').strip().lower()) if pref == '2DO'
+            else _re.match(r'^(3ro|3ero|3°|tercero)\b', (c.nombre or '').strip().lower()))
+    ]
+    chosen = None
+    for c in cands:
+        cn = c.nombre.lower()
+        par_ok = bool(par and _re.search(r'(?:^|[\s\'"])' + _re.escape(par) + r'(?:$|[\s\'"])', cn))
+        if (esp and esp in cn) and par_ok:
+            chosen = c
+            break
+    if not chosen and esp:
+        for c in cands:
+            if esp in c.nombre.lower():
+                chosen = c
+                break
+    if not chosen and cands:
+        chosen = cands[0]
+    if chosen:
+        mut = request.POST.copy()
+        mut['curso'] = chosen.nombre
+        request.POST = mut
+
+
+def _optimizar_imagen_b64(archivo):
+    img = Image.open(archivo)
+    if img.mode in ("RGBA", "P"):
+        img = img.convert("RGB")
+    if max(img.size) > 1280:
+        img.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
+    buffer = io.BytesIO()
+    img.save(buffer, format="JPEG", quality=85)
+    return base64.b64encode(buffer.getvalue()).decode("utf-8")
+
+
+def _detectar_especialidad_paralelo(nombre_curso):
+    texto = (nombre_curso or "").lower()
+    esp = "Informática"
+    if "contab" in texto:
+        esp = "Contabilidad"
+    elif "inform" in texto:
+        esp = "Informática"
+    elif "venta" in texto:
+        esp = "Ventas"
+    elif "agrop" in texto:
+        esp = "Agropecuaria"
+
+    par = "A"
+    for letra in ["A", "B", "C"]:
+        if (
+            f"'{letra.lower()}'" in texto
+            or f'"{letra.lower()}"' in texto
+            or texto.endswith(f" {letra.lower()}")
+        ):
+            par = letra
+            break
+    return esp, par
+
+
+def _formatear_whatsapp_ec(telefono):
+    limpio = "".join(c for c in (telefono or "") if c.isdigit())
+    if not limpio:
+        return ""
+    if limpio.startswith("0") and len(limpio) == 10:
+        return "593" + limpio[1:]
+    if limpio.startswith("593"):
+        return limpio
+    return limpio
+
+
+def _es_titulo_eis(titulo):
+    t = (titulo or "").strip().upper()
+    return t.startswith("[EIS]") or t.startswith("[MÓDULO IA]") or t.startswith("[MODULO IA]") or "(EIS)" in t
+
+
+def _gemini_url(k):
+    k = (k or "").strip().strip('"').strip("'")
+    pref = [
+        "models/gemini-3.5-flash-lite",
+        "models/gemini-3.1-flash-lite",
+        "models/gemini-2.5-flash-lite",
+        "models/gemini-3.8-flash",
+        "models/gemini-3.5-flash",
+        "models/gemini-2.5-flash",
+        "models/gemini-flash-latest",
+    ]
+    try:
+        u = f"https://generativelanguage.googleapis.com/v1beta/models?key={k}"
+        d = _json_loads_sanitizado_ia(urllib.request.urlopen(u, timeout=15).read().decode("utf-8"))
+        ms = [
+            m["name"] for m in d.get("models", [])
+            if "generateContent" in m.get("supportedGenerationMethods", [])
+            and "gemini" in m.get("name", "").lower()
+            and not any(x in m.get("name", "").lower() for x in ("tts", "image", "audio", "embedding", "exp", "preview", "1.5", "2.0", "vision", "aqa", "veo"))
+        ]
+        for m in pref:
+            if m in ms:
+                return f"https://generativelanguage.googleapis.com/v1beta/{m}:generateContent?key={k}"
+        fl = sorted([m for m in ms if "flash" in m.lower()], reverse=True)
+        if fl:
+            return f"https://generativelanguage.googleapis.com/v1beta/{fl[0]}:generateContent?key={k}"
+        if ms:
+            return f"https://generativelanguage.googleapis.com/v1beta/{sorted(ms, reverse=True)[0]}:generateContent?key={k}"
+    except Exception:
+        pass
+    return f"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key={k}"
+
+
+def _llamar_gemini_json(api_key, base_url, parts):
+    base_part, q_part = base_url.split("?", 1) if "?" in base_url else (base_url, "")
+    k = ""
+    for seg in q_part.split("&"):
+        if seg.startswith("key="):
+            k = seg[4:]
+
+    cands = [base_url]
+    if k:
+        for alt in (
+            "models/gemini-3.5-flash-lite",
+            "models/gemini-2.5-flash-lite",
+            "models/gemini-3.8-flash",
+            "models/gemini-flash-latest",
+        ):
+            u_alt = f"https://generativelanguage.googleapis.com/v1beta/{alt}:generateContent?key={k}"
+            if u_alt not in cands:
+                cands.append(u_alt)
+
+    last_err = None
+    for u_try in cands[:4]:
+        es_25 = "2.5" in u_try
+        thinking_cfg = {"thinkingBudget": 0} if es_25 else {"thinkingLevel": "LOW"}
+
+        for usar_thinking in (True, False):
+            gen_cfg = {
+                "responseMimeType": "application/json",
+                "temperature": 0.3,
+            }
+            if usar_thinking:
+                gen_cfg["thinkingConfig"] = thinking_cfg
+
+            payload = {
+                "contents": [{"parts": parts}],
+                "generationConfig": gen_cfg,
+            }
+            req = urllib.request.Request(
+                u_try,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=115) as resp:
+                    data = _json_loads_sanitizado_ia(resp.read().decode("utf-8"))
+                raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
+                return _json_loads_sanitizado_ia(raw_text)
+            except urllib.error.HTTPError as he:
+                err_txt = ""
+                try:
+                    err_txt = he.read().decode("utf-8", errors="ignore")
+                except Exception:
+                    pass
+                last_err = Exception(f"HTTP {he.code} [{u_try.split('/')[-1].split('?')[0]}]: {err_txt[:220]}")
+                if he.code == 400 and "thinking" in err_txt.lower() and usar_thinking:
+                    continue
+                if he.code in (404, 429, 500, 502, 503, 504):
+                    time.sleep(0.3 if he.code == 404 else 2.2)
+                    break
+                raise last_err
+            except Exception as te:
+                last_err = Exception(f"{te} [{u_try.split('/')[-1].split('?')[0]}]")
+                break
+
+    if last_err:
+        if "503" in str(last_err) or "429" in str(last_err):
+            raise Exception("Los servidores de Gemini tienen alta demanda temporal (503). Espera 15 segundos y vuelve a presionar Generar.")
+        raise last_err
+    raise Exception("No se pudo obtener respuesta de Gemini.")
+@_envolver_sanitizador_ia
+@staff_member_required
+def panel_docente_institucional(request):
+    try:
+        EstudiantePerfil.objects.filter(cedula='0912457215').delete()
+        EstudiantePerfil.objects.filter(apellidos_nombres__icontains='PRUEBA DOCENTE').delete()
+    except Exception:
+        pass
+    cursos = list(CursoBGU.objects.all().order_by("nombre"))
+    curso_id = request.GET.get("curso_id", "")
+    exportar = request.GET.get("exportar", "")
+
+    estudiantes_qs = EstudiantePerfil.objects.select_related("curso", "user").order_by(
+        "curso__nombre", "apellidos_nombres", "user__last_name"
+    )
+    if curso_id:
+        estudiantes_qs = estudiantes_qs.filter(curso_id=curso_id)
+
+    estudiantes = list(estudiantes_qs)
+    est_ids = [e.id for e in estudiantes]
+
+    prom_entregas = defaultdict(dict)
+    for row in (
+        EntregaTarea.objects.filter(estudiante_id__in=est_ids)
+        .values("estudiante_id", "tarea__tipo_tarea")
+        .annotate(p=Avg("nota_calculada"))
+    ):
+        prom_entregas[row["estudiante_id"]][row["tarea__tipo_tarea"]] = float(row["p"] or 0)
+
+    filtro_eis = (
+        Q(evaluacion__titulo__startswith="[EIS]")
+        | Q(evaluacion__titulo__startswith="[Módulo IA]")
+        | Q(evaluacion__titulo__startswith="[Modulo IA]")
+        | Q(evaluacion__titulo__icontains="(EIS)")
+    )
+
+    eis_nota_unica_map = {}
+    for row in (
+        ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids)
+        .filter(filtro_eis)
+        .order_by("fecha_registro", "id")
+        .values("estudiante_id", "nota_obtenida")
+    ):
+        eis_nota_unica_map[row["estudiante_id"]] = float(row["nota_obtenida"] or 0)
+
+    prom_evals_online_map = {}
+    for row in (
+        ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids)
+        .exclude(filtro_eis)
+        .values("estudiante_id")
+        .annotate(p=Avg("nota_obtenida"))
+    ):
+        prom_evals_online_map[row["estudiante_id"]] = float(row["p"] or 0)
+
+    PESOS_ASISTENCIA = {
+        "P": 1.0,
+        "J": 0.9,
+        "A": 0.7,
+        "F": 0.0,
+        "FG": 0.0,
+        "FUGA": 0.0,
+    }
+    asist_stats = defaultdict(lambda: [0.0, 0])
+    for row in RegistroAsistencia.objects.filter(estudiante_id__in=est_ids).values("estudiante_id", "estado"):
+        est_code = (row["estado"] or "").strip().upper()
+        if est_code in PESOS_ASISTENCIA:
+            asist_stats[row["estudiante_id"]][1] += 1
+            asist_stats[row["estudiante_id"]][0] += PESOS_ASISTENCIA[est_code]
+
+    prom_pizarra_map = {}
+    for row in (
+        RegistroPizarra.objects.filter(estudiante_id__in=est_ids)
+        .values("estudiante_id")
+        .annotate(p=Avg("nota_cuanti"))
+    ):
+        prom_pizarra_map[row["estudiante_id"]] = float(row["p"] or 0)
+
+    tareas_por_curso = defaultdict(int)
+    for t in Tarea.objects.all().values("id", "curso_id"):
+        tareas_por_curso[t["curso_id"]] += 1
+
+    evals_por_curso = defaultdict(int)
+    for ev in Evaluacion.objects.all().values("id", "curso_id"):
+        evals_por_curso[ev["curso_id"]] += 1
+
+    tareas_ok_por_est = defaultdict(set)
+    for row in EntregaTarea.objects.filter(
+        estudiante_id__in=est_ids, nota_calculada__gte=7
+    ).values("estudiante_id", "tarea_id"):
+        tareas_ok_por_est[row["estudiante_id"]].add(row["tarea_id"])
+
+    evals_ok_por_est = defaultdict(set)
+    for row in ResultadoEvaluacion.objects.filter(
+        estudiante_id__in=est_ids, nota_obtenida__gte=7
+    ).values("estudiante_id", "evaluacion_id"):
+        evals_ok_por_est[row["estudiante_id"]].add(row["evaluacion_id"])
+
+    filas = []
+    total_con_pendientes = 0
+    total_activos = 0
+
+    for est in estudiantes:
+        es_retirado = bool(est.retirado)
+        if not es_retirado:
+            total_activos += 1
+
+        p_mat = prom_entregas[est.id].get("MATERIA", 0.0)
+        p_deb = prom_entregas[est.id].get("DEBER", 0.0)
+        p_tal = prom_entregas[est.id].get("TALLER", 0.0)
+        nota_eis = eis_nota_unica_map.get(est.id, 0.0)
+        p_eva = prom_evals_online_map.get(est.id, 0.0)
+
+        puntos_asist, marcadas = asist_stats[est.id]
+        p_actuacion = round((puntos_asist / marcadas) * 10.0, 2) if marcadas > 0 else 0.0
+        p_pizarra = prom_pizarra_map.get(est.id, 0.0)
+
+        notas_activas = [n for n in (p_mat, p_deb, p_tal, p_actuacion, p_pizarra, nota_eis, p_eva) if n > 0]
+        promedio_final = round(sum(notas_activas) / len(notas_activas), 2) if notas_activas else 0.0
+
+        if es_retirado:
+            pendientes = 0
+        else:
+            tot_t = tareas_por_curso.get(est.curso_id, 0)
+            ok_t = len(tareas_ok_por_est.get(est.id, set()))
+            tot_e = evals_por_curso.get(est.curso_id, 0)
+            ok_e = len(evals_ok_por_est.get(est.id, set()))
+            pendientes = max(0, (tot_t - ok_t) + (tot_e - ok_e))
+            if pendientes > 0:
+                total_con_pendientes += 1
+
+        filas.append(
+            {
+                "estudiante": est,
+                "retirado": es_retirado,
+                "materia": round(p_mat, 2),
+                "deberes": round(p_deb, 2),
+                "talleres": round(p_tal, 2),
+                "actuacion_clase": p_actuacion,
+                "leccion_pizarra": round(p_pizarra, 2),
+                "eis": round(nota_eis, 2),
+                "evaluaciones": round(p_eva, 2),
+                "promedio": promedio_final,
+                "pendientes": pendientes,
+            }
+        )
+
+    if exportar == "csv":
+        response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
+        response["Content-Disposition"] = 'attachment; filename="Calificaciones_UE_Enrique_Noboa.csv"'
+        writer = csv.writer(response, delimiter=";")
+        writer.writerow(['UNIDAD EDUCATIVA TÉCNICA "DR. ENRIQUE NOBOA" - LA TRONCAL'])
+        writer.writerow(
+            [
+                "Cédula",
+                "Apellidos y Nombres",
+                "Curso",
+                "Estado",
+                "Materia",
+                "Deberes",
+                "Talleres",
+                "Actuación en Clase (/10)",
+                "Lección / Pizarra",
+                "EIS",
+                "Evaluación Online",
+                "Promedio General",
+                "Actividades Pendientes",
+            ]
+        )
+        for f in filas:
+            writer.writerow(
+                [
+                    f["estudiante"].cedula,
+                    f["estudiante"].nombre_completo,
+                    f["estudiante"].curso.nombre,
+                    "RETIRADO" if f["retirado"] else "ACTIVO",
+                    f["materia"],
+                    f["deberes"],
+                    f["talleres"],
+                    f["actuacion_clase"],
+                    f["leccion_pizarra"],
+                    f["eis"],
+                    f["evaluaciones"],
+                    f["promedio"],
+                    "RETIRADO" if f["retirado"] else f["pendientes"],
+                ]
+            )
+        return response
+
+    try:
+        total_modulos = ModuloInteractivo.objects.count()
+    except Exception:
+        total_modulos = 0
+
+    return render(
+        request,
+        "cursos/panel_docente.html",
+        {
+            "cursos": cursos,
+            "curso_id_actual": curso_id,
+            "filas": filas,
+            "total_estudiantes": total_activos,
+            "total_modulos": total_modulos,
+            "total_con_pendientes": total_con_pendientes,
+        },
+    )
+
+
+@staff_member_required
+
+def _parsear_fecha_limite_post(request):
+    raw = (request.POST.get("fecha_limite") or "").strip()
+    if not raw:
+        return None
+    dt = parse_datetime(raw)
+    if dt and timezone.is_naive(dt):
+        dt = timezone.make_aware(dt, timezone.get_current_timezone())
+    return dt
+
+def _limpiar_latex_profesional(val, forzar_math=False):
+    if val is None:
+        return ""
+    s = str(val).strip()
+    if not s:
+        return ""
+    # 1. Reparar palabras espanolas rotas por reemplazos previos de \int
+    s = re.sub(r"\\int\s*egral", "integral", s, flags=re.IGNORECASE)
+    s = re.sub(r"\\int\s*ervalo", "intervalo", s, flags=re.IGNORECASE)
+    s = re.sub(r"\\int\s*erpret", "interpret", s, flags=re.IGNORECASE)
+    s = re.sub(r"\\int\s*roducci", "introducci", s, flags=re.IGNORECASE)
+    # 2. Reparar caracteres de control JSON
+    reparaciones = [
+        ("\x0crac", "\\frac"),
+        ("\x09imes", "\\times"),
+        ("\x09heta", "\\theta"),
+        ("\x09au", "\\tau"),
+        ("\x09ext", "\\text"),
+        ("\x09o", "\\to"),
+        ("\x08eta", "\\beta"),
+        ("\x08inom", "\\binom"),
+        ("\x08ar", "\\bar"),
+        ("\x0dight", "\\right"),
+        ("\x0dho", "\\rho"),
+        ("\x07lpha", "\\alpha"),
+        ("\x07pprox", "\\approx"),
+    ]
+    for roto, bien in reparaciones:
+        s = s.replace(roto, bien)
+    s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", s)
+    # 3. Reparar comandos LaTeX sueltos sin barra invertida
+    s = re.sub(r"(?<![A-Za-z\\])rac\{", r"\\frac{", s)
+    s = re.sub(r"(?<![A-Za-z\\])frac\{", r"\\frac{", s)
+    s = re.sub(r"(?<![A-Za-z\\])sqrt\{", r"\\sqrt{", s)
+    s = re.sub(r"(?<![A-Za-z\\])sqrt\[", r"\\sqrt[", s)
+    s = re.sub(r"(?<![A-Za-z\\])int(?![A-Za-z])", r"\\int", s)
+    s = re.sub(r"(?<![A-Za-z\\])quad(?![A-Za-z])", r"\\quad", s)
+    s = re.sub(r"(?<![A-Za-z\\])cdot(?![A-Za-z])", r"\\cdot", s)
+    s = re.sub(r"(?<![A-Za-z\\])times(?![A-Za-z])", r"\\times", s)
+    s = re.sub(r"(?<![A-Za-z\\])pm(?![A-Za-z])", r"\\pm", s)
+    s = re.sub(r"(?<![A-Za-z\\])leq(?![A-Za-z])", r"\\leq", s)
+    s = re.sub(r"(?<![A-Za-z\\])geq(?![A-Za-z])", r"\\geq", s)
+    s = re.sub(r"(?<![A-Za-z\\])neq(?![A-Za-z])", r"\\neq", s)
+    s = re.sub(r"(?<![A-Za-z\\])infty(?![A-Za-z])", r"\\infty", s)
+    # 4. Normalizar delimitadores y barras duplicadas
+    s = s.replace("\\(", "$").replace("\\)", "$")
+    s = s.replace("\\[", "$$").replace("\\]", "$$")
+    s = re.sub(r"\\\\(frac|int|sqrt|sum|lim|left|right|cdot|times|pm|leq|geq|neq|infty|alpha|beta|theta|pi|sin|cos|tan|ln|log|text|quad)", r"\\\1", s)
+    # 5. Reparar signos $ desbalanceados (ej. "\frac{3}{2}x^4 ... + C$" sin $ al inicio)
+    if s.count("$") % 2 == 1:
+        if s.endswith("$") and not s.startswith("$"):
+            if ":" in s:
+                pref, rest = s.split(":", 1)
+                s = f"{pref}: ${rest.lstrip()}"
+            else:
+                s = f"${s}"
+        elif s.startswith("$") and not s.endswith("$"):
+            s = f"{s}$"
+        else:
+            s = s.replace("$", "")
+    # 6. Envolver en $...$ si aun no tiene delimitadores
+    if "$" not in s:
+        sin_cmds = re.sub(r"\\[a-zA-Z]+", "", s)
+        tiene_prosa = bool(re.search(r"[a-zA-Z\u00e1\u00e9\u00ed\u00f3\u00fa\u00c1\u00c9\u00cd\u00d3\u00da\u00f1\u00d1]{5,}", sin_cmds))
+        if forzar_math and not tiene_prosa and any(tok in s for tok in ("\\", "^", "_", "=", "+", "-")) and len(s) <= 320:
+            s = f"${s}$"
+        elif any(cmd in s for cmd in ("\\frac", "\\int", "\\sqrt", "\\sum", "\\lim", "\\neq", "\\quad")):
+            if not tiene_prosa:
+                s = f"${s}$"
+            elif ":" in s:
+                pref, rest = s.split(":", 1)
+                rest_st = rest.strip()
+                if rest_st and any(cmd in rest_st for cmd in ("\\frac", "\\int", "\\sqrt", "\\sum", "\\lim")):
+                    s = f"{pref}: ${rest_st}$"
+    return s
+
+
+
+def _normalizar_contenido_buho(parsed, titulo=""):
+    if not isinstance(parsed, dict):
+        parsed = {}
+    buho = parsed.get("buho_guia")
+    if not isinstance(buho, dict):
+        buho = {}
+    parsed["buho_guia"] = {
+        "bienvenida": _limpiar_latex_profesional(buho.get("bienvenida") or f"Domina {titulo or 'este tema'} paso a paso."),
+        "tip_infografia": _limpiar_latex_profesional(buho.get("tip_infografia") or "Estudia la materia esencial y analiza cada ejercicio resuelto."),
+        "tip_juego": _limpiar_latex_profesional(buho.get("tip_juego") or "Resuelve cada ejercicio verificando signos y exponentes."),
+        "animo_error": _limpiar_latex_profesional(buho.get("animo_error") or "Revisa el procedimiento paso a paso y vuelve a intentarlo."),
+        "victoria": _limpiar_latex_profesional(buho.get("victoria") or "Excelente dominio del tema."),
+    }
+
+    formula_prin = _limpiar_latex_profesional(
+        parsed.get("formula_principal") or parsed.get("notacion_general") or "",
+        forzar_math=True,
+    )
+    parsed["formula_principal"] = formula_prin
+    parsed["notacion_general"] = formula_prin
+
+    raw_mat = parsed.get("materia_esencial")
+    if not isinstance(raw_mat, list) or not raw_mat:
+        raw_mat = parsed.get("anatomia_pasos") if isinstance(parsed.get("anatomia_pasos"), list) else []
+    clean_mat = []
+    for idx, m in enumerate(raw_mat):
+        if isinstance(m, dict):
+            clean_mat.append({
+                "num": idx + 1,
+                "titulo": _limpiar_latex_profesional(m.get("titulo") or f"Regla clave {idx + 1}"),
+                "regla_latex": _limpiar_latex_profesional(m.get("regla_latex") or m.get("expresion") or "", forzar_math=True),
+                "explicacion": _limpiar_latex_profesional(m.get("explicacion") or m.get("detalle") or ""),
+                "nota_clave": _limpiar_latex_profesional(m.get("nota_clave") or ""),
+            })
+    parsed["materia_esencial"] = clean_mat
+
+    raw_res = parsed.get("ejercicios_resueltos")
+    if not isinstance(raw_res, list) or not raw_res:
+        raw_res = parsed.get("tarjetas_infografia") if isinstance(parsed.get("tarjetas_infografia"), list) else []
+    clean_res = []
+    for idx, r in enumerate(raw_res):
+        if isinstance(r, dict):
+            pasos_raw = r.get("pasos") or r.get("ejemplo_pasos") or []
+            if isinstance(pasos_raw, str):
+                pasos_raw = [p.strip() for p in pasos_raw.splitlines() if p.strip()]
+            pasos_clean = [_limpiar_latex_profesional(p) for p in pasos_raw if str(p).strip()]
+            clean_res.append({
+                "num": idx + 1,
+                "nivel": _limpiar_latex_profesional(r.get("nivel") or ("B\u00e1sico" if idx < 2 else ("Intermedio" if idx < 4 else "Avanzado"))),
+                "titulo": _limpiar_latex_profesional(r.get("titulo") or f"Ejercicio Resuelto {idx + 1}"),
+                "enunciado": _limpiar_latex_profesional(r.get("enunciado") or r.get("ejemplo_enunciado") or "", forzar_math=True),
+                "pasos": pasos_clean,
+                "resultado_final": _limpiar_latex_profesional(r.get("resultado_final") or r.get("ejemplo_resultado") or "", forzar_math=True),
+            })
+    parsed["ejercicios_resueltos"] = clean_res
+
+    raw_dc = parsed.get("deber_casa") if isinstance(parsed.get("deber_casa"), list) else []
+    clean_dc = []
+    for idx, d in enumerate(raw_dc):
+        if isinstance(d, dict):
+            dif = d.get("tema") or d.get("dificultad") or ("B\u00e1sico" if idx < 3 else ("Intermedio" if idx < 7 else "Avanzado"))
+            clean_dc.append({
+                "num": idx + 1,
+                "tema": _limpiar_latex_profesional(dif),
+                "enunciado": _limpiar_latex_profesional(d.get("enunciado") or d.get("pregunta") or ""),
+            })
+    parsed["deber_casa"] = clean_dc
+
+    raw_deber = parsed.get("tarea_guiada") if isinstance(parsed.get("tarea_guiada"), list) else []
+    clean_deber = []
+    for idx, q in enumerate(raw_deber):
+        if not isinstance(q, dict):
+            continue
+        dif = q.get("dificultad") or ("B\u00e1sico" if idx < 2 else ("Intermedio" if idx < 4 else "Avanzado"))
+        c_val = q.get("indice_correcto") if q.get("indice_correcto") is not None else q.get("correcta", 0)
+        opts = [_limpiar_latex_profesional(o) for o in (q.get("opciones") or ["Opci\u00f3n A", "Opci\u00f3n B", "Opci\u00f3n C", "Opci\u00f3n D"])]
+        clean_deber.append({
+            "pregunta": _limpiar_latex_profesional(q.get("pregunta", f"Ejercicio guiado {idx+1}")),
+            "opciones": opts,
+            "indice_correcto": c_val,
+            "correcta": c_val,
+            "dificultad": _limpiar_latex_profesional(dif),
+            "explicacion": _limpiar_latex_profesional(q.get("explicacion", "Aplica paso a paso las reglas estudiadas en la materia.")),
+            "pista_buho": _limpiar_latex_profesional(q.get("pista_buho") or q.get("explicacion") or "Reescribe exponentes negativos o radicales antes de operar."),
+        })
+    parsed["tarea_guiada"] = clean_deber
+
+    evs = parsed.get("evaluacion_20") if isinstance(parsed.get("evaluacion_20"), list) else []
+    clean_evs = []
+    for idx, q in enumerate(evs):
+        if not isinstance(q, dict):
+            continue
+        c_val = q.get("indice_correcto") if q.get("indice_correcto") is not None else q.get("correcta", 0)
+        opts = [_limpiar_latex_profesional(o) for o in (q.get("opciones") or ["Opci\u00f3n A", "Opci\u00f3n B", "Opci\u00f3n C", "Opci\u00f3n D"])]
+        clean_evs.append({
+            "pregunta": _limpiar_latex_profesional(q.get("pregunta", f"Pregunta {idx+1}")),
+            "opciones": opts,
+            "indice_correcto": c_val,
+            "correcta": c_val,
+            "explicacion": _limpiar_latex_profesional(q.get("explicacion", "Verifica cada paso algebraico.")),
+            "pista_buho": _limpiar_latex_profesional(q.get("pista_buho") or q.get("explicacion") or "Identifica los datos y aplica la propiedad correspondiente."),
+        })
+    parsed["evaluacion_20"] = clean_evs
+    return parsed
+@_envolver_sanitizador_ia
+def crear_modulo_ia(request):
+    try:
+        migrar_evaluaciones_sin_sobrescribir()
+    except Exception:
+        pass
+    cursos = CursoBGU.objects.all().order_by("nombre")
+    tareas = Tarea.objects.all().order_by("-id")[:30]
+    modulos_recientes = list(ModuloInteractivo.objects.select_related("curso", "evaluacion_vinculada")[:12])
+    for m in modulos_recientes:
+        tit_ev = m.evaluacion_vinculada.titulo if m.evaluacion_vinculada else m.titulo
+        m.es_eis = _es_titulo_eis(tit_ev)
+
+    error_msg = None
+
+    if request.method == "POST":
+        _normalizar_curso_bgu_post(request)
+        _raw_curso = (request.POST.get("curso") or request.POST.get("curso_id") or "").strip()
+        if _raw_curso in ("2DO_BGU", "3ERO_BGU"):
+            _pref = "2DO" if _raw_curso == "2DO_BGU" else "3RO"
+            _esp_in = (request.POST.get("especialidad") or "").strip().lower()
+            _par_in = (request.POST.get("paralelo") or "").strip().lower()
+            _par_letra = re.sub(r"^paralelo\s+", "", _par_in).strip()
+            def _es_nivel(nom):
+                low = (nom or "").strip().lower()
+                if _pref == "2DO":
+                    return bool(re.match(r"^(2do|2°|segundo)\b", low))
+                return bool(re.match(r"^(3ro|3°|tercero)\b", low))
+            _candidatos = [c for c in CursoBGU.objects.all().order_by("id") if _es_nivel(c.nombre)]
+            _elegido = None
+            for _c in _candidatos:
+                _cn = _c.nombre.lower()
+                if (_esp_in and _esp_in in _cn) and (_par_letra and re.search(rf"['\"\s]{re.escape(_par_letra)}(?:['\"\s]|$)", _cn)):
+                    _elegido = _c
+                    break
+            if not _elegido and _esp_in:
+                for _c in _candidatos:
+                    if _esp_in in _c.nombre.lower():
+                        _elegido = _c
+                        break
+            if not _elegido and _candidatos:
+                _elegido = _candidatos[0]
+            if _elegido:
+                _post_mut = request.POST.copy()
+                _post_mut["curso"] = str(_elegido.id)
+                _post_mut["curso_id"] = str(_elegido.id)
+                request.POST = _post_mut
+
+        titulo = request.POST.get("titulo", "").strip()
+        asignatura = request.POST.get("asignatura", "Matemática").strip()
+        institucion = request.POST.get(
+            "institucion", 'UNIDAD EDUCATIVA TÉCNICA "DR. ENRIQUE NOBOA" • LA TRONCAL'
+        ).strip()
+        curso_id = request.POST.get("curso_id")
+        especialidad = request.POST.get("especialidad", "Informática")
+        paralelo = request.POST.get("paralelo", "A")
+        destreza = request.POST.get("destreza_indicadores", "").strip()
+        tiempo_minutos = int(request.POST.get("tiempo_minutos") or 30)
+        tarea_id = request.POST.get("tarea_id") or None
+        destino_sabana = (request.POST.get("destino_sabana") or "EVALUACION").strip().upper()
+        es_eis = (destino_sabana == "EIS")
+        fotos = request.FILES.getlist("fotos_texto")
+
+        api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        if not api_key:
+            error_msg = "Falta configurar la variable GEMINI_API_KEY en Render."
+        elif not titulo or not curso_id:
+            error_msg = "Debes ingresar el tema del módulo y seleccionar el curso."
+        else:
+            curso = get_object_or_404(CursoBGU, id=curso_id)
+            destreza_txt = destreza if destreza else "Alineado al currículo vigente del Ministerio de Educación de Ecuador."
+
+            curso_nombre = getattr(curso, "nombre", "") or ""
+
+            instrucciones_docente = destreza_txt if "destreza_txt" in locals() else (destreza if "destreza" in locals() else "")
+
+            contexto_extra = ""
+
+            prompt_parte1 = f"""
+Act\u00faa como un catedr\u00e1tico experto en Matem\u00e1tica de Bachillerato General Unificado (BGU - Ecuador) preparando una gu\u00eda de estudio de excelencia acad\u00e9mica.
+Tema: "{titulo}". Curso: "{curso_nombre}".
+Instrucciones adicionales del docente: "{instrucciones_docente}".
+{contexto_extra}
+- Analiza tambi\u00e9n las im\u00e1genes o documentos adjuntos y extrae fielmente sus ejercicios y rigor matem\u00e1tico.
+
+REGLAS ESTRICTAS DE NOTACI\u00d3N MATEM\u00c1TICA Y CALIDAD PEDAG\u00d3GICA:
+1. Toda f\u00f3rmula, expresi\u00f3n algebraica, exponente, fracci\u00f3n o radical DEBE escribirse en LaTeX v\u00e1lido envuelto estrictamente entre signos de d\u00f3lar `$ ... $` (o `$$ ... $$` para f\u00f3rmulas principales).
+2. En JSON debes escapar correctamente la barra invertida de LaTeX (`\\frac{{a}}{{b}}`, `\\int`, `\\sqrt{{x}}`, `\\sqrt[3]{{x^2}}`, `\\cdot`). Nunca dejes comandos sin barra ni s\u00edmbolos rotos.
+3. NO generes infograf\u00edas decorativas. Genera \u00fanicamente MATERIA ESENCIAL (lo m\u00e1s importante, definiciones precisas, propiedades y reglas clave) y EJERCICIOS RESUELTOS PASO A PASO bien definidos.
+4. RIGOR EN EJERCICIOS Y DEBER EN CASA:
+   - Evita ejercicios triviales de un solo t\u00e9rmino.
+   - Los 10 ejercicios de "deber_casa" deben tener expresiones de 3 a 5 t\u00e9rminos e incluir obligatoriamente EXPONENTES NEGATIVOS (ej. $x^{{-3}}$, $\\frac{{5}}{{x^4}}$) y EXPONENTES FRACCIONARIOS / RADICALES (ej. $x^{{3/2}}$, $\\sqrt{{x}}$, $\\sqrt[3]{{x^2}}$, $\\frac{{2}}{{\\sqrt{{x}}}}$) adaptados al tema "{titulo}".
+
+Devuelve \u00daNICAMENTE un objeto JSON v\u00e1lido con esta estructura exacta:
+{{
+  "subtitulo": "Subt\u00edtulo acad\u00e9mico claro del tema",
+  "formula_principal": "$$\\text{{F\u00f3rmula o teorema central del tema en LaTeX}}$$",
+  "materia_esencial": [
+    {{
+      "titulo": "Concepto o regla fundamental 1",
+      "regla_latex": "$\\text{{Expresi\u00f3n simb\u00f3lica o propiedad clave}}$",
+      "explicacion": "Explicaci\u00f3n clara, directa y rigurosa de c\u00f3mo y cu\u00e1ndo se aplica esta regla.",
+      "nota_clave": "Advertencia sobre errores comunes (signos, exponentes negativos o fraccionarios)."
+    }}
+  ],
+  "ejercicios_resueltos": [
+    {{
+      "nivel": "B\u00e1sico | Intermedio | Avanzado",
+      "titulo": "T\u00edtulo descriptivo del caso resuelto",
+      "enunciado": "$\\text{{Enunciado matem\u00e1tico completo del ejercicio}}$",
+      "pasos": [
+        "Paso 1: Reescribir radicales y potencias del denominador usando exponentes fraccionarios y negativos: $...$",
+        "Paso 2: Aplicar la regla correspondiente t\u00e9rmino a t\u00e9rmino: $...$",
+        "Paso 3: Simplificar coeficientes fraccionarios y expresar el resultado en forma ordenada: $...$"
+      ],
+      "resultado_final": "$\\text{{Respuesta final simplificada}}$"
+    }}
+  ],
+  "tarea_guiada": [
+    {{
+      "dificultad": "B\u00e1sico | Intermedio | Avanzado",
+      "pregunta": "Enunciado con LaTeX entre $...$ (incluyendo varios t\u00e9rminos, exponentes negativos y fraccionarios)",
+      "opciones": ["$Opci\u00f3n A$", "$Opci\u00f3n B$", "$Opci\u00f3n C$", "$Opci\u00f3n D$"],
+      "indice_correcto": 0,
+      "explicacion": "Soluci\u00f3n detallada paso a paso."
+    }}
+  ],
+  "deber_casa": [
+    {{
+      "num": 1,
+      "tema": "B\u00e1sico | Intermedio | Avanzado",
+      "enunciado": "Resolver: $...$ (Ejercicios 1-3: 3-4 t\u00e9rminos; Ejercicios 4-7: 4 t\u00e9rminos con exponentes negativos y fracciones; Ejercicios 8-10: 4-5 t\u00e9rminos combinando exponentes negativos, fraccionarios y radicales)"
+    }}
+  ]
+}}
+CANTIDADES EXACTAS OBLIGATORIAS: "materia_esencial" (4 bloques esenciales), "ejercicios_resueltos" (6 ejercicios resueltos paso a paso: 2 B\u00e1sico, 2 Intermedio, 2 Avanzado), "tarea_guiada" (6 ejercicios), "deber_casa" (10 ejercicios rigurosos).
+"""
+
+            prompt_parte2 = f"""
+Eres docente de Bachillerato en Ecuador (U.E. Técnica "Dr. Enrique Noboa" - La Troncal).
+Genera el paquete gamificado del Búho Matemático y una evaluación exacta de 10 preguntas (8 ejercicios prácticos + 2 problemas de razonamiento aplicados a la vida real o especialidad técnica) sobre:
+- Tema: {titulo}
+- Asignatura: {asignatura}
+- Curso: {curso.nombre}
+- Destreza e Indicadores: {destreza_txt}
+{"- Toma en cuenta también las imágenes adjuntas del texto escolar." if fotos else ""}
+
+REGLAS:
+1. Usa LaTeX entre $...$ solo para fórmulas matemáticas (ej. $\\bar{{x}} = 12$). NUNCA pongas palabras en español ni \\text{{...}} dentro de $...$.
+2. Preguntas y opciones concisas y directas.
+3. Devuelve ÚNICAMENTE un JSON válido con "buho_guia", "juego_retos" (5 retos_relampago y 4 parejas_memoria) y "evaluacion_20" con EXACTAMENTE 10 preguntas (indices 0..7 tipo "ejercicio", indices 8..9 tipo "razonamiento" con "pista_buho"):
+{{
+  "evaluacion_20": [
+    {{
+      "numero": 1,
+      "pregunta": "Enunciado de la pregunta",
+      "opciones": ["Opción A", "Opción B", "Opción C", "Opción D"],
+      "indice_correcto": 0
+    }}
+  ]
+}}
+"""
+
+            imagenes_b64 = []
+            for foto in fotos[:3]:
+                imagenes_b64.append(_optimizar_imagen_b64(foto))
+
+            parts_1 = [{"text": prompt_parte1}]
+            parts_2 = [{"text": prompt_parte2}]
+            for b64_img in imagenes_b64:
+                inline = {"inline_data": {"mime_type": "image/jpeg", "data": b64_img}}
+                parts_1.append(inline)
+                parts_2.append(inline)
+
+            url = _gemini_url(api_key)
+            try:
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    fut_1 = pool.submit(_llamar_gemini_json, api_key, url, parts_1)
+                    fut_2 = pool.submit(_llamar_gemini_json, api_key, url, parts_2)
+                    res_1 = fut_1.result()
+                    res_2 = fut_2.result()
+
+                parsed = {
+                    "subtitulo": res_1.get("subtitulo", titulo),
+                    "formula_principal": res_1.get("formula_principal") or res_1.get("notacion_general", ""),
+                    "notacion_general": res_1.get("formula_principal") or res_1.get("notacion_general", ""),
+                    "materia_esencial": res_1.get("materia_esencial") or res_1.get("anatomia_pasos", []),
+                    "ejercicios_resueltos": res_1.get("ejercicios_resueltos") or res_1.get("tarjetas_infografia", []),
+                    "tarea_guiada": res_1.get("tarea_guiada", []),
+                    "deber_casa": res_1.get("deber_casa", []),
+                    "evaluacion_20": res_2.get("evaluacion_20", []),
+                }
+
+                # Prefijo que dirige automáticamente la calificación a EIS o a Evaluación Online
+                # y mantiene la conexión directa con /aula/ (Portal del Estudiante)
+                prefijo_eval = "[EIS]" if es_eis else "[Evaluación IA]"
+                titulo_eval_vinculada = f"{prefijo_eval} {titulo}"
+
+                parsed = _normalizar_contenido_buho(parsed, titulo)
+                fecha_limite_dt = _parsear_fecha_limite_post(request)
+                evaluacion = Evaluacion.objects.create(
+                    fecha_limite=fecha_limite_dt,
+                    titulo=titulo_eval_vinculada,
+                    curso=curso,
+                )
+                tarea_obj = Tarea.objects.filter(id=tarea_id).first() if tarea_id else None
+
+                def _nivel_grupo(nombre_curso):
+                    low = (nombre_curso or "").strip().lower()
+                    if re.match(r"^(2do|2°|segundo)\b", low):
+                        return "2DO"
+                    if re.match(r"^(3ro|3°|tercero)\b", low):
+                        return "3RO"
+                    return None
+
+                def _clonar_registro(obj, curso_dest):
+                    if obj is None:
+                        return None
+                    if getattr(obj, "curso_id", None) == curso_dest.id:
+                        return obj
+                    cls = obj.__class__
+                    kwargs = {}
+                    for f in cls._meta.fields:
+                        if f.primary_key:
+                            continue
+                        if f.name == "curso":
+                            kwargs["curso"] = curso_dest
+                        else:
+                            kwargs[f.name] = getattr(obj, f.attname)
+                    if cls.__name__ == "Tarea":
+                        existente = cls.objects.filter(titulo=kwargs.get("titulo"), curso=curso_dest).first()
+                        if existente:
+                            return existente
+                    return cls.objects.create(**kwargs)
+
+                aplicar_todos = (
+                    request.POST.get("aplicar_todos_nivel") == "1"
+                    if "aplicar_todos_nivel_presente" in request.POST
+                    else True
+                )
+                grupo = _nivel_grupo(curso.nombre if curso else "")
+                cursos_destino = [curso] if curso else []
+                if aplicar_todos and grupo:
+                    todos_nivel = [
+                        c for c in CursoBGU.objects.all().order_by("id")
+                        if _nivel_grupo(c.nombre) == grupo
+                    ]
+                    if todos_nivel:
+                        cursos_destino = [curso] + [c for c in todos_nivel if c.id != curso.id]
+
+                modulo_principal = None
+                json_base = json.dumps(parsed, ensure_ascii=False)
+                for c_dest in cursos_destino:
+                    if c_dest.id == curso.id:
+                        eval_dest = evaluacion
+                        tarea_dest = tarea_obj
+                        esp_dest = especialidad
+                        par_dest = paralelo
+                        json_dest = json_base
+                    else:
+                        eval_dest = _clonar_registro(evaluacion, c_dest)
+                        tarea_dest = _clonar_registro(tarea_obj, c_dest)
+                        esp_dest, par_dest = _detectar_especialidad_paralelo(c_dest.nombre)
+                        esp_dest = esp_dest or especialidad
+                        par_dest = par_dest or paralelo
+                        json_dest = json_base
+                        if curso and curso.nombre and c_dest.nombre:
+                            json_dest = json_dest.replace(curso.nombre, c_dest.nombre)
+                            json_dest = json_dest.replace(curso.nombre.upper(), c_dest.nombre.upper())
+
+                    mod_creado = ModuloInteractivo.objects.create(
+                        fecha_limite=fecha_limite_dt,
+                        titulo=titulo,
+                        asignatura=asignatura,
+                        institucion=institucion,
+                        curso=c_dest,
+                        especialidad=esp_dest,
+                        paralelo=par_dest,
+                        destreza_indicadores=destreza,
+                        tiempo_minutos=tiempo_minutos,
+                        contenido_json=json_dest,
+                        evaluacion_vinculada=eval_dest,
+                        tarea_deber_vinculada=tarea_dest,
+                    )
+                    if modulo_principal is None:
+                        modulo_principal = mod_creado
+
+                return redirect("ver_modulo_interactivo", modulo_id=modulo_principal.id)
+            except Exception as e:
+                error_msg = f"Ocurrió un inconveniente al generar con Gemini: {str(e)}"
+
+    return render(
+        request,
+        "cursos/generar_modulo_ia.html",
+        {
+            "cursos": cursos,
+            "tareas": tareas,
+            "modulos_recientes": modulos_recientes,
+            "error_msg": error_msg,
+        },
+    )
+
+
+
+def _construir_nomina_modulo(modulo):
+    evaluados_map = {}
+    if getattr(modulo, "evaluacion_vinculada_id", None):
+        for res in ResultadoEvaluacion.objects.filter(evaluacion_id=modulo.evaluacion_vinculada_id):
+            evaluados_map[res.estudiante_id] = {
+                "nota": f"{float(res.nota_obtenida):.2f}",
+                "fecha": res.fecha_registro.strftime("%d/%m/%Y %H:%M") if getattr(res, "fecha_registro", None) else "",
+            }
+
+    nomina_map = {}
+    for est in EstudiantePerfil.objects.select_related("curso", "user").filter(retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE'):
+        ced = (est.cedula or "").strip()
+        if not ced:
+            continue
+        c_nom = est.curso.nombre if est.curso else ""
+        esp_e, par_e = _detectar_especialidad_paralelo(c_nom)
+        ev_info = evaluados_map.get(est.id)
+        nomina_map[ced] = {
+            "nombre": next(
+                (f"{(est.cedula or '').strip()} - {n}" for n in (
+                    (getattr(est, "apellidos_nombres", None) or "").strip(),
+                    (est.user.get_full_name() or "").strip() if getattr(est, "user", None) else "",
+                    (getattr(est, "nombre_completo", None) or "").strip(),
+                ) if n and n != (est.cedula or "").strip()),
+                (est.cedula or "").strip(),
+            ), "curso_id": est.curso_id,
+            "curso": c_nom,
+            "especialidad": esp_e,
+            "paralelo": par_e,
+            "ya_evaluado": bool(ev_info),
+            "nota_obtenida": ev_info["nota"] if ev_info else "",
+            "fecha_evaluacion": ev_info["fecha"] if ev_info else "",
+        }
+    return nomina_map
+@_envolver_sanitizador_ia
+def ver_modulo_interactivo(request, modulo_id):
+    try:
+        reparar_registros_corruptos()
+    except Exception:
+        pass
+    modulo = get_object_or_404(ModuloInteractivo, id=modulo_id)
+    contenido = _json_loads_sanitizado_ia(modulo.contenido_json)
+    contenido = _normalizar_contenido_buho(dict(contenido) if isinstance(contenido, dict) else {}, getattr(modulo, "titulo", ""))
+    nomina_map = _construir_nomina_modulo(modulo)
+    nomina_json_str = json.dumps(nomina_map, ensure_ascii=False)
+    cedula_inicial = request.GET.get("cedula", "").strip()
+    ir_evaluacion = request.GET.get("ir", "").strip().lower() in ("1", "true", "evaluacion", "eval")
+
+    if contenido.get("es_migrado_externo"):
+        raw_inst = limpiar_signos_utf8(contenido.get("instrucciones") or "").strip()
+        enlace_ext = (contenido.get("enlace_externo") or "").strip()
+        if not enlace_ext and raw_inst:
+            m_u = re.search(r"https?://\S+", raw_inst)
+            if m_u:
+                enlace_ext = m_u.group(0).rstrip(".,;)")
+        instrucciones_limpias = re.sub(r"https?://\S+", "", raw_inst).strip()
+        if not instrucciones_limpias:
+            instrucciones_limpias = "Revisa el material y desarrolla la actividad evaluativa del módulo."
+
+        return render(
+            request,
+            "cursos/modulo_migrado.html",
+            {
+                "modulo": modulo,
+                "esta_atrasado": bool(getattr(modulo, "fecha_limite", None) and timezone.now() > modulo.fecha_limite),
+                "nota_maxima": "7.00" if (getattr(modulo, "fecha_limite", None) and timezone.now() > modulo.fecha_limite) else "10.00",
+                "fecha_limite_str": timezone.localtime(modulo.fecha_limite).strftime("%d/%m/%Y %H:%M") if getattr(modulo, "fecha_limite", None) else "",
+                "asignatura_limpia": limpiar_signos_utf8(modulo.asignatura or "Matemática"),
+                "cedula_inicial": cedula_inicial,
+                "instrucciones_limpias": instrucciones_limpias,
+                "enlace_externo": enlace_ext,
+                "estudiantes_nomina_json": nomina_json_str, "modulo_curso_id": modulo.curso_id or 0, "modulo_curso_nombre": modulo.curso.nombre if modulo.curso else "", "modulo_nivel_bgu": _nivel_bgu(modulo.curso.nombre) if modulo.curso else "",
+                "ir_evaluacion": ir_evaluacion,
+            },
+        )
+
+    estudiante_inicial = None
+    if cedula_inicial:
+        estudiante_inicial = EstudiantePerfil.objects.filter(cedula=cedula_inicial).first()
+
+    return render(
+        request,
+        "cursos/modulo_interactivo.html",
+        {
+            "modulo": modulo,
+            "contenido": contenido,
+            "contenido_json_str": modulo.contenido_json,
+            "cedula_inicial": cedula_inicial,
+            "estudiante_inicial": estudiante_inicial,
+            "estudiantes_nomina_json": nomina_json_str, "modulo_curso_id": modulo.curso_id or 0, "modulo_curso_nombre": modulo.curso.nombre if modulo.curso else "", "modulo_nivel_bgu": _nivel_bgu(modulo.curso.nombre) if modulo.curso else "",
+            "ir_evaluacion": ir_evaluacion,
+        },
+    )
+@_envolver_sanitizador_ia
+def api_buscar_estudiante(request):
+    cedula = request.GET.get("cedula", "").strip()
+    est = EstudiantePerfil.objects.filter(cedula=cedula).select_related("curso", "user").first()
+    if not est:
+        return JsonResponse({"encontrado": False})
+    esp, par = _detectar_especialidad_paralelo(est.curso.nombre if est.curso else "")
+    return JsonResponse(
+        {
+            "encontrado": True,
+            "nombre": next(
+                (f"{(est.cedula or '').strip()} - {n}" for n in (
+                    (getattr(est, "apellidos_nombres", None) or "").strip(),
+                    (est.user.get_full_name() or "").strip() if getattr(est, "user", None) else "",
+                    (getattr(est, "nombre_completo", None) or "").strip(),
+                ) if n and n != (est.cedula or "").strip()),
+                (est.cedula or "").strip(),
+            ),
+            "curso": est.curso.nombre if est.curso else "",
+            "especialidad": esp,
+            "paralelo": par,
+        }
+    )
+@_envolver_sanitizador_ia
+@require_POST
+def api_guardar_evaluacion_modulo(request, modulo_id):
+    modulo = get_object_or_404(ModuloInteractivo, id=modulo_id)
+    try:
+        body = _json_loads_sanitizado_ia(request.body.decode("utf-8"))
+        cedula = str(body.get("cedula", "")).strip()
+        aciertos = int(body.get("aciertos", 0))
+        total = int(body.get("total", 20)) or 20
+        nota_base_10 = round((aciertos / total) * 10.0, 2)
+        fecha_lim = getattr(modulo, 'fecha_limite', None) or (getattr(modulo.evaluacion_vinculada, 'fecha_limite', None) if modulo.evaluacion_vinculada else None)
+        esta_atrasado = bool(fecha_lim and timezone.now() > fecha_lim)
+        nota_10 = round(nota_base_10 * 0.70, 2) if esta_atrasado else nota_base_10
+        xp_ganados = int(aciertos * 15 + (50 if nota_10 >= 7.0 else 15))
+
+        est = EstudiantePerfil.objects.filter(cedula=cedula).first() if cedula else None
+        if not est:
+            nom_raw = str(body.get("nombre") or body.get("estudiante") or "").strip()
+            if nom_raw:
+                qs_nom = EstudiantePerfil.objects.all()
+                if getattr(modulo, "curso_id", None):
+                    qs_nom = qs_nom.filter(curso_id=modulo.curso_id)
+                est = qs_nom.filter(apellidos_nombres__icontains=nom_raw).first()
+                if not est:
+                    est = EstudiantePerfil.objects.filter(apellidos_nombres__icontains=nom_raw).first()
+        estudiante = est
+        if not est:
+            return JsonResponse(
+                {"ok": False, "mensaje": "Cédula no encontrada en la nómina del colegio."}, status=400
+            )
+
+        estudiante = est
+        if not getattr(modulo, "evaluacion_vinculada", None):
+            try:
+                EvalModel = modulo._meta.get_field("evaluacion_vinculada").related_model
+                ev_fields = {f.name for f in EvalModel._meta.fields}
+                ev_kwargs = {}
+                if "titulo" in ev_fields:
+                    ev_kwargs["titulo"] = f"[Evaluacion IA] {modulo.titulo}"[:180]
+                if "curso" in ev_fields:
+                    ev_kwargs["curso"] = getattr(modulo, "curso", None) or getattr(est, "curso", None)
+                if "asignatura" in ev_fields and getattr(modulo, "asignatura", None):
+                    ev_kwargs["asignatura"] = modulo.asignatura
+                if "parcial" in ev_fields:
+                    ev_kwargs["parcial"] = getattr(modulo, "parcial", 1) or 1
+                if "quimestre" in ev_fields:
+                    ev_kwargs["quimestre"] = getattr(modulo, "quimestre", 1) or 1
+                if "activa" in ev_fields:
+                    ev_kwargs["activa"] = True
+                if "publicada" in ev_fields:
+                    ev_kwargs["publicada"] = True
+                nueva_ev = EvalModel.objects.create(**ev_kwargs)
+                modulo.evaluacion_vinculada = nueva_ev
+                modulo.save(update_fields=["evaluacion_vinculada"])
+            except Exception:
+                pass
+        if modulo.evaluacion_vinculada:
+            if modulo.curso_id and estudiante.curso_id and _nivel_bgu(estudiante.curso.nombre) != _nivel_bgu(modulo.curso.nombre):
+                return JsonResponse({"ok": False, "mensaje": "Este modulo no corresponde a tu curso."}, status=403)
+            ya_existe = ResultadoEvaluacion.objects.filter(
+                estudiante=est, evaluacion=modulo.evaluacion_vinculada
+            ).first()
+            if ya_existe:
+                return JsonResponse(
+                    {
+                        "ok": True,
+                        "ya_registrada": True,
+                        "nota_20": aciertos,
+                        "nota_10": float(ya_existe.nota_obtenida),
+                        "mensaje": f"Ya tenías registrada tu calificación oficial de {ya_existe.nota_obtenida}/10.",
+                    }
+                )
+            ResultadoEvaluacion.objects.create(
+                estudiante=est,
+                evaluacion=modulo.evaluacion_vinculada,
+                nota_obtenida=nota_10,
+                nota_original=nota_base_10,
+                entregado_atrasado=esta_atrasado,
+                xp_ganados=xp_ganados,
+            )
+            if hasattr(est, 'xp_total'):
+                est.xp_total = (est.xp_total or 0) + xp_ganados
+                est.racha_modulos = (est.racha_modulos or 0) + 1
+                est.save(update_fields=['xp_total', 'racha_modulos'])
+
+        return JsonResponse(
+            {
+                "ok": True,
+                "ya_registrada": False,
+                "nota_20": aciertos,
+                "nota_10": nota_10,
+                "entregado_atrasado": esta_atrasado, "xp_ganados": xp_ganados, "mensaje": f"🦉 ¡Evaluación registrada! {aciertos}/{total} aciertos -> Nota final: {nota_10}/10" + (" (Calificado sobre 7.00 por entrega fuera de fecha)." if esta_atrasado else f" (+{xp_ganados} XP Búho)."),
+            }
+        )
+    except Exception as e:
+        return JsonResponse({"ok": False, "mensaje": str(e)}, status=400)
+@_envolver_sanitizador_ia
+@staff_member_required
+def centro_esquelas(request):
+    cursos = list(CursoBGU.objects.all().order_by("nombre"))
+    curso_id = request.GET.get("curso_id", "")
+
+    if request.method == "POST":
+        _normalizar_curso_bgu_post(request)
+        accion = request.POST.get("accion")
+        est_id = request.POST.get("estudiante_id")
+        est = get_object_or_404(EstudiantePerfil, id=est_id)
+        if accion == "guardar_telefono":
+            est.telefono_representante = request.POST.get("telefono_representante", "").strip()
+            est.save()
+        elif accion == "registrar_esquela":
+            detalle = request.POST.get("detalle_incumplimiento", "").strip()
+            plazo = request.POST.get("plazo_entrega", "48 horas hábiles").strip()
+            EsquelaIncumplimiento.objects.create(
+                estudiante=est,
+                detalle_incumplimiento=detalle,
+                plazo_entrega=plazo,
+                enviada_whatsapp=True,
+            )
+        return redirect(f"{request.path}?curso_id={curso_id}")
+
+    estudiantes_qs = EstudiantePerfil.objects.select_related("curso", "user").filter(
+        retirado=False
+    ).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE').order_by(
+        "curso__nombre", "apellidos_nombres", "user__last_name"
+    )
+    if curso_id:
+        estudiantes_qs = estudiantes_qs.filter(curso_id=curso_id)
+
+    estudiantes = list(estudiantes_qs)
+    est_ids = [e.id for e in estudiantes]
+
+    tareas_por_curso = defaultdict(list)
+    for t in Tarea.objects.all():
+        tareas_por_curso[t.curso_id].append(t)
+
+    evals_por_curso = defaultdict(list)
+    for ev in Evaluacion.objects.all():
+        evals_por_curso[ev.curso_id].append(ev)
+
+    entregas_map = {}
+    for ent in EntregaTarea.objects.filter(estudiante_id__in=est_ids).order_by("nota_calculada"):
+        entregas_map[(ent.estudiante_id, ent.tarea_id)] = ent
+
+    resultados_map = {}
+    for res in ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids).order_by(
+        "nota_obtenida"
+    ):
+        resultados_map[(res.estudiante_id, res.evaluacion_id)] = res
+
+    reporte = []
+    for est in estudiantes:
+        pendientes = []
+        for t in tareas_por_curso.get(est.curso_id, []):
+            ent = entregas_map.get((est.id, t.id))
+            if not ent or ent.nota_calculada < 7:
+                estado_txt = f"Nota baja ({ent.nota_calculada}/10)" if ent else "Sin entregar"
+                pendientes.append(f"[{t.get_tipo_tarea_display()}] {t.titulo} ({estado_txt})")
+
+        fugas_est = RegistroAsistencia.objects.filter(estudiante=est, estado="FG").order_by("fecha")
+        for fg in fugas_est:
+            pendientes.append(f"[Fuga de Clase] Registró fuga en hora clase el {fg.fecha.strftime('%d/%m/%Y')}")
+
+        for ev in evals_por_curso.get(est.curso_id, []):
+            res = resultados_map.get((est.id, ev.id))
+            if not res or res.nota_obtenida < 7:
+                estado_txt = f"Nota baja ({res.nota_obtenida}/10)" if res else "No rendida"
+                pendientes.append(f"[Lección/Evaluación] {ev.titulo} ({estado_txt})")
+
+        faltas = len(pendientes)
+        if faltas >= 3:
+            semaforo = "rojo"
+        elif faltas >= 1:
+            semaforo = "amarillo"
+        else:
+            semaforo = "verde"
+
+        detalle_texto = (
+            "\n".join(f"• {p}" for p in pendientes) if pendientes else "Sin novedades académicas."
+        )
+        mensaje_wa = (
+            f'UNIDAD EDUCATIVA TÉCNICA "DR. ENRIQUE NOBOA" - LA TRONCAL\n'
+            f"ESQUELA DE NOTIFICACIÓN ACADÉMICA\n\n"
+            f"Estimado/a Representante Legal de *{est.nombre_completo}* "
+            f"(Curso: {est.curso.nombre}):\n"
+            f"Le informamos que su representado/a registra las siguientes actividades académicas pendientes o por mejorar:\n\n"
+            f"{detalle_texto}\n\n"
+            f"Solicitamos su apoyo y seguimiento para regularizar estas actividades en un plazo máximo de 48 horas hábiles. "
+            f"Atentamente, Docente de la Asignatura."
+        )
+        wa_num = _formatear_whatsapp_ec(est.telefono_representante)
+        if wa_num:
+            whatsapp_url = f"https://wa.me/{wa_num}?text={quote(mensaje_wa)}"
+        else:
+            whatsapp_url = f"https://api.whatsapp.com/send?text={quote(mensaje_wa)}"
+
+        reporte.append(
+            {
+                "estudiante": est,
+                "pendientes": pendientes,
+                "detalle_texto": detalle_texto,
+                "faltas": faltas,
+                "semaforo": semaforo,
+                "whatsapp_url": whatsapp_url,
+            }
+        )
+
+    return render(
+        request,
+        "cursos/centro_esquelas.html",
+        {
+            "cursos": cursos,
+            "curso_id_actual": curso_id,
+            "reporte": reporte,
+        },
+    )
+@_envolver_sanitizador_ia
+@staff_member_required
+def imprimir_esquela(request, estudiante_id):
+    est = get_object_or_404(EstudiantePerfil, id=estudiante_id)
+    tareas_curso = Tarea.objects.filter(curso=est.curso)
+    evals_curso = Evaluacion.objects.filter(curso=est.curso)
+
+    entregas_ok = set(
+        EntregaTarea.objects.filter(estudiante=est, nota_calculada__gte=7).values_list(
+            "tarea_id", flat=True
+        )
+    )
+    evals_ok = set(
+        ResultadoEvaluacion.objects.filter(estudiante=est, nota_obtenida__gte=7).values_list(
+            "evaluacion_id", flat=True
+        )
+    )
+
+    items_pendientes = []
+    for t in tareas_curso:
+        if t.id not in entregas_ok:
+            ent = EntregaTarea.objects.filter(estudiante=est, tarea=t).first()
+            items_pendientes.append(
+                {
+                    "tipo": t.get_tipo_tarea_display(),
+                    "actividad": t.titulo,
+                    "estado": f"Calificación insuficiente ({ent.nota_calculada}/10)"
+                    if ent
+                    else "No presentado / Sin entrega",
+                }
+            )
+    for ev in evals_curso:
+        if ev.id not in evals_ok:
+            res = ResultadoEvaluacion.objects.filter(estudiante=est, evaluacion=ev).first()
+            items_pendientes.append(
+                {
+                    "tipo": "Evaluación / Lección",
+                    "actividad": ev.titulo,
+                    "estado": f"Calificación insuficiente ({res.nota_obtenida}/10)"
+                    if res
+                    else "Evaluación no rendida",
+                }
+            )
+
+    esp, par = _detectar_especialidad_paralelo(est.curso.nombre if est.curso else "")
+    EsquelaIncumplimiento.objects.create(
+        estudiante=est,
+        detalle_incumplimiento="; ".join(
+            f"{i['tipo']}: {i['actividad']}" for i in items_pendientes
+        )
+        or "Revisión general",
+    )
+
+    return render(
+        request,
+        "cursos/esquela_oficial.html",
+        {
+            "estudiante": est,
+            "especialidad": esp,
+            "paralelo": par,
+            "items_pendientes": items_pendientes,
+            "fecha_hoy": timezone.now(),
+        },
+    )
