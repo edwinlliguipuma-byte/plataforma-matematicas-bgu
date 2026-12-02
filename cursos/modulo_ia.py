@@ -3,6 +3,30 @@ import json as _json_orig_ia
 import re as _re_ia
 import unicodedata as _ud_ia
 
+
+# === INICIO REINTENTO AUTOMATICO GEMINI 503 ===
+import time as _time_g503
+
+def _llamar_gemini_con_reintentos(fn_llamada, *args, **kwargs):
+    # Reintenta automaticamente hasta 4 veces ante errores 503 / sobrecarga de Gemini
+    esperas = [4, 8, 14, 20]
+    ultimo_error = None
+    for intento in range(len(esperas) + 1):
+        try:
+            return fn_llamada(*args, **kwargs)
+        except Exception as exc:
+            ultimo_error = exc
+            msg = str(exc).lower()
+            es_temporal = any(k in msg for k in ("503", "unavailable", "overloaded", "alta demanda", "429", "resource_exhausted", "timeout", "timed out"))
+            if not es_temporal or intento >= len(esperas):
+                raise
+            if intento >= 2 and "model" in kwargs and isinstance(kwargs["model"], str) and "pro" in kwargs["model"]:
+                kwargs = dict(kwargs)
+                kwargs["model"] = "gemini-2.5-flash"
+            _time_g503.sleep(esperas[intento])
+    raise ultimo_error
+# === FIN REINTENTO AUTOMATICO GEMINI 503 ===
+
 REGLAS_MATEMATICAS_Y_SUCESIONES_IA = (
     "\nREGLAS OBLIGATORIAS DE CONTENIDO, DIFICULTAD Y FORMATO MATEMATICO:\n"
     "1. CENTRARSE 100% EN EL TEMA SOLICITADO (PROHIBICION ESTRICTA):\n"
