@@ -710,6 +710,17 @@
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
     outline: none !important;
   }
+  input.nombre-incompleto-alerta {
+    border-color: #dc2626 !important;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
+  }
+  .ayuda-apellidos-nombres {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.78rem;
+    color: #1d4ed8;
+    font-weight: 500;
+  }
 </style>
 <script>
 (function() {
@@ -725,7 +736,7 @@
   }
 
   function envolverMatSuelta(txt) {
-    return txt.replace(/(?<![$\A-Za-z0-9_])((?:[a-zA-Z]_(?:\{[^{}]+\}|[a-zA-Z0-9]+)|\(?:frac|sqrt|mathbb)[^{]*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}(?:\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})?)(?:\s*(?:=|<=|>=|<|>|\le|\ge|\neq|\+|-|\*|\/|\cdot)\s*(?:[a-zA-Z0-9_\^\{\}\\(\)\[\]\+\-\*/\.,]+))*)/g, function(m) {
+    return txt.replace(/(?<![$\\A-Za-z0-9_])((?:[a-zA-Z]_(?:\{[^{}]+\}|[a-zA-Z0-9]+)|\\(?:frac|sqrt|mathbb)[^{]*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}(?:\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})?)(?:\s*(?:=|<=|>=|<|>|\\le|\\ge|\\neq|\+|-|\*|\/|\\cdot)\s*(?:[a-zA-Z0-9_\^\{\}\\\(\)\[\]\+\-\*/\.,]+))*)/g, function(m) {
       let clean = m.trim();
       let trail = '';
       while (clean.length > 1 && /[.,;:]$/.test(clean)) {
@@ -739,30 +750,29 @@
   window.limpiarTextoMatematico = function(texto) {
     if (typeof texto !== 'string' || !texto) return texto;
     let s = texto;
-    s = s.replace(/	ext\{/g, '\text{');
-    s = s.replace(/	imes/g, '\times');
-    s = s.replace(/rac\{/g, '\frac{');
-    s = s.replace(/(?:^|(?<=\s))ext\{/g, '\text{');
-    s = s.replace(/^xt\{/g, '\text{');
-    s = s.replace(/\\(/g, '$').replace(/\\)/g, '$');
-    s = s.replace(/\\[/g, '$$').replace(/\\]/g, '$$');
+    s = s.replace(/\x09ext\{/g, '\\text{');
+    s = s.replace(/\x09imes/g, '\\times');
+    s = s.replace(/\x0crac\{/g, '\\frac{');
+    s = s.replace(/(?:^|(?<=\s))ext\{/g, '\\text{');
+    s = s.replace(/^xt\{/g, '\\text{');
+    s = s.replace(/\\\(/g, '$').replace(/\\\)/g, '$');
+    s = s.replace(/\\\[/g, '$$').replace(/\\\]/g, '$$');
 
-    const partes = s.split(/(\$\$[\s\S]*?\$\$|\$[^$
-]+?\$)/g);
+    const partes = s.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g);
     for (let idx = 0; idx < partes.length; idx++) {
       if (idx % 2 === 1) continue;
       let txt = partes[idx];
-      while (txt.indexOf('\text{') !== -1) {
-        const pos = txt.indexOf('\text{');
+      while (txt.indexOf('\\text{') !== -1) {
+        const pos = txt.indexOf('\\text{');
         const fin = leerGrupoLlaves(txt, pos + 5);
         const inner = fin > pos + 6 ? txt.slice(pos + 6, fin - 1) : txt.slice(pos + 6);
         txt = txt.slice(0, pos) + inner + txt.slice(fin);
       }
-      txt = txt.replace(/UNDEFINED\.\s*UNDEFINED/gi, 'SUCESIÓN REAL • PRÁCTICA');
-      txt = txt.replace(/UNDEFINED/gi, 'SUCESIÓN REAL');
+      txt = txt.replace(/UNDEFINED\.\s*UNDEFINED/gi, 'SUCESI\u00d3N REAL \u2022 PR\u00c1CTICA');
+      txt = txt.replace(/\bUNDEFINED\b/gi, 'SUCESI\u00d3N REAL');
       partes[idx] = envolverMatSuelta(txt);
     }
-    return partes.join('').replace(/[ 	]{2,}/g, ' ').trim();
+    return partes.join('').replace(/[ \t]{2,}/g, ' ').trim();
   };
 
   function limpiarNodoDOM(root) {
@@ -791,7 +801,22 @@
     }
   }
 
-  function esValorInvalidoNombre(val, cedula) {
+  function esNombreCompletoValido(val, cedula) {
+    const limpio = (val || '').trim().replace(/\s+/g, ' ');
+    if (!limpio) return false;
+    if (cedula && limpio === cedula.trim()) return false;
+    if (/\d/.test(limpio)) return false;
+    if (/^(none|null|undefined|sin nombre|n\/a)$/i.test(limpio)) return false;
+    if (!/^[A-Za-z\u00c1\u00c9\u00cd\u00d3\u00da\u00dc\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00d1\u00f1'\-\s]+$/.test(limpio)) return false;
+    const palabras = limpio.split(' ').filter(Boolean);
+    if (palabras.length < 2) return false;
+    const palabrasConLetras = palabras.filter(function(p) {
+      return /[A-Za-z\u00c1\u00c9\u00cd\u00d3\u00da\u00dc\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00d1\u00f1]{2,}/.test(p);
+    });
+    return palabrasConLetras.length >= 2;
+  }
+
+  function esValorBasuraAuto(val, cedula) {
     const v = (val || '').trim();
     if (!v) return true;
     if (cedula && v === cedula.trim()) return true;
@@ -820,7 +845,7 @@
   }
 
   function configurarCampoApellidosNombres() {
-    let inputCedula = buscarInputPorLabel(/c[eé]dula/i);
+    let inputCedula = buscarInputPorLabel(/c[e\u00e9]dula/i);
     if (!inputCedula) {
       inputCedula = document.querySelector('input[name*="cedula" i], input[id*="cedula" i]');
     }
@@ -846,13 +871,21 @@
       inputNombre.disabled = false;
       inputNombre.required = true;
       inputNombre.classList.add('nombre-editable-activo');
-      inputNombre.placeholder = 'Escribe tus Apellidos y Nombres completos';
+      inputNombre.placeholder = 'OBLIGATORIO: Apellidos y Nombres (Ej: P\u00e9rez L\u00f3pez Juan Carlos)';
+      inputNombre.title = 'Escribe primero tus Apellidos y luego tus Nombres';
 
-      if (esValorInvalidoNombre(inputNombre.value, ced)) {
+      if (inputNombre.parentElement && !inputNombre.parentElement.querySelector('.ayuda-apellidos-nombres')) {
+        const nota = document.createElement('small');
+        nota.className = 'ayuda-apellidos-nombres';
+        nota.textContent = '* Obligatorio escribir primero tus APELLIDOS y luego tus NOMBRES.';
+        inputNombre.parentElement.appendChild(nota);
+      }
+
+      if (!esNombreCompletoValido(inputNombre.value, ced)) {
         const guardado = ced ? localStorage.getItem('est_nombre_real_' + ced) : '';
-        if (guardado && !esValorInvalidoNombre(guardado, ced)) {
+        if (guardado && esNombreCompletoValido(guardado, ced)) {
           inputNombre.value = guardado;
-        } else {
+        } else if (esValorBasuraAuto(inputNombre.value, ced)) {
           inputNombre.value = '';
         }
       }
@@ -867,11 +900,12 @@
         get: function() { return desc.get.call(this); },
         set: function(nuevoVal) {
           const ced = inputCedula ? (inputCedula.value || '').trim() : '';
-          if (esValorInvalidoNombre(String(nuevoVal || ''), ced)) {
+          const strVal = String(nuevoVal || '');
+          if (esValorBasuraAuto(strVal, ced)) {
             const guardado = ced ? localStorage.getItem('est_nombre_real_' + ced) : '';
-            desc.set.call(this, (guardado && !esValorInvalidoNombre(guardado, ced)) ? guardado : '');
+            desc.set.call(this, (guardado && esNombreCompletoValido(guardado, ced)) ? guardado : '');
           } else {
-            desc.set.call(this, nuevoVal);
+            desc.set.call(this, strVal);
           }
           this.readOnly = false;
           this.disabled = false;
@@ -883,9 +917,21 @@
 
     inputNombre.addEventListener('input', function() {
       const ced = inputCedula ? (inputCedula.value || '').trim() : '';
-      const val = (inputNombre.value || '').trim();
-      if (ced && !esValorInvalidoNombre(val, ced) && /[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,}/.test(val)) {
-        localStorage.setItem('est_nombre_real_' + ced, val);
+      const val = (inputNombre.value || '').trim().replace(/\s+/g, ' ');
+      if (esNombreCompletoValido(val, ced)) {
+        inputNombre.classList.remove('nombre-incompleto-alerta');
+        if (ced) localStorage.setItem('est_nombre_real_' + ced, val);
+      }
+    });
+
+    inputNombre.addEventListener('blur', function() {
+      const ced = inputCedula ? (inputCedula.value || '').trim() : '';
+      const limpio = (inputNombre.value || '').trim().replace(/\s+/g, ' ');
+      if (limpio) inputNombre.value = limpio;
+      if (!esNombreCompletoValido(limpio, ced)) {
+        inputNombre.classList.add('nombre-incompleto-alerta');
+      } else {
+        inputNombre.classList.remove('nombre-incompleto-alerta');
       }
     });
 
@@ -898,18 +944,41 @@
       });
     }
 
+    function validarAntesDeEnviar(e) {
+      if (inputNombre.offsetParent === null) return true;
+      const ced = inputCedula ? (inputCedula.value || '').trim() : '';
+      const val = (inputNombre.value || '').trim().replace(/\s+/g, ' ');
+      if (!esNombreCompletoValido(val, ced)) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        inputNombre.classList.add('nombre-incompleto-alerta');
+        alert('Por favor, escribe OBLIGATORIAMENTE primero tus APELLIDOS y luego tus NOMBRES completos (por ejemplo: P\u00e9rez Garc\u00eda Juan Carlos).');
+        inputNombre.focus();
+        return false;
+      }
+      inputNombre.value = val;
+      if (ced) localStorage.setItem('est_nombre_real_' + ced, val);
+      return true;
+    }
+
     const form = inputNombre.closest('form');
     if (form && !form._validacionNombreActiva) {
       form._validacionNombreActiva = true;
-      form.addEventListener('submit', function(e) {
-        const ced = inputCedula ? (inputCedula.value || '').trim() : '';
-        const val = (inputNombre.value || '').trim();
-        if (esValorInvalidoNombre(val, ced) || !/[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,}/.test(val)) {
-          e.preventDefault();
-          alert('Por favor, escribe tus Apellidos y Nombres completos antes de enviar.');
-          inputNombre.focus();
+      form.addEventListener('submit', validarAntesDeEnviar, true);
+    }
+
+    if (!document._validacionBotonNombreActiva) {
+      document._validacionBotonNombreActiva = true;
+      document.addEventListener('click', function(e) {
+        const btn = e.target && e.target.closest ? e.target.closest('button, input[type="submit"]') : null;
+        if (!btn) return;
+        const txtBtn = (btn.textContent || btn.value || '').trim();
+        if (/^(enviar|finalizar|entregar|guardar\s+y\s+enviar)/i.test(txtBtn) || btn.type === 'submit') {
+          validarAntesDeEnviar(e);
         }
-      });
+      }, true);
     }
   }
 
