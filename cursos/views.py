@@ -1,14 +1,57 @@
-import json as _json_loads_views_orig
+import json as _json_views_orig
+from django.shortcuts import render as _django_render_views_orig
 try:
     from .modulo_ia import sanitizar_contenido_modulo_ia as _sanitizar_mod_views
 except Exception:
     _sanitizar_mod_views = None
 
+def _normalizar_ctx_modulo(val, profundidad=0):
+    if profundidad > 3 or _sanitizar_mod_views is None:
+        return val
+    if isinstance(val, dict):
+        if any(k in val for k in ('evaluacion', 'tarea_guiada', 'teoria', 'ejercicios')):
+            return _sanitizar_mod_views(val)
+        return {k: _normalizar_ctx_modulo(v, profundidad + 1) for k, v in val.items()}
+    if isinstance(val, str) and '"evaluacion"' in val:
+        try:
+            parsed = _json_views_orig.loads(val)
+            if isinstance(parsed, dict) and 'evaluacion' in parsed:
+                return _json_views_orig.dumps(_sanitizar_mod_views(parsed), ensure_ascii=False)
+        except Exception:
+            pass
+    if hasattr(val, '__dict__'):
+        for attr in ('contenido_json', 'contenido', 'datos', 'datos_json', 'modulo_json'):
+            if hasattr(val, attr):
+                raw = getattr(val, attr)
+                if isinstance(raw, dict) and 'evaluacion' in raw:
+                    try:
+                        setattr(val, attr, _sanitizar_mod_views(raw))
+                    except Exception:
+                        pass
+                elif isinstance(raw, str) and '"evaluacion"' in raw:
+                    try:
+                        parsed = _json_views_orig.loads(raw)
+                        if isinstance(parsed, dict) and 'evaluacion' in parsed:
+                            setattr(val, attr, _json_views_orig.dumps(_sanitizar_mod_views(parsed), ensure_ascii=False))
+                    except Exception:
+                        pass
+    return val
+
 def _json_loads_modulo_safe(s, *a, **kw):
-    res = _json_loads_views_orig.loads(s, *a, **kw)
+    res = _json_views_orig.loads(s, *a, **kw)
     if _sanitizar_mod_views and isinstance(res, dict) and any(k in res for k in ('evaluacion', 'tarea_guiada', 'teoria', 'ejercicios')):
         return _sanitizar_mod_views(res)
     return res
+
+def _json_dumps_modulo_safe(obj, *a, **kw):
+    if _sanitizar_mod_views and isinstance(obj, dict) and any(k in obj for k in ('evaluacion', 'tarea_guiada', 'teoria', 'ejercicios')):
+        obj = _sanitizar_mod_views(obj)
+    return _json_views_orig.dumps(obj, *a, **kw)
+
+def _render_modulo_safe(request, template_name, context=None, *a, **kw):
+    if isinstance(context, dict):
+        context = _normalizar_ctx_modulo(context)
+    return _django_render_views_orig(request, template_name, context, *a, **kw)
 
 import base64
 import csv
@@ -227,7 +270,7 @@ def calificar_cuaderno_con_gemini(tarea, archivos):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
     req = urllib.request.Request(
         url,
-        data=json.dumps(payload).encode('utf-8'),
+        data=_json_dumps_modulo_safe(payload).encode('utf-8'),
         headers={'Content-Type': 'application/json'},
         method='POST'
     )
@@ -419,7 +462,7 @@ def subir_tarea(request, tarea_id):
                         'observacion_ia': observacion_ia,
                     }
                 )
-                return render(request, 'cursos/tarea_exitosa.html', {
+                return _render_modulo_safe(request, 'cursos/tarea_exitosa.html', {
                     'tarea': tarea,
                     'tipo_tarea': tipo,
                     'estudiante': estudiante,
@@ -435,7 +478,7 @@ def subir_tarea(request, tarea_id):
         except EstudiantePerfil.DoesNotExist:
             error = "La cédula ingresada no está registrada en el sistema."
 
-    return render(request, 'cursos/subir_tarea.html', {
+    return _render_modulo_safe(request, 'cursos/subir_tarea.html', {
         'tarea': tarea,
         'tipo_tarea': tipo,
         'error': error,
@@ -469,7 +512,7 @@ def ver_evaluacion(request, evaluacion_id):
         except EstudiantePerfil.DoesNotExist:
             error = "La cédula ingresada no está registrada en el sistema. Verifica que no tenga espacios ni guiones."
 
-    return render(request, 'cursos/evaluacion.html', {
+    return _render_modulo_safe(request, 'cursos/evaluacion.html', {
         'evaluacion': evaluacion,
         'enlaces': enlaces,
         'error': error,
@@ -542,7 +585,7 @@ def portal_estudiante(request):
         except EstudiantePerfil.DoesNotExist:
             error = "La cédula ingresada no está registrada en la plataforma."
 
-    return render(request, 'cursos/portal_estudiante.html', {
+    return _render_modulo_safe(request, 'cursos/portal_estudiante.html', {
         'podio_top5': list(EstudiantePerfil.objects.filter(curso=estudiante.curso, retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE').order_by('-xp_total', 'apellidos_nombres')[:5]) if 'estudiante' in locals() and estudiante and getattr(estudiante, 'curso', None) else [],
         'error': error,
         'estudiante': estudiante,
@@ -634,7 +677,7 @@ def panel_docente(request):
         total_pendientes = total_nomina - total_rendidos
         promedio = round(sum(notas_validas) / total_rendidos, 2) if total_rendidos > 0 else 0.0
 
-        return render(request, 'cursos/panel_docente.html', {
+        return _render_modulo_safe(request, 'cursos/panel_docente.html', {
             'vista': 'tareas',
             'muestra_activa': muestra_activa,
             'cursos': cursos,
@@ -710,7 +753,7 @@ def panel_docente(request):
     total_pendientes = total_nomina - total_rendidos
     promedio = round(sum(notas_validas) / total_rendidos, 2) if total_rendidos > 0 else 0.0
 
-    return render(request, 'cursos/panel_docente.html', {
+    return _render_modulo_safe(request, 'cursos/panel_docente.html', {
         'vista': 'lecciones',
         'muestra_activa': muestra_activa,
         'cursos': cursos,
