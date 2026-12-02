@@ -530,43 +530,52 @@
 </script>
 
 
+
 <!-- === INICIO MODO OFFLINE CELULAR + TAMANO DE LETRA === -->
 <style id="docente-mobile-font-offline-style">
   :root {
-    --docente-font-scale: 1.08;
+    --docente-font-scale: 1.20;
   }
   html {
-    font-size: calc(16px * var(--docente-font-scale)) !important;
+    font-size: calc(17px * var(--docente-font-scale)) !important;
     -webkit-text-size-adjust: 100%;
   }
   body {
-    font-size: 1rem !important;
-    line-height: 1.45 !important;
+    font-size: 1.05rem !important;
+    line-height: 1.5 !important;
   }
   table th, table td {
-    font-size: 0.96rem !important;
-    padding-top: 9px !important;
-    padding-bottom: 9px !important;
+    font-size: 1.06rem !important;
+    padding: 11px 9px !important;
+    vertical-align: middle !important;
+  }
+  table th span, table th div, table th a, table th strong, table th b, table th label,
+  table td span, table td div, table td a, table td strong, table td b, table td label,
+  .card-body p, .card-body span, .card-body label, .list-group-item {
+    font-size: 1.04rem !important;
+    line-height: 1.4 !important;
+  }
+  small, .small, table td small, table th small {
+    font-size: 0.94rem !important;
   }
   input, select, textarea, button, .btn {
-    font-size: 0.98rem !important;
+    font-size: 1.05rem !important;
+  }
+  input[type="text"], input[type="number"], select {
+    min-height: 42px !important;
+    padding: 6px 10px !important;
+  }
+  button, .btn {
+    min-height: 42px !important;
+    padding: 7px 14px !important;
   }
   @media (max-width: 768px) {
     html {
-      font-size: calc(16.5px * var(--docente-font-scale)) !important;
+      font-size: calc(17.5px * var(--docente-font-scale)) !important;
     }
     table th, table td {
-      font-size: 0.98rem !important;
-      padding: 10px 8px !important;
-    }
-    input[type="text"], input[type="number"], select {
-      min-height: 38px !important;
-      font-size: 1rem !important;
-      padding: 4px 8px !important;
-    }
-    button, .btn {
-      min-height: 38px !important;
-      font-size: 0.98rem !important;
+      font-size: 1.08rem !important;
+      padding: 12px 9px !important;
     }
   }
   #barra-offline-docente {
@@ -578,10 +587,10 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 8px 12px;
+    padding: 9px 12px;
     background: #0f172a;
     color: #f8fafc;
-    font-size: 0.92rem !important;
+    font-size: 0.95rem !important;
     border-bottom: 2px solid #38bdf8;
     box-shadow: 0 2px 8px rgba(0,0,0,0.2);
   }
@@ -595,15 +604,15 @@
     gap: 6px;
   }
   #barra-offline-docente button {
-    min-height: 32px !important;
-    padding: 4px 10px !important;
+    min-height: 36px !important;
+    padding: 5px 12px !important;
     border-radius: 6px;
     border: 1px solid rgba(255,255,255,0.35);
     background: #1e293b;
     color: #fff;
     font-weight: 700;
     cursor: pointer;
-    font-size: 0.9rem !important;
+    font-size: 0.95rem !important;
   }
   #barra-offline-docente button.btn-sync {
     background: #0284c7;
@@ -616,7 +625,7 @@
   if (window.__docenteOfflineInit) return;
   window.__docenteOfflineInit = true;
 
-  const SCALE_KEY = "docente_font_scale_v1";
+  const SCALE_KEY = "docente_font_scale_v2";
   const QUEUE_KEY = "docente_offline_queue_v1";
   const STATE_KEY = "docente_offline_state_" + location.pathname;
 
@@ -624,10 +633,10 @@
     navigator.serviceWorker.register("/sw-docente.js", { scope: "/" }).catch(function () {});
   }
 
-  let scale = parseFloat(localStorage.getItem(SCALE_KEY) || "1.08");
-  if (isNaN(scale) || scale < 0.95 || scale > 1.45) scale = 1.08;
+  let scale = parseFloat(localStorage.getItem(SCALE_KEY) || "1.20");
+  if (isNaN(scale) || scale < 1.0 || scale > 1.65) scale = 1.20;
   function aplicarEscala(val) {
-    scale = Math.min(1.45, Math.max(0.95, Math.round(val * 100) / 100));
+    scale = Math.min(1.65, Math.max(1.0, Math.round(val * 100) / 100));
     document.documentElement.style.setProperty("--docente-font-scale", String(scale));
     localStorage.setItem(SCALE_KEY, String(scale));
   }
@@ -805,8 +814,8 @@
         '<button type="button" id="btn-sync-ahora" class="btn-sync">Sincronizar</button>' +
       '</div>';
     document.body.insertBefore(barraEl, document.body.firstChild);
-    document.getElementById("btn-font-menos").addEventListener("click", function () { aplicarEscala(scale - 0.06); });
-    document.getElementById("btn-font-mas").addEventListener("click", function () { aplicarEscala(scale + 0.06); });
+    document.getElementById("btn-font-menos").addEventListener("click", function () { aplicarEscala(scale - 0.08); });
+    document.getElementById("btn-font-mas").addEventListener("click", function () { aplicarEscala(scale + 0.08); });
     document.getElementById("btn-sync-ahora").addEventListener("click", function () { sincronizarPendientes(true); });
     restaurarEstadoCamposSiOffline();
     actualizarBarra();
