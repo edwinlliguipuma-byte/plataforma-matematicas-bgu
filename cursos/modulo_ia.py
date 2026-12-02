@@ -1,3 +1,331 @@
+# === INICIO SANITIZADOR MATEMATICO IA ===
+import json as _json_orig_ia
+import re as _re_ia
+import unicodedata as _ud_ia
+
+REGLAS_MATEMATICAS_Y_SUCESIONES_IA = (
+    "\nREGLAS OBLIGATORIAS DE ESCRITURA MATEMATICA Y CONTENIDO (CUMPLIMIENTO ESTRICTO):\n"
+    "1. FORMATO DE TEXTO Y LATEX (PROHIBIDO USAR \\text{...} PARA ORACIONES):\n"
+    "   - Escribe TODA la explicacion y enunciados en espanol normal FUERA de los signos de dolar ($ ... $).\n"
+    "   - NUNCA encierres oraciones en espanol dentro de \\text{...}. Ejemplo PROHIBIDO: \\text{Determine el termino } a_3. Ejemplo CORRECTO: Determine el termino $a_3$ de la sucesion $a_n = n^{\\frac{3}{2}} - n^{-\\frac{1}{2}}$.\n"
+    "   - Encierra UNICAMENTE las expresiones matematicas, variables ($a_n$, $a_1$, $n$), exponentes ($n^{-1}$, $n^{\\frac{3}{2}}$), fracciones ($\\frac{n+1}{2n-1}$), raices ($\\sqrt{3}$), desigualdades ($a_{n+1} > a_n$) y conjuntos ($\\mathbb{N}$, \\mathbb{R}$) entre signos de dolar simples $ ... $.\n"
+    "   - Dentro del JSON, escapa siempre la barra invertida doble (\\frac, \\sqrt, \\le, \\ge, \\neq, \\cdot, \\mathbb).\n"
+    "   - En resultado_final, escribe la formula en $ ... $ y la clasificacion en espanol normal fuera de $ ... $, por ejemplo: $a_1 = 2,\\; a_2 = 2,\\; a_3 = 2,\\; a_4 = 2$ - Sucesion constante.\n"
+    "2. METADATOS OBLIGATORIOS EN CADA EJERCICIO Y PREGUNTA:\n"
+    "   - Incluye siempre los campos tipo='Sucesiones Reales', categoria='Sucesion Numerica Real', nivel='Basico' (o 'Intermedio' / 'Aplicacion') y dificultad='Media' para que nunca aparezca undefined.\n"
+    "3. ENFOQUE TEMATICO EXCLUSIVO EN SUCESIONES NUMERICAS REALES (SI EL TEMA ES SUCESIONES):\n"
+    "   - Centra el 100% de la teoria, ejemplos, tarea guiada (6 ejercicios), deber (10 ejercicios) y evaluacion (10 preguntas) EXCLUSIVAMENTE en Sucesiones Numericas Reales ($a_n : \\mathbb{N} \\to \\mathbb{R}$):\n"
+    "     a) Calculo de terminos a partir del termino general $a_n$ (polinomicos, racionales/fraccionarios, con radicales, exponentes negativos/fraccionarios y alternantes con $(-1)^n$ o $(-1)^{n+1}$).\n"
+    "     b) Identificacion o deduccion del termino general $a_n$ a partir de los primeros terminos de una sucesion real.\n"
+    "     c) Sucesiones definidas por leyes de recurrencia (ejemplo: $a_n = 2a_{n-1} - 1$, $a_n = a_{n-1} + a_{n-2}$).\n"
+    "     d) Monotonia de sucesiones reales: estrictamente creciente ($a_{n+1} > a_n$), creciente ($a_{n+1} \\ge a_n$), estrictamente decreciente ($a_{n+1} < a_n$), decreciente ($a_{n+1} \\le a_n$), constante ($a_{n+1} = a_n$) y oscilante/no monotona.\n"
+    "     e) Acotacion de sucesiones reales: cota superior, cota inferior, sucesion acotada ($m \\le a_n \\le M$) y comportamiento de terminos para $n$ grande (ej. $a_n = \\frac{1}{n}$, $a_n = \\frac{n}{n+1}$).\n"
+    "   - PROHIBICION ABSOLUTA: NO incluyas NINGUNA pregunta, formula ni mencion sobre progresiones aritmeticas (diferencia comun $d$, $a_n = a_1 + (n-1)d$, suma $S_n$ de progresion aritmetica) ni sobre progresiones geometricas (razon comun $r$, $a_n = a_1 r^{n-1}$, suma $S_n$ de progresion geometrica). Tampoco uses los terminos 'sucesion aritmetica' ni 'sucesion geometrica'.\n"
+)
+
+_BANCO_SUCESIONES_REALES = [
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Basico",
+        "dificultad": "Media",
+        "pregunta": "Dada la sucesion real definida por $a_n = \\frac{2n^2 - 1}{n + 2}$, cual es el valor del cuarto termino $a_4$?",
+        "enunciado": "Dada la sucesion real definida por $a_n = \\frac{2n^2 - 1}{n + 2}$, cual es el valor del cuarto termino $a_4$?",
+        "opciones": ["$\\frac{31}{6}$", "$\\frac{15}{6}$", "$\\frac{33}{6}$", "$\\frac{31}{4}$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Sustituimos $n = 4$ en el termino general: $a_4 = \\frac{2(4)^2 - 1}{4 + 2} = \\frac{32 - 1}{6} = \\frac{31}{6}$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Sucesion Numerica Real",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "pregunta": "Determine el tercer termino $a_3$ de la sucesion real $a_n = (-1)^n \\cdot \\frac{3n + 1}{2n - 1}$.",
+        "enunciado": "Determine el tercer termino $a_3$ de la sucesion real $a_n = (-1)^n \\cdot \\frac{3n + 1}{2n - 1}$.",
+        "opciones": ["$-2$", "$2$", "$-\\frac{10}{7}$", "$\\frac{10}{5}$"],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Para $n = 3$, $(-1)^3 = -1$ y $\\frac{3(3)+1}{2(3)-1} = \\frac{10}{5} = 2$, por lo que $a_3 = -2$."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Monotonia de Sucesiones",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "pregunta": "Como se clasifica segun su monotonia la sucesion real $a_n = \\frac{n}{n + 1}$ para todo $n \\in \\mathbb{N}$?",
+        "enunciado": "Como se clasifica segun su monotonia la sucesion real $a_n = \\frac{n}{n + 1}$ para todo $n \\in \\mathbb{N}$?",
+        "opciones": [
+            "Estrictamente creciente ($a_{n+1} > a_n$)",
+            "Estrictamente decreciente ($a_{n+1} < a_n$)",
+            "Constante ($a_{n+1} = a_n$)",
+            "Oscilante o no monotona"
+        ],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Calculando los primeros terminos: $a_1 = \\frac{1}{2}$, $a_2 = \\frac{2}{3}$, $a_3 = \\frac{3}{4}$. Como $a_{n+1} - a_n = \\frac{1}{(n+1)(n+2)} > 0$, es estrictamente creciente."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Acotacion de Sucesiones",
+        "nivel": "Aplicacion",
+        "dificultad": "Media",
+        "pregunta": "Para la sucesion real $a_n = \\frac{1}{n}$ con $n \\in \\mathbb{N} = \\{1, 2, 3, \\dots\\}$, cual afirmacion es correcta respecto a su acotacion?",
+        "enunciado": "Para la sucesion real $a_n = \\frac{1}{n}$ con $n \\in \\mathbb{N} = \\{1, 2, 3, \\dots\\}$, cual afirmacion es correcta respecto a su acotacion?",
+        "opciones": [
+            "Esta acotada inferiormente por $0$ y superiormente por $1$ ($0 < a_n \\le 1$)",
+            "No tiene cota superior ni cota inferior",
+            "Esta acotada inferiormente por $1$ y no tiene cota superior",
+            "Su cota superior minima es $0$"
+        ],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "Como $n \\ge 1$, todos los terminos cumplen $0 < \\frac{1}{n} \\le 1$; por tanto, esta acotada tanto superiormente ($M = 1$) como inferiormente ($m = 0$)."
+    },
+    {
+        "tipo": "Sucesiones Reales",
+        "categoria": "Termino General",
+        "nivel": "Intermedio",
+        "dificultad": "Media",
+        "pregunta": "Cual es el termino general $a_n$ que genera la sucesion real $\\frac{1}{2}, \\frac{2}{5}, \\frac{3}{10}, \\frac{4}{17}, \\dots$?",
+        "enunciado": "Cual es el termino general $a_n$ que genera la sucesion real $\\frac{1}{2}, \\frac{2}{5}, \\frac{3}{10}, \\frac{4}{17}, \\dots$?",
+        "opciones": [
+            "$a_n = \\frac{n}{n^2 + 1}$",
+            "$a_n = \\frac{n}{2n + 1}$",
+            "$a_n = \\frac{n + 1}{n^2 + 1}$",
+            "$a_n = \\frac{2n - 1}{n^2 + 1}$"
+        ],
+        "respuesta_correcta": 0,
+        "correcta": 0,
+        "explicacion": "El numerador coincide con $n$ ($1, 2, 3, 4$) y el denominador es $n^2 + 1$ ($1^2+1=2$, $2^2+1=5$, $3^2+1=10$, $4^2+1=17$)."
+    },
+]
+
+def _leer_grupo_llaves_ia(s, idx):
+    if idx >= len(s) or s[idx] != "{":
+        return idx
+    depth = 1
+    i = idx + 1
+    while i < len(s) and depth > 0:
+        if s[i] == "{":
+            depth += 1
+        elif s[i] == "}":
+            depth -= 1
+        i += 1
+    return i
+
+def _envolver_matematica_suelta_ia(txt):
+    n = len(txt)
+    out = []
+    i = 0
+
+    def _consumir_atomo(pos):
+        p = pos
+        if p >= n:
+            return pos
+        if txt[p] == "\\":
+            m = _re_ia.match(r"\\[a-zA-Z]+", txt[p:])
+            if m:
+                p += len(m.group(0))
+                if p < n and txt[p] == "[":
+                    end_b = txt.find("]", p)
+                    if end_b != -1:
+                        p = end_b + 1
+                while p < n and txt[p] == "{":
+                    p = _leer_grupo_llaves_ia(txt, p)
+                while p < n and txt[p] in "^_":
+                    p += 1
+                    if p < n and txt[p] == "{":
+                        p = _leer_grupo_llaves_ia(txt, p)
+                    elif p < n and _re_ia.match(r"[A-Za-z0-9\-]", txt[p]):
+                        p += 1
+                return p
+            return pos
+
+        if txt[p] in "([":
+            cierre = ")" if txt[p] == "(" else "]"
+            depth = 1
+            q = p + 1
+            while q < n and depth > 0:
+                if txt[q] == txt[p]:
+                    depth += 1
+                elif txt[q] == cierre:
+                    depth -= 1
+                q += 1
+            if depth == 0:
+                interno = txt[p + 1:q - 1]
+                tiene_math = bool(_re_ia.search(r"[\\^_=<>+\-*/]|[a-zA-Z]_[0-9a-zA-Z{]", interno))
+                tiene_exp_post = q < n and txt[q] in "^_"
+                if tiene_math or tiene_exp_post:
+                    p = q
+                    while p < n and txt[p] in "^_":
+                        p += 1
+                        if p < n and txt[p] == "{":
+                            p = _leer_grupo_llaves_ia(txt, p)
+                        elif p < n and _re_ia.match(r"[A-Za-z0-9\-]", txt[p]):
+                            p += 1
+                    return p
+            return pos
+
+        m_id = _re_ia.match(r"[A-Za-z0-9]+", txt[p:])
+        if m_id:
+            p2 = p + len(m_id.group(0))
+            if p2 < n and txt[p2] in "^_":
+                p = p2
+                while p < n and txt[p] in "^_":
+                    p += 1
+                    if p < n and txt[p] == "{":
+                        p = _leer_grupo_llaves_ia(txt, p)
+                    elif p < n and _re_ia.match(r"[A-Za-z0-9\-]", txt[p]):
+                        p += 1
+                return p
+            if len(m_id.group(0)) == 1 and _re_ia.match(r"\s*(?:=|<=|>=|!=|<|>|\\le|\\ge|\\neq|\\in)", txt[p2:]):
+                return p2
+        return pos
+
+    while i < n:
+        if i > 0 and _re_ia.match(r"[A-Za-z0-9_]", txt[i - 1]):
+            out.append(txt[i])
+            i += 1
+            continue
+
+        fin = _consumir_atomo(i)
+        if fin > i:
+            while fin < n:
+                m_op = _re_ia.match(
+                    r"\s*(?:=|<=|>=|!=|<|>|\\le|\\ge|\\neq|\\in|\\cdot|\\times|\+|-|\*|/)\s*",
+                    txt[fin:],
+                )
+                if not m_op:
+                    break
+                despues_op = fin + len(m_op.group(0))
+                fin_sig = _consumir_atomo(despues_op)
+                if fin_sig == despues_op:
+                    m_simple = _re_ia.match(r"(?:-?\d+(?:\.\d+)?|[a-zA-Z])(?![a-zA-Z]{2,})", txt[despues_op:])
+                    if m_simple:
+                        fin_sig = despues_op + len(m_simple.group(0))
+                if fin_sig > despues_op:
+                    fin = fin_sig
+                else:
+                    break
+
+            expr = txt[i:fin].strip()
+            if _re_ia.search(r"[\\^_=<>]", expr):
+                out.append(f"${expr}$")
+                i = fin
+                continue
+
+        out.append(txt[i])
+        i += 1
+
+    return "".join(out)
+
+def limpiar_latex_esp_ia(texto):
+    if not isinstance(texto, str) or not texto:
+        return texto
+    s = texto
+    s = s.replace("\x09ext{", "\\text{")
+    s = s.replace("\x09imes", "\\times")
+    s = s.replace("\x09heta", "\\theta")
+    s = s.replace("\x09an", "\\tan")
+    s = _re_ia.sub(r"\x09o(?![a-zA-Z])", r"\\to", s)
+    s = s.replace("\x0crac{", "\\frac{")
+    s = s.replace("\x0dight", "\\right")
+    s = s.replace("\x08eta", "\\beta")
+    s = s.replace("\x08ar{", "\\bar{")
+    s = _re_ia.sub(r"(?:^|(?<=\s))ext\{", r"\\text{", s)
+    s = _re_ia.sub(r"^xt\{", r"\\text{", s)
+    s = s.replace("\\(", "$").replace("\\)", "$")
+    s = s.replace("\\[", "$$").replace("\\]", "$$")
+
+    partes = _re_ia.split(r"(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)", s)
+    resultado = []
+    for idx, parte in enumerate(partes):
+        if idx % 2 == 1:
+            resultado.append(parte)
+            continue
+        txt = parte
+        while "\\text{" in txt:
+            m = _re_ia.search(r"\\text\{", txt)
+            if not m:
+                break
+            start = m.start()
+            end_grp = _leer_grupo_llaves_ia(txt, m.end() - 1)
+            inner = txt[m.end():end_grp - 1] if end_grp > m.end() else txt[m.end():]
+            txt = txt[:start] + inner + txt[end_grp:]
+        txt = _envolver_matematica_suelta_ia(txt)
+        resultado.append(txt)
+
+    final = "".join(resultado)
+    final = _re_ia.sub(r"[ \t]{2,}", " ", final).strip()
+    return final
+
+def _es_progresion_prohibida(texto):
+    if not isinstance(texto, str):
+        return False
+    norm = _ud_ia.normalize("NFKD", texto)
+    norm = "".join(c for c in norm if not _ud_ia.combining(c)).lower()
+    patrones = (
+        "progresion aritmetica",
+        "progresiones aritmeticas",
+        "sucesion aritmetica",
+        "sucesiones aritmeticas",
+        "progresion geometrica",
+        "progresiones geometricas",
+        "sucesion geometrica",
+        "sucesiones geometricas",
+        "diferencia comun",
+        "razon comun",
+    )
+    return any(p in norm for p in patrones)
+
+def sanitizar_contenido_modulo_ia(data, tema_hint=""):
+    if isinstance(data, str):
+        return limpiar_latex_esp_ia(data)
+    if isinstance(data, list):
+        return [sanitizar_contenido_modulo_ia(x, tema_hint) for x in data]
+    if isinstance(data, dict):
+        limpio = {}
+        for k, v in data.items():
+            limpio[k] = sanitizar_contenido_modulo_ia(v, tema_hint)
+
+        if any(campo in limpio for campo in ("pregunta", "enunciado", "opciones")):
+            if not limpio.get("tipo") or str(limpio.get("tipo")).strip().lower() == "undefined":
+                limpio["tipo"] = "Sucesiones Reales"
+            if not limpio.get("categoria") or str(limpio.get("categoria")).strip().lower() == "undefined":
+                limpio["categoria"] = "Sucesion Numerica Real"
+            if not limpio.get("nivel") or str(limpio.get("nivel")).strip().lower() == "undefined":
+                limpio["nivel"] = "Practica"
+            if not limpio.get("dificultad") or str(limpio.get("dificultad")).strip().lower() == "undefined":
+                limpio["dificultad"] = "Media"
+
+            texto_q = f"{limpio.get('pregunta', '')} {limpio.get('enunciado', '')} {limpio.get('explicacion', '')}"
+            if _es_progresion_prohibida(texto_q):
+                idx_b = abs(hash(texto_q)) % len(_BANCO_SUCESIONES_REALES)
+                reemplazo = dict(_BANCO_SUCESIONES_REALES[idx_b])
+                for rk, rv in reemplazo.items():
+                    limpio[rk] = sanitizar_contenido_modulo_ia(rv, tema_hint)
+
+        return limpio
+    return data
+
+def _json_loads_sanitizado_ia(s, *args, **kwargs):
+    obj = _json_orig_ia.loads(s, *args, **kwargs)
+    if isinstance(obj, (dict, list)):
+        return sanitizar_contenido_modulo_ia(obj)
+    return obj
+
+def _envolver_sanitizador_ia(fn):
+    def _wrapped(*args, **kwargs):
+        res = fn(*args, **kwargs)
+        if isinstance(res, (dict, list)):
+            return sanitizar_contenido_modulo_ia(res)
+        return res
+    _wrapped.__name__ = fn.__name__
+    _wrapped.__doc__ = fn.__doc__
+    return _wrapped
+# === FIN SANITIZADOR MATEMATICO IA ===
+
 from django.utils.dateparse import parse_datetime
 def _nivel_bgu(n):
     u=(n or "").upper()
@@ -141,7 +469,7 @@ def _gemini_url(k):
     ]
     try:
         u = f"https://generativelanguage.googleapis.com/v1beta/models?key={k}"
-        d = json.loads(urllib.request.urlopen(u, timeout=15).read().decode("utf-8"))
+        d = _json_loads_sanitizado_ia(urllib.request.urlopen(u, timeout=15).read().decode("utf-8"))
         ms = [
             m["name"] for m in d.get("models", [])
             if "generateContent" in m.get("supportedGenerationMethods", [])
@@ -205,9 +533,9 @@ def _llamar_gemini_json(api_key, base_url, parts):
             )
             try:
                 with urllib.request.urlopen(req, timeout=115) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
+                    data = _json_loads_sanitizado_ia(resp.read().decode("utf-8"))
                 raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
-                return json.loads(raw_text)
+                return _json_loads_sanitizado_ia(raw_text)
             except urllib.error.HTTPError as he:
                 err_txt = ""
                 try:
@@ -232,6 +560,7 @@ def _llamar_gemini_json(api_key, base_url, parts):
     raise Exception("No se pudo obtener respuesta de Gemini.")
 
 
+@_envolver_sanitizador_ia
 @staff_member_required
 def panel_docente_institucional(request):
     try:
@@ -634,6 +963,7 @@ def _normalizar_contenido_buho(parsed, titulo=""):
 
 
 
+@_envolver_sanitizador_ia
 def crear_modulo_ia(request):
     try:
         migrar_evaluaciones_sin_sobrescribir()
@@ -973,13 +1303,14 @@ def _construir_nomina_modulo(modulo):
     return nomina_map
 
 
+@_envolver_sanitizador_ia
 def ver_modulo_interactivo(request, modulo_id):
     try:
         reparar_registros_corruptos()
     except Exception:
         pass
     modulo = get_object_or_404(ModuloInteractivo, id=modulo_id)
-    contenido = json.loads(modulo.contenido_json)
+    contenido = _json_loads_sanitizado_ia(modulo.contenido_json)
     contenido = _normalizar_contenido_buho(dict(contenido) if isinstance(contenido, dict) else {}, getattr(modulo, "titulo", ""))
     nomina_map = _construir_nomina_modulo(modulo)
     nomina_json_str = json.dumps(nomina_map, ensure_ascii=False)
@@ -1033,6 +1364,7 @@ def ver_modulo_interactivo(request, modulo_id):
     )
 
 
+@_envolver_sanitizador_ia
 def api_buscar_estudiante(request):
     cedula = request.GET.get("cedula", "").strip()
     est = EstudiantePerfil.objects.filter(cedula=cedula).select_related("curso", "user").first()
@@ -1057,11 +1389,12 @@ def api_buscar_estudiante(request):
     )
 
 
+@_envolver_sanitizador_ia
 @require_POST
 def api_guardar_evaluacion_modulo(request, modulo_id):
     modulo = get_object_or_404(ModuloInteractivo, id=modulo_id)
     try:
-        body = json.loads(request.body.decode("utf-8"))
+        body = _json_loads_sanitizado_ia(request.body.decode("utf-8"))
         cedula = str(body.get("cedula", "")).strip()
         aciertos = int(body.get("aciertos", 0))
         total = int(body.get("total", 20)) or 20
@@ -1154,6 +1487,7 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
         return JsonResponse({"ok": False, "mensaje": str(e)}, status=400)
 
 
+@_envolver_sanitizador_ia
 @staff_member_required
 def centro_esquelas(request):
     cursos = list(CursoBGU.objects.all().order_by("nombre"))
@@ -1275,6 +1609,7 @@ def centro_esquelas(request):
     )
 
 
+@_envolver_sanitizador_ia
 @staff_member_required
 def imprimir_esquela(request, estudiante_id):
     est = get_object_or_404(EstudiantePerfil, id=estudiante_id)

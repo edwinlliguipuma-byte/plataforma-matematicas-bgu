@@ -1342,5 +1342,119 @@
 })();
 </script>
 
+<!-- INICIO PARCHE TIPOGRAFIA KATEX -->
+<style>
+  .resultado-final, [class*="resultado"] {
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+    overflow-x: auto !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    line-height: 1.6 !important;
+  }
+  .katex {
+    font-size: 1.06em !important;
+    white-space: nowrap;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 0;
+    max-width: 100%;
+  }
+</style>
+<script>
+(function() {
+  function leerGrupoLlaves(s, idx) {
+    if (idx >= s.length || s[idx] !== '{') return idx;
+    let depth = 1, i = idx + 1;
+    while (i < s.length && depth > 0) {
+      if (s[i] === '{') depth++;
+      else if (s[i] === '}') depth--;
+      i++;
+    }
+    return i;
+  }
+
+  function envolverMatSuelta(txt) {
+    let out = txt;
+    out = out.replace(/(?<![$\A-Za-z0-9_])((?:[a-zA-Z]_(?:\{[^{}]+\}|[a-zA-Z0-9]+)|\\(?:frac|sqrt|mathbb)[^{]*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}(?:\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})?)(?:\s*(?:=|<=|>=|<|>|\\le|\\ge|\\neq|\+|-|\*|\/|\\cdot)\s*(?:[a-zA-Z0-9_\^\{\}\\\(\)\[\]\+\-\*/\.,]+))*)/g, function(m) {
+      return '$' + m.trim() + '$';
+    });
+    return out;
+  }
+
+  window.limpiarTextoMatematico = function(texto) {
+    if (typeof texto !== 'string' || !texto) return texto;
+    let s = texto;
+    s = s.replace(/\x09ext\{/g, '\\text{');
+    s = s.replace(/\x09imes/g, '\\times');
+    s = s.replace(/\x0crac\{/g, '\\frac{');
+    s = s.replace(/(?:^|(?<=\s))ext\{/g, '\\text{');
+    s = s.replace(/^xt\{/g, '\\text{');
+    s = s.replace(/\\\(/g, '$').replace(/\\\)/g, '$');
+    s = s.replace(/\\\[/g, '$$').replace(/\\\]/g, '$$');
+
+    const partes = s.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g);
+    for (let idx = 0; idx < partes.length; idx++) {
+      if (idx % 2 === 1) continue;
+      let txt = partes[idx];
+      while (txt.indexOf('\\text{') !== -1) {
+        const pos = txt.indexOf('\\text{');
+        const fin = leerGrupoLlaves(txt, pos + 5);
+        const inner = fin > pos + 6 ? txt.slice(pos + 6, fin - 1) : txt.slice(pos + 6);
+        txt = txt.slice(0, pos) + inner + txt[fin];
+      }
+      txt = txt.replace(/UNDEFINED\.\s*UNDEFINED/gi, 'SUCESI\u00d3N REAL \u2022 PR\u00c1CTICA');
+      txt = txt.replace(/\bUNDEFINED\b/gi, 'SUCESI\u00d3N REAL');
+      partes[idx] = envolverMatSuelta(txt);
+    }
+    return partes.join('').replace(/[ \t]{2,}/g, ' ').trim();
+  };
+
+  function limpiarNodoDOM(root) {
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const nodos = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      if (n.parentElement && ['SCRIPT', 'STYLE', 'TEXTAREA'].indexOf(n.parentElement.tagName) === -1) {
+        nodos.push(n);
+      }
+    }
+    nodos.forEach(function(tn) {
+      const orig = tn.nodeValue;
+      const nuevo = window.limpiarTextoMatematico(orig);
+      if (nuevo !== orig) tn.nodeValue = nuevo;
+    });
+    if (typeof window.renderMathInElement === 'function') {
+      window.renderMathInElement(root, {
+        delimiters: [
+          {left: '$$', right: '$$', display: true},
+          {left: '$', right: '$', display: false}
+        ],
+        throwOnError: false
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    limpiarNodoDOM(document.body);
+    let timer = null;
+    const obs = new MutationObserver(function() {
+      clearTimeout(timer);
+      timer = setTimeout(function() {
+        obs.disconnect();
+        limpiarNodoDOM(document.body);
+        obs.observe(document.body, {childList: true, subtree: true});
+      }, 80);
+    });
+    obs.observe(document.body, {childList: true, subtree: true});
+  });
+})();
+</script>
+<!-- FIN PARCHE TIPOGRAFIA KATEX -->
+
 </body>
 </html>
