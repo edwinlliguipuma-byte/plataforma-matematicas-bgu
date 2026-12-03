@@ -205,8 +205,8 @@ class EvaluacionSoloTemaFilter(admin.SimpleListFilter):
 
 @admin.register(ResultadoEvaluacion)
 class ResultadoEvaluacionAdmin(admin.ModelAdmin):
-    list_display = ("mostrar_estudiante", "mostrar_curso", "mostrar_tema", "nota_obtenida", "fecha_registro", 'entregado_atrasado', 'justificado_sobre_10')
-    list_editable = ('justificado_sobre_10',)
+    list_display = ("mostrar_estudiante", "mostrar_curso", "mostrar_tema", "nota_obtenida", "fecha_registro", "entregado_atrasado", "justificado_sobre_10")
+    list_editable = ("justificado_sobre_10",)
     search_fields = (
         "estudiante__apellidos_nombres",
         "estudiante__user__last_name",
@@ -240,7 +240,7 @@ class ModuloInteractivoAdminForm(forms.ModelForm):
     enlace_externo_github = forms.URLField(
         required=False,
         label="Enlace Externo (GitHub Pages / Actividad)",
-        help_text="Pega aqu\u00ed tu link de GitHub Pages (ej. https://edwinlliguipuma-byte.github.io/...). Si lo llenas, el m\u00f3dulo abrir\u00e1 ese enlace con los datos autom\u00e1ticos del estudiante.",
+        help_text="Pega aquí tu link de GitHub Pages (ej. https://edwinlliguipuma-byte.github.io/...). Si lo llenas, el módulo abrirá ese enlace con los datos automáticos del estudiante.",
     )
 
     class Meta:
@@ -260,6 +260,10 @@ class ModuloInteractivoAdminForm(forms.ModelForm):
 @admin.register(ModuloInteractivo)
 class ModuloInteractivoAdmin(admin.ModelAdmin):
     form = ModuloInteractivoAdminForm
+    list_display = ("titulo", "tipo_columna_sabana", "curso", "especialidad", "paralelo", "fecha_creacion")
+    list_filter = ("curso", "especialidad", "paralelo")
+    search_fields = ("titulo", "asignatura")
+    readonly_fields = ("enlace_modulo", "evaluacion_vinculada")
 
     def get_fieldsets(self, request, obj=None):
         fieldsets = list(super().get_fieldsets(request, obj))
@@ -271,29 +275,8 @@ class ModuloInteractivoAdmin(admin.ModelAdmin):
                 fieldsets[0] = (titulo_fs, {**opts_fs, "fields": tuple(campos)})
         return fieldsets
 
-    def save_model(self, request, obj, form, change):
-        url_gh = (form.cleaned_data.get("enlace_externo_github") or "").strip()
-        if url_gh:
-            try:
-                data = json.loads(obj.contenido_json) if obj.contenido_json else {}
-            except Exception:
-                data = {}
-            data["es_migrado_externo"] = True
-            data["enlace_externo"] = url_gh
-            if obj.destreza_indicadores and not data.get("instrucciones"):
-                data["instrucciones"] = obj.destreza_indicadores
-            obj.contenido_json = json.dumps(data, ensure_ascii=False)
-        super().save_model(request, obj, form, change)
-
-
-    list_display = ("titulo", "tipo_columna_sabana", "curso", "especialidad", "paralelo", "fecha_creacion")
-    list_filter = ("curso", "especialidad", "paralelo")
-    search_fields = ("titulo", "asignatura")
-    readonly_fields = ("enlace_modulo", "evaluacion_vinculada")
-
     def _eliminar_modulo_y_vinculados(self, objs):
         from django.db.models import Q
-        from .models import Evaluacion, Tarea
         eval_ids = set()
         pares = []
         mod_ids = []
@@ -353,7 +336,7 @@ class ModuloInteractivoAdmin(admin.ModelAdmin):
             '<div style="display:flex; flex-direction:column; gap:8px;">'
             '<div><strong style="font-size:11px;color:#334155;">Link Módulo Completo (Pantalla Principal + Datos Automáticos):</strong>{0}</div>'
             '<div><strong style="font-size:11px;color:#6b21a8;">Link Directo a Evaluación (1 solo intento):</strong>{1}</div>'
-            '</div>',
+            "</div>",
             _render_caja_enlace(ruta),
             _render_caja_enlace(ruta_eval),
         )
@@ -361,7 +344,24 @@ class ModuloInteractivoAdmin(admin.ModelAdmin):
     enlace_modulo.short_description = "Enlace directo del Módulo Interactivo"
 
     def save_model(self, request, obj, form, change):
+        url_gh = (form.cleaned_data.get("enlace_externo_github") or "").strip()
+        try:
+            data = json.loads(obj.contenido_json) if obj.contenido_json else {}
+        except Exception:
+            data = {}
+
+        if url_gh:
+            data["es_migrado_externo"] = True
+            data["enlace_externo"] = url_gh
+            if obj.destreza_indicadores and not data.get("instrucciones"):
+                data["instrucciones"] = obj.destreza_indicadores
+        else:
+            data.pop("enlace_externo", None)
+            data["es_migrado_externo"] = False
+
+        obj.contenido_json = json.dumps(data, ensure_ascii=False)
         super().save_model(request, obj, form, change)
+
         if obj.evaluacion_vinculada:
             tit_actual = (obj.evaluacion_vinculada.titulo or "").strip()
             es_eis = (
@@ -373,11 +373,16 @@ class ModuloInteractivoAdmin(admin.ModelAdmin):
             prefijo = "[EIS]" if es_eis else "[Evaluación IA]"
             obj.evaluacion_vinculada.titulo = f"{prefijo} {obj.titulo}"
             obj.evaluacion_vinculada.curso = obj.curso
-            obj.evaluacion_vinculada.save(update_fields=["titulo", "curso"])
+            if url_gh:
+                obj.evaluacion_vinculada.enlace_externo = url_gh
+                obj.evaluacion_vinculada.save(update_fields=["titulo", "curso", "enlace_externo"])
+            else:
+                obj.evaluacion_vinculada.save(update_fields=["titulo", "curso"])
         else:
             ev = Evaluacion.objects.create(
                 titulo=f"[Evaluación IA] {obj.titulo}",
                 curso=obj.curso,
+                enlace_externo=url_gh or None,
             )
             obj.evaluacion_vinculada = ev
             obj.save(update_fields=["evaluacion_vinculada"])
@@ -473,4 +478,3 @@ class RegistroPizarraAdmin(admin.ModelAdmin):
 
     mostrar_curso.short_description = "Curso BGU"
     mostrar_curso.admin_order_field = "estudiante__curso__nombre"
-
