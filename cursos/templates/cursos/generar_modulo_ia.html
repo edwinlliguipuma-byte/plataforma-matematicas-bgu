@@ -56,6 +56,24 @@
                 </div>
             </div>
 
+            <!-- ENLACE OPCIONAL DE GITHUB PAGES -->
+            <div class="bg-slate-950/90 border border-emerald-700/60 rounded-2xl p-4">
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-emerald-400 mb-1.5">
+                    🌐 Enlace Externo de GitHub Pages (Opcional — déjalo vacío si deseas generar con IA)
+                </label>
+                <input
+                    type="url"
+                    name="enlace_github"
+                    id="inputEnlaceGithub"
+                    oninput="actualizarTextoBotonIA()"
+                    placeholder="https://usuario.github.io/evaluacion-matematica/ (Opcional)"
+                    class="w-full bg-slate-900 border border-emerald-700/70 focus:border-emerald-400 focus:outline-none rounded-xl px-4 py-2.5 text-sm text-white"
+                >
+                <p class="text-[11px] text-slate-300 mt-1.5">
+                    Si pegas aquí el link de tu evaluación subida en <strong>GitHub Pages</strong>, se publicará directamente en el Aula Virtual con bloqueo de <strong>1 intento único</strong> sin esperar generación de IA. Si lo dejas en blanco, Gemini creará toda la guía y evaluación automáticamente.
+                </p>
+            </div>
+
             <!-- TEMA Y ASIGNATURA -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -114,20 +132,20 @@
                 <textarea name="destreza_indicadores" rows="3" placeholder="Pega aquí la destreza, indicadores de logro o subtemas específicos que deseas que evalúe la IA..." class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm text-white"></textarea>
             </div>
 
-            <!-- TIEMPO, TAREA VINCULADA Y FOTOS -->
+            <!-- TIEMPO, TAREA VINCULADA Y PDFS -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Tiempo Evaluación (min)</label>
                     <input type="number" name="tiempo_minutos" value="30" min="5" max="120" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
-    <div class="mt-3 p-3 rounded-xl bg-slate-900/80 border border-amber-500/40">
-      <label class="block text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">
-        ⏰ Fecha y Hora Límite Puntual (Sobre 10.00 pts)
-      </label>
-      <input type="datetime-local" name="fecha_limite" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2 text-white text-sm">
-      <p class="text-[11px] text-slate-300 mt-1">
-        🦉 <strong>Modo Búho Activo:</strong> Genera el paquete completo: <strong>Infografía táctil + Búho guía</strong>, <strong>Zona de Juegos</strong>, <strong>Deber para casa (10 ejercicios: Básico, Intermedio y Avanzado)</strong> y <strong>Evaluación Final (10 preguntas: 8 ejercicios + 2 razonamiento)</strong>. Si entregan después de la fecha límite, se califica automáticamente <strong>sobre 7.00</strong>.
-      </p>
-    </div>
+                    <div class="mt-3 p-3 rounded-xl bg-slate-900/80 border border-amber-500/40">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">
+                            ⏰ Fecha y Hora Límite Puntual (Sobre 10.00 pts)
+                        </label>
+                        <input type="datetime-local" name="fecha_limite" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2 text-white text-sm">
+                        <p class="text-[11px] text-slate-300 mt-1">
+                            🦉 <strong>Modo Búho Activo:</strong> Genera el paquete completo: <strong>Infografía táctil + Búho guía</strong>, <strong>Zona de Juegos</strong>, <strong>Deber para casa (10 ejercicios: Básico, Intermedio y Avanzado)</strong> y <strong>Evaluación Final (10 preguntas: 8 ejercicios + 2 razonamiento)</strong>. Si entregan después de la fecha límite, se califica automáticamente <strong>sobre 7.00</strong>.
+                        </p>
+                    </div>
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Vincular Deber (Opcional)</label>
@@ -139,8 +157,8 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Fotos del Texto (Opcional, máx. 3)</label>
-                    <input type="file" name="fotos_texto" multiple accept="image/*" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-bold">
+                    <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Documentos PDF del Texto (Opcional, 1 a 3 PDF)</label>
+                    <input type="file" name="fotos_texto" id="inputPdfsTexto" multiple accept="application/pdf,.pdf" onchange="if(this.files.length > 3){ alert('Puedes subir máximo 3 archivos PDF.'); this.value=''; }" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-red-600 file:text-white file:font-bold">
                 </div>
             </div>
 
@@ -197,11 +215,27 @@
             else parSel.value = 'A';
         }
 
+        function actualizarTextoBotonIA() {
+            const inp = document.getElementById('inputEnlaceGithub');
+            const btn = document.getElementById('btnGenerarIA');
+            if (!inp || !btn) return;
+            if (inp.value.trim().length > 0) {
+                btn.innerText = '🌐 Publicar Enlace de GitHub Pages y Conectar al Aula Virtual';
+            } else {
+                btn.innerText = '🚀 Generar Módulo Completo y Conectar al Aula Virtual';
+            }
+        }
+
         function mostrarCargandoIA() {
             const btn = document.getElementById('btnGenerarIA');
+            const inp = document.getElementById('inputEnlaceGithub');
             if (btn) {
                 btn.disabled = true;
-                btn.innerText = '⏳ Generando guía y evaluación con IA (15-25 seg)...';
+                if (inp && inp.value.trim().length > 0) {
+                    btn.innerText = '⏳ Publicando módulo externo de GitHub Pages...';
+                } else {
+                    btn.innerText = '⏳ Generando con IA (reintentando automáticamente si hay congestión, no cierres la página)...';
+                }
             }
         }
     </script>
@@ -212,13 +246,13 @@
     const btn = document.getElementById('btnGenerarIA');
     if (btn && btn.disabled) {
       btn.disabled = false;
-      btn.innerHTML = '&#10024; Generar M&oacute;dulo Completo con IA';
+      actualizarTextoBotonIA();
     }
   }
   window.addEventListener('pageshow', restaurarBtn);
   document.addEventListener('submit', function(e) {
     if (e.target && e.target.querySelector('#btnGenerarIA')) {
-      setTimeout(restaurarBtn, 55000);
+      setTimeout(restaurarBtn, 115000);
     }
   });
 })();

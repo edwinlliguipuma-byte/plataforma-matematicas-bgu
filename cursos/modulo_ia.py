@@ -808,7 +808,6 @@ import time
 import base64
 import urllib.request
 import urllib.error
-from concurrent.futures import ThreadPoolExecutor
 from collections import defaultdict
 from urllib.parse import quote
 from PIL import Image
@@ -924,13 +923,10 @@ def _es_titulo_eis(titulo):
 def _gemini_url(k):
     k = (k or "").strip().strip('"').strip("'")
     pref = [
-        "models/gemini-3.5-flash-lite",
-        "models/gemini-3.1-flash-lite",
-        "models/gemini-2.5-flash-lite",
-        "models/gemini-3.8-flash",
-        "models/gemini-3.5-flash",
         "models/gemini-2.5-flash",
+        "models/gemini-2.5-flash-lite",
         "models/gemini-flash-latest",
+        "models/gemini-2.5-pro",
     ]
     try:
         u = f"https://generativelanguage.googleapis.com/v1beta/models?key={k}"
@@ -939,7 +935,7 @@ def _gemini_url(k):
             m["name"] for m in d.get("models", [])
             if "generateContent" in m.get("supportedGenerationMethods", [])
             and "gemini" in m.get("name", "").lower()
-            and not any(x in m.get("name", "").lower() for x in ("tts", "image", "audio", "embedding", "exp", "preview", "1.5", "2.0", "vision", "aqa", "veo"))
+            and not any(x in m.get("name", "").lower() for x in ("tts", "image", "audio", "embedding", "exp", "preview", "1.5", "2.0", "vision", "aqa", "veo", "3."))
         ]
         for m in pref:
             if m in ms:
@@ -951,7 +947,20 @@ def _gemini_url(k):
             return f"https://generativelanguage.googleapis.com/v1beta/{sorted(ms, reverse=True)[0]}:generateContent?key={k}"
     except Exception:
         pass
-    return f"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key={k}"
+    return f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={k}"
+
+
+def _extraer_json_de_texto_ia(raw_text):
+    txt = (raw_text or "").strip()
+    txt = re.sub(r"^```(?:json)?\s*", "", txt, flags=re.IGNORECASE)
+    txt = re.sub(r"\s*```$", "", txt)
+    try:
+        return _json_loads_sanitizado_ia(txt)
+    except Exception:
+        m = re.search(r"\{[\s\S]*\}", txt)
+        if m:
+            return _json_loads_sanitizado_ia(m.group(0))
+        raise
 
 
 def _llamar_gemini_json(api_key, base_url, parts):
@@ -961,66 +970,85 @@ def _llamar_gemini_json(api_key, base_url, parts):
         if seg.startswith("key="):
             k = seg[4:]
 
-    cands = [base_url]
+    cands = []
     if k:
-        for alt in (
-            "models/gemini-3.5-flash-lite",
+        for mod in (
+            "models/gemini-2.5-flash",
             "models/gemini-2.5-flash-lite",
-            "models/gemini-3.8-flash",
             "models/gemini-flash-latest",
+            "models/gemini-2.5-pro",
         ):
-            u_alt = f"https://generativelanguage.googleapis.com/v1beta/{alt}:generateContent?key={k}"
+            u_alt = f"https://generativelanguage.googleapis.com/v1beta/{mod}:generateContent?key={k}"
             if u_alt not in cands:
                 cands.append(u_alt)
+    if base_url and base_url not in cands:
+        cands.append(base_url)
 
+    esperas_ciclo = [4, 8, 14, 20]
     last_err = None
-    for u_try in cands[:4]:
-        es_25 = "2.5" in u_try
-        thinking_cfg = {"thinkingBudget": 0} if es_25 else {"thinkingLevel": "LOW"}
 
-        for usar_thinking in (True, False):
-            gen_cfg = {
-                "responseMimeType": "application/json",
-                "temperature": 0.3,
-            }
-            if usar_thinking:
-                gen_cfg["thinkingConfig"] = thinking_cfg
+    for ciclo in range(len(esperas_ciclo) + 1):
+        for u_try in cands:
+            es_25 = "2.5" in u_try
+            thinking_cfg = {"thinkingBudget": 0} if es_25 else {"thinkingLevel": "LOW"}
 
-            payload = {
-                "contents": [{"parts": parts}],
-                "generationConfig": gen_cfg,
-            }
-            req = urllib.request.Request(
-                u_try,
-                data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            try:
-                with urllib.request.urlopen(req, timeout=115) as resp:
-                    data = _json_loads_sanitizado_ia(resp.read().decode("utf-8"))
-                raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
-                return _json_loads_sanitizado_ia(raw_text)
-            except urllib.error.HTTPError as he:
-                err_txt = ""
+            for usar_thinking in (True, False):
+                gen_cfg = {
+                    "responseMimeType": "application/json",
+                    "temperature": 0.3,
+                }
+                if usar_thinking:
+                    gen_cfg["thinkingConfig"] = thinking_cfg
+
+                payload = {
+                    "contents": [{"parts": parts}],
+                    "generationConfig": gen_cfg,
+                }
+                req = urllib.request.Request(
+                    u_try,
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
                 try:
-                    err_txt = he.read().decode("utf-8", errors="ignore")
-                except Exception:
-                    pass
-                last_err = Exception(f"HTTP {he.code} [{u_try.split('/')[-1].split('?')[0]}]: {err_txt[:220]}")
-                if he.code == 400 and "thinking" in err_txt.lower() and usar_thinking:
-                    continue
-                if he.code in (404, 429, 500, 502, 503, 504):
-                    time.sleep(0.3 if he.code == 404 else 2.2)
+                    with urllib.request.urlopen(req, timeout=120) as resp:
+                        data = _json_loads_sanitizado_ia(resp.read().decode("utf-8"))
+                    raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
+                    return _extraer_json_de_texto_ia(raw_text)
+                except urllib.error.HTTPError as he:
+                    err_txt = ""
+                    try:
+                        err_txt = he.read().decode("utf-8", errors="ignore")
+                    except Exception:
+                        pass
+                    last_err = Exception(f"HTTP {he.code} [{u_try.split('/')[-1].split('?')[0]}]: {err_txt[:220]}")
+                    if he.code == 400 and "thinking" in err_txt.lower() and usar_thinking:
+                        continue
+                    if he.code in (404, 429, 500, 502, 503, 504):
+                        time.sleep(0.5 if he.code == 404 else 1.5)
+                        break
+                    raise last_err
+                except Exception as te:
+                    last_err = Exception(f"{te} [{u_try.split('/')[-1].split('?')[0]}]")
                     break
-                raise last_err
-            except Exception as te:
-                last_err = Exception(f"{te} [{u_try.split('/')[-1].split('?')[0]}]")
-                break
+
+        if ciclo < len(esperas_ciclo):
+            time.sleep(esperas_ciclo[ciclo])
+
+    # Respaldo automático con Groq / Claude / OpenRouter si están configurados en Render
+    prompt_solo_texto = "\n".join(p.get("text", "") for p in parts if isinstance(p, dict) and p.get("text"))
+    if prompt_solo_texto.strip():
+        for proveedor in (_llamar_groq_qwen_llama, _llamar_claude_directo, _llamar_openrouter):
+            try:
+                res_fb = proveedor(prompt_solo_texto, "Responde exclusivamente con JSON válido sin texto adicional.")
+                if res_fb and getattr(res_fb, "text", "").strip():
+                    return _extraer_json_de_texto_ia(res_fb.text)
+            except Exception:
+                continue
 
     if last_err:
         if "503" in str(last_err) or "429" in str(last_err):
-            raise Exception("Los servidores de Gemini tienen alta demanda temporal (503). Espera 15 segundos y vuelve a presionar Generar.")
+            raise Exception("Los servidores de Gemini siguen saturados tras varios reintentos automáticos (503). Intenta de nuevo en 1 minuto o pega el enlace de GitHub Pages en el recuadro verde.")
         raise last_err
     raise Exception("No se pudo obtener respuesta de Gemini.")
 
@@ -1709,7 +1737,7 @@ Actúa como un catedrático experto en Matemática de Bachillerato General Unifi
 Tema: "{titulo}". Curso: "{curso_nombre}".
 Instrucciones adicionales del docente: "{instrucciones_docente}".
 {contexto_extra}
-- Analiza también las imágenes o documentos adjuntos y extrae fielmente sus ejercicios y rigor matemático.
+- Analiza también los documentos PDF o imágenes adjuntas y extrae fielmente sus ejercicios y rigor matemático.
 
 REGLAS ESTRICTAS DE NOTACIÓN MATEMÁTICA Y CALIDAD PEDAGÓGICA:
 1. Toda fórmula, expresión algebraica, exponente, fracción o radical DEBE escribirse en LaTeX válido envuelto estrictamente entre signos de dólar `$ ... $` (o `$$ ... $$` para fórmulas principales).
@@ -1771,7 +1799,7 @@ Genera el paquete gamificado del Búho Matemático y una evaluación exacta de 1
 - Asignatura: {asignatura}
 - Curso: {curso.nombre}
 - Destreza e Indicadores: {destreza_txt}
-{"- Toma en cuenta también las imágenes adjuntas del texto escolar." if fotos else ""}
+{"- Toma en cuenta también los documentos PDF adjuntos del texto escolar." if fotos else ""}
 
 REGLAS:
 1. Usa LaTeX entre $...$ solo para fórmulas matemáticas (ej. $\\bar{{x}} = 12$). NUNCA pongas palabras en español ni \\text{{...}} dentro de $...$.
@@ -1789,24 +1817,30 @@ REGLAS:
 }}
 """
 
-            imagenes_b64 = []
-            for foto in fotos[:3]:
-                imagenes_b64.append(_optimizar_imagen_b64(foto))
+            archivos_adjuntos = []
+            for arch in fotos[:3]:
+                nombre_low = (getattr(arch, "name", "") or "").lower()
+                ctype = (getattr(arch, "content_type", "") or "").lower()
+                if nombre_low.endswith(".pdf") or "pdf" in ctype:
+                    arch.seek(0)
+                    b64_pdf = base64.b64encode(arch.read()).decode("utf-8")
+                    archivos_adjuntos.append({"mime_type": "application/pdf", "data": b64_pdf})
+                else:
+                    archivos_adjuntos.append({"mime_type": "image/jpeg", "data": _optimizar_imagen_b64(arch)})
 
             parts_1 = [{"text": prompt_parte1}]
             parts_2 = [{"text": prompt_parte2}]
-            for b64_img in imagenes_b64:
-                inline = {"inline_data": {"mime_type": "image/jpeg", "data": b64_img}}
+            for adj in archivos_adjuntos:
+                inline = {"inline_data": adj}
                 parts_1.append(inline)
                 parts_2.append(inline)
 
             url = _gemini_url(api_key)
             try:
-                with ThreadPoolExecutor(max_workers=2) as pool:
-                    fut_1 = pool.submit(_llamar_gemini_json, api_key, url, parts_1)
-                    fut_2 = pool.submit(_llamar_gemini_json, api_key, url, parts_2)
-                    res_1 = fut_1.result()
-                    res_2 = fut_2.result()
+                # Ejecución secuencial con pausa breve para evitar saturar la cuota por minuto (RPM) de Gemini
+                res_1 = _llamar_gemini_json(api_key, url, parts_1)
+                time.sleep(1.5)
+                res_2 = _llamar_gemini_json(api_key, url, parts_2)
 
                 parsed = {
                     "subtitulo": res_1.get("subtitulo", titulo),
