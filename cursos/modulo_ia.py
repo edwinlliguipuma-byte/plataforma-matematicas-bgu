@@ -1604,13 +1604,99 @@ def crear_modulo_ia(request):
         tarea_id = request.POST.get("tarea_id") or None
         destino_sabana = (request.POST.get("destino_sabana") or "EVALUACION").strip().upper()
         es_eis = (destino_sabana == "EIS")
+        enlace_github = (request.POST.get("enlace_github") or "").strip()
         fotos = request.FILES.getlist("fotos_texto")
 
         api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-        if not api_key:
-            error_msg = "Falta configurar la variable GEMINI_API_KEY en Render."
-        elif not titulo or not curso_id:
+        if not titulo or not curso_id:
             error_msg = "Debes ingresar el tema del módulo y seleccionar el curso."
+        elif enlace_github:
+            curso = get_object_or_404(CursoBGU, id=curso_id)
+            prefijo_eval = "[EIS]" if es_eis else "[Evaluación IA]"
+            titulo_eval_vinculada = f"{prefijo_eval} {titulo}"
+            fecha_limite_dt = _parsear_fecha_limite_post(request)
+
+            ev_kwargs = {
+                "fecha_limite": fecha_limite_dt,
+                "titulo": titulo_eval_vinculada,
+                "curso": curso,
+            }
+            if any(f.name == "enlace_externo" for f in Evaluacion._meta.fields):
+                ev_kwargs["enlace_externo"] = enlace_github
+            evaluacion = Evaluacion.objects.create(**ev_kwargs)
+            tarea_obj = Tarea.objects.filter(id=tarea_id).first() if tarea_id else None
+
+            def _nivel_grupo_ext(nombre_curso):
+                low = (nombre_curso or "").strip().lower()
+                if re.match(r"^(2do|2°|segundo)\b", low):
+                    return "2DO"
+                if re.match(r"^(3ro|3°|tercero)\b", low):
+                    return "3RO"
+                return None
+
+            aplicar_todos = (
+                request.POST.get("aplicar_todos_nivel") == "1"
+                if "aplicar_todos_nivel_presente" in request.POST
+                else True
+            )
+            grupo = _nivel_grupo_ext(curso.nombre if curso else "")
+            cursos_destino = [curso]
+            if aplicar_todos and grupo:
+                todos_nivel = [
+                    c for c in CursoBGU.objects.all().order_by("id")
+                    if _nivel_grupo_ext(c.nombre) == grupo
+                ]
+                if todos_nivel:
+                    cursos_destino = [curso] + [c for c in todos_nivel if c.id != curso.id]
+
+            contenido_ext = {
+                "es_migrado_externo": True,
+                "enlace_externo": enlace_github,
+                "instrucciones": destreza or f"Desarrolla la actividad interactiva sobre {titulo}.",
+            }
+            json_ext = json.dumps(contenido_ext, ensure_ascii=False)
+            modulo_principal = None
+
+            for c_dest in cursos_destino:
+                if c_dest.id == curso.id:
+                    eval_dest = evaluacion
+                    tarea_dest = tarea_obj
+                    esp_dest = especialidad
+                    par_dest = paralelo
+                else:
+                    ev_c_kwargs = {
+                        "fecha_limite": fecha_limite_dt,
+                        "titulo": titulo_eval_vinculada,
+                        "curso": c_dest,
+                    }
+                    if any(f.name == "enlace_externo" for f in Evaluacion._meta.fields):
+                        ev_c_kwargs["enlace_externo"] = enlace_github
+                    eval_dest = Evaluacion.objects.create(**ev_c_kwargs)
+                    tarea_dest = None
+                    esp_dest, par_dest = _detectar_especialidad_paralelo(c_dest.nombre)
+                    esp_dest = esp_dest or especialidad
+                    par_dest = par_dest or paralelo
+
+                mod_creado = ModuloInteractivo.objects.create(
+                    fecha_limite=fecha_limite_dt,
+                    titulo=titulo,
+                    asignatura=asignatura,
+                    institucion=institucion,
+                    curso=c_dest,
+                    especialidad=esp_dest,
+                    paralelo=par_dest,
+                    destreza_indicadores=destreza,
+                    tiempo_minutos=tiempo_minutos,
+                    contenido_json=json_ext,
+                    evaluacion_vinculada=eval_dest,
+                    tarea_deber_vinculada=tarea_dest,
+                )
+                if modulo_principal is None:
+                    modulo_principal = mod_creado
+
+            return redirect("ver_modulo_interactivo", modulo_id=modulo_principal.id)
+        elif not api_key:
+            error_msg = "Falta configurar la variable GEMINI_API_KEY en Render."
         else:
             curso = get_object_or_404(CursoBGU, id=curso_id)
             destreza_txt = destreza if destreza else "Alineado al currículo vigente del Ministerio de Educación de Ecuador."
