@@ -5,30 +5,54 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel Docente • U.E. "Dr. Enrique Noboa" • Msc. Edwin Lliguipuma</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        html { font-size: 17px !important; }
+        body { font-size: 1rem !important; }
+        .input-nota-sabana {
+            width: 4.5rem;
+            text-align: center;
+            font-weight: 800;
+            font-size: 1.05rem;
+            border-radius: 0.6rem;
+            padding: 0.35rem 0.25rem;
+            transition: all 0.15s ease;
+        }
+        .input-nota-sabana:focus {
+            outline: none;
+            transform: scale(1.06);
+            box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45);
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] { -moz-appearance: textfield; }
+    </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
-    <div class="w-full max-w-[1920px] mx-auto px-3 md:px-5 py-5 flex-1">
+    <div class="w-full max-w-full mx-auto px-3 md:px-6 py-5 flex-1">
 
         <!-- CABECERA INSTITUCIONAL PANTALLA COMPLETA -->
         <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 border border-blue-800/60 rounded-2xl p-5 mb-5 shadow-2xl flex flex-wrap items-center justify-between gap-4">
             <div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-xs font-extrabold tracking-widest text-amber-400 uppercase">Unidad Educativa Técnica "Dr. Enrique Noboa" • La Troncal</span>
-                    <span class="bg-blue-900/80 text-blue-200 border border-blue-700/60 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                    <span class="text-xs md:text-sm font-extrabold tracking-widest text-amber-400 uppercase">Unidad Educativa Técnica "Dr. Enrique Noboa" • La Troncal</span>
+                    <span class="bg-blue-900/80 text-blue-200 border border-blue-700/60 text-xs font-bold px-3 py-0.5 rounded-full">
                         Autor: Msc. Edwin Lliguipuma
                     </span>
                 </div>
-                <h1 class="text-2xl md:text-3xl font-black text-white mt-1.5 tracking-tight">📊 Panel Docente y Control Académico Integral</h1>
-                <p class="text-slate-300 text-sm mt-1">Gestión centralizada de módulos con IA (EIS), cuadernos sellados, asistencia ponderada, pizarra, evaluaciones y esquelas.</p>
+                <h1 class="text-2xl md:text-4xl font-black text-white mt-1.5 tracking-tight">📊 Panel Docente y Control Académico Integral</h1>
+                <p class="text-slate-300 text-sm md:text-base mt-1">Gestión centralizada de módulos con IA (EIS), cuadernos sellados, asistencia ponderada, pizarra, evaluaciones y esquelas.</p>
             </div>
-            <div class="flex flex-wrap gap-2">
-                <a href="/docente/crear-modulo-ia/" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs md:text-sm shadow transition">✨ Crear Módulo IA (EIS)</a>
-                <a href="/docente/asistencia-offline/" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs md:text-sm shadow transition">📱 Tomar Asistencia</a>
-                <a href="/docente/sabana-asistencia/{% if curso_id_actual %}?curso={{ curso_id_actual }}{% endif %}" class="bg-teal-600 hover:bg-teal-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs md:text-sm shadow transition">📋 Sábana Asistencia</a>
-                <a href="/docente/esquelas/" class="bg-red-600 hover:bg-red-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs md:text-sm shadow transition">📨 Esquelas Padres</a>
-                <a href="/admin/cursos/muestrasellofirma/" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-3.5 py-2 rounded-xl text-xs md:text-sm shadow transition">🏅 Sello / Firma</a>
-                <a href="/aula/" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs md:text-sm shadow transition">🎓 Aula Virtual</a>
-                <a href="/admin/" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs md:text-sm border border-slate-700 transition">⚙️ Administración</a>
+            <div class="flex flex-wrap gap-2.5">
+                <a href="/docente/crear-modulo-ia/" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">✨ Crear Módulo IA (EIS)</a>
+                <a href="/docente/asistencia-offline/" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📱 Tomar Asistencia</a>
+                <a href="/docente/sabana-asistencia/{% if curso_id_actual %}?curso={{ curso_id_actual }}{% endif %}" class="bg-teal-600 hover:bg-teal-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📋 Sábana Asistencia</a>
+                <a href="/docente/esquelas/" class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📨 Esquelas Padres</a>
+                <a href="/admin/cursos/muestrasellofirma/" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-sm shadow transition">🏅 Sello / Firma</a>
+                <a href="/aula/" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">🎓 Aula Virtual</a>
+                <a href="/admin/" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm border border-slate-700 transition">⚙️ Administración</a>
             </div>
         </div>
 
@@ -36,39 +60,39 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Estudiantes Activos</p>
-                    <p class="text-3xl font-black text-white mt-1">{{ total_estudiantes }}</p>
+                    <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Estudiantes Activos</p>
+                    <p class="text-3xl md:text-4xl font-black text-white mt-1">{{ total_estudiantes }}</p>
                 </div>
-                <span class="text-3xl bg-slate-800 p-3 rounded-xl">👨‍🎓</span>
+                <span class="text-4xl bg-slate-800 p-3 rounded-xl">👨‍🎓</span>
             </div>
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Módulos Interactivos IA (EIS)</p>
-                    <p class="text-3xl font-black text-blue-400 mt-1">{{ total_modulos }}</p>
+                    <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Módulos Interactivos IA (EIS)</p>
+                    <p class="text-3xl md:text-4xl font-black text-blue-400 mt-1">{{ total_modulos }}</p>
                 </div>
-                <span class="text-3xl bg-blue-950/70 p-3 rounded-xl">🤖</span>
+                <span class="text-4xl bg-blue-950/70 p-3 rounded-xl">🤖</span>
             </div>
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Con Actividades Pendientes</p>
-                    <p class="text-3xl font-black text-red-400 mt-1">{{ total_con_pendientes }}</p>
+                    <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Con Actividades Pendientes</p>
+                    <p class="text-3xl md:text-4xl font-black text-red-400 mt-1">{{ total_con_pendientes }}</p>
                 </div>
-                <a href="/docente/esquelas/" class="bg-red-950 hover:bg-red-900 border border-red-700 text-red-200 px-3.5 py-2 rounded-xl text-xs font-bold transition">Ver Esquelas →</a>
+                <a href="/docente/esquelas/" class="bg-red-950 hover:bg-red-900 border border-red-700 text-red-200 px-4 py-2.5 rounded-xl text-sm font-bold transition">Ver Esquelas →</a>
             </div>
         </div>
 
         <!-- BARRA DE FILTROS, BUSCADOR INSTANTÁNEO Y ACCIONES -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3 flex-1">
                 <form method="GET" id="formFiltroCurso" class="flex items-center gap-2">
-                    <label class="text-sm font-bold text-slate-300">Curso:</label>
-                    <select name="curso_id" onchange="cambiarCursoPanel(this.form)" class="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-semibold text-white min-w-[230px]">
+                    <label class="text-base font-bold text-slate-200">Curso:</label>
+                    <select name="curso_id" onchange="cambiarCursoPanel(this.form)" class="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-base font-bold text-white min-w-[260px]">
                         <option value="">Todos los Cursos</option>
                         {% for c in cursos %}
                         <option value="{{ c.id }}" {% if curso_id_actual == c.id|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
                         {% endfor %}
                     </select>
-                    <span id="estadoCargaCurso" class="hidden text-xs font-bold text-amber-400">⏳ Cargando...</span>
+                    <span id="estadoCargaCurso" class="hidden text-sm font-bold text-amber-400">⏳ Cargando...</span>
                 </form>
 
                 <input
@@ -76,77 +100,108 @@
                     id="filtroRapidoTabla"
                     oninput="filtrarEstudiantesTabla()"
                     placeholder="🔍 Buscar rápido por apellido, nombre o cédula..."
-                    class="bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-3.5 py-2 text-sm text-white flex-1 min-w-[220px] max-w-md"
+                    class="bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-4 py-2.5 text-base text-white flex-1 min-w-[260px] max-w-lg"
                 >
             </div>
 
-            <div class="flex flex-wrap gap-2">
-                <a href="/admin/cursos/tarea/add/" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-3 py-2 rounded-xl text-xs transition">+ Nueva Tarea / Cuaderno</a>
-                <button type="button" onclick="abrirModalXlsm()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-3.5 py-2 rounded-xl text-xs shadow transition cursor-pointer">
+            <div class="flex flex-wrap gap-2.5 items-center">
+                <span class="text-xs font-bold text-amber-300 bg-amber-950/60 border border-amber-700/60 px-3 py-2 rounded-xl">
+                    ✏️ Clic en EIS o Evaluación Online para editar nota manual
+                </span>
+                <a href="/admin/cursos/tarea/add/" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">+ Nueva Tarea / Cuaderno</a>
+                <button type="button" onclick="abrirModalXlsm()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-sm shadow transition cursor-pointer">
                     📤 Llenar Plantilla Oficial (.xlsm)
                 </button>
-                <a href="?curso_id={{ curso_id_actual }}&exportar=csv" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-3 py-2 rounded-xl text-xs transition">📥 Descargar CSV</a>
+                <a href="?curso_id={{ curso_id_actual }}&exportar=csv" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">📥 Descargar CSV</a>
             </div>
         </div>
 
-        <!-- TABLA PANORÁMICA AJUSTADA AL 100% DE LA PANTALLA -->
+        <!-- TABLA PANORÁMICA GRANDE A PANTALLA COMPLETA -->
         <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto shadow-2xl">
-            <table id="tablaNotasDocente" class="w-full text-left border-collapse text-xs lg:text-sm">
-                <thead class="bg-slate-950 text-slate-300 text-[11px] uppercase border-b border-slate-800 sticky top-0 z-10">
+            <table id="tablaNotasDocente" class="w-full text-left border-collapse text-base">
+                <thead class="bg-slate-950 text-slate-200 text-xs md:text-sm uppercase border-b border-slate-800 sticky top-0 z-10">
                     <tr>
-                        <th class="py-3 px-2.5 text-center">#</th>
-                        <th class="py-3 px-2">Cédula</th>
-                        <th class="py-3 px-2.5">Apellidos y Nombres</th>
-                        <th class="py-3 px-1.5 text-center">Materia</th>
-                        <th class="py-3 px-1.5 text-center">Deberes</th>
-                        <th class="py-3 px-1.5 text-center">Talleres</th>
-                        <th class="py-3 px-1.5 text-center text-cyan-300 leading-tight">Actuación<br>en Clase</th>
-                        <th class="py-3 px-1.5 text-center text-amber-300 leading-tight">Lección /<br>Pizarra</th>
-                        <th class="py-3 px-1.5 text-center text-purple-300">EIS</th>
-                        <th class="py-3 px-1.5 text-center text-indigo-300 leading-tight">Evaluación<br>Online</th>
-                        <th class="py-3 px-2 text-center">Promedio</th>
-                        <th class="py-3 px-2.5 text-right">Seguimiento</th>
+                        <th class="py-3.5 px-3 text-center">#</th>
+                        <th class="py-3.5 px-3">Cédula</th>
+                        <th class="py-3.5 px-3">Apellidos y Nombres</th>
+                        <th class="py-3.5 px-2 text-center">Materia</th>
+                        <th class="py-3.5 px-2 text-center">Deberes</th>
+                        <th class="py-3.5 px-2 text-center">Talleres</th>
+                        <th class="py-3.5 px-2 text-center text-cyan-300 leading-tight">Actuación<br>en Clase</th>
+                        <th class="py-3.5 px-2 text-center text-amber-300 leading-tight">Lección /<br>Pizarra</th>
+                        <th class="py-3.5 px-2 text-center text-purple-300 leading-tight">EIS ✏️<br><span class="text-[10px] font-normal text-purple-400">(Editable)</span></th>
+                        <th class="py-3.5 px-2 text-center text-indigo-300 leading-tight">Evaluación ✏️<br><span class="text-[10px] font-normal text-indigo-400">(Editable)</span></th>
+                        <th class="py-3.5 px-3 text-center">Promedio</th>
+                        <th class="py-3.5 px-3 text-right">Seguimiento</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-800/80">
+                <tbody class="divide-y divide-slate-800/80 text-base">
                     {% for f in filas %}
                     {% ifchanged f.estudiante.curso.nombre %}
-                    <tr class="fila-curso bg-indigo-950/80 border-y border-indigo-800/70">
-                        <td colspan="12" class="py-2 px-3 text-xs font-extrabold uppercase tracking-wider text-indigo-200">
+                    <tr class="fila-curso bg-indigo-950/90 border-y border-indigo-700/80">
+                        <td colspan="12" class="py-2.5 px-4 text-sm md:text-base font-extrabold uppercase tracking-wider text-indigo-200">
                             📚 CURSO: {{ f.estudiante.curso.nombre }}
                         </td>
                     </tr>
                     {% endifchanged %}
-                    <tr class="fila-estudiante {% if f.retirado %}opacity-65 bg-slate-950/70{% else %}hover:bg-slate-800/50{% endif %} transition-colors" data-busqueda="{{ f.estudiante.cedula }} {{ f.estudiante.nombre_completo|lower }}">
-                        <td class="py-2.5 px-2.5 text-center text-slate-500 font-semibold">{{ forloop.counter }}</td>
-                        <td class="py-2.5 px-2 font-mono text-xs text-slate-300 whitespace-nowrap">{{ f.estudiante.cedula }}</td>
-                        <td class="py-2.5 px-2.5 font-bold text-white">
+                    <tr class="fila-estudiante {% if f.retirado %}opacity-65 bg-slate-950/70{% else %}hover:bg-slate-800/60{% endif %} transition-colors" data-busqueda="{{ f.estudiante.cedula }} {{ f.estudiante.nombre_completo|lower }}">
+                        <td class="py-3 px-3 text-center text-slate-400 font-bold">{{ forloop.counter }}</td>
+                        <td class="py-3 px-3 font-mono text-sm md:text-base text-slate-300 whitespace-nowrap">{{ f.estudiante.cedula }}</td>
+                        <td class="py-3 px-3 font-extrabold text-white text-base md:text-lg">
                             <span>{{ f.estudiante.nombre_completo }}</span>
                             {% if f.retirado %}
-                            <span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-amber-950 text-amber-300 border border-amber-700 inline-block">🔒 Retirado</span>
+                            <span class="ml-2 px-2 py-0.5 rounded text-xs font-extrabold uppercase bg-amber-950 text-amber-300 border border-amber-700 inline-block">🔒 Retirado</span>
                             {% endif %}
                         </td>
-                        <td class="py-2.5 px-1.5 text-center">{{ f.materia }}</td>
-                        <td class="py-2.5 px-1.5 text-center">{{ f.deberes }}</td>
-                        <td class="py-2.5 px-1.5 text-center">{{ f.talleres }}</td>
-                        <td class="py-2.5 px-1.5 text-center font-semibold text-cyan-200">{{ f.actuacion_clase }}</td>
-                        <td class="py-2.5 px-1.5 text-center font-semibold text-amber-200">{{ f.leccion_pizarra }}</td>
-                        <td class="py-2.5 px-1.5 text-center font-semibold text-purple-200">{{ f.eis }}</td>
-                        <td class="py-2.5 px-1.5 text-center font-semibold text-indigo-200">{{ f.evaluaciones }}</td>
-                        <td class="py-2.5 px-2 text-center">
-                            <span class="px-2.5 py-0.5 rounded-full text-xs font-black {% if f.retirado %}bg-slate-800 text-slate-300 border border-slate-600{% elif f.promedio >= 7 %}bg-emerald-950 text-emerald-300 border border-emerald-600{% else %}bg-red-950 text-red-300 border border-red-600{% endif %}">
+                        <td class="py-3 px-2 text-center font-semibold">{{ f.materia }}</td>
+                        <td class="py-3 px-2 text-center font-semibold">{{ f.deberes }}</td>
+                        <td class="py-3 px-2 text-center font-semibold">{{ f.talleres }}</td>
+                        <td class="py-3 px-2 text-center font-bold text-cyan-200">{{ f.actuacion_clase }}</td>
+                        <td class="py-3 px-2 text-center font-bold text-amber-200">{{ f.leccion_pizarra }}</td>
+                        <td class="py-3 px-2 text-center">
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                max="10"
+                                value="{{ f.eis|stringformat:'g' }}"
+                                data-est-id="{{ f.estudiante.id }}"
+                                data-tipo="EIS"
+                                onchange="guardarNotaManualSabana(this)"
+                                onkeydown="if(event.key==='Enter'){this.blur();}"
+                                title="Calificación EIS (puedes escribir la nota de evaluación en hoja)"
+                                class="input-nota-sabana bg-purple-950/70 border border-purple-700/80 text-purple-100 focus:border-amber-400"
+                            >
+                        </td>
+                        <td class="py-3 px-2 text-center">
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                max="10"
+                                value="{{ f.evaluaciones|stringformat:'g' }}"
+                                data-est-id="{{ f.estudiante.id }}"
+                                data-tipo="EVALUACION"
+                                onchange="guardarNotaManualSabana(this)"
+                                onkeydown="if(event.key==='Enter'){this.blur();}"
+                                title="Calificación Evaluación Online (puedes escribir la nota de evaluación en hoja)"
+                                class="input-nota-sabana bg-indigo-950/70 border border-indigo-700/80 text-indigo-100 focus:border-amber-400"
+                            >
+                        </td>
+                        <td class="py-3 px-3 text-center">
+                            <span id="prom-est-{{ f.estudiante.id }}" class="px-3 py-1 rounded-full text-sm md:text-base font-black {% if f.retirado %}bg-slate-800 text-slate-300 border border-slate-600{% elif f.promedio >= 7 %}bg-emerald-950 text-emerald-300 border border-emerald-600{% else %}bg-red-950 text-red-300 border border-red-600{% endif %}">
                                 {{ f.promedio }}
                             </span>
                         </td>
-                        <td class="py-2.5 px-2.5 text-right whitespace-nowrap">
+                        <td class="py-3 px-3 text-right whitespace-nowrap">
                             {% if f.retirado %}
-                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-950/80 text-amber-300 border border-amber-700/70 inline-block">🔒 Retirado</span>
+                            <span class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-950/80 text-amber-300 border border-amber-700/70 inline-block">🔒 Retirado</span>
                             {% elif f.pendientes > 0 %}
-                            <a href="{% url 'imprimir_esquela' f.estudiante.id %}" target="_blank" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-lg inline-block">
+                            <a href="{% url 'imprimir_esquela' f.estudiante.id %}" target="_blank" class="bg-red-600 hover:bg-red-500 text-white text-sm font-bold px-3 py-1.5 rounded-lg inline-block">
                                 📄 Esquela ({{ f.pendientes }})
                             </a>
                             {% else %}
-                            <span class="text-xs text-emerald-400 font-semibold">✓ Al día</span>
+                            <span class="text-sm text-emerald-400 font-bold">✓ Al día</span>
                             {% endif %}
                         </td>
                     </tr>
@@ -156,15 +211,20 @@
         </div>
     </div>
 
+    <!-- NOTIFICACIÓN FLOTANTE DE GUARDADO -->
+    <div id="toastGuardadoNota" class="fixed bottom-5 right-5 z-50 hidden bg-emerald-600 text-white font-extrabold px-5 py-3 rounded-2xl shadow-2xl border border-emerald-400 text-base">
+        ✅ Nota guardada correctamente
+    </div>
+
     <!-- MODAL PARA LLENAR PLANTILLA OFICIAL .XLSM -->
     <div id="modalPlantillaXlsm" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
-                <h2 class="text-lg font-black text-white">📤 Llenar Plantilla Oficial (.xlsm)</h2>
-                <button type="button" onclick="cerrarModalXlsm()" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">&times;</button>
+                <h2 class="text-xl font-black text-white">📤 Llenar Plantilla Oficial (.xlsm)</h2>
+                <button type="button" onclick="cerrarModalXlsm()" class="text-slate-400 hover:text-white text-2xl font-bold cursor-pointer">&times;</button>
             </div>
 
-            <p class="text-xs text-slate-300 mb-4 leading-relaxed">
+            <p class="text-sm text-slate-300 mb-4 leading-relaxed">
                 Selecciona el archivo <strong>.xlsm</strong> de tu curso. El sistema escribirá <strong>únicamente los 7 insumos</strong> (columnas <strong>F</strong> a <strong>L</strong>: Materia, Deberes, Talleres, Act-Clase, Lecc-Pizarra, EIS y Evaluación Online) y te devolverá el mismo archivo con todas sus macros, logos y fórmulas intactos.
             </p>
 
@@ -178,14 +238,14 @@
                         name="archivo_xlsm"
                         accept=".xlsm,.xlsx"
                         required
-                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-slate-950 hover:file:bg-amber-400"
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-slate-950 hover:file:bg-amber-400"
                     >
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-400 mb-1">2. Curso en Plataforma</label>
-                        <select name="curso_id" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        <select name="curso_id" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
                             <option value="">✨ Detectar automáticamente</option>
                             {% for c in cursos %}
                             <option value="{{ c.id }}" {% if curso_id_actual == c.id|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
@@ -195,7 +255,7 @@
 
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-400 mb-1">3. Pestaña del Excel</label>
-                        <select name="trimestre" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        <select name="trimestre" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
                             <option value="3er. Trim." selected>3er. Trim.</option>
                             <option value="2do. Trim.">2do. Trim.</option>
                             <option value="1er. Trim.">1er. Trim.</option>
@@ -203,14 +263,14 @@
                     </div>
                 </div>
 
-                <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-1">
+                <label class="flex items-center gap-2 text-sm text-slate-300 cursor-pointer pt-1">
                     <input type="checkbox" name="omitir_sin_notas" value="1" checked class="rounded border-slate-600 bg-slate-950 text-amber-500">
                     <span>Proteger retirados: no escribir ceros en estudiantes sin notas (0,0)</span>
                 </label>
 
                 <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
-                    <button type="button" onclick="cerrarModalXlsm()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Cancelar</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow cursor-pointer">
+                    <button type="button" onclick="cerrarModalXlsm()" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow cursor-pointer">
                         ⚡ Generar y Descargar .xlsm
                     </button>
                 </div>
@@ -219,11 +279,82 @@
     </div>
 
     <!-- PIE DE PÁGINA INSTITUCIONAL -->
-    <footer class="border-t border-slate-800/80 bg-slate-900/60 py-3.5 px-6 text-center text-xs text-slate-400">
+    <footer class="border-t border-slate-800/80 bg-slate-900/60 py-4 px-6 text-center text-sm text-slate-400">
         Plataforma Académica BGU Técnico • Creada por <strong class="text-slate-200">Msc. Edwin Lliguipuma</strong> — <strong class="text-amber-400">Unidad Educativa "Dr. Enrique Noboa"</strong>
     </footer>
 
     <script>
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        function mostrarToastNota(mensaje, esError = false) {
+            const toast = document.getElementById('toastGuardadoNota');
+            toast.textContent = mensaje;
+            toast.className = esError
+                ? 'fixed bottom-5 right-5 z-50 bg-red-600 text-white font-extrabold px-5 py-3 rounded-2xl shadow-2xl border border-red-400 text-base'
+                : 'fixed bottom-5 right-5 z-50 bg-emerald-600 text-white font-extrabold px-5 py-3 rounded-2xl shadow-2xl border border-emerald-400 text-base';
+            toast.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        async function guardarNotaManualSabana(inputEl) {
+            const estId = inputEl.getAttribute('data-est-id');
+            const tipo = inputEl.getAttribute('data-tipo');
+            let val = parseFloat(String(inputEl.value).replace(',', '.'));
+            if (isNaN(val)) val = 0;
+            val = Math.max(0, Math.min(10, Math.round(val * 100) / 100));
+            inputEl.value = val;
+
+            inputEl.style.borderColor = '#facc15';
+            try {
+                const resp = await fetch('/docente/actualizar-nota-sabana/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        estudiante_id: estId,
+                        tipo: tipo,
+                        nota: val
+                    })
+                });
+                const data = await resp.json();
+                if (data.ok) {
+                    inputEl.style.borderColor = '#10b981';
+                    const badgeProm = document.getElementById('prom-est-' + estId);
+                    if (badgeProm && data.promedio !== undefined) {
+                        badgeProm.textContent = data.promedio;
+                        if (data.promedio >= 7) {
+                            badgeProm.className = 'px-3 py-1 rounded-full text-sm md:text-base font-black bg-emerald-950 text-emerald-300 border border-emerald-600';
+                        } else {
+                            badgeProm.className = 'px-3 py-1 rounded-full text-sm md:text-base font-black bg-red-950 text-red-300 border border-red-600';
+                        }
+                    }
+                    mostrarToastNota('✅ Nota ' + tipo + ' guardada: ' + data.nota + '/10');
+                } else {
+                    inputEl.style.borderColor = '#ef4444';
+                    mostrarToastNota('❌ Error: ' + (data.error || 'No se pudo guardar'), true);
+                }
+            } catch (e) {
+                inputEl.style.borderColor = '#ef4444';
+                mostrarToastNota('❌ Error de conexión al guardar nota', true);
+            }
+        }
+
         function cambiarCursoPanel(form) {
             const badge = document.getElementById('estadoCargaCurso');
             if (badge) badge.classList.remove('hidden');
@@ -251,303 +382,5 @@
             modal.classList.remove('flex');
         }
     </script>
-
-
-
-
-
-
-
-
-<!-- MEJORA LECTURA MOVIL VERTICAL (SIN CEDULA, NOMBRE 1 FILA, ASISTENCIA 2 FILAS, SIN INPUT NOTA Y SOLO OK DEL INPUT EN AMARILLO) -->
-<style>
-  html, body { max-width: 100vw !important; overflow-x: hidden !important; }
-  .cedula-estudiante-oculta, .input-nota-oculta { display: none !important; }
-  .fila-encabezado-estudiante {
-    display: flex !important; align-items: center !important;
-    justify-content: space-between !important; gap: 0.45rem !important; width: 100% !important;
-  }
-  .estado-tarjeta-compacto { flex-shrink: 0 !important; white-space: nowrap !important; font-size: 0.82rem !important; }
-  .nombre-estudiante-1fila {
-    display: block !important; flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important;
-    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
-    font-size: 1.65rem; line-height: 1.25 !important; font-weight: 900 !important;
-    color: #ffffff !important; letter-spacing: -0.01em !important;
-  }
-  .grupo-botones-tarjeta { gap: 0.5rem !important; max-width: 100% !important; box-sizing: border-box !important; }
-  .contenedor-ok-pizarra {
-    display: flex !important; align-items: center !important; justify-content: center !important;
-    width: 100% !important; max-width: 100% !important; margin-top: 0.45rem !important;
-    overflow: visible !important; box-sizing: border-box !important;
-  }
-  @media (max-width: 640px) {
-    .grupo-botones-pizarra-grid {
-      display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-      gap: 0.5rem !important; width: 100% !important; max-width: 100% !important;
-    }
-    .grupo-botones-asistencia-2filas {
-      display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-      gap: 0.55rem !important; width: 100% !important;
-    }
-    .grupo-botones-asistencia-2filas > button:nth-child(1),
-    .grupo-botones-asistencia-2filas > button:nth-child(2),
-    .grupo-botones-asistencia-2filas > button:nth-child(3) { grid-column: span 2 / span 2 !important; width: 100% !important; }
-    .grupo-botones-asistencia-2filas > button:nth-child(4),
-    .grupo-botones-asistencia-2filas > button:nth-child(5) { grid-column: span 3 / span 3 !important; width: 100% !important; }
-  }
-  .boton-tarjeta-grande {
-    min-height: 3.85rem !important; min-width: 3.1rem !important; padding: 0.65rem 0.45rem !important;
-    font-size: 1.25rem !important; font-weight: 900 !important; line-height: 1.15 !important;
-    border-radius: 0.85rem !important; display: inline-flex !important; flex-direction: column !important;
-    align-items: center !important; justify-content: center !important; box-sizing: border-box !important;
-  }
-  .boton-tarjeta-grande span, .boton-tarjeta-grande small { font-size: 0.82rem !important; font-weight: 700 !important; line-height: 1.1 !important; }
-  .boton-ok-amarillo-pizarra {
-    display: inline-flex !important; visibility: visible !important; opacity: 1 !important;
-    flex-direction: row !important; align-items: center !important; justify-content: center !important;
-    width: 100% !important; max-width: 100% !important; min-height: 3.7rem !important;
-    padding: 0.65rem 1rem !important; background: #eab308 !important; background-color: #eab308 !important;
-    color: #0f172a !important; border: 2px solid #fde047 !important; border-radius: 0.85rem !important;
-    font-size: 1.35rem !important; font-weight: 900 !important; letter-spacing: 0.05em !important;
-    box-shadow: 0 2px 8px rgba(234, 179, 8, 0.35) !important; grid-column: 1 / -1 !important; box-sizing: border-box !important;
-  }
-</style>
-<script>
-(function(){
-  if(window.__MOVIL_OK_AMARILLO_PIZARRA_V3__) return;
-  window.__MOVIL_OK_AMARILLO_PIZARRA_V3__ = true;
-
-  let ejecutando = false;
-  let rafPendiente = null;
-  let obs = null;
-
-  function ajustarTamanoUnaFila(el) {
-    if (!el || !el.offsetParent) return;
-    const maxPx = 27.0, minPx = 14.5;
-    el.style.setProperty('white-space', 'nowrap', 'important');
-    el.style.setProperty('font-size', maxPx + 'px', 'important');
-    let actual = maxPx, guard = 0;
-    while (el.scrollWidth > el.clientWidth + 1 && actual > minPx && guard < 35) {
-      actual -= 0.5;
-      el.style.setProperty('font-size', actual + 'px', 'important');
-      guard++;
-    }
-  }
-
-  function prepararEncabezadoNombre(el) {
-    if (!el) return;
-    el.classList.add('nombre-estudiante-1fila');
-    el.dataset.nombre1Fila = '1';
-    const parent = el.parentElement;
-    if (parent && parent.children.length <= 3) {
-      parent.classList.add('fila-encabezado-estudiante');
-      Array.from(parent.children).forEach(ch => {
-        if (ch !== el && ch.children.length <= 1) {
-          const t = (ch.textContent || '').trim();
-          if (/^[0-9]{9,13}$/.test(t)) ch.classList.add('cedula-estudiante-oculta');
-          else if (t.length > 0 && t.length <= 24) ch.classList.add('estado-tarjeta-compacto');
-        }
-      });
-    }
-    const sig = el.nextElementSibling;
-    if (sig && sig.children.length === 0 && /^[0-9]{9,13}$/.test((sig.textContent || '').trim())) {
-      sig.classList.add('cedula-estudiante-oculta');
-    }
-  }
-
-  function encontrarTarjetaEstudiante(el) {
-    let cur = el.parentElement;
-    for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
-      const btns = cur.querySelectorAll('button');
-      const cedulas = (cur.textContent || '').match(/[0-9]{10}/g) || [];
-      if (btns.length >= 2 && btns.length <= 30 && cedulas.length <= 1) return cur;
-      cur = cur.parentElement;
-    }
-    return null;
-  }
-
-  function esNumeroONotaGuardada(texto) {
-    const t = (texto || '').trim().replace(/\s+/g, ' ');
-    return /^[+-]?[0-9]+([.,][0-9]+)?$/.test(t) || /^(P|A|J|F|FG)/.test(t);
-  }
-
-  function esBotonConfirmarInput(btn) {
-    if (!btn) return false;
-    if (btn.dataset.esOkPizarra === '1') return true;
-    const raw = (btn.textContent || '').trim();
-    if (!raw || esNumeroONotaGuardada(raw)) return false;
-    if (/M?ltiples Notas|Asistencia|Todos \(P\)|Prom|Limpiar|Borrar|Eliminar/i.test(raw)) return false;
-
-    const prev = btn.previousElementSibling;
-    const next = btn.nextElementSibling;
-    const juntoAInput = (prev && prev.tagName === 'INPUT') || (next && next.tagName === 'INPUT');
-
-    if (juntoAInput && /^(ok|nota:?|guardar|agregar|?|?)$/i.test(raw)) return true;
-    if (/^(ok|nota:?)$/i.test(raw)) return true;
-    return false;
-  }
-
-  function aplicarEstiloBotonOk(btn) {
-    btn.dataset.esOkPizarra = '1';
-    if ((btn.textContent || '').trim() !== 'OK') {
-      btn.textContent = 'OK';
-    }
-    btn.classList.remove('boton-tarjeta-grande');
-    btn.classList.add('boton-ok-amarillo-pizarra');
-    if (btn.parentElement) {
-      const hermanos = Array.from(btn.parentElement.children).filter(
-        ch => ch !== btn && !ch.classList.contains('input-nota-oculta')
-      );
-      if (hermanos.length === 0) btn.parentElement.classList.add('contenedor-ok-pizarra');
-    }
-  }
-
-  function clasificarContenedorBotones(contenedor) {
-    if (!contenedor) return;
-    const btns = Array.from(contenedor.children).filter(c => c.tagName === 'BUTTON');
-    if (btns.length === 0) return;
-    if (btns.length === 1 && esBotonConfirmarInput(btns[0])) {
-      contenedor.classList.add('contenedor-ok-pizarra');
-      return;
-    }
-    contenedor.classList.add('grupo-botones-tarjeta');
-    if (btns.length === 5 && btns.every(b => /^(P|A|J|F|FG)/.test((b.innerText || '').trim()))) {
-      contenedor.classList.add('grupo-botones-asistencia-2filas');
-    } else if (btns.length >= 5) {
-      contenedor.classList.add('grupo-botones-pizarra-grid');
-    }
-  }
-
-  function configurarTarjeta(tarjeta) {
-    if (!tarjeta) return;
-    tarjeta.querySelectorAll('div, span, p').forEach(sub => {
-      if (sub.children.length === 0 && /^[0-9]{9,13}$/.test((sub.textContent || '').trim())) {
-        sub.classList.add('cedula-estudiante-oculta');
-      }
-    });
-
-    tarjeta.querySelectorAll('input').forEach(inp => {
-      inp.classList.add('input-nota-oculta');
-      const parent = inp.parentElement;
-      if (parent) {
-        const btnsEnParent = Array.from(parent.querySelectorAll(':scope > button'));
-        if (btnsEnParent.length === 1 && !esNumeroONotaGuardada(btnsEnParent[0].textContent)) {
-          aplicarEstiloBotonOk(btnsEnParent[0]);
-          parent.classList.add('contenedor-ok-pizarra');
-        } else if (parent.nextElementSibling && parent.nextElementSibling.tagName === 'BUTTON' && !esNumeroONotaGuardada(parent.nextElementSibling.textContent)) {
-          aplicarEstiloBotonOk(parent.nextElementSibling);
-        }
-      }
-    });
-
-    Array.from(tarjeta.querySelectorAll('button')).forEach(btn => {
-      if (esBotonConfirmarInput(btn)) {
-        aplicarEstiloBotonOk(btn);
-      } else {
-        const t = (btn.innerText || '').trim().replace(/\s+/g, ' ');
-        if (/^(10|[0-9]([.,][0-9]+)?|\+|-|\+0\.5|-0\.5|\+1|-1)$/.test(t) || /^(P|A|J|F|FG)/.test(t)) {
-          btn.classList.add('boton-tarjeta-grande');
-          clasificarContenedorBotones(btn.parentElement);
-        }
-      }
-    });
-  }
-
-  function optimizarVistaMovil() {
-    if (ejecutando) return;
-    ejecutando = true;
-    if (obs) obs.disconnect();
-    try {
-      document.querySelectorAll('h2, h3, h4, p, div, span, strong, td').forEach(el => {
-        if (el.children.length > 2) return;
-        if (['INPUT','SELECT','OPTION','BUTTON','TEXTAREA'].includes(el.tagName)) return;
-        const txt = (el.textContent || '').trim();
-        if (/^[0-9]{1,2}\.\s+[A-Z???????]{2,}(?:\s+[A-Z???????]{2,}){1,5}$/.test(txt)) {
-          prepararEncabezadoNombre(el);
-          ajustarTamanoUnaFila(el);
-          const tarjeta = encontrarTarjetaEstudiante(el);
-          if (tarjeta) configurarTarjeta(tarjeta);
-        } else if (el.children.length === 0 && /^[0-9]{9,13}$/.test(txt)) {
-          el.classList.add('cedula-estudiante-oculta');
-          const prev = el.previousElementSibling;
-          if (prev && prev.children.length <= 2 && (prev.textContent || '').trim().length >= 6) {
-            prepararEncabezadoNombre(prev);
-            ajustarTamanoUnaFila(prev);
-          }
-        }
-      });
-      document.querySelectorAll('[data-nombre-1-fila="1"]').forEach(ajustarTamanoUnaFila);
-      document.querySelectorAll('input').forEach(inp => {
-        const ph = (inp.getAttribute('placeholder') || '').trim();
-        const tp = (inp.getAttribute('type') || '').toLowerCase();
-        if (/^(nota:?|ok|0-10)$/i.test(ph) || tp === 'number') {
-          inp.classList.add('input-nota-oculta');
-          const parent = inp.parentElement;
-          if (parent) {
-            const btnsEnParent = Array.from(parent.querySelectorAll(':scope > button'));
-            if (btnsEnParent.length === 1 && !esNumeroONotaGuardada(btnsEnParent[0].textContent)) {
-              aplicarEstiloBotonOk(btnsEnParent[0]);
-              parent.classList.add('contenedor-ok-pizarra');
-            }
-          }
-        }
-      });
-      document.querySelectorAll('button').forEach(btn => {
-        const t = (btn.innerText || '').trim().replace(/\s+/g, ' ');
-        if (/Asistencia|Pizarra \(M|Todos \(P\)/i.test(t)) return;
-        if (esBotonConfirmarInput(btn)) {
-          aplicarEstiloBotonOk(btn);
-        } else if (/^(10|[0-9]([.,][0-9]+)?|\+|-|\+0\.5|-0\.5|\+1|-1)$/.test(t) || /^(P|A|J|F|FG)/.test(t)) {
-          btn.classList.add('boton-tarjeta-grande');
-          clasificarContenedorBotones(btn.parentElement);
-        }
-      });
-    } finally {
-      ejecutando = false;
-      if (obs && document.body) {
-        obs.observe(document.body, { childList: true, subtree: true });
-      }
-    }
-  }
-
-  function programarOptimizacion() {
-    if (rafPendiente !== null) return;
-    rafPendiente = requestAnimationFrame(() => {
-      rafPendiente = null;
-      optimizarVistaMovil();
-    });
-  }
-
-  obs = new MutationObserver(programarOptimizacion);
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', optimizarVistaMovil);
-  } else {
-    optimizarVistaMovil();
-  }
-  window.addEventListener('resize', () => document.querySelectorAll('[data-nombre-1-fila="1"]').forEach(ajustarTamanoUnaFila));
-})();
-</script>
-
-<!-- === INICIO AJUSTE COMPACTO PANEL DOCENTE === -->
-<style id="panel-docente-compact-style">
-  html {
-    font-size: 13.5px !important;
-  }
-  body {
-    font-size: 0.92rem !important;
-  }
-  table th {
-    font-size: 0.74rem !important;
-    padding: 7px 5px !important;
-    white-space: nowrap;
-  }
-  table td {
-    font-size: 0.80rem !important;
-    padding: 6px 5px !important;
-  }
-</style>
-<!-- === FIN AJUSTE COMPACTO PANEL DOCENTE === -->
-
 </body>
 </html>

@@ -1025,6 +1025,128 @@ def _llamar_gemini_json(api_key, base_url, parts):
     raise Exception("No se pudo obtener respuesta de Gemini.")
 
 
+@staff_member_required
+@require_POST
+def api_actualizar_nota_sabana(request):
+    try:
+        data = json.loads(request.body.decode("utf-8"))
+        est_id = int(data.get("estudiante_id"))
+        tipo = str(data.get("tipo", "")).strip().upper()
+        nota_raw = str(data.get("nota", "0")).replace(",", ".").strip()
+        nota = round(max(0.0, min(10.0, float(nota_raw))), 2)
+
+        est = get_object_or_404(EstudiantePerfil, id=est_id)
+        filtro_eis = (
+            Q(evaluacion__titulo__startswith="[EIS]")
+            | Q(evaluacion__titulo__startswith="[Módulo IA]")
+            | Q(evaluacion__titulo__startswith="[Modulo IA]")
+            | Q(evaluacion__titulo__icontains="(EIS)")
+        )
+
+        if tipo == "EIS":
+            resultados = list(ResultadoEvaluacion.objects.filter(estudiante=est).filter(filtro_eis).order_by("id"))
+            if resultados:
+                for r in resultados:
+                    r.nota_obtenida = nota
+                    r.nota_original = nota
+                    r.save(update_fields=["nota_obtenida", "nota_original"])
+            else:
+                ev = (
+                    Evaluacion.objects.filter(curso=est.curso)
+                    .filter(
+                        Q(titulo__startswith="[EIS]")
+                        | Q(titulo__startswith="[Módulo IA]")
+                        | Q(titulo__startswith="[Modulo IA]")
+                        | Q(titulo__icontains="(EIS)")
+                    )
+                    .order_by("-id")
+                    .first()
+                )
+                if not ev:
+                    ev = Evaluacion.objects.create(titulo="[EIS] Evaluación Manual en Hoja", curso=est.curso)
+                ResultadoEvaluacion.objects.create(
+                    estudiante=est, evaluacion=ev, nota_obtenida=nota, nota_original=nota
+                )
+        elif tipo == "EVALUACION":
+            resultados = list(ResultadoEvaluacion.objects.filter(estudiante=est).exclude(filtro_eis).order_by("id"))
+            if resultados:
+                for r in resultados:
+                    r.nota_obtenida = nota
+                    r.nota_original = nota
+                    r.save(update_fields=["nota_obtenida", "nota_original"])
+            else:
+                ev = (
+                    Evaluacion.objects.filter(curso=est.curso)
+                    .exclude(
+                        Q(titulo__startswith="[EIS]")
+                        | Q(titulo__startswith="[Módulo IA]")
+                        | Q(titulo__startswith="[Modulo IA]")
+                        | Q(titulo__icontains="(EIS)")
+                    )
+                    .order_by("-id")
+                    .first()
+                )
+                if not ev:
+                    ev = Evaluacion.objects.create(titulo="[Evaluación IA] Evaluación Manual en Hoja", curso=est.curso)
+                ResultadoEvaluacion.objects.create(
+                    estudiante=est, evaluacion=ev, nota_obtenida=nota, nota_original=nota
+                )
+        else:
+            return JsonResponse({"ok": False, "error": "Tipo de columna inválido"}, status=400)
+
+        p_ent = defaultdict(float)
+        for row in (
+            EntregaTarea.objects.filter(estudiante=est)
+            .values("tarea__tipo_tarea")
+            .annotate(p=Avg("nota_calculada"))
+        ):
+            p_ent[row["tarea__tipo_tarea"]] = float(row["p"] or 0)
+
+        res_eis = (
+            ResultadoEvaluacion.objects.filter(estudiante=est)
+            .filter(filtro_eis)
+            .order_by("fecha_registro", "id")
+            .last()
+        )
+        nota_eis = float(res_eis.nota_obtenida or 0) if res_eis else 0.0
+
+        p_eva_row = (
+            ResultadoEvaluacion.objects.filter(estudiante=est)
+            .exclude(filtro_eis)
+            .aggregate(p=Avg("nota_obtenida"))
+        )
+        p_eva = float(p_eva_row["p"] or 0)
+
+        PESOS_ASIST = {"P": 1.0, "J": 0.9, "A": 0.7, "F": 0.0, "FG": 0.0, "FUGA": 0.0}
+        pts_a, marcadas = 0.0, 0
+        for r_a in RegistroAsistencia.objects.filter(estudiante=est).values("estado"):
+            c_a = (r_a["estado"] or "").strip().upper()
+            if c_a in PESOS_ASIST:
+                marcadas += 1
+                pts_a += PESOS_ASIST[c_a]
+        p_act = round((pts_a / marcadas) * 10.0, 2) if marcadas > 0 else 0.0
+
+        p_piz_row = RegistroPizarra.objects.filter(estudiante=est).aggregate(p=Avg("nota_cuanti"))
+        p_piz = float(p_piz_row["p"] or 0)
+
+        activas = [
+            n for n in (
+                p_ent.get("MATERIA", 0.0),
+                p_ent.get("DEBER", 0.0),
+                p_ent.get("TALLER", 0.0),
+                p_act,
+                p_piz,
+                nota_eis,
+                p_eva,
+            ) if n > 0
+        ]
+        promedio_nuevo = round(sum(activas) / len(activas), 2) if activas else 0.0
+
+        return JsonResponse({"ok": True, "nota": nota, "promedio": promedio_nuevo})
+    except Exception as e:
+        return JsonResponse({"ok": False, "error": str(e)}, status=400)
+
+
 @_envolver_sanitizador_ia
 @staff_member_required
 def panel_docente_institucional(request):
@@ -1728,7 +1850,6 @@ def _construir_nomina_modulo(modulo):
                 "fecha": res.fecha_registro.strftime("%d/%m/%Y %H:%M") if getattr(res, "fecha_registro", None) else "",
             }
 
-    # Tambien verificar si el estudiante ya rindio este mismo tema en otro paralelo del mismo nivel
     tit_mod = (getattr(modulo, "titulo", "") or "").strip()
     if len(tit_mod) >= 5:
         for res in ResultadoEvaluacion.objects.filter(evaluacion__titulo__icontains=tit_mod):
@@ -1791,7 +1912,6 @@ def ver_modulo_interactivo(request, modulo_id):
     cedula_inicial = request.GET.get("cedula", "").strip()
     ir_evaluacion = request.GET.get("ir", "").strip().lower() in ("1", "true", "evaluacion", "eval")
 
-    # BLOQUEO DIRECTO EN SERVIDOR SI LA CEDULA YA RINDIO ESTA EVALUACION
     if cedula_inicial and cedula_inicial != "0912457215":
         info_est = nomina_map.get(cedula_inicial)
         if info_est and info_est.get("ya_evaluado"):

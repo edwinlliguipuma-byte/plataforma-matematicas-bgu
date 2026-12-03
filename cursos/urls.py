@@ -7,6 +7,7 @@ from .modulo_ia import (
     ver_modulo_interactivo,
     api_buscar_estudiante,
     api_guardar_evaluacion_modulo,
+    api_actualizar_nota_sabana,
     centro_esquelas,
     imprimir_esquela,
 )
@@ -22,6 +23,7 @@ from .views_excel import exportar_plantilla_xlsm
 urlpatterns = [
     path("sincronizar-sheets-evaluaciones/", vista_sincronizar_sheets_admin, name="sincronizar_sheets_evaluaciones"),
     path('docente/', panel_docente_institucional, name='panel_docente'),
+    path('docente/actualizar-nota-sabana/', api_actualizar_nota_sabana, name='api_actualizar_nota_sabana'),
     path('docente/exportar-xlsm/', exportar_plantilla_xlsm, name='exportar_plantilla_xlsm'),
     path('docente/crear-modulo-ia/', crear_modulo_ia, name='crear_modulo_ia'),
     path('modulo/<int:modulo_id>/', ver_modulo_interactivo, name='ver_modulo_interactivo'),
