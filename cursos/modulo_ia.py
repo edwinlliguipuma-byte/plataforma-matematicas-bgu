@@ -1728,6 +1728,16 @@ def _construir_nomina_modulo(modulo):
                 "fecha": res.fecha_registro.strftime("%d/%m/%Y %H:%M") if getattr(res, "fecha_registro", None) else "",
             }
 
+    # Tambien verificar si el estudiante ya rindio este mismo tema en otro paralelo del mismo nivel
+    tit_mod = (getattr(modulo, "titulo", "") or "").strip()
+    if len(tit_mod) >= 5:
+        for res in ResultadoEvaluacion.objects.filter(evaluacion__titulo__icontains=tit_mod):
+            if res.estudiante_id not in evaluados_map:
+                evaluados_map[res.estudiante_id] = {
+                    "nota": f"{float(res.nota_obtenida):.2f}",
+                    "fecha": res.fecha_registro.strftime("%d/%m/%Y %H:%M") if getattr(res, "fecha_registro", None) else "",
+                }
+
     nomina_map = {}
     for est in EstudiantePerfil.objects.select_related("curso", "user").filter(retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE'):
         ced = (est.cedula or "").strip()
@@ -1780,6 +1790,36 @@ def ver_modulo_interactivo(request, modulo_id):
     nomina_json_str = json.dumps(nomina_map, ensure_ascii=False)
     cedula_inicial = request.GET.get("cedula", "").strip()
     ir_evaluacion = request.GET.get("ir", "").strip().lower() in ("1", "true", "evaluacion", "eval")
+
+    # BLOQUEO DIRECTO EN SERVIDOR SI LA CEDULA YA RINDIO ESTA EVALUACION
+    if cedula_inicial and cedula_inicial != "0912457215":
+        info_est = nomina_map.get(cedula_inicial)
+        if info_est and info_est.get("ya_evaluado"):
+            html_bloqueo = f"""
+            <!DOCTYPE html>
+            <html lang="es">
+            <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Evaluación Ya Rendida</title></head>
+            <body style="font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px;">
+              <div style="background:#fff;border:2px solid #dc2626;border-radius:16px;padding:32px;max-width:480px;width:100%;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,0.08);">
+                <div style="font-size:44px;margin-bottom:10px;">🔒</div>
+                <h2 style="color:#991b1b;margin:0 0 10px;">Evaluación Ya Rendida</h2>
+                <p style="color:#334155;font-size:15px;line-height:1.5;margin:0 0 16px;">
+                  El estudiante <strong>{info_est.get('nombre')}</strong> ya completó esta evaluación anteriormente.
+                </p>
+                <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:14px;margin-bottom:18px;">
+                  <div style="font-size:12px;color:#7f1d1d;text-transform:uppercase;font-weight:700;">Calificación Oficial Registrada</div>
+                  <div style="font-size:28px;font-weight:800;color:#b91c1c;margin-top:4px;">{info_est.get('nota_obtenida')} / 10</div>
+                  <div style="font-size:12px;color:#64748b;margin-top:4px;">Fecha: {info_est.get('fecha_evaluacion') or 'Registrada'}</div>
+                </div>
+                <p style="font-size:13px;color:#64748b;margin:0;">
+                  Por disposición académica, solo se permite <strong>1 intento único</strong> por estudiante sin importar el dispositivo o lugar de conexión.
+                </p>
+              </div>
+            </body>
+            </html>
+            """
+            return HttpResponse(html_bloqueo, status=403)
 
     enlace_ext = (contenido.get("enlace_externo") or "").strip()
     if not enlace_ext and getattr(modulo, "evaluacion_vinculada", None):
@@ -1840,13 +1880,35 @@ def ver_modulo_interactivo(request, modulo_id):
 @_envolver_sanitizador_ia
 def api_buscar_estudiante(request):
     cedula = request.GET.get("cedula", "").strip()
+    modulo_id = request.GET.get("modulo_id", "").strip()
+    evaluacion_id = request.GET.get("evaluacion_id", "").strip()
+
     est = EstudiantePerfil.objects.filter(cedula=cedula).select_related("curso", "user").first()
     if not est:
         return JsonResponse({"encontrado": False})
+
+    ya_evaluado = False
+    nota_obtenida = ""
+    if cedula != "0912457215":
+        res_prev = None
+        if evaluacion_id.isdigit():
+            res_prev = ResultadoEvaluacion.objects.filter(estudiante=est, evaluacion_id=int(evaluacion_id)).first()
+        elif modulo_id.isdigit():
+            mod = ModuloInteractivo.objects.filter(id=int(modulo_id)).first()
+            if mod and mod.evaluacion_vinculada_id:
+                res_prev = ResultadoEvaluacion.objects.filter(estudiante=est, evaluacion_id=mod.evaluacion_vinculada_id).first()
+            if not res_prev and mod and len((mod.titulo or "").strip()) >= 5:
+                res_prev = ResultadoEvaluacion.objects.filter(estudiante=est, evaluacion__titulo__icontains=mod.titulo.strip()).first()
+        if res_prev:
+            ya_evaluado = True
+            nota_obtenida = f"{float(res_prev.nota_obtenida):.2f}"
+
     esp, par = _detectar_especialidad_paralelo(est.curso.nombre if est.curso else "")
     return JsonResponse(
         {
             "encontrado": True,
+            "ya_evaluado": ya_evaluado,
+            "nota_obtenida": nota_obtenida,
             "nombre": next(
                 (f"{(est.cedula or '').strip()} - {n}" for n in (
                     (getattr(est, "apellidos_nombres", None) or "").strip(),
@@ -1893,7 +1955,6 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
                 {"ok": False, "mensaje": "Cédula no encontrada en la nómina del colegio."}, status=400
             )
 
-        estudiante = est
         if not getattr(modulo, "evaluacion_vinculada", None):
             try:
                 EvalModel = modulo._meta.get_field("evaluacion_vinculada").related_model
@@ -1918,22 +1979,31 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
                 modulo.save(update_fields=["evaluacion_vinculada"])
             except Exception:
                 pass
+
         if modulo.evaluacion_vinculada:
             if modulo.curso_id and estudiante.curso_id and _nivel_bgu(estudiante.curso.nombre) != _nivel_bgu(modulo.curso.nombre):
                 return JsonResponse({"ok": False, "mensaje": "Este modulo no corresponde a tu curso."}, status=403)
+
             ya_existe = ResultadoEvaluacion.objects.filter(
                 estudiante=est, evaluacion=modulo.evaluacion_vinculada
             ).first()
-            if ya_existe:
+            if not ya_existe and len((modulo.titulo or "").strip()) >= 5:
+                ya_existe = ResultadoEvaluacion.objects.filter(
+                    estudiante=est, evaluacion__titulo__icontains=modulo.titulo.strip()
+                ).first()
+
+            if ya_existe and cedula != "0912457215":
                 return JsonResponse(
                     {
-                        "ok": True,
+                        "ok": False,
                         "ya_registrada": True,
                         "nota_20": aciertos,
                         "nota_10": float(ya_existe.nota_obtenida),
-                        "mensaje": f"Ya tenías registrada tu calificación oficial de {ya_existe.nota_obtenida}/10.",
-                    }
+                        "mensaje": f"🔒 BLOQUEADO: Ya rendiste esta evaluación anteriormente y tu calificación oficial registrada es {ya_existe.nota_obtenida}/10.",
+                    },
+                    status=403,
                 )
+
             ResultadoEvaluacion.objects.create(
                 estudiante=est,
                 evaluacion=modulo.evaluacion_vinculada,

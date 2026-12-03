@@ -5,6 +5,7 @@ try:
 except Exception:
     _sanitizar_mod_views = None
 
+
 def _normalizar_ctx_modulo(val, profundidad=0):
     if profundidad > 3 or _sanitizar_mod_views is None:
         return val
@@ -37,21 +38,25 @@ def _normalizar_ctx_modulo(val, profundidad=0):
                         pass
     return val
 
+
 def _json_loads_modulo_safe(s, *a, **kw):
     res = _json_views_orig.loads(s, *a, **kw)
     if _sanitizar_mod_views and isinstance(res, dict) and any(k in res for k in ('evaluacion', 'tarea_guiada', 'teoria', 'ejercicios')):
         return _sanitizar_mod_views(res)
     return res
 
+
 def _json_dumps_modulo_safe(obj, *a, **kw):
     if _sanitizar_mod_views and isinstance(obj, dict) and any(k in obj for k in ('evaluacion', 'tarea_guiada', 'teoria', 'ejercicios')):
         obj = _sanitizar_mod_views(obj)
     return _json_views_orig.dumps(obj, *a, **kw)
 
+
 def _render_modulo_safe(request, template_name, context=None, *a, **kw):
     if isinstance(context, dict):
         context = _normalizar_ctx_modulo(context)
     return _django_render_views_orig(request, template_name, context, *a, **kw)
+
 
 import base64
 import csv
@@ -73,6 +78,17 @@ from .models import (
     Evaluacion,
     ResultadoEvaluacion,
 )
+
+
+def _nivel_bgu_views(nombre_curso):
+    u = (nombre_curso or "").upper()
+    if any(k in u for k in ("1RO", "1ERO", "PRIMERO")):
+        return "1RO BGU"
+    if any(k in u for k in ("2DO", "SEGUNDO")):
+        return "2DO BGU"
+    if any(k in u for k in ("3RO", "3ERO", "TERCERO")):
+        return "3RO BGU"
+    return u.strip()
 
 
 def _normalizar_curso_bgu_post(request):
@@ -109,9 +125,10 @@ def _normalizar_curso_bgu_post(request):
         mut['curso'] = chosen.nombre
         request.POST = mut
 
+
 def _agregar_cors(response):
     response['Access-Control-Allow-Origin'] = '*'
-    response['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
+    response['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
     response['Access-Control-Allow-Headers'] = 'Content-Type'
     return response
 
@@ -139,13 +156,6 @@ def _detectar_mime(archivo):
 
 
 def calificar_cuaderno_con_gemini(tarea, archivos):
-    """
-    Analiza las imágenes o PDF subidos por el estudiante usando Gemini Vision:
-    - Si es 'materia': verifica carátula, presentación y completitud (nota entre 6.00 y 10.00).
-    - Si es 'deber' o 'taller': envía primero las muestras oficiales del sello y firma del docente
-      para compararlas con las hojas del estudiante, cuenta sellos/firmas completos (1 pt)
-      y atrasados marcados con 'A' (0.5 pts), y calcula el promedio sobre 10.
-    """
     api_key = os.environ.get('GEMINI_API_KEY', '').strip()
     tipo = (tarea.tipo_tarea or '').lower().strip()
 
@@ -198,8 +208,9 @@ def calificar_cuaderno_con_gemini(tarea, archivos):
                         "Observa cuidadosamente las siguientes imágenes de referencia del sello y firma del docente:"
             })
             for m in muestras:
-                if m.descripcion_visual:
-                    descripciones_muestras.append(m.descripcion_visual.strip())
+                desc_m = getattr(m, 'descripcion', '') or getattr(m, 'descripcion_visual', '') or ''
+                if desc_m.strip():
+                    descripciones_muestras.append(desc_m.strip())
                 if m.sello_base64:
                     tiene_imagenes_ref = True
                     partes.append({'text': f"Muestra de SELLO OFICIAL ({m.nombre}):"})
@@ -345,44 +356,45 @@ def api_guardar_nota_evaluacion(request):
         if not cedula or not evaluacion_id:
             return _agregar_cors(JsonResponse({'ok': False, 'error': 'Faltan datos del estudiante o módulo'}, status=400))
 
-        # CEDULA_PRUEBA_DOCENTE: acceso multi-curso (2do y 3ero BGU) para 0912457215
-        CursoModel = EstudiantePerfil._meta.get_field('curso').related_model
-        todos_cursos_prueba = list(CursoModel.objects.all())
-        if cedula == '0912457215' and todos_cursos_prueba:
-            estudiante, _ = EstudiantePerfil.objects.get_or_create(
-                cedula='0912457215',
-                defaults={
-                    'apellidos_nombres': 'LLIGUIPUMA EDWIN (PRUEBA DOCENTE)',
-                    'curso': todos_cursos_prueba[0],
-                }
-            )
+        if cedula == '0912457215':
             curso_id_param = (request.POST.get('curso_id') or request.GET.get('curso_id') or '').strip()
-            if curso_id_param.isdigit():
-                nuevo_curso = CursoModel.objects.filter(id=int(curso_id_param)).first()
-                if nuevo_curso and estudiante.curso_id != nuevo_curso.id:
-                    estudiante.curso = nuevo_curso
-                    estudiante.save(update_fields=['curso'])
-            estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(id=estudiante.id)
+            estudiante, _ = _obtener_o_crear_estudiante_prueba(cedula, curso_id_param)
         else:
-            todos_cursos_prueba = []
-            if cedula == '0912457215':
-                curso_id_param = (request.POST.get('curso_id') or request.GET.get('curso_id') or '').strip()
-                estudiante, todos_cursos_prueba = _obtener_o_crear_estudiante_prueba(cedula, curso_id_param)
-            else:
-                estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
+            estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
+
         evaluacion = Evaluacion.objects.select_related('curso').get(id=evaluacion_id)
 
-        if estudiante.curso_id != evaluacion.curso_id:
+        if estudiante.curso_id != evaluacion.curso_id and _nivel_bgu_views(estudiante.curso.nombre) != _nivel_bgu_views(evaluacion.curso.nombre):
             return _agregar_cors(JsonResponse({
                 'ok': False,
                 'error': f'Acceso denegado: este módulo es de {evaluacion.curso.nombre}, pero estás registrado en {estudiante.curso.nombre}.'
             }, status=403))
 
-        ResultadoEvaluacion.objects.update_or_create(
+        # BLOQUEO ESTRICTO DE 1 SOLO INTENTO POR CEDULA (SIN IMPORTAR DISPOSITIVO O LUGAR)
+        ya_existe = ResultadoEvaluacion.objects.filter(
             evaluacion=evaluacion,
-            estudiante=estudiante,
-            defaults={'nota_obtenida': nota}
-        )
+            estudiante=estudiante
+        ).first()
+
+        if ya_existe and cedula != '0912457215':
+            return _agregar_cors(JsonResponse({
+                'ok': False,
+                'ya_registrada': True,
+                'estudiante': estudiante.nombre_completo,
+                'nota': float(ya_existe.nota_obtenida),
+                'error': f'INTENTO BLOQUEADO: {estudiante.nombre_completo} ya rindió esta evaluación y registró una calificación de {ya_existe.nota_obtenida}/10. No se permiten múltiples intentos.'
+            }, status=403))
+
+        if ya_existe:
+            ya_existe.nota_obtenida = nota
+            ya_existe.save(update_fields=['nota_obtenida'])
+        else:
+            ResultadoEvaluacion.objects.create(
+                evaluacion=evaluacion,
+                estudiante=estudiante,
+                nota_obtenida=nota,
+                nota_original=nota,
+            )
 
         return _agregar_cors(JsonResponse({
             'ok': True,
@@ -399,19 +411,34 @@ def api_guardar_nota_evaluacion(request):
 
 def buscar_estudiante_json(request, cedula):
     cedula_limpia = (cedula or '').strip()
+    evaluacion_id = (request.GET.get('evaluacion_id') or '').strip()
     try:
         if cedula_limpia == '0912457215':
             estudiante, _ = _obtener_o_crear_estudiante_prueba(cedula_limpia)
         else:
             estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula_limpia)
-        return JsonResponse({
+
+        ya_evaluado = False
+        nota_previa = None
+        if evaluacion_id.isdigit() and cedula_limpia != '0912457215':
+            prev = ResultadoEvaluacion.objects.filter(
+                estudiante=estudiante,
+                evaluacion_id=int(evaluacion_id)
+            ).first()
+            if prev:
+                ya_evaluado = True
+                nota_previa = float(prev.nota_obtenida)
+
+        return _agregar_cors(JsonResponse({
             'encontrado': True,
             'apellidos_nombres': estudiante.nombre_completo,
             'cedula': estudiante.cedula,
             'curso': estudiante.curso.nombre if estudiante.curso else '',
-        })
+            'ya_evaluado': ya_evaluado,
+            'nota_obtenida': nota_previa,
+        }))
     except EstudiantePerfil.DoesNotExist:
-        return JsonResponse({'encontrado': False})
+        return _agregar_cors(JsonResponse({'encontrado': False}))
 
 
 def subir_tarea(request, tarea_id):
@@ -453,7 +480,7 @@ def subir_tarea(request, tarea_id):
                     tarea=tarea,
                     estudiante=estudiante,
                     defaults={
-                        'archivo_estudiante': archivo_principal,
+                        'archivo': archivo_principal,
                         'estado_materia': estado_materia,
                         'sellos_deberes': sellos_deb,
                         'sellos_talleres': sellos_tall,
@@ -482,7 +509,7 @@ def subir_tarea(request, tarea_id):
         'tarea': tarea,
         'tipo_tarea': tipo,
         'error': error,
-        'todos_cursos_prueba': list(EstudiantePerfil._meta.get_field('curso').related_model.objects.all().order_by('nombre')) if cedula == '0912457215' else [],
+        'todos_cursos_prueba': list(EstudiantePerfil._meta.get_field('curso').related_model.objects.all().order_by('nombre')) if cedula_inicial == '0912457215' else [],
         'cedula_inicial': cedula_inicial,
         'tiene_muestra_sello': tiene_muestra_sello,
     })
@@ -696,7 +723,6 @@ def panel_docente(request):
             'promedio': promedio,
         })
 
-    # VISTA POR DEFECTO: LECCIONES / MÓDULOS
     if curso_seleccionado:
         modulos_disponibles = Evaluacion.objects.select_related('curso').filter(
             curso=curso_seleccionado
