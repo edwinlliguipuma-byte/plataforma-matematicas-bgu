@@ -1035,7 +1035,6 @@ def _llamar_gemini_json(api_key, base_url, parts):
         if ciclo < len(esperas_ciclo):
             time.sleep(esperas_ciclo[ciclo])
 
-    # Respaldo automático con Groq / Claude / OpenRouter si están configurados en Render
     prompt_solo_texto = "\n".join(p.get("text", "") for p in parts if isinstance(p, dict) and p.get("text"))
     if prompt_solo_texto.strip():
         for proveedor in (_llamar_groq_qwen_llama, _llamar_claude_directo, _llamar_openrouter):
@@ -1051,6 +1050,74 @@ def _llamar_gemini_json(api_key, base_url, parts):
             raise Exception("Los servidores de Gemini siguen saturados tras varios reintentos automáticos (503). Intenta de nuevo en 1 minuto o pega el enlace de GitHub Pages en el recuadro verde.")
         raise last_err
     raise Exception("No se pudo obtener respuesta de Gemini.")
+
+
+def _desactivar_modulos_previos_curso(curso_obj):
+    """Oculta/desactiva módulos anteriores del curso para que en el Aula Virtual solo aparezca el recién creado."""
+    if not curso_obj:
+        return
+    try:
+        mod_fields = {f.name for f in ModuloInteractivo._meta.fields}
+        upd_mod = {}
+        if "activo" in mod_fields:
+            upd_mod["activo"] = False
+        if "activa" in mod_fields:
+            upd_mod["activa"] = False
+        if "visible" in mod_fields:
+            upd_mod["visible"] = False
+        if "publicado" in mod_fields:
+            upd_mod["publicado"] = False
+        if upd_mod:
+            ModuloInteractivo.objects.filter(curso=curso_obj).update(**upd_mod)
+    except Exception:
+        pass
+
+    try:
+        ev_fields = {f.name for f in Evaluacion._meta.fields}
+        upd_ev = {}
+        if "activa" in ev_fields:
+            upd_ev["activa"] = False
+        if "activo" in ev_fields:
+            upd_ev["activo"] = False
+        if "publicada" in ev_fields:
+            upd_ev["publicada"] = False
+        if "visible" in ev_fields:
+            upd_ev["visible"] = False
+        if upd_ev:
+            Evaluacion.objects.filter(curso=curso_obj).update(**upd_ev)
+    except Exception:
+        pass
+
+
+def _construir_kwargs_evaluacion(titulo_eval, curso_obj, fecha_limite_dt, asignatura="Matemática", instrucciones="", enlace_externo=""):
+    ev_fields = {f.name for f in Evaluacion._meta.fields}
+    kw = {
+        "titulo": titulo_eval,
+        "curso": curso_obj,
+    }
+    if "fecha_limite" in ev_fields:
+        kw["fecha_limite"] = fecha_limite_dt
+    if "asignatura" in ev_fields:
+        kw["asignatura"] = asignatura
+    if "descripcion" in ev_fields:
+        kw["descripcion"] = instrucciones or f"Desarrolla la actividad interactiva: {titulo_eval}."
+    if "instrucciones" in ev_fields:
+        kw["instrucciones"] = instrucciones or f"Desarrolla la actividad interactiva: {titulo_eval}."
+    if "enlace_externo" in ev_fields and enlace_externo:
+        kw["enlace_externo"] = enlace_externo
+    if "url_externa" in ev_fields and enlace_externo:
+        kw["url_externa"] = enlace_externo
+    if "link" in ev_fields and enlace_externo:
+        kw["link"] = enlace_externo
+    if "activa" in ev_fields:
+        kw["activa"] = True
+    if "activo" in ev_fields:
+        kw["activo"] = True
+    if "publicada" in ev_fields:
+        kw["publicada"] = True
+    if "visible" in ev_fields:
+        kw["visible"] = True
+    return kw
 
 
 @staff_member_required
@@ -1643,15 +1710,7 @@ def crear_modulo_ia(request):
             prefijo_eval = "[EIS]" if es_eis else "[Evaluación IA]"
             titulo_eval_vinculada = f"{prefijo_eval} {titulo}"
             fecha_limite_dt = _parsear_fecha_limite_post(request)
-
-            ev_kwargs = {
-                "fecha_limite": fecha_limite_dt,
-                "titulo": titulo_eval_vinculada,
-                "curso": curso,
-            }
-            if any(f.name == "enlace_externo" for f in Evaluacion._meta.fields):
-                ev_kwargs["enlace_externo"] = enlace_github
-            evaluacion = Evaluacion.objects.create(**ev_kwargs)
+            inst_texto = destreza or f"Desarrolla la actividad interactiva sobre {titulo}."
             tarea_obj = Tarea.objects.filter(id=tarea_id).first() if tarea_id else None
 
             def _nivel_grupo_ext(nombre_curso):
@@ -1680,26 +1739,30 @@ def crear_modulo_ia(request):
             contenido_ext = {
                 "es_migrado_externo": True,
                 "enlace_externo": enlace_github,
-                "instrucciones": destreza or f"Desarrolla la actividad interactiva sobre {titulo}.",
+                "instrucciones": inst_texto,
             }
             json_ext = json.dumps(contenido_ext, ensure_ascii=False)
             modulo_principal = None
 
             for c_dest in cursos_destino:
+                # Ocultar/desactivar los módulos anteriores del curso para que solo aparezca el recién creado
+                _desactivar_modulos_previos_curso(c_dest)
+
+                ev_kwargs = _construir_kwargs_evaluacion(
+                    titulo_eval_vinculada,
+                    c_dest,
+                    fecha_limite_dt,
+                    asignatura=asignatura,
+                    instrucciones=inst_texto,
+                    enlace_externo=enlace_github,
+                )
+                eval_dest = Evaluacion.objects.create(**ev_kwargs)
+
                 if c_dest.id == curso.id:
-                    eval_dest = evaluacion
                     tarea_dest = tarea_obj
                     esp_dest = especialidad
                     par_dest = paralelo
                 else:
-                    ev_c_kwargs = {
-                        "fecha_limite": fecha_limite_dt,
-                        "titulo": titulo_eval_vinculada,
-                        "curso": c_dest,
-                    }
-                    if any(f.name == "enlace_externo" for f in Evaluacion._meta.fields):
-                        ev_c_kwargs["enlace_externo"] = enlace_github
-                    eval_dest = Evaluacion.objects.create(**ev_c_kwargs)
                     tarea_dest = None
                     esp_dest, par_dest = _detectar_especialidad_paralelo(c_dest.nombre)
                     esp_dest = esp_dest or especialidad
@@ -1713,7 +1776,7 @@ def crear_modulo_ia(request):
                     curso=c_dest,
                     especialidad=esp_dest,
                     paralelo=par_dest,
-                    destreza_indicadores=destreza,
+                    destreza_indicadores=inst_texto,
                     tiempo_minutos=tiempo_minutos,
                     contenido_json=json_ext,
                     evaluacion_vinculada=eval_dest,
@@ -1837,7 +1900,6 @@ REGLAS:
 
             url = _gemini_url(api_key)
             try:
-                # Ejecución secuencial con pausa breve para evitar saturar la cuota por minuto (RPM) de Gemini
                 res_1 = _llamar_gemini_json(api_key, url, parts_1)
                 time.sleep(1.5)
                 res_2 = _llamar_gemini_json(api_key, url, parts_2)
@@ -1858,11 +1920,6 @@ REGLAS:
 
                 parsed = _normalizar_contenido_buho(parsed, titulo)
                 fecha_limite_dt = _parsear_fecha_limite_post(request)
-                evaluacion = Evaluacion.objects.create(
-                    fecha_limite=fecha_limite_dt,
-                    titulo=titulo_eval_vinculada,
-                    curso=curso,
-                )
                 tarea_obj = Tarea.objects.filter(id=tarea_id).first() if tarea_id else None
 
                 def _nivel_grupo(nombre_curso):
@@ -1911,14 +1968,22 @@ REGLAS:
                 modulo_principal = None
                 json_base = json.dumps(parsed, ensure_ascii=False)
                 for c_dest in cursos_destino:
+                    _desactivar_modulos_previos_curso(c_dest)
+                    ev_kw = _construir_kwargs_evaluacion(
+                        titulo_eval_vinculada,
+                        c_dest,
+                        fecha_limite_dt,
+                        asignatura=asignatura,
+                        instrucciones=destreza_txt,
+                    )
+                    eval_dest = Evaluacion.objects.create(**ev_kw)
+
                     if c_dest.id == curso.id:
-                        eval_dest = evaluacion
                         tarea_dest = tarea_obj
                         esp_dest = especialidad
                         par_dest = paralelo
                         json_dest = json_base
                     else:
-                        eval_dest = _clonar_registro(evaluacion, c_dest)
                         tarea_dest = _clonar_registro(tarea_obj, c_dest)
                         esp_dest, par_dest = _detectar_especialidad_paralelo(c_dest.nombre)
                         esp_dest = esp_dest or especialidad
@@ -1936,7 +2001,7 @@ REGLAS:
                         curso=c_dest,
                         especialidad=esp_dest,
                         paralelo=par_dest,
-                        destreza_indicadores=destreza,
+                        destreza_indicadores=destreza_txt,
                         tiempo_minutos=tiempo_minutos,
                         contenido_json=json_dest,
                         evaluacion_vinculada=eval_dest,
