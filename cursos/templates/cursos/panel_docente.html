@@ -25,6 +25,38 @@
     padding-top: 6px !important;
     padding-bottom: 6px !important;
   }
+  .inp-t3-celda.celda-bloqueada {
+    background: rgba(15, 23, 42, 0.35) !important;
+    border-color: rgba(148, 163, 184, 0.16) !important;
+    color: #94a3b8 !important;
+    cursor: not-allowed !important;
+  }
+  @keyframes pulsoCandado {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); box-shadow: 0 0 16px rgba(251, 191, 36, 0.65); }
+  }
+  .pulso-candado {
+    animation: pulsoCandado 0.45s ease-in-out 2;
+  }
+  /* Compactar nombres de estudiantes a maximo 2 lineas y reducir alto de fila */
+  table thead th:nth-child(3),
+  table tbody td:nth-child(3) {
+    min-width: 185px !important;
+    max-width: 215px !important;
+  }
+  table tbody td:nth-child(3),
+  table tbody td:nth-child(3) * {
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+    letter-spacing: 0.01em !important;
+  }
+  table tbody td:nth-child(2) {
+    font-size: 11px !important;
+  }
+  table tbody tr td {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+  }
         html { font-size: 17px !important; }
         body { font-size: 1rem !important; }
         .input-nota-sabana {
@@ -988,6 +1020,7 @@ document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll(".inp-t3-celda").forEach(inp => {
     inp.onchange = null;
     inp.addEventListener("focus", function () {
+      if (inp.readOnly) return;
       if (String(inp.value).trim() === "0" || String(inp.value).trim() === "0.0") {
         inp.value = "";
       } else {
@@ -1033,6 +1066,71 @@ document.addEventListener("DOMContentLoaded", function () {
   window.addEventListener("offline", actualizarBadgeRed);
   const btnSync = document.getElementById("btn-sincronizar-offline");
   if (btnSync) btnSync.addEventListener("click", sincronizarColaOffline);
+
+
+  // 4. Candado de seguridad para evitar edicion accidental de notas
+  let edicionManualActiva = false;
+  const badgeCandado = Array.from(document.querySelectorAll("span, div, button, a")).find(
+    el => el.children.length === 0 && el.textContent && el.textContent.includes("Clic en EIS o Evaluaci")
+  );
+
+  function aplicarEstadoCandado(activa) {
+    edicionManualActiva = !!activa;
+    document.querySelectorAll(".inp-t3-celda").forEach(cel => {
+      cel.readOnly = !edicionManualActiva;
+      cel.tabIndex = edicionManualActiva ? 0 : -1;
+      cel.classList.toggle("celda-bloqueada", !edicionManualActiva);
+    });
+    if (badgeCandado) {
+      badgeCandado.id = "btn-toggle-edicion-manual";
+      badgeCandado.setAttribute("role", "button");
+      badgeCandado.setAttribute("tabindex", "0");
+      badgeCandado.style.cursor = "pointer";
+      badgeCandado.style.userSelect = "none";
+      badgeCandado.style.transition = "all 0.2s ease";
+      if (edicionManualActiva) {
+        badgeCandado.innerHTML = "&#128275; Edici&oacute;n manual ACTIVA (Clic aqu&iacute; para bloquear)";
+        badgeCandado.style.background = "rgba(16, 185, 129, 0.22)";
+        badgeCandado.style.color = "#6ee7b7";
+        badgeCandado.style.border = "1px solid #10b981";
+        badgeCandado.style.boxShadow = "0 0 12px rgba(16, 185, 129, 0.25)";
+      } else {
+        badgeCandado.innerHTML = "&#128274; Edici&oacute;n bloqueada (Clic aqu&iacute; para subir notas manuales)";
+        badgeCandado.style.background = "rgba(120, 53, 15, 0.45)";
+        badgeCandado.style.color = "#fcd34d";
+        badgeCandado.style.border = "1px solid rgba(245, 158, 11, 0.55)";
+        badgeCandado.style.boxShadow = "none";
+      }
+    }
+  }
+
+  if (badgeCandado && !badgeCandado.dataset.candadoListo) {
+    badgeCandado.dataset.candadoListo = "1";
+    badgeCandado.addEventListener("click", function () {
+      aplicarEstadoCandado(!edicionManualActiva);
+    });
+    badgeCandado.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        aplicarEstadoCandado(!edicionManualActiva);
+      }
+    });
+  }
+
+  document.querySelectorAll(".inp-t3-celda").forEach(cel => {
+    cel.addEventListener("mousedown", function (e) {
+      if (!edicionManualActiva) {
+        e.preventDefault();
+        if (badgeCandado) {
+          badgeCandado.classList.remove("pulso-candado");
+          void badgeCandado.offsetWidth;
+          badgeCandado.classList.add("pulso-candado");
+        }
+      }
+    });
+  });
+
+  aplicarEstadoCandado(false);
 
   actualizarBadgeRed();
   sincronizarColaOffline();
