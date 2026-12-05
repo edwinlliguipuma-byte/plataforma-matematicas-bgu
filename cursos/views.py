@@ -19,6 +19,8 @@ def _obtener_modelo_modulo_nee():
 
 def _obtener_modelo_estudiante_nee():
     from cursos import models as _m
+    if hasattr(_m, "EstudiantePerfil"):
+        return getattr(_m, "EstudiantePerfil")
     for attr in dir(_m):
         obj = getattr(_m, attr)
         if hasattr(obj, "_meta") and "estudiant" in attr.lower() and "registro" not in attr.lower():
@@ -59,7 +61,7 @@ def _lista_estudiantes_ordenada_nee():
     try:
         qs = EstModel.objects.all()
         if any(f.name == "retirado" for f in EstModel._meta.fields):
-            qs = qs.filter(retirado=False)
+            qs = qs.exclude(retirado=True)
         lista = list(qs)
         def _clave_orden(e):
             nom = str(getattr(e, "apellidos_nombres", "") or str(e)).upper()
