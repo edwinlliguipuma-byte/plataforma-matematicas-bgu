@@ -36,6 +36,7 @@ def _render_caja_enlace(ruta_relativa):
 
 @admin.register(MuestraSelloFirma)
 class MuestraSelloFirmaAdmin(admin.ModelAdmin):
+    list_select_related = True
     list_display = (
         "nombre",
         "vista_previa_sello",
@@ -73,12 +74,14 @@ class MuestraSelloFirmaAdmin(admin.ModelAdmin):
 
 @admin.register(CursoBGU)
 class CursoBGUAdmin(admin.ModelAdmin):
+    list_select_related = True
     list_display = ("id", "nombre")
     search_fields = ("nombre",)
 
 
 @admin.register(EstudiantePerfil)
 class EstudiantePerfilAdmin(admin.ModelAdmin):
+    list_select_related = True
     list_display = ("mostrar_nombre", "cedula", "curso", "estado_estudiante", "telefono_representante")
 
     def estado_estudiante(self, obj):
@@ -112,6 +115,7 @@ class EstudiantePerfilAdmin(admin.ModelAdmin):
 
 @admin.register(Tarea)
 class TareaAdmin(admin.ModelAdmin):
+    list_select_related = True
     list_display = ("titulo", "tipo_tarea", "curso", "total_sellos_esperados", "fecha_limite")
     list_filter = ("tipo_tarea", "curso")
     search_fields = ("titulo",)
@@ -128,6 +132,7 @@ class TareaAdmin(admin.ModelAdmin):
 
 @admin.register(EntregaTarea)
 class EntregaTareaAdmin(admin.ModelAdmin):
+    list_select_related = True
     list_display = (
         "mostrar_estudiante",
         "tarea",
@@ -259,6 +264,7 @@ class ModuloInteractivoAdminForm(forms.ModelForm):
 
 @admin.register(ModuloInteractivo)
 class ModuloInteractivoAdmin(admin.ModelAdmin):
+    list_select_related = True
     form = ModuloInteractivoAdminForm
     list_display = ("titulo", "tipo_columna_sabana", "curso", "especialidad", "paralelo", "fecha_creacion")
     list_filter = ("curso", "especialidad", "paralelo")
@@ -390,6 +396,7 @@ class ModuloInteractivoAdmin(admin.ModelAdmin):
 
 @admin.register(EsquelaIncumplimiento)
 class EsquelaIncumplimientoAdmin(admin.ModelAdmin):
+    list_select_related = True
     list_display = (
         "mostrar_estudiante",
         "motivo_principal",
