@@ -586,5 +586,374 @@ document.addEventListener("DOMContentLoaded", async function () {
 });
 </script>
 <!-- === FIN COLUMNA ESQUELA EN SABANA TRIMESTRAL === -->
+
+<!-- === INICIO BLOQUE T3 COMPACTO OFFLINE === -->
+{{ notas_manuales_t3_json|json_script:"notas-manuales-t3-data" }}
+<style>
+  .col-t3-compacta { display: table-cell; }
+  body.modo-t12 .col-t3-compacta { display: none !important; }
+  .inp-t3-celda {
+    width: 54px;
+    text-align: center;
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 8px;
+    padding: 4px 2px;
+    font-weight: 700;
+    font-size: 13px;
+    transition: all 0.15s ease;
+  }
+  .inp-t3-celda:focus {
+    outline: none;
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    background: #0f172a;
+  }
+  .inp-t3-celda.pendiente-offline {
+    border-color: #f59e0b !important;
+    background: rgba(245, 158, 11, 0.18) !important;
+  }
+  .inp-t3-celda.guardado-ok {
+    border-color: #22c55e !important;
+  }
+  .badge-cuali-t3 {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+  }
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const OFFLINE_KEY = "sabana_t3_offline_queue_v1";
+  const CACHE_VALS_KEY = "sabana_t3_cache_vals_v1";
+  const TIPOS_7 = ["MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL"];
+
+  let serverManualMap = {};
+  try {
+    const elJson = document.getElementById("notas-manuales-t3-data");
+    if (elJson && elJson.textContent) {
+      serverManualMap = JSON.parse(elJson.textContent) || {};
+    }
+  } catch (e) {}
+
+  // 1. Barra superior de control Tercer Trimestre + Estado Offline
+  const btnXlsm = Array.from(document.querySelectorAll("button, a")).find(el => el.textContent && el.textContent.includes(".xlsm"));
+  if (btnXlsm && btnXlsm.parentElement && !document.getElementById("barra-control-t3")) {
+    const barra = document.createElement("div");
+    barra.id = "barra-control-t3";
+    barra.className = "w-full flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-slate-700/80 rounded-xl px-4 py-2.5 mb-3 text-xs text-slate-200";
+    barra.innerHTML = `
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-extrabold text-cyan-300 uppercase tracking-wider">Periodo:</span>
+        <select id="selector-trimestre-sabana" class="bg-slate-950 border border-slate-600 rounded-lg px-2.5 py-1.5 font-bold text-white">
+          <option value="3" selected>3er Trimestre (Vista Compacta 70% / 15% / 15%)</option>
+          <option value="1">1er Trimestre (Solo 7 insumos)</option>
+          <option value="2">2do Trimestre (Solo 7 insumos)</option>
+        </select>
+        <span class="text-slate-400 hidden md:inline">| Todos los insumos son editables (funciona sin internet)</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="estado-red-sabana" class="px-3 py-1 rounded-full font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60">
+          &#128994; Conectado
+        </span>
+        <button type="button" id="btn-sincronizar-offline" style="display:none;" class="px-3 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 hover:bg-amber-400">
+          Sincronizar ahora
+        </button>
+      </div>
+    `;
+    btnXlsm.parentElement.parentElement.insertBefore(barra, btnXlsm.parentElement);
+
+    const selTrim = document.getElementById("selector-trimestre-sabana");
+    selTrim.addEventListener("change", function () {
+      const esT3 = selTrim.value === "3";
+      document.body.classList.toggle("modo-t12", !esT3);
+      const selModal = document.querySelector('select[name="trimestre"]');
+      if (selModal) {
+        const opt = Array.from(selModal.options).find(o => o.value.includes(selTrim.value));
+        if (opt) selModal.value = opt.value;
+      }
+    });
+  }
+
+  // 2. Transformar tabla del panel para Tercer Trimestre (sin columnas intermedias 70% / 15%)
+  const tabla = document.querySelector("table");
+  if (!tabla) return;
+  const theadRow = tabla.querySelector("thead tr");
+  const tbodyRows = Array.from(tabla.querySelectorAll("tbody tr"));
+  if (!theadRow || tbodyRows.length === 0) return;
+
+  const ths = Array.from(theadRow.children);
+  const idxProm = ths.findIndex(th => th.textContent.toUpperCase().includes("PROMEDIO"));
+  if (idxProm !== -1 && !theadRow.querySelector(".th-proyecto-t3")) {
+    ths[idxProm].innerHTML = 'Prom. Form.<br><span class="text-[10px] text-slate-400">(100%)</span>';
+
+    const thProy = document.createElement("th");
+    thProy.className = "py-3.5 px-2 text-center text-amber-300 leading-tight col-t3-compacta th-proyecto-t3";
+    thProy.innerHTML = 'Proy. Int. &#9998;<br><span class="text-[10px] font-normal text-amber-400">(Manual)</span>';
+
+    const thExam = document.createElement("th");
+    thExam.className = "py-3.5 px-2 text-center text-rose-300 leading-tight col-t3-compacta th-examen-t3";
+    thExam.innerHTML = 'Examen &#9998;<br><span class="text-[10px] font-normal text-rose-400">(Manual)</span>';
+
+    const thTotal = document.createElement("th");
+    thTotal.className = "py-3.5 px-3 text-center text-emerald-300 leading-tight col-t3-compacta th-total-t3";
+    thTotal.innerHTML = 'Prom. Trim.<br><span class="text-[10px] font-normal text-emerald-400">(100%)</span>';
+
+    const thEquiv = document.createElement("th");
+    thEquiv.className = "py-3.5 px-2 text-center text-sky-300 leading-tight col-t3-compacta th-equiv-t3";
+    thEquiv.innerHTML = 'Equiv.<br><span class="text-[10px] font-normal text-sky-400">Cuali.</span>';
+
+    const refNext = ths[idxProm].nextElementSibling;
+    theadRow.insertBefore(thProy, refNext);
+    theadRow.insertBefore(thExam, refNext);
+    theadRow.insertBefore(thTotal, refNext);
+    theadRow.insertBefore(thEquiv, refNext);
+  }
+
+  function parseNum(v) {
+    const n = parseFloat(String(v || "0").replace(",", "."));
+    return isNaN(n) ? 0 : Math.max(0, Math.min(10, Math.round(n * 100) / 100));
+  }
+
+  function getEquiv(n) {
+    if (n >= 9.0) return { txt: "DAR", cls: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" };
+    if (n >= 7.0) return { txt: "AAR", cls: "bg-sky-500/20 text-sky-300 border border-sky-500/40" };
+    if (n > 4.0) return { txt: "PAAR", cls: "bg-amber-500/20 text-amber-300 border border-amber-500/40" };
+    return { txt: "NAAR", cls: "bg-rose-500/20 text-rose-300 border border-rose-500/40" };
+  }
+
+  function recalcularFilaT3(tr) {
+    const notas7 = TIPOS_7.map(t => {
+      const inp = tr.querySelector(`input[data-tipo="${t}"]`);
+      return inp ? parseNum(inp.value) : 0;
+    });
+    const prom7 = Math.round((notas7.reduce((a, b) => a + b, 0) / 7) * 100) / 100;
+    const inpProy = tr.querySelector('input[data-tipo="PROYECTO"]');
+    const inpExam = tr.querySelector('input[data-tipo="EXAMEN"]');
+    const proy = inpProy ? parseNum(inpProy.value) : 0;
+    const exam = inpExam ? parseNum(inpExam.value) : 0;
+
+    // 70% de los primeros 7 insumos + 15% proyecto + 15% examen = 100%
+    const aporte70 = Math.round(prom7 * 0.70 * 100) / 100;
+    const aporteProy = Math.round(proy * 0.15 * 100) / 100;
+    const aporteExam = Math.round(exam * 0.15 * 100) / 100;
+    const total100 = Math.round((aporte70 + aporteProy + aporteExam) * 100) / 100;
+
+    const tdPromForm = tr.querySelector(".celda-prom-form");
+    if (tdPromForm) tdPromForm.textContent = prom7.toFixed(2).replace(".", ",");
+
+    const tdTotal = tr.querySelector(".celda-prom-trim-100");
+    if (tdTotal) {
+      tdTotal.innerHTML = `<span class="px-2.5 py-1 rounded-full font-extrabold text-xs ${total100 >= 7 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'}">${total100.toFixed(2).replace(".", ",")}</span>`;
+    }
+
+    const tdEq = tr.querySelector(".celda-equiv-t3");
+    if (tdEq) {
+      const eq = getEquiv(total100);
+      tdEq.innerHTML = `<span class="badge-cuali-t3 ${eq.cls}">${eq.txt}</span>`;
+    }
+  }
+
+  let cacheLocal = {};
+  let pendingQueue = {};
+  try { cacheLocal = JSON.parse(localStorage.getItem(CACHE_VALS_KEY) || "{}"); } catch (e) {}
+  try { pendingQueue = JSON.parse(localStorage.getItem(OFFLINE_KEY) || "{}"); } catch (e) {}
+
+  tbodyRows.forEach(tr => {
+    const tds = Array.from(tr.children);
+    const inpExist = tr.querySelector("input[data-est-id]");
+    const estId = tr.getAttribute("data-est-row") || (inpExist ? inpExist.getAttribute("data-est-id") : null);
+    if (!estId || tds.length < 11) return;
+
+    const srvEst = serverManualMap[String(estId)] || {};
+
+    TIPOS_7.forEach((tipo, idx) => {
+      const td = tds[3 + idx];
+      if (!td) return;
+      let inp = td.querySelector("input");
+      let valInicial = inp ? parseNum(inp.value) : parseNum(td.textContent);
+      if (srvEst[tipo] !== undefined) {
+        valInicial = parseNum(srvEst[tipo]);
+      }
+      const cacheKey = `${estId}_${tipo}`;
+      if (pendingQueue[cacheKey] !== undefined && cacheLocal[cacheKey] !== undefined) {
+        valInicial = parseNum(cacheLocal[cacheKey]);
+      }
+      if (!inp) {
+        td.innerHTML = `<input type="text" inputmode="decimal" class="inp-t3-celda" data-est-id="${estId}" data-tipo="${tipo}" value="${valInicial}">`;
+        inp = td.querySelector("input");
+      } else {
+        inp.setAttribute("type", "text");
+        inp.setAttribute("inputmode", "decimal");
+        inp.setAttribute("data-tipo", tipo);
+        inp.classList.add("inp-t3-celda");
+        inp.value = valInicial;
+      }
+    });
+
+    const tdProm = tds[10];
+    tdProm.classList.add("celda-prom-form", "font-bold", "text-slate-200");
+
+    if (!tr.querySelector(".celda-prom-trim-100")) {
+      let proyInit = srvEst["PROYECTO"] !== undefined ? parseNum(srvEst["PROYECTO"]) : 0;
+      if (pendingQueue[`${estId}_PROYECTO`] !== undefined && cacheLocal[`${estId}_PROYECTO`] !== undefined) {
+        proyInit = parseNum(cacheLocal[`${estId}_PROYECTO`]);
+      }
+      let examInit = srvEst["EXAMEN"] !== undefined ? parseNum(srvEst["EXAMEN"]) : 0;
+      if (pendingQueue[`${estId}_EXAMEN`] !== undefined && cacheLocal[`${estId}_EXAMEN`] !== undefined) {
+        examInit = parseNum(cacheLocal[`${estId}_EXAMEN`]);
+      }
+
+      const tdProy = document.createElement("td");
+      tdProy.className = "py-2 px-2 text-center col-t3-compacta";
+      tdProy.innerHTML = `<input type="text" inputmode="decimal" class="inp-t3-celda" data-est-id="${estId}" data-tipo="PROYECTO" value="${proyInit}">`;
+
+      const tdExam = document.createElement("td");
+      tdExam.className = "py-2 px-2 text-center col-t3-compacta";
+      tdExam.innerHTML = `<input type="text" inputmode="decimal" class="inp-t3-celda" data-est-id="${estId}" data-tipo="EXAMEN" value="${examInit}">`;
+
+      const tdTotal = document.createElement("td");
+      tdTotal.className = "py-2 px-2 text-center col-t3-compacta celda-prom-trim-100";
+
+      const tdEquiv = document.createElement("td");
+      tdEquiv.className = "py-2 px-2 text-center col-t3-compacta celda-equiv-t3";
+
+      const refNext = tdProm.nextElementSibling;
+      tr.insertBefore(tdProy, refNext);
+      tr.insertBefore(tdExam, refNext);
+      tr.insertBefore(tdTotal, refNext);
+      tr.insertBefore(tdEquiv, refNext);
+    }
+
+    recalcularFilaT3(tr);
+  });
+
+  function getQueue() {
+    try { return JSON.parse(localStorage.getItem(OFFLINE_KEY) || "{}"); } catch (e) { return {}; }
+  }
+  function saveQueue(q) {
+    try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(q)); } catch (e) {}
+    actualizarBadgeRed();
+  }
+  function actualizarBadgeRed() {
+    const badge = document.getElementById("estado-red-sabana");
+    const btnSync = document.getElementById("btn-sincronizar-offline");
+    if (!badge) return;
+    const pendientes = Object.keys(getQueue()).length;
+    if (!navigator.onLine) {
+      badge.className = "px-3 py-1 rounded-full font-bold bg-amber-950 text-amber-300 border border-amber-600";
+      badge.innerHTML = `&#128992; Sin internet (${pendientes} notas guardadas localmente)`;
+      if (btnSync) btnSync.style.display = "none";
+    } else if (pendientes > 0) {
+      badge.className = "px-3 py-1 rounded-full font-bold bg-amber-950 text-amber-300 border border-amber-600";
+      badge.innerHTML = `&#128993; ${pendientes} notas pendientes de subir`;
+      if (btnSync) btnSync.style.display = "inline-block";
+    } else {
+      badge.className = "px-3 py-1 rounded-full font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60";
+      badge.innerHTML = "&#128994; Conectado y sincronizado";
+      if (btnSync) btnSync.style.display = "none";
+    }
+  }
+
+  function getCsrf() {
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? m[1] : "";
+  }
+
+  async function enviarNotaServidor(estId, tipo, nota, inputEl) {
+    const key = `${estId}_${tipo}`;
+    try {
+      cacheLocal[key] = nota;
+      localStorage.setItem(CACHE_VALS_KEY, JSON.stringify(cacheLocal));
+    } catch (e) {}
+
+    const q = getQueue();
+    q[key] = { estudiante_id: estId, tipo: tipo, nota: nota };
+    saveQueue(q);
+
+    if (!navigator.onLine) {
+      if (inputEl) inputEl.classList.add("pendiente-offline");
+      return;
+    }
+
+    try {
+      const resp = await fetch("/docente/actualizar-nota-sabana/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCsrf(),
+        },
+        body: JSON.stringify({ estudiante_id: estId, tipo: tipo, nota: nota }),
+      });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const data = await resp.json();
+      if (data && data.ok) {
+        const q2 = getQueue();
+        delete q2[key];
+        saveQueue(q2);
+        if (inputEl) {
+          inputEl.classList.remove("pendiente-offline");
+          inputEl.classList.add("guardado-ok");
+        }
+      }
+    } catch (err) {
+      if (inputEl) inputEl.classList.add("pendiente-offline");
+    }
+  }
+
+  async function sincronizarColaOffline() {
+    if (!navigator.onLine) return;
+    const q = getQueue();
+    const keys = Object.keys(q);
+    for (const k of keys) {
+      const item = q[k];
+      const inp = document.querySelector(`input[data-est-id="${item.estudiante_id}"][data-tipo="${item.tipo}"]`);
+      await enviarNotaServidor(item.estudiante_id, item.tipo, item.nota, inp);
+    }
+  }
+
+  document.querySelectorAll(".inp-t3-celda").forEach(inp => {
+    inp.onchange = null;
+    inp.addEventListener("input", function () {
+      const tr = inp.closest("tr");
+      if (tr) recalcularFilaT3(tr);
+    });
+    inp.addEventListener("change", function () {
+      const val = parseNum(inp.value);
+      inp.value = val;
+      const tr = inp.closest("tr");
+      if (tr) recalcularFilaT3(tr);
+      enviarNotaServidor(inp.getAttribute("data-est-id"), inp.getAttribute("data-tipo"), val, inp);
+    });
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        inp.blur();
+        const tr = inp.closest("tr");
+        const nextTr = tr ? tr.nextElementSibling : null;
+        if (nextTr) {
+          const nextInp = nextTr.querySelector(`input[data-tipo="${inp.getAttribute("data-tipo")}"]`);
+          if (nextInp) { nextInp.focus(); nextInp.select(); }
+        }
+      }
+    });
+  });
+
+  window.addEventListener("online", sincronizarColaOffline);
+  window.addEventListener("offline", actualizarBadgeRed);
+  const btnSync = document.getElementById("btn-sincronizar-offline");
+  if (btnSync) btnSync.addEventListener("click", sincronizarColaOffline);
+
+  actualizarBadgeRed();
+  sincronizarColaOffline();
+});
+</script>
+<!-- === FIN BLOQUE T3 COMPACTO OFFLINE === -->
+
 </body>
 </html>

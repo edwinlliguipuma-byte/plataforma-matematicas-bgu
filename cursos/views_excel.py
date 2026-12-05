@@ -201,8 +201,32 @@ def exportar_plantilla_xlsm(request):
             if omitir_sin_notas and all(v == 0.0 for v in insumos):
                 continue
 
-            for idx_col, valor in enumerate(insumos, start=6):
-                ws.cell(row=fila, column=idx_col).value = valor
+            es_t3_hoja = ("3" in hoja_objetivo) or ("3" in str(getattr(ws, "title", "")))
+            if es_t3_hoja:
+                from cursos.tercer_trimestre import obtener_notas_manuales_t3 as _get_man_t3
+                from cursos.models import EstudiantePerfil as _EstPerfXlsm
+                _ests_curso = list(_EstPerfXlsm.objects.filter(curso=curso, retirado=False))
+                _man_por_nombre = {}
+                _mapa_id_man = _get_man_t3([e.id for e in _ests_curso])
+                for _e in _ests_curso:
+                    _nom_k = _normalizar_texto(getattr(_e, "apellidos_nombres", "") or getattr(_e, "nombre_completo", ""))
+                    if _nom_k:
+                        _man_por_nombre[_nom_k] = _mapa_id_man.get(str(_e.id), {})
+                _man_est = _man_por_nombre.get(clave, {})
+                _orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+                insumos_final = list(insumos)
+                for _i7, _k7 in enumerate(_orden_7):
+                    if _k7 in _man_est and _i7 < len(insumos_final):
+                        insumos_final[_i7] = _man_est[_k7]
+                for idx_col, valor in enumerate(insumos_final, start=6):
+                    ws.cell(row=fila, column=idx_col).value = valor
+                if "PROYECTO" in _man_est:
+                    ws.cell(row=fila, column=17).value = _man_est["PROYECTO"]
+                if "EXAMEN" in _man_est:
+                    ws.cell(row=fila, column=22).value = _man_est["EXAMEN"]
+            else:
+                for idx_col, valor in enumerate(insumos, start=6):
+                    ws.cell(row=fila, column=idx_col).value = valor
 
     buffer = io.BytesIO()
     wb.save(buffer)
