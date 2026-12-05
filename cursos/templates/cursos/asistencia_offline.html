@@ -109,7 +109,7 @@
         </div>
 
         <div id="ayudaAsistencia" class="bg-cyan-950/30 border border-cyan-800/50 rounded-xl px-3 py-2 mb-3 text-[11px] text-cyan-200">
-            &#128161; Toca <strong>P</strong> (Presente), <strong>A</strong> (Atraso), <strong>J</strong> (Justificado), <strong>F</strong> (Falta) o <strong>FG</strong> (Fuga). Al marcar <strong>FG</strong> se activa de inmediato la <strong>Esquela al Padre de Familia</strong>.
+            &#128161; Toca <strong>P</strong> (Presente), <strong>A</strong> (Atraso), <strong>J</strong> (Justificado), <strong>F</strong> (Falta) o <strong>FG</strong> (Fuga). Al marcar <strong>FG</strong> se activa de inmediato la <strong>Esquela de Fuga (Matemática - MSc. Edwin Lliguipuma) para enviar al Tutor</strong>.
         </div>
 
         <div id="barraPizarra" class="hidden bg-amber-950/40 border border-amber-700/60 rounded-xl p-3 mb-3 text-xs text-amber-200">
@@ -321,12 +321,12 @@
                 `Estimado/a Representante Legal de *${est.nombre}* (${cursoNombre}):\n` +
                 `Le informamos de manera inmediata que su representado/a registr\u00f3 *FUGA DE CLASES* en la fecha *${fechaFmt}*.\n\n` +
                 'Solicitamos su presencia o comunicaci\u00f3n urgente con la instituci\u00f3n en un plazo m\u00e1ximo de 24 horas h\u00e1biles.\n' +
-                'Atentamente, Docente de la Asignatura.';
+                'Asignatura: Matemática | Docente: MSc. Edwin Lliguipuma.';
 
             const waNum = formatearTelefonoEcuador(est.telefono);
             const textoCod = encodeURIComponent(mensaje);
             if (waNum) {
-                return `https://wa.me/${waNum}?text=${textoCod}`;
+                return `https://api.whatsapp.com/send?text=${textoCod}`;
             }
             return `https://api.whatsapp.com/send?text=${textoCod}`;
         }
@@ -867,5 +867,14 @@
 }
 </style>
 <!-- === FIN AJUSTE POSICION BOTON TODOS (P) === -->
+
+<!-- === BLOQUE INSTITUCIONAL ESQUELA === -->
+<div id="bloque-institucional-esquela" style="margin-top: 14px; padding: 10px 14px; border-top: 1px solid #cbd5e1; font-size: 0.92rem; line-height: 1.5;">
+  <p style="margin: 2px 0;"><strong>Asignatura:</strong> Matemática &nbsp;|&nbsp; <strong>Docente:</strong> MSc. Edwin Lliguipuma</p>
+  <p style="margin: 2px 0;"><strong>Canal de notificación (Fuga):</strong> Envío vía Docente Tutor/a para remitir al Representante Legal / Estudiante.</p>
+  <p style="margin: 2px 0;"><strong>Horario de atención a padres de familia:</strong> Siempre los días martes de 13:30 a 14:30 p.m.</p>
+</div>
+<!-- === FIN BLOQUE INSTITUCIONAL ESQUELA === -->
+
 </body>
 </html>

@@ -888,6 +888,55 @@ from .models import (
     RegistroPizarra,
 )
 
+# === INICIO REGLAS ESQUELAS PERSONALIZADAS ===
+def _esquela_permitida_por_reglas(tipo="", detalle="", motivo="", modulo=None, estudiante=None, **kwargs):
+    from django.utils import timezone as _tz
+    texto = f"{tipo} {detalle} {motivo}".upper()
+
+    # 1. Deberes, materia y talleres: NADA (se suben al final del trimestre)
+    if any(pal in texto for pal in ("TAREA", "DEBER", "MATERIA", "TALLER", "CUADERNO", "PORTAFOLIO")):
+        return False
+
+    # 2. Evaluaciones: solo cuando ya paso la fecha limite de entrega
+    if "EVALUACION" in texto or "EVALUACIÓN" in texto or "EXAMEN" in texto or "LECCION" in texto or "LECCIÓN" in texto:
+        if modulo is not None:
+            ahora = _tz.now()
+            hoy = _tz.localdate()
+            fecha_lim = None
+            for campo in ("fecha_limite", "fecha_limite_puntual", "fecha_entrega", "fecha_cierre", "fecha_fin"):
+                val = getattr(modulo, campo, None)
+                if val is not None:
+                    fecha_lim = val
+                    break
+            if fecha_lim is None:
+                return False
+            if hasattr(fecha_lim, "hour"):
+                if fecha_lim >= ahora:
+                    return False
+            else:
+                if fecha_lim >= hoy:
+                    return False
+
+    # 3. Asistencia: solo cuando el estudiante promedie menos del 70%
+    if "ASISTENCIA" in texto or "FALTA" in texto or "INASISTENCIA" in texto:
+        if estudiante is not None:
+            try:
+                from cursos.models import RegistroAsistencia as _RegAsis
+                regs = _RegAsis.objects.filter(estudiante=estudiante)
+                total = regs.count()
+                if total == 0:
+                    return False
+                asistidas = regs.filter(estado__in=["P", "A", "J"]).count()
+                promedio = (asistidas * 100.0) / total
+                if promedio >= 70.0:
+                    return False
+            except Exception:
+                pass
+
+    return True
+# === FIN REGLAS ESQUELAS PERSONALIZADAS ===
+
+
 
 def _normalizar_curso_bgu_post(request):
     if getattr(request, 'method', '') != 'POST':
@@ -2409,12 +2458,13 @@ def centro_esquelas(request):
         elif accion == "registrar_esquela":
             detalle = request.POST.get("detalle_incumplimiento", "").strip()
             plazo = request.POST.get("plazo_entrega", "48 horas hábiles").strip()
-            EsquelaIncumplimiento.objects.create(
-                estudiante=est,
-                detalle_incumplimiento=detalle,
-                plazo_entrega=plazo,
-                enviada_whatsapp=True,
-            )
+            if _esquela_permitida_por_reglas(estudiante=est, modulo=locals().get('mod') or locals().get('modulo') or locals().get('evaluacion')):
+                EsquelaIncumplimiento.objects.create(
+                    estudiante=est,
+                    detalle_incumplimiento=detalle,
+                    plazo_entrega=plazo,
+                    enviada_whatsapp=True,
+                )
         return redirect(f"{request.path}?curso_id={curso_id}")
 
     estudiantes_qs = EstudiantePerfil.objects.select_related("curso", "user").filter(
@@ -2484,7 +2534,7 @@ def centro_esquelas(request):
             f"Le informamos que su representado/a registra las siguientes actividades académicas pendientes o por mejorar:\n\n"
             f"{detalle_texto}\n\n"
             f"Solicitamos su apoyo y seguimiento para regularizar estas actividades en un plazo máximo de 48 horas hábiles. "
-            f"Atentamente, Docente de la Asignatura."
+            f"Atentamente, MSc. Edwin Lliguipuma - Docente de Matemática."
         )
         wa_num = _formatear_whatsapp_ec(est.telefono_representante)
         if wa_num:
@@ -2559,13 +2609,14 @@ def imprimir_esquela(request, estudiante_id):
             )
 
     esp, par = _detectar_especialidad_paralelo(est.curso.nombre if est.curso else "")
-    EsquelaIncumplimiento.objects.create(
-        estudiante=est,
-        detalle_incumplimiento="; ".join(
-            f"{i['tipo']}: {i['actividad']}" for i in items_pendientes
+    if _esquela_permitida_por_reglas(estudiante=est, modulo=locals().get('mod') or locals().get('modulo') or locals().get('evaluacion')):
+        EsquelaIncumplimiento.objects.create(
+            estudiante=est,
+            detalle_incumplimiento="; ".join(
+                f"{i['tipo']}: {i['actividad']}" for i in items_pendientes
+            )
+            or "Revisión general",
         )
-        or "Revisión general",
-    )
 
     return render(
         request,
