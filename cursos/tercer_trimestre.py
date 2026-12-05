@@ -254,6 +254,7 @@ def filtrar_items_esquela_actualizada(items, estudiante=None, ahora=None):
 
 def filtrar_html_esquela(html_str, estudiante=None):
     import re as _re_html
+
     def _reemplazar_tbody(m):
         tbody_inner = m.group(1)
         rows = _re_html.findall(r"<tr\b[^>]*>[\s\S]*?</tr>", tbody_inner, flags=_re_html.IGNORECASE)
@@ -272,12 +273,59 @@ def filtrar_html_esquela(html_str, estudiante=None):
         if not kept:
             kept.append(
                 '<tr><td colspan="3" style="text-align:center;color:#047857;font-weight:bold;padding:14px;">'
-                "El/la estudiante no registra evaluaciones online pendientes ni actuaciones menores a 7 hasta la fecha."
+                "El/la estudiante no registra evaluaciones online pendientes ni actuaciones menores a 7 en Matem&aacute;tica hasta la fecha."
                 "</td></tr>"
             )
         return f"<tbody>{''.join(kept)}</tbody>"
 
     html_out = _re_html.sub(r"<tbody>([\s\S]*?)</tbody>", _reemplazar_tbody, html_str, count=1, flags=_re_html.IGNORECASE)
+
+    # 1. Agregar cinta identificando Asignatura: MATEMATICA y Docente: Msc. Edwin Lliguipuma
+    if "Msc. Edwin Lliguipuma" not in html_out:
+        cinta_docente = (
+            '<div style="margin: 10px 0 12px 0; padding: 8px 14px; '
+            'background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #1d4ed8; '
+            'border-radius: 4px; font-size: 13.5px; color: #1e3a8a; '
+            'display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;">'
+            "<span><strong>Asignatura:</strong> MATEM&Aacute;TICA</span>"
+            "<span><strong>Docente:</strong> Msc. Edwin Lliguipuma</span>"
+            "</div>"
+        )
+        if _re_html.search(r"Estimado/a", html_out, flags=_re_html.IGNORECASE):
+            html_out = _re_html.sub(
+                r"(<p\b[^>]*>[\s\S]*?Estimado/a)",
+                cinta_docente + r"\n\1",
+                html_out,
+                count=1,
+                flags=_re_html.IGNORECASE,
+            )
+        elif "<table" in html_out.lower():
+            html_out = _re_html.sub(r"(<table\b)", cinta_docente + r"\n\1", html_out, count=1, flags=_re_html.IGNORECASE)
+
+    # 2. Aclarar en el parrafo introductorio que corresponde exclusivamente a Matematica
+    html_out = _re_html.sub(
+        r"en las siguientes actividades acad(?:&eacute;|\xe9)micas evaluadas hasta la fecha:",
+        "exclusivamente en la asignatura de <strong>MATEM&Aacute;TICA</strong> (Docente: <strong>Msc. Edwin Lliguipuma</strong>) en las siguientes actividades evaluadas hasta la fecha:",
+        html_out,
+        count=1,
+        flags=_re_html.IGNORECASE,
+    )
+
+    # 3. Reemplazar firma generica por Msc. Edwin Lliguipuma - Docente de Matematica
+    html_out = _re_html.sub(
+        r"Docente de la Asignatura(\s*(?:</(?:strong|b|div|span|p)>\s*)?(?:<br\s*/?>\s*)?)U\.E\. T(?:&eacute;|\xe9)cnica [\x22\x27]Dr\. Enrique Noboa[\x22\x27]",
+        r"Msc. Edwin Lliguipuma\1Docente de Matem&aacute;tica",
+        html_out,
+        flags=_re_html.IGNORECASE,
+    )
+    html_out = _re_html.sub(
+        r"Docente de la Asignatura",
+        "Msc. Edwin Lliguipuma &bull; Docente de Matem&aacute;tica",
+        html_out,
+        flags=_re_html.IGNORECASE,
+    )
+
+    # 4. Incluir horario de atencion a representantes: Martes de 13:30 a 14:30 p.m.
     if "13:30 a 14:30" not in html_out:
         aviso_horario = (
             '<div style="margin: 12px 0 14px 0; padding: 10px 14px; '
@@ -293,4 +341,5 @@ def filtrar_html_esquela(html_str, estudiante=None):
             html_out = pat_p48.sub(r"\1\n" + aviso_horario, html_out, count=1)
         elif "</table>" in html_out.lower():
             html_out = _re_html.sub(r"(</table>)", r"\1\n" + aviso_horario, html_out, count=1, flags=_re_html.IGNORECASE)
+
     return html_out
