@@ -919,6 +919,20 @@ document.addEventListener("DOMContentLoaded", function () {
 
   document.querySelectorAll(".inp-t3-celda").forEach(inp => {
     inp.onchange = null;
+    inp.addEventListener("focus", function () {
+      if (String(inp.value).trim() === "0" || String(inp.value).trim() === "0.0") {
+        inp.value = "";
+      } else {
+        setTimeout(() => inp.select(), 0);
+      }
+    });
+    inp.addEventListener("blur", function () {
+      if (String(inp.value).trim() === "") {
+        inp.value = "0";
+        const tr = inp.closest("tr");
+        if (tr) recalcularFilaT3(tr);
+      }
+    });
     inp.addEventListener("input", function () {
       const tr = inp.closest("tr");
       if (tr) recalcularFilaT3(tr);

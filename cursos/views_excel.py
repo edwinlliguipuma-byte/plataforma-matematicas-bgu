@@ -198,8 +198,11 @@ def exportar_plantilla_xlsm(request):
             if not insumos:
                 continue
 
-            if omitir_sin_notas and all(v == 0.0 for v in insumos):
-                continue
+            def _escribir_solo_insumo(celda, val):
+                actual = celda.value
+                if isinstance(actual, str) and actual.strip().startswith("="):
+                    return
+                celda.value = val
 
             es_t3_hoja = ("3" in hoja_objetivo) or ("3" in str(getattr(ws, "title", "")))
             if es_t3_hoja:
@@ -218,15 +221,21 @@ def exportar_plantilla_xlsm(request):
                 for _i7, _k7 in enumerate(_orden_7):
                     if _k7 in _man_est and _i7 < len(insumos_final):
                         insumos_final[_i7] = _man_est[_k7]
+                proy_v = _man_est.get("PROYECTO", 0.0)
+                exam_v = _man_est.get("EXAMEN", 0.0)
+                if omitir_sin_notas and all(v == 0.0 for v in insumos_final) and proy_v == 0.0 and exam_v == 0.0:
+                    continue
                 for idx_col, valor in enumerate(insumos_final, start=6):
-                    ws.cell(row=fila, column=idx_col).value = valor
+                    _escribir_solo_insumo(ws.cell(row=fila, column=idx_col), valor)
                 if "PROYECTO" in _man_est:
-                    ws.cell(row=fila, column=17).value = _man_est["PROYECTO"]
+                    _escribir_solo_insumo(ws.cell(row=fila, column=17), proy_v)
                 if "EXAMEN" in _man_est:
-                    ws.cell(row=fila, column=22).value = _man_est["EXAMEN"]
+                    _escribir_solo_insumo(ws.cell(row=fila, column=22), exam_v)
             else:
+                if omitir_sin_notas and all(v == 0.0 for v in insumos):
+                    continue
                 for idx_col, valor in enumerate(insumos, start=6):
-                    ws.cell(row=fila, column=idx_col).value = valor
+                    _escribir_solo_insumo(ws.cell(row=fila, column=idx_col), valor)
 
     buffer = io.BytesIO()
     wb.save(buffer)
