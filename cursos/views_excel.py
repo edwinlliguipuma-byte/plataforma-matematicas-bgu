@@ -1,4 +1,4 @@
-﻿import io
+import io
 import unicodedata
 import openpyxl
 from openpyxl.workbook.protection import WorkbookProtection
@@ -35,7 +35,7 @@ def _calcular_7_insumos_curso(curso):
     [materia, deberes, talleres, act_clase, lecc_pizarra, eis, eval_online]
     """
     estudiantes = sorted(
-        EstudiantePerfil.objects.filter(curso=curso),
+        EstudiantePerfil.objects.filter(curso=curso, retirado=False),
         key=_clave_alfabetica,
     )
     est_ids = [e.id for e in estudiantes]
@@ -138,7 +138,7 @@ def _detectar_curso_desde_hoja(ws):
     mejor_curso = None
     mejor_coincidencias = 0
     for curso in CursoBGU.objects.all():
-        estudiantes = EstudiantePerfil.objects.filter(curso=curso)
+        estudiantes = EstudiantePerfil.objects.filter(curso=curso, retirado=False)
         coincidencias = sum(
             1 for e in estudiantes if _normalizar_texto(e.nombre_completo) in nombres_excel
         )

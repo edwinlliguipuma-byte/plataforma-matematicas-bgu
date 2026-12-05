@@ -203,7 +203,7 @@ def sabana_asistencia_pizarra(request):
 
     if curso_actual:
         estudiantes = sorted(
-            EstudiantePerfil.objects.filter(curso=curso_actual),
+            EstudiantePerfil.objects.filter(curso=curso_actual, retirado=False),
             key=_clave_orden,
         )
 
@@ -322,7 +322,7 @@ def exportar_sabana_csv(request):
     if not curso:
         return response
 
-    estudiantes = sorted(EstudiantePerfil.objects.filter(curso=curso), key=_clave_orden)
+    estudiantes = sorted(EstudiantePerfil.objects.filter(curso=curso, retirado=False), key=_clave_orden)
 
     fechas_asist = list(
         RegistroAsistencia.objects.filter(estudiante__curso=curso)

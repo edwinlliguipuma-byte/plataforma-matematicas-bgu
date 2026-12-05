@@ -791,8 +791,8 @@ def portal_estudiante(request):
 @staff_member_required(login_url='/admin/login/')
 def panel_docente(request):
     try:
-        EstudiantePerfil.objects.filter(cedula='0912457215').delete()
-        EstudiantePerfil.objects.filter(apellidos_nombres__icontains='PRUEBA DOCENTE').delete()
+        EstudiantePerfil.objects.filter(cedula='0912457215', retirado=False).delete()
+        EstudiantePerfil.objects.filter(apellidos_nombres__icontains='PRUEBA DOCENTE', retirado=False).delete()
     except Exception:
         pass
     vista = request.GET.get('vista', 'lecciones').strip()
@@ -826,7 +826,7 @@ def panel_docente(request):
         filas = []
 
         if curso_activo:
-            estudiantes_qs = EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE')
+            estudiantes_qs = EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo, retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE')
             estudiantes_ordenados = sorted(estudiantes_qs, key=_clave_alfabetica)
 
             entregas_map = {}
@@ -908,7 +908,7 @@ def panel_docente(request):
     if curso_activo:
         estudiantes_qs = EstudiantePerfil.objects.select_related('user', 'curso').filter(
             curso=curso_activo
-        ).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE')
+        , retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE')
         estudiantes_ordenados = sorted(estudiantes_qs, key=_clave_alfabetica)
 
         resultados_map = {}
@@ -986,7 +986,7 @@ def exportar_notas_csv(request):
 
         if curso_activo:
             estudiantes = sorted(
-                EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE'),
+                EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo, retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE'),
                 key=_clave_alfabetica
             )
             entregas_map = {e.estudiante_id: e for e in EntregaTarea.objects.filter(tarea=tarea)} if tarea else {}
@@ -1027,7 +1027,7 @@ def exportar_notas_csv(request):
 
     if curso_activo:
         estudiantes = sorted(
-            EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE'),
+            EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo, retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE'),
             key=_clave_alfabetica
         )
         resultados_map = {r.estudiante_id: r for r in ResultadoEvaluacion.objects.filter(evaluacion=modulo)} if modulo else {}
@@ -1058,6 +1058,7 @@ def exportar_notas_csv(request):
 
 # === INICIO ENDPOINT ESQUELA SABANA ===
 def registrar_esquela_sabana(request):
+    from cursos.retirados_helper import aplicar_congelamiento_retirados as _auto_cong; _auto_cong()
     from django.http import JsonResponse as _JsonResponse, HttpResponse as _HttpResponse
     from django.utils import timezone as _tz
     from cursos.models import EstudiantePerfil as _EstPerfil

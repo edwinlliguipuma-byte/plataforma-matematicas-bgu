@@ -1350,8 +1350,8 @@ def api_actualizar_nota_sabana(request):
 @staff_member_required
 def panel_docente_institucional(request):
     try:
-        EstudiantePerfil.objects.filter(cedula='0912457215').delete()
-        EstudiantePerfil.objects.filter(apellidos_nombres__icontains='PRUEBA DOCENTE').delete()
+        EstudiantePerfil.objects.filter(cedula='0912457215', retirado=False).delete()
+        EstudiantePerfil.objects.filter(apellidos_nombres__icontains='PRUEBA DOCENTE', retirado=False).delete()
     except Exception:
         pass
     cursos = list(CursoBGU.objects.all().order_by("nombre"))
@@ -2266,7 +2266,7 @@ def ver_modulo_interactivo(request, modulo_id):
 
     estudiante_inicial = None
     if cedula_inicial:
-        estudiante_inicial = EstudiantePerfil.objects.filter(cedula=cedula_inicial).first()
+        estudiante_inicial = EstudiantePerfil.objects.filter(cedula=cedula_inicial, retirado=False).first()
 
     return render(
         request,
@@ -2292,7 +2292,7 @@ def api_buscar_estudiante(request):
     modulo_id = request.GET.get("modulo_id", "").strip()
     evaluacion_id = request.GET.get("evaluacion_id", "").strip()
 
-    est = EstudiantePerfil.objects.filter(cedula=cedula).select_related("curso", "user").first()
+    est = EstudiantePerfil.objects.filter(cedula=cedula, retirado=False).select_related("curso", "user").first()
     if not est:
         return JsonResponse({"encontrado": False})
 
@@ -2348,16 +2348,16 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
         nota_10 = round(nota_base_10 * 0.70, 2) if esta_atrasado else nota_base_10
         xp_ganados = int(aciertos * 15 + (50 if nota_10 >= 7.0 else 15))
 
-        est = EstudiantePerfil.objects.filter(cedula=cedula).first() if cedula else None
+        est = EstudiantePerfil.objects.filter(cedula=cedula, retirado=False).first() if cedula else None
         if not est:
             nom_raw = str(body.get("nombre") or body.get("estudiante") or "").strip()
             if nom_raw:
-                qs_nom = EstudiantePerfil.objects.all()
+                qs_nom = EstudiantePerfil.objects.filter(retirado=False)
                 if getattr(modulo, "curso_id", None):
                     qs_nom = qs_nom.filter(curso_id=modulo.curso_id)
                 est = qs_nom.filter(apellidos_nombres__icontains=nom_raw).first()
                 if not est:
-                    est = EstudiantePerfil.objects.filter(apellidos_nombres__icontains=nom_raw).first()
+                    est = EstudiantePerfil.objects.filter(apellidos_nombres__icontains=nom_raw, retirado=False).first()
         estudiante = est
         if not est:
             return JsonResponse(
