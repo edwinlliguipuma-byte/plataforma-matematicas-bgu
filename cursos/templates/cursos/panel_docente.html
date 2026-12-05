@@ -913,7 +913,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function getCsrf() {
     const m = document.cookie.match(/csrftoken=([^;]+)/);
-    return m ? m[1] : "";
+    if (m && m[1]) return m[1];
+    const inpCsrf = document.querySelector('input[name="csrfmiddlewaretoken"]');
+    return inpCsrf ? inpCsrf.value : "";
   }
 
   async function enviarNotaServidor(estId, tipo, nota, inputEl) {
@@ -923,11 +925,10 @@ document.addEventListener("DOMContentLoaded", function () {
       localStorage.setItem(CACHE_VALS_KEY, JSON.stringify(cacheLocal));
     } catch (e) {}
 
-    const q = getQueue();
-    q[key] = { estudiante_id: estId, tipo: tipo, nota: nota };
-    saveQueue(q);
-
     if (!navigator.onLine) {
+      const q = getQueue();
+      q[key] = { estudiante_id: estId, tipo: tipo, nota: nota };
+      saveQueue(q);
       if (inputEl) inputEl.classList.add("pendiente-offline");
       return;
     }
@@ -943,7 +944,7 @@ document.addEventListener("DOMContentLoaded", function () {
       });
       if (!resp.ok) throw new Error("HTTP " + resp.status);
       const data = await resp.json();
-      if (data && data.ok) {
+      if (data && (data.ok || data.status === "ok" || data.success || data.nota !== undefined)) {
         const q2 = getQueue();
         delete q2[key];
         saveQueue(q2);
@@ -951,8 +952,13 @@ document.addEventListener("DOMContentLoaded", function () {
           inputEl.classList.remove("pendiente-offline");
           inputEl.classList.add("guardado-ok");
         }
+      } else {
+        throw new Error("Respuesta no confirmada");
       }
     } catch (err) {
+      const q = getQueue();
+      q[key] = { estudiante_id: estId, tipo: tipo, nota: nota };
+      saveQueue(q);
       if (inputEl) inputEl.classList.add("pendiente-offline");
     }
   }
@@ -1012,7 +1018,13 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     if (destino) {
-      inpActual.dispatchEvent(new Event("change"));
+      const valActual = parseNum(inpActual.value);
+      const valPrevio = parseNum(inpActual.dataset.valInicialFocus ?? inpActual.value);
+      if (valActual !== valPrevio) {
+        inpActual.dispatchEvent(new Event("change"));
+      } else if (String(inpActual.value).trim() === "") {
+        inpActual.value = String(valPrevio);
+      }
       destino.focus();
     }
   }
@@ -1021,6 +1033,7 @@ document.addEventListener("DOMContentLoaded", function () {
     inp.onchange = null;
     inp.addEventListener("focus", function () {
       if (inp.readOnly) return;
+      inp.dataset.valInicialFocus = String(parseNum(inp.value));
       if (String(inp.value).trim() === "0" || String(inp.value).trim() === "0.0") {
         inp.value = "";
       } else {
@@ -1028,10 +1041,16 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
     inp.addEventListener("blur", function () {
+      const valPrevio = parseNum(inp.dataset.valInicialFocus ?? "0");
       if (String(inp.value).trim() === "") {
-        inp.value = "0";
+        inp.value = String(valPrevio);
         const tr = inp.closest("tr");
         if (tr) recalcularFilaT3(tr);
+        return;
+      }
+      const valNuevo = parseNum(inp.value);
+      if (valNuevo !== valPrevio) {
+        inp.dispatchEvent(new Event("change"));
       }
     });
     inp.addEventListener("input", function () {
@@ -1041,9 +1060,13 @@ document.addEventListener("DOMContentLoaded", function () {
     inp.addEventListener("change", function () {
       const val = parseNum(inp.value);
       inp.value = val;
+      const valPrevio = parseNum(inp.dataset.valInicialFocus ?? val);
+      inp.dataset.valInicialFocus = String(val);
       const tr = inp.closest("tr");
       if (tr) recalcularFilaT3(tr);
-      enviarNotaServidor(inp.getAttribute("data-est-id"), inp.getAttribute("data-tipo"), val, inp);
+      if (val !== valPrevio) {
+        enviarNotaServidor(inp.getAttribute("data-est-id"), inp.getAttribute("data-tipo"), val, inp);
+      }
     });
     inp.addEventListener("keydown", function (e) {
       if (e.key === "Enter" || e.key === "ArrowDown") {
