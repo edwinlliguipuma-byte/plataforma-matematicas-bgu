@@ -115,3 +115,76 @@ def _instalar_wrapper_sabana_t3():
             urlpatterns[idx].callback = _envolver_vista(pattern.callback)
 
 _instalar_wrapper_sabana_t3()
+
+
+# === WRAPPER DE ESQUELA ACTUALIZADA (VISTA + CONTEO EN PANEL DOCENTE) ===
+def _instalar_wrapper_esquela_t3():
+    import re as _re_u
+
+    def _envolver_esquela(orig_view):
+        if getattr(orig_view, "_t3_esquela_wrapped", False):
+            return orig_view
+
+        def _vista_esquela(request, *args, **kwargs):
+            from cursos.tercer_trimestre import filtrar_items_esquela_actualizada, filtrar_html_esquela
+            resp = orig_view(request, *args, **kwargs)
+            est_obj = None
+            if hasattr(resp, "context_data") and isinstance(resp.context_data, dict):
+                est_obj = resp.context_data.get("estudiante") or resp.context_data.get("est")
+                for k, v in list(resp.context_data.items()):
+                    if isinstance(v, list) and v and any(
+                        k_name in k.lower() for k_name in ("esquela", "incumpl", "novedad", "pendient", "activ")
+                    ):
+                        resp.context_data[k] = filtrar_items_esquela_actualizada(v, estudiante=est_obj)
+            if hasattr(resp, "render") and callable(resp.render) and not getattr(resp, "is_rendered", True):
+                resp.render()
+            content_type = str(resp.get("Content-Type", "")) if hasattr(resp, "get") else ""
+            if "text/html" in content_type and getattr(resp, "content", None):
+                try:
+                    html_decoded = resp.content.decode("utf-8")
+                    html_filtrado = filtrar_html_esquela(html_decoded, estudiante=est_obj)
+                    resp.content = html_filtrado.encode("utf-8")
+                    if "Content-Length" in resp:
+                        resp["Content-Length"] = len(resp.content)
+                except Exception:
+                    pass
+            return resp
+
+        _vista_esquela._t3_esquela_wrapped = True
+        return _vista_esquela
+
+    def _envolver_panel_conteo_esquela(orig_view):
+        if getattr(orig_view, "_t3_panel_esq_wrapped", False):
+            return orig_view
+
+        def _vista_panel(request, *args, **kwargs):
+            from cursos.tercer_trimestre import filtrar_items_esquela_actualizada
+            resp = orig_view(request, *args, **kwargs)
+            if hasattr(resp, "context_data") and isinstance(resp.context_data, dict):
+                for v in resp.context_data.values():
+                    if isinstance(v, list) and v and isinstance(v[0], dict):
+                        for item in v:
+                            est_o = item.get("estudiante") or item.get("est")
+                            for key_list in ("incumplimientos", "novedades", "esquela_items", "pendientes_esquela"):
+                                if isinstance(item.get(key_list), list):
+                                    filtrada = filtrar_items_esquela_actualizada(item[key_list], estudiante=est_o)
+                                    item[key_list] = filtrada
+                                    for key_cnt in ("total_esquela", "esquela_count", "num_esquela", "total_incumplimientos"):
+                                        if key_cnt in item:
+                                            item[key_cnt] = len(filtrada)
+            return resp
+
+        _vista_panel._t3_panel_esq_wrapped = True
+        return _vista_panel
+
+    for idx, pattern in enumerate(urlpatterns):
+        ruta = str(getattr(getattr(pattern, "pattern", None), "_route", "") or getattr(pattern, "pattern", ""))
+        cb = getattr(pattern, "callback", None)
+        if not cb:
+            continue
+        if "esquela" in ruta.lower():
+            urlpatterns[idx].callback = _envolver_esquela(cb)
+        elif ruta.strip("/") in ("docente", "panel-docente", "docente/panel"):
+            urlpatterns[idx].callback = _envolver_panel_conteo_esquela(cb)
+
+_instalar_wrapper_esquela_t3()

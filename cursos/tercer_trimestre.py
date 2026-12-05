@@ -116,3 +116,165 @@ def guardar_nota_manual_t3_desde_request(request):
         "nota": nota,
         "es_nuevo_insumo": tipo not in ("EIS", "EVAL"),
     }
+
+
+# === FILTRO ACTUALIZADO DE ESQUELA (EVAL ONLINE PLAZO/<7 + ACT-PIZARRA <7, SIN CABRERA NEE2 NI INSUMOS SIN SUBIR) ===
+def _norm_esquela_txt(txt):
+    import unicodedata as _ud
+    s = str(txt or "").strip().upper()
+    return "".join(c for c in _ud.normalize("NFD", s) if _ud.category(c) != "Mn")
+
+
+def _es_exclusivo_cabrera_nee2(texto, estudiante=None):
+    t = _norm_esquela_txt(texto)
+    if any(k in t for k in ("CABRERA", "NEE2", "NEE 2", "NEE-2", "ADAPTACION", "DOUGLAS")):
+        return True
+    if estudiante is not None:
+        nom_est = _norm_esquela_txt(
+            getattr(estudiante, "apellidos_nombres", "")
+            or getattr(estudiante, "nombre_completo", "")
+            or f"{getattr(estudiante, 'apellidos', '')} {getattr(estudiante, 'nombres', '')}"
+        )
+        nee_info = _norm_esquela_txt(
+            getattr(estudiante, "nee", "")
+            or getattr(estudiante, "tipo_nee", "")
+            or getattr(estudiante, "necesidad_educativa", "")
+            or getattr(estudiante, "observacion", "")
+        )
+        if "CABRERA" in nom_est and ("NEE" in nee_info or "NEE" in t):
+            return True
+    return False
+
+
+def _fecha_plazo_ya_vencio(fecha_obj, ahora=None):
+    if fecha_obj is None:
+        return True
+    import datetime as _dt
+    try:
+        if isinstance(fecha_obj, _dt.date) and not isinstance(fecha_obj, _dt.datetime):
+            fecha_obj = _dt.datetime.combine(fecha_obj, _dt.time.max)
+        if getattr(fecha_obj, "tzinfo", None) is not None:
+            if ahora is None:
+                ahora = _dt.datetime.now(_dt.timezone.utc)
+            elif getattr(ahora, "tzinfo", None) is None:
+                ahora = ahora.replace(tzinfo=fecha_obj.tzinfo)
+        else:
+            if ahora is None:
+                ahora = _dt.datetime.now()
+            elif getattr(ahora, "tzinfo", None) is not None:
+                ahora = ahora.replace(tzinfo=None)
+        return fecha_obj <= ahora
+    except Exception:
+        return True
+
+
+def filtrar_items_esquela_actualizada(items, estudiante=None, ahora=None):
+    import re as _re_esq
+    if not items:
+        return []
+    resultado = []
+    for it in items:
+        if isinstance(it, dict):
+            tipo = str(it.get("tipo") or it.get("categoria") or "")
+            titulo = str(it.get("actividad") or it.get("tema") or it.get("titulo") or it.get("nombre") or "")
+            novedad = str(it.get("novedad") or it.get("estado") or it.get("detalle") or "")
+            nota = it.get("nota", it.get("calificacion", it.get("puntaje", None)))
+            fecha_lim = (
+                it.get("fecha_limite")
+                or it.get("fecha_fin")
+                or it.get("fecha_cierre")
+                or it.get("plazo")
+            )
+            plazo_vencido = it.get("plazo_vencido", None)
+        else:
+            tipo = str(getattr(it, "tipo", "") or getattr(it, "categoria", "") or "")
+            titulo = str(getattr(it, "actividad", "") or getattr(it, "tema", "") or getattr(it, "titulo", "") or getattr(it, "nombre", "") or "")
+            novedad = str(getattr(it, "novedad", "") or getattr(it, "estado", "") or getattr(it, "detalle", "") or "")
+            nota = getattr(it, "nota", getattr(it, "calificacion", getattr(it, "puntaje", None)))
+            fecha_lim = (
+                getattr(it, "fecha_limite", None)
+                or getattr(it, "fecha_fin", None)
+                or getattr(it, "fecha_cierre", None)
+                or getattr(it, "plazo", None)
+            )
+            plazo_vencido = getattr(it, "plazo_vencido", None)
+
+        combinado = f"{tipo} {titulo} {novedad}"
+        norm_comb = _norm_esquela_txt(combinado)
+        norm_tit = _norm_esquela_txt(titulo)
+        norm_nov = _norm_esquela_txt(novedad)
+
+        if _es_exclusivo_cabrera_nee2(combinado, estudiante=estudiante):
+            continue
+
+        if "NOTA MANUAL T3" in norm_comb:
+            continue
+        if any(ins in norm_tit for ins in ("MATERIA", "DEBER", "TALLER", "EIS", "PROYECTO", "EXAMEN")):
+            continue
+
+        nota_num = None
+        if nota is not None and str(nota).strip() != "":
+            try:
+                nota_num = float(str(nota).replace(",", "."))
+            except Exception:
+                nota_num = None
+        if nota_num is None:
+            m_n = _re_esq.search(r"\((\d+(?:[.,]\d+)?)\s*/\s*10\)", novedad)
+            if m_n:
+                try:
+                    nota_num = float(m_n.group(1).replace(",", "."))
+                except Exception:
+                    nota_num = None
+
+        es_act_pizarra = any(k in norm_comb for k in ("ACTUACION", "PIZARRA", "ACT-PIZARRA", "ACT PIZARRA"))
+        if es_act_pizarra:
+            if nota_num is not None and 0.0 < nota_num < 7.0:
+                resultado.append(it)
+            continue
+
+        es_eval_online = any(k in norm_comb for k in ("EVALUACION", "MODULO IA", "EVALUACION IA", "ONLINE", "LECCION"))
+        if es_eval_online:
+            no_rendida = any(k in norm_nov for k in ("NO RENDIDA", "NO PRESENT", "PENDIENTE", "SIN RENDIR"))
+            if no_rendida:
+                if plazo_vencido is False:
+                    continue
+                if not _fecha_plazo_ya_vencio(fecha_lim, ahora=ahora):
+                    continue
+                resultado.append(it)
+                continue
+            if nota_num is not None and nota_num < 7.0:
+                resultado.append(it)
+                continue
+            if any(k in norm_nov for k in ("INSUFICIENTE", "MENOR", "BAJO")):
+                resultado.append(it)
+                continue
+
+    return resultado
+
+
+def filtrar_html_esquela(html_str, estudiante=None):
+    import re as _re_html
+    def _reemplazar_tbody(m):
+        tbody_inner = m.group(1)
+        rows = _re_html.findall(r"<tr\b[^>]*>[\s\S]*?</tr>", tbody_inner, flags=_re_html.IGNORECASE)
+        if not rows:
+            return m.group(0)
+        kept = []
+        for r in rows:
+            tds = _re_html.findall(r"<td\b[^>]*>([\s\S]*?)</td>", r, flags=_re_html.IGNORECASE)
+            if len(tds) >= 3:
+                clean = lambda s: _re_html.sub(r"<[^>]+>", " ", s).strip()
+                item_dict = {"tipo": clean(tds[0]), "actividad": clean(tds[1]), "novedad": clean(tds[2])}
+                if filtrar_items_esquela_actualizada([item_dict], estudiante=estudiante):
+                    kept.append(r)
+            else:
+                kept.append(r)
+        if not kept:
+            kept.append(
+                '<tr><td colspan="3" style="text-align:center;color:#047857;font-weight:bold;padding:14px;">'
+                "El/la estudiante no registra evaluaciones online pendientes ni actuaciones menores a 7 hasta la fecha."
+                "</td></tr>"
+            )
+        return f"<tbody>{''.join(kept)}</tbody>"
+
+    return _re_html.sub(r"<tbody>([\s\S]*?)</tbody>", _reemplazar_tbody, html_str, count=1, flags=_re_html.IGNORECASE)
