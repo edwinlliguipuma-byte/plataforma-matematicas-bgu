@@ -22,11 +22,11 @@ from .models import (
 # === INICIO ETIQUETAS SI/NO ADMIN ===
 try:
     from django.contrib.admin.templatetags import admin_list as _admin_list_tag
-    from django.utils.html import format_html as _fmt_html_bool
+    from django.utils.safestring import mark_safe as _mark_safe_bool
 
     def _boolean_icon_si_no(field_val):
         if field_val is True:
-            return _fmt_html_bool(
+            return _mark_safe_bool(
                 '<span class="badge-bool-si" style="display:inline-flex;align-items:center;gap:6px;'
                 'font-weight:700;color:#15803d;background:#dcfce7;border:1px solid #86efac;'
                 'padding:2px 10px;border-radius:999px;font-size:12px;white-space:nowrap;">'
@@ -35,7 +35,7 @@ try:
                 'font-size:11px;line-height:1;">&#10003;</span></span>'
             )
         if field_val is False:
-            return _fmt_html_bool(
+            return _mark_safe_bool(
                 '<span class="badge-bool-no" style="display:inline-flex;align-items:center;gap:6px;'
                 'font-weight:700;color:#b91c1c;background:#fee2e2;border:1px solid #fca5a5;'
                 'padding:2px 10px;border-radius:999px;font-size:12px;white-space:nowrap;">'
@@ -43,13 +43,12 @@ try:
                 'width:16px;height:16px;border-radius:50%;background:#dc2626;color:#ffffff;'
                 'font-size:11px;line-height:1;">&#10005;</span></span>'
             )
-        return _fmt_html_bool('<span style="color:#64748b;font-weight:600;">&mdash;</span>')
+        return _mark_safe_bool('<span style="color:#64748b;font-weight:600;">&mdash;</span>')
 
     _admin_list_tag._boolean_icon = _boolean_icon_si_no
 except Exception:
     pass
 # === FIN ETIQUETAS SI/NO ADMIN ===
-
 
 
 def _render_caja_enlace(ruta_relativa):
