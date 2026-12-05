@@ -1015,15 +1015,48 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  async function sincronizarColaOffline() {
-    if (!navigator.onLine) return;
+  async function sincronizarColaOffline(esManual) {
+    const esClicManual = esManual === true;
+    const btnSync = document.getElementById("btn-sincronizar-offline");
+    if (!navigator.onLine) {
+      if (esClicManual) alert("No hay conexion a internet. Las notas siguen seguras en este navegador.");
+      return;
+    }
     const q = getQueue();
     const keys = Object.keys(q);
+    if (keys.length === 0) {
+      document.querySelectorAll(".inp-t3-celda.pendiente-offline").forEach(el => el.classList.remove("pendiente-offline"));
+      actualizarBadgeRed();
+      return;
+    }
+    if (btnSync) {
+      btnSync.disabled = true;
+      btnSync.textContent = "Sincronizando...";
+    }
+    let fallidos = 0;
     for (const k of keys) {
       const item = q[k];
+      if (!item || !item.estudiante_id || !item.tipo) {
+        const qClean = getQueue();
+        delete qClean[k];
+        saveQueue(qClean);
+        continue;
+      }
       const inp = document.querySelector(`input[data-est-id="${item.estudiante_id}"][data-tipo="${item.tipo}"]`);
       await enviarNotaServidor(item.estudiante_id, item.tipo, item.nota, inp);
+      if (getQueue()[k]) fallidos += 1;
     }
+    if (btnSync) {
+      btnSync.disabled = false;
+      btnSync.textContent = "Sincronizar ahora";
+    }
+    if (fallidos === 0) {
+      try { localStorage.removeItem(CACHE_VALS_KEY); } catch (e) {}
+      document.querySelectorAll(".inp-t3-celda.pendiente-offline").forEach(el => el.classList.remove("pendiente-offline"));
+    } else if (esClicManual) {
+      alert("No se pudo confirmar la subida. Recarga la pagina con Ctrl+F5 e intenta de nuevo.");
+    }
+    actualizarBadgeRed();
   }
 
   const getFilasEstudiantes = () =>
@@ -1140,7 +1173,7 @@ document.addEventListener("DOMContentLoaded", function () {
   window.addEventListener("online", sincronizarColaOffline);
   window.addEventListener("offline", actualizarBadgeRed);
   const btnSync = document.getElementById("btn-sincronizar-offline");
-  if (btnSync) btnSync.addEventListener("click", sincronizarColaOffline);
+  if (btnSync) btnSync.addEventListener("click", function () { sincronizarColaOffline(true); });
 
 
   // 4. Candado de seguridad para evitar edicion accidental de notas

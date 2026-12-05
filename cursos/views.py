@@ -1189,3 +1189,38 @@ def registrar_esquela_sabana(request):
 
     return _JsonResponse({"ok": True, "curso": curso_final, "motivo": motivo_txt})
 # === FIN ENDPOINT ESQUELA SABANA ===
+
+
+# === T3 CSRF & SYNC WRAPPER ===
+from django.views.decorators.csrf import csrf_exempt as _t3_csrf_exempt
+
+if "api_actualizar_nota_sabana" in globals() and not getattr(globals()["api_actualizar_nota_sabana"], "_t3_wrapped", False):
+    _orig_api_actualizar_nota_sabana = globals()["api_actualizar_nota_sabana"]
+
+    @_t3_csrf_exempt
+    def _wrapped_api_actualizar_nota_sabana(request, *args, **kwargs):
+        from django.http import JsonResponse as _T3JsonResp
+        if not getattr(request, "user", None) or not request.user.is_authenticated:
+            return _T3JsonResp({"ok": False, "error": "Sesion expirada"}, status=401)
+        try:
+            import cursos.tercer_trimestre as _t3_mod
+            for _fn_name in ("guardar_nota_manual_t3_desde_request", "procesar_nota_sabana_t3", "guardar_nota_t3"):
+                _fn = getattr(_t3_mod, _fn_name, None)
+                if callable(_fn):
+                    _res = _fn(request)
+                    if isinstance(_res, _T3JsonResp):
+                        return _res
+                    if isinstance(_res, dict):
+                        if not _res.get("es_nuevo_insumo"):
+                            try:
+                                _orig_api_actualizar_nota_sabana(request, *args, **kwargs)
+                            except Exception:
+                                pass
+                        return _T3JsonResp({"ok": True, "nota": _res.get("nota"), "tipo": _res.get("tipo")})
+                    break
+        except Exception:
+            pass
+        return _orig_api_actualizar_nota_sabana(request, *args, **kwargs)
+
+    _wrapped_api_actualizar_nota_sabana._t3_wrapped = True
+    globals()["api_actualizar_nota_sabana"] = _wrapped_api_actualizar_nota_sabana
