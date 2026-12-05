@@ -28,19 +28,19 @@ try:
         if field_val is True:
             return _mark_safe_bool(
                 '<span class="badge-bool-si" style="display:inline-flex;align-items:center;gap:6px;'
-                'font-weight:700;color:#15803d;background:#dcfce7;border:1px solid #86efac;'
+                'font-weight:700;color:#b91c1c;background:#fee2e2;border:1px solid #fca5a5;'
                 'padding:2px 10px;border-radius:999px;font-size:12px;white-space:nowrap;">'
                 'SÍ <span style="display:inline-flex;align-items:center;justify-content:center;'
-                'width:16px;height:16px;border-radius:50%;background:#16a34a;color:#ffffff;'
+                'width:16px;height:16px;border-radius:50%;background:#dc2626;color:#ffffff;'
                 'font-size:11px;line-height:1;">&#10003;</span></span>'
             )
         if field_val is False:
             return _mark_safe_bool(
                 '<span class="badge-bool-no" style="display:inline-flex;align-items:center;gap:6px;'
-                'font-weight:700;color:#b91c1c;background:#fee2e2;border:1px solid #fca5a5;'
+                'font-weight:700;color:#15803d;background:#dcfce7;border:1px solid #86efac;'
                 'padding:2px 10px;border-radius:999px;font-size:12px;white-space:nowrap;">'
                 'NO <span style="display:inline-flex;align-items:center;justify-content:center;'
-                'width:16px;height:16px;border-radius:50%;background:#dc2626;color:#ffffff;'
+                'width:16px;height:16px;border-radius:50%;background:#16a34a;color:#ffffff;'
                 'font-size:11px;line-height:1;">&#10005;</span></span>'
             )
         return _mark_safe_bool('<span style="color:#64748b;font-weight:600;">&mdash;</span>')
