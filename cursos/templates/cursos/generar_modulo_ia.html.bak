@@ -1,0 +1,262 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Módulos con IA • U.E. Dr. Enrique Noboa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+    <div class="max-w-5xl mx-auto px-4 py-7">
+
+        <!-- CABECERA -->
+        <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 border border-blue-800/60 rounded-2xl p-6 mb-6 shadow-2xl flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <p class="text-xs font-extrabold tracking-widest text-amber-400 uppercase">Unidad Educativa Técnica "Dr. Enrique Noboa" • La Troncal</p>
+                <h1 class="text-2xl md:text-3xl font-black text-white mt-1">✨ Generador de Infografía, Deber y Evaluación con IA</h1>
+                <p class="text-slate-300 text-sm mt-1">Crea en un solo lugar el módulo interactivo conectado automáticamente con el Aula Virtual del estudiante y tu Sábana Docente.</p>
+            </div>
+            <div class="flex gap-2">
+                <a href="/admin/cursos/modulointeractivo/" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold px-4 py-2.5 rounded-xl text-xs md:text-sm transition">📚 Ver / Editar Módulos</a>
+                <a href="/docente/" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs md:text-sm shadow transition">← Volver al Panel</a>
+            </div>
+        </div>
+
+        {% if error_msg %}
+        <div class="bg-red-950/90 border border-red-700 text-red-200 rounded-2xl p-4 mb-6 text-sm font-semibold">
+            ⚠️ {{ error_msg }}
+        </div>
+        {% endif %}
+
+        <!-- FORMULARIO UNIFICADO -->
+        <form method="POST" enctype="multipart/form-data" onsubmit="mostrarCargandoIA()" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
+            {% csrf_token %}
+
+            <!-- SELECTOR PRINCIPAL: EIS vs EVALUACIÓN ONLINE -->
+            <div class="bg-slate-950/90 border border-indigo-700/60 rounded-2xl p-4">
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-400 mb-2">
+                    1. ¿A qué columna de tu Sábana y Excel (.xlsm) irá la calificación de este módulo? *
+                </label>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <label class="flex items-start gap-3 p-3.5 rounded-xl border border-indigo-600 bg-indigo-950/50 cursor-pointer hover:bg-indigo-900/40 transition">
+                        <input type="radio" name="destino_sabana" value="EVALUACION" checked class="mt-1 text-indigo-500">
+                        <div>
+                            <p class="font-extrabold text-sm text-white">📝 Evaluación Online (Matemática)</p>
+                            <p class="text-xs text-slate-300 mt-0.5">Se conecta automático al Aula Virtual y promedia directo en la columna <strong>Evaluación Online</strong> (Columna <strong>L</strong> del Excel).</p>
+                        </div>
+                    </label>
+
+                    <label class="flex items-start gap-3 p-3.5 rounded-xl border border-purple-600 bg-purple-950/40 cursor-pointer hover:bg-purple-900/30 transition">
+                        <input type="radio" name="destino_sabana" value="EIS" class="mt-1 text-purple-500">
+                        <div>
+                            <p class="font-extrabold text-sm text-white">🧬 Módulo EIS (1 vez por trimestre)</p>
+                            <p class="text-xs text-slate-300 mt-0.5">La nota del estudiante va <strong>directo y exclusivamente</strong> a la columna <strong>EIS</strong> de la Sábana (Columna <strong>K</strong> del Excel).</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- ENLACE OPCIONAL DE GITHUB PAGES -->
+            <div class="bg-slate-950/90 border border-emerald-700/60 rounded-2xl p-4">
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-emerald-400 mb-1.5">
+                    🌐 Enlace Externo de GitHub Pages (Opcional — déjalo vacío si deseas generar con IA)
+                </label>
+                <input
+                    type="url"
+                    name="enlace_github"
+                    id="inputEnlaceGithub"
+                    oninput="actualizarTextoBotonIA()"
+                    placeholder="https://usuario.github.io/evaluacion-matematica/ (Opcional)"
+                    class="w-full bg-slate-900 border border-emerald-700/70 focus:border-emerald-400 focus:outline-none rounded-xl px-4 py-2.5 text-sm text-white"
+                >
+                <p class="text-[11px] text-slate-300 mt-1.5">
+                    Si pegas aquí el link de tu evaluación subida en <strong>GitHub Pages</strong>, se publicará directamente en el Aula Virtual con bloqueo de <strong>1 intento único</strong> sin esperar generación de IA. Si lo dejas en blanco, Gemini creará toda la guía y evaluación automáticamente.
+                </p>
+            </div>
+
+            <!-- TEMA Y ASIGNATURA -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Tema del Módulo *</label>
+                    <input type="text" name="titulo" required placeholder="Ej: Sucesiones Numéricas Reales" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Asignatura *</label>
+                    <input type="text" name="asignatura" value="Matemática" required class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm text-white">
+                </div>
+            </div>
+
+            <!-- CURSO, FIGURA PROFESIONAL Y PARALELO -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Curso *</label>
+                    <select name="curso_id" id="selectCursoIA" required onchange="autocompletarEspPar()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                        <option value="">-- Seleccione Curso --</option>
+                        {% for c in cursos %}
+                        <option value="{{ c.id }}" data-nombre="{{ c.nombre }}">{{ c.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Figura Profesional</label>
+                    <select name="especialidad" id="selectEspIA" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                        <option value="Informática">Informática</option>
+                        <option value="Contabilidad">Contabilidad</option>
+                        <option value="Ventas">Ventas</option>
+                        <option value="Agropecuaria">Agropecuaria</option>
+                        <option value="Tronco Común / BGU">Tronco Común / BGU</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Paralelo</label>
+                    <select name="paralelo" id="selectParIA" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                        <option value="A">Paralelo A</option>
+                        <option value="B">Paralelo B</option>
+                        <option value="C">Paralelo C</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- REPLICAR A TODO EL NIVEL -->
+            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5">
+                <input type="hidden" name="aplicar_todos_nivel_presente" value="1">
+                <label class="flex items-center gap-2.5 text-xs md:text-sm text-slate-200 cursor-pointer">
+                    <input type="checkbox" name="aplicar_todos_nivel" value="1" checked class="rounded border-slate-600 bg-slate-900 text-blue-500">
+                    <span>Crear automáticamente para <strong>todos los paralelos del mismo nivel</strong> (ej. todos los 2dos BGU o todos los 3ros BGU)</span>
+                </label>
+            </div>
+
+            <!-- DESTREZA -->
+            <div>
+                <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Destreza con Criterio de Desempeño e Indicadores (Opcional)</label>
+                <textarea name="destreza_indicadores" rows="3" placeholder="Pega aquí la destreza, indicadores de logro o subtemas específicos que deseas que evalúe la IA..." class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm text-white"></textarea>
+            </div>
+
+            <!-- TIEMPO, TAREA VINCULADA Y PDFS -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Tiempo Evaluación (min)</label>
+                    <input type="number" name="tiempo_minutos" value="30" min="5" max="120" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                    <div class="mt-3 p-3 rounded-xl bg-slate-900/80 border border-amber-500/40">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">
+                            ⏰ Fecha y Hora Límite Puntual (Sobre 10.00 pts)
+                        </label>
+                        <input type="datetime-local" name="fecha_limite" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2 text-white text-sm">
+                        <p class="text-[11px] text-slate-300 mt-1">
+                            🦉 <strong>Modo Búho Activo:</strong> Genera el paquete completo: <strong>Infografía táctil + Búho guía</strong>, <strong>Zona de Juegos</strong>, <strong>Deber para casa (10 ejercicios: Básico, Intermedio y Avanzado)</strong> y <strong>Evaluación Final (10 preguntas: 8 ejercicios + 2 razonamiento)</strong>. Si entregan después de la fecha límite, se califica automáticamente <strong>sobre 7.00</strong>.
+                        </p>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Vincular Deber (Opcional)</label>
+                    <select name="tarea_id" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                        <option value="">-- Ninguno --</option>
+                        {% for t in tareas %}
+                        <option value="{{ t.id }}">{{ t.titulo }} ({{ t.curso.nombre }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Documentos PDF del Texto (Opcional, 1 a 3 PDF)</label>
+                    <input type="file" name="fotos_texto" id="inputPdfsTexto" multiple accept="application/pdf,.pdf" onchange="if(this.files.length > 3){ alert('Puedes subir máximo 3 archivos PDF.'); this.value=''; }" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-red-600 file:text-white file:font-bold">
+                </div>
+            </div>
+
+            <div class="pt-2 flex justify-end">
+                <button type="submit" id="btnGenerarIA" class="bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-black px-6 py-3 rounded-xl text-sm shadow-xl transition cursor-pointer">
+                    🚀 Generar Módulo Completo y Conectar al Aula Virtual
+                </button>
+            </div>
+        </form>
+
+        <!-- MÓDULOS RECIENTES -->
+        {% if modulos_recientes %}
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mt-6">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-300 mb-3">📚 Últimos Módulos Generados</h2>
+            <div class="divide-y divide-slate-800">
+                {% for m in modulos_recientes %}
+                <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                        {% if m.es_eis %}
+                        <span class="px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-700 font-bold mr-1.5">🧬 EIS</span>
+                        {% else %}
+                        <span class="px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-700 font-bold mr-1.5">📝 Eval. Online</span>
+                        {% endif %}
+                        <strong class="text-white">{{ m.titulo }}</strong>
+                        <span class="text-slate-400 ml-1">• {{ m.curso.nombre }}</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <a href="{% url 'ver_modulo_interactivo' m.id %}" target="_blank" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-2.5 py-1 rounded-lg">Abrir Vista Alumno</a>
+                        <a href="/admin/cursos/modulointeractivo/{{ m.id }}/change/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-2.5 py-1 rounded-lg">Editar</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function autocompletarEspPar() {
+            const sel = document.getElementById('selectCursoIA');
+            const opt = sel.options[sel.selectedIndex];
+            const nom = (opt ? opt.getAttribute('data-nombre') || '' : '').toLowerCase();
+            const espSel = document.getElementById('selectEspIA');
+            const parSel = document.getElementById('selectParIA');
+
+            if (nom.includes('contab')) espSel.value = 'Contabilidad';
+            else if (nom.includes('inform')) espSel.value = 'Informática';
+            else if (nom.includes('venta')) espSel.value = 'Ventas';
+            else if (nom.includes('agrop')) espSel.value = 'Agropecuaria';
+            else if (nom) espSel.value = 'Tronco Común / BGU';
+
+            if (nom.includes("'b'") || nom.includes('"b"') || nom.endsWith(' b')) parSel.value = 'B';
+            else if (nom.includes("'c'") || nom.includes('"c"') || nom.endsWith(' c')) parSel.value = 'C';
+            else parSel.value = 'A';
+        }
+
+        function actualizarTextoBotonIA() {
+            const inp = document.getElementById('inputEnlaceGithub');
+            const btn = document.getElementById('btnGenerarIA');
+            if (!inp || !btn) return;
+            if (inp.value.trim().length > 0) {
+                btn.innerText = '🌐 Publicar Enlace de GitHub Pages y Conectar al Aula Virtual';
+            } else {
+                btn.innerText = '🚀 Generar Módulo Completo y Conectar al Aula Virtual';
+            }
+        }
+
+        function mostrarCargandoIA() {
+            const btn = document.getElementById('btnGenerarIA');
+            const inp = document.getElementById('inputEnlaceGithub');
+            if (btn) {
+                btn.disabled = true;
+                if (inp && inp.value.trim().length > 0) {
+                    btn.innerText = '⏳ Publicando módulo externo de GitHub Pages...';
+                } else {
+                    btn.innerText = '⏳ Generando con IA (reintentando automáticamente si hay congestión, no cierres la página)...';
+                }
+            }
+        }
+    </script>
+
+<script>
+(function desbloquearBotonGenerarIA() {
+  function restaurarBtn() {
+    const btn = document.getElementById('btnGenerarIA');
+    if (btn && btn.disabled) {
+      btn.disabled = false;
+      actualizarTextoBotonIA();
+    }
+  }
+  window.addEventListener('pageshow', restaurarBtn);
+  document.addEventListener('submit', function(e) {
+    if (e.target && e.target.querySelector('#btnGenerarIA')) {
+      setTimeout(restaurarBtn, 115000);
+    }
+  });
+})();
+</script>
+
+</body>
+</html>

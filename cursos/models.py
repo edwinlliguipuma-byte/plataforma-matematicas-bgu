@@ -277,6 +277,27 @@ class ModuloInteractivo(models.Model):
 
     fecha_limite = models.DateTimeField(null=True, blank=True, verbose_name="Fecha limite puntual (sobre 10)")
 
+    # === CAMPOS OPCIONALES NEE GRADO 2 Y GRADO 3 ===
+    NIVEL_NEE_CHOICES = [
+        ('REGULAR', 'Regular (Todo el curso)'),
+        ('GRADO_2', 'NEE Grado 2 (Adaptacion Metodologica)'),
+        ('GRADO_3', 'NEE Grado 3 (Adaptacion Significativa)'),
+    ]
+    nivel_nee = models.CharField(
+        max_length=15,
+        choices=NIVEL_NEE_CHOICES,
+        default='REGULAR',
+        verbose_name='Nivel de Adaptacion Curricular',
+    )
+    estudiante_nee = models.ForeignKey(
+        'EstudiantePerfil',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='modulos_nee',
+        verbose_name='Estudiante NEE Destinatario',
+    )
+
 
 class EsquelaIncumplimiento(models.Model):
     estudiante = models.ForeignKey(

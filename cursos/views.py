@@ -1,5 +1,132 @@
 import json as _json_views_orig
 from django.shortcuts import render as _django_render_views_orig
+
+# === INICIO HELPER NEE VIEWS ===
+from contextlib import contextmanager as _ctx_nee
+try:
+    from cursos.modulo_ia import set_contexto_nee as _set_ctx_nee
+except Exception:
+    def _set_ctx_nee(nivel_nee="REGULAR", nombre_estudiante=""):
+        pass
+
+def _obtener_modelo_modulo_nee():
+    from cursos import models as _m
+    for attr in dir(_m):
+        obj = getattr(_m, attr)
+        if hasattr(obj, "_meta") and any(f.name == "estudiante_nee" for f in obj._meta.fields):
+            return obj
+    return None
+
+def _obtener_modelo_estudiante_nee():
+    from cursos import models as _m
+    for attr in dir(_m):
+        obj = getattr(_m, attr)
+        if hasattr(obj, "_meta") and "estudiant" in attr.lower() and "registro" not in attr.lower():
+            return obj
+    return None
+
+def _lista_estudiantes_ordenada_nee():
+    EstModel = _obtener_modelo_estudiante_nee()
+    if not EstModel:
+        return []
+    try:
+        qs = EstModel.objects.select_related("curso").all()
+        return sorted(qs, key=lambda e: (str(getattr(e, "curso", "")), str(e)))
+    except Exception:
+        return []
+
+@_ctx_nee
+def _gestor_creacion_unica_nee(request):
+    nivel = (request.POST.get("nivel_nee") or "REGULAR").strip().upper() if request.method == "POST" else "REGULAR"
+    est_id = (request.POST.get("estudiante_nee") or "").strip() if request.method == "POST" else ""
+    EstModel = _obtener_modelo_estudiante_nee()
+    ModModel = _obtener_modelo_modulo_nee()
+
+    est_obj = None
+    if nivel in ("GRADO_2", "GRADO_3") and est_id and EstModel:
+        est_obj = EstModel.objects.select_related("curso").filter(id=est_id).first()
+
+    if not est_obj or not ModModel:
+        _set_ctx_nee("REGULAR", "")
+        try:
+            yield
+        finally:
+            _set_ctx_nee("REGULAR", "")
+        return
+
+    _set_ctx_nee(nivel, str(est_obj))
+    orig_create = ModModel.objects.create
+    orig_save = ModModel.save
+    estado = {"creado": None}
+
+    def _create_unico_nee(*args, **kwargs):
+        if estado["creado"] is not None:
+            return estado["creado"]
+        kwargs.pop("curso_id", None)
+        kwargs["curso"] = est_obj.curso
+        kwargs["nivel_nee"] = nivel
+        kwargs["estudiante_nee"] = est_obj
+        obj = orig_create(*args, **kwargs)
+        estado["creado"] = obj
+        return obj
+
+    def _save_unico_nee(self, *args, **kwargs):
+        if self.pk is None:
+            if estado["creado"] is not None:
+                self.pk = estado["creado"].pk
+                self.id = estado["creado"].id
+                return
+            self.curso = est_obj.curso
+            self.nivel_nee = nivel
+            self.estudiante_nee = est_obj
+            res = orig_save(self, *args, **kwargs)
+            estado["creado"] = self
+            return res
+        return orig_save(self, *args, **kwargs)
+
+    ModModel.objects.create = _create_unico_nee
+    ModModel.save = _save_unico_nee
+    try:
+        yield
+    finally:
+        ModModel.objects.create = orig_create
+        ModModel.save = orig_save
+        _set_ctx_nee("REGULAR", "")
+
+def _filtrar_contexto_portal_nee(context):
+    if not isinstance(context, dict):
+        return context
+    est = None
+    for k, v in context.items():
+        if hasattr(v, "_meta") and "estudiant" in v.__class__.__name__.lower():
+            est = v
+            break
+    if not est:
+        return context
+
+    for k, v in list(context.items()):
+        try:
+            items = list(v)
+        except Exception:
+            continue
+        if items and hasattr(items[0], "estudiante_nee_id"):
+            propios = [m for m in items if getattr(m, "estudiante_nee_id", None) == est.id]
+            regulares = [m for m in items if getattr(m, "estudiante_nee_id", None) is None]
+            if propios:
+                titulos_nee = {
+                    (getattr(m, "titulo", "") or getattr(m, "tema", "")).strip().lower()
+                    for m in propios
+                }
+                regulares_sin_dup = [
+                    m for m in regulares
+                    if (getattr(m, "titulo", "") or getattr(m, "tema", "")).strip().lower() not in titulos_nee
+                ]
+                context[k] = propios + regulares_sin_dup
+            else:
+                context[k] = regulares
+    return context
+# === FIN HELPER NEE VIEWS ===
+
 try:
     from .modulo_ia import sanitizar_contenido_modulo_ia as _sanitizar_mod_views
 except Exception:
@@ -612,14 +739,14 @@ def portal_estudiante(request):
         except EstudiantePerfil.DoesNotExist:
             error = "La cédula ingresada no está registrada en la plataforma."
 
-    return _render_modulo_safe(request, 'cursos/portal_estudiante.html', {
+    return render(request, 'cursos/portal_estudiante.html', _filtrar_contexto_portal_nee(dict({
         'podio_top5': list(EstudiantePerfil.objects.filter(curso=estudiante.curso, retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE').order_by('-xp_total', 'apellidos_nombres')[:5]) if 'estudiante' in locals() and estudiante and getattr(estudiante, 'curso', None) else [],
         'error': error,
         'estudiante': estudiante,
         'todos_cursos_prueba': locals().get('todos_cursos_prueba', []),
         'modulos_con_nota': modulos_con_nota,
         'tareas_con_nota': tareas_con_nota,
-    })
+    })))
 
 
 @staff_member_required(login_url='/admin/login/')

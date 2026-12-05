@@ -1,4 +1,4 @@
-﻿# === INICIO SANITIZADOR MATEMATICO IA ===
+# === INICIO SANITIZADOR MATEMATICO IA ===
 import json as _json_orig_ia
 import re as _re_ia
 import unicodedata as _ud_ia
@@ -10,6 +10,60 @@ import re as _re_fb
 import time as _time_fb
 import urllib.request as _urlreq_fb
 
+
+
+# === INICIO CONTEXTO PEDAGOGICO NEE ===
+import threading as _thr_nee
+
+_NEE_LOCAL = _thr_nee.local()
+
+def set_contexto_nee(nivel_nee="REGULAR", nombre_estudiante=""):
+    _NEE_LOCAL.nivel = (nivel_nee or "REGULAR").strip().upper()
+    _NEE_LOCAL.estudiante = (nombre_estudiante or "").strip()
+
+def get_contexto_nee():
+    return (
+        getattr(_NEE_LOCAL, "nivel", "REGULAR"),
+        getattr(_NEE_LOCAL, "estudiante", ""),
+    )
+
+def _aplicar_instruccion_nee_a_llamada(args, kwargs):
+    nivel, est_nombre = get_contexto_nee()
+    if nivel not in ("GRADO_2", "GRADO_3"):
+        return args, kwargs
+
+    nl = chr(10)
+    if nivel == "GRADO_2":
+        prefijo = (
+            "ADAPTACION CURRICULAR NEE GRADO 2 (METODOLOGICA - MINEDUC ECUADOR):" + nl +
+            "- Conserva el mismo tema y objetivo de aprendizaje del curso, pero adapta la metodologia." + nl +
+            "- Redacta enunciados cortos, claros, directos y sin ambiguedades." + nl +
+            "- Divide cada explicacion y cada ejercicio guiado en pasos numerados muy sencillos." + nl +
+            "- Usa numeros enteros pequenos y manejables (evita fracciones complejas o radicales anidados)." + nl +
+            "- Incluye pistas de apoyo visuales/verbales en la Tarea Guiada y en el Deber." + nl +
+            "- En la Evaluacion (20 preguntas de 0.5 pts), manten opciones claras sin distractores capciosos." + nl +
+            "- OBLIGATORIO: Respeta exactamente la misma estructura JSON solicitada abajo." + nl + nl
+        )
+    else:
+        prefijo = (
+            "ADAPTACION CURRICULAR NEE GRADO 3 (SIGNIFICATIVA - MINEDUC ECUADOR):" + nl +
+            "- Adapta significativamente el nivel de complejidad hacia destrezas fundamentales y accesibles." + nl +
+            "- Usa lenguaje cotidiano, muy simple, con ejemplos concretos paso a paso." + nl +
+            "- Emplea operaciones basicas y directas de un solo paso o identificacion guiada." + nl +
+            "- Evita calculos largos, exponentes fraccionarios o expresiones algebraicas extensas." + nl +
+            "- En la Evaluacion (20 preguntas de 0.5 pts), plantea preguntas directas de comprension basica." + nl +
+            "- OBLIGATORIO: Respeta exactamente la misma estructura JSON solicitada abajo." + nl + nl
+        )
+
+    kwargs = dict(kwargs)
+    if "contents" in kwargs and isinstance(kwargs["contents"], str):
+        kwargs["contents"] = prefijo + kwargs["contents"]
+    elif len(args) >= 2 and isinstance(args[1], str):
+        args = list(args)
+        args[1] = prefijo + args[1]
+        args = tuple(args)
+    return args, kwargs
+# === FIN CONTEXTO PEDAGOGICO NEE ===
 
 class _RespuestaIAFallback:
     def __init__(self, text, provider="fallback"):
@@ -152,6 +206,7 @@ def _llamar_openrouter(prompt_text, sys_text):
 
 
 def _llamar_gemini_con_reintentos(fn_llamada, *args, **kwargs):
+    args, kwargs = _aplicar_instruccion_nee_a_llamada(args, kwargs)
     esperas = [3, 6]
     ultimo_error = None
     for intento in range(len(esperas) + 1):

@@ -1,15 +1,158 @@
-# === INICIO SANITIZADOR MATEMATICO IA ===
+﻿# === INICIO SANITIZADOR MATEMATICO IA ===
 import json as _json_orig_ia
 import re as _re_ia
 import unicodedata as _ud_ia
 
+# === INICIO FALLBACK MULTIMODELO (GEMINI -> GROQ/QWEN -> CLAUDE -> OPENROUTER) ===
+import json as _json_fb
+import os as _os_fb
+import re as _re_fb
+import time as _time_fb
+import urllib.request as _urlreq_fb
 
-# === INICIO REINTENTO AUTOMATICO GEMINI 503 ===
-import time as _time_g503
+
+class _RespuestaIAFallback:
+    def __init__(self, text, provider="fallback"):
+        self.text = text
+        self.provider = provider
+
+
+def _extraer_prompt_y_sistema(args, kwargs):
+    contents = kwargs.get("contents")
+    if contents is None and len(args) >= 2:
+        contents = args[1]
+    elif contents is None and len(args) == 1 and not isinstance(args[0], str):
+        contents = args[0]
+
+    if isinstance(contents, list):
+        partes = []
+        for item in contents:
+            if isinstance(item, str):
+                partes.append(item)
+            elif hasattr(item, "text") and item.text:
+                partes.append(str(item.text))
+            else:
+                partes.append(str(item))
+        prompt_text = chr(10).join(partes)
+    else:
+        prompt_text = str(contents or "")
+
+    sys_text = ""
+    cfg = kwargs.get("config")
+    if isinstance(cfg, dict):
+        sys_text = str(cfg.get("system_instruction") or "")
+    elif cfg is not None and hasattr(cfg, "system_instruction"):
+        sys_text = str(getattr(cfg, "system_instruction") or "")
+
+    return prompt_text, sys_text
+
+
+def _post_json_http(url, headers, payload, timeout=90):
+    data = _json_fb.dumps(payload).encode("utf-8")
+    req = _urlreq_fb.Request(url, data=data, headers=headers, method="POST")
+    with _urlreq_fb.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
+        return _json_fb.loads(raw)
+
+
+def _llamar_groq_qwen_llama(prompt_text, sys_text):
+    api_key = (_os_fb.environ.get("GROQ_API_KEY") or "").strip()
+    if not api_key:
+        return None
+    modelos = [
+        _os_fb.environ.get("GROQ_MODEL") or "qwen/qwen3-32b",
+        "llama-3.3-70b-versatile",
+    ]
+    messages = []
+    if sys_text:
+        messages.append({"role": "system", "content": sys_text})
+    messages.append({"role": "user", "content": prompt_text})
+
+    for mod in modelos:
+        try:
+            payload = {
+                "model": mod,
+                "messages": messages,
+                "temperature": 0.3,
+            }
+            if "json" in prompt_text.lower():
+                payload["response_format"] = {"type": "json_object"}
+            res = _post_json_http(
+                "https://api.groq.com/openai/v1/chat/completions",
+                {
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                    "User-Agent": "PlataformaMatematicas/1.0",
+                },
+                payload,
+            )
+            txt = res["choices"][0]["message"]["content"]
+            txt = _re_fb.sub(r"<think>[\s\S]*?</think>\s*", "", txt).strip()
+            if txt:
+                return _RespuestaIAFallback(txt, provider=f"groq:{mod}")
+        except Exception:
+            continue
+    return None
+
+
+def _llamar_claude_directo(prompt_text, sys_text):
+    api_key = (_os_fb.environ.get("ANTHROPIC_API_KEY") or "").strip()
+    if not api_key:
+        return None
+    mod = (_os_fb.environ.get("CLAUDE_MODEL") or "claude-sonnet-4-20250514").strip()
+    payload = {
+        "model": mod,
+        "max_tokens": 8192,
+        "messages": [{"role": "user", "content": prompt_text}],
+    }
+    if sys_text:
+        payload["system"] = sys_text
+    res = _post_json_http(
+        "https://api.anthropic.com/v1/messages",
+        {
+            "x-api-key": api_key,
+            "anthropic-version": "2023-06-01",
+            "Content-Type": "application/json",
+        },
+        payload,
+    )
+    bloques = res.get("content") or []
+    txt = "".join(b.get("text", "") for b in bloques if isinstance(b, dict)).strip()
+    if txt:
+        return _RespuestaIAFallback(txt, provider=f"claude:{mod}")
+    return None
+
+
+def _llamar_openrouter(prompt_text, sys_text):
+    api_key = (_os_fb.environ.get("OPENROUTER_API_KEY") or "").strip()
+    if not api_key:
+        return None
+    mod = (_os_fb.environ.get("OPENROUTER_MODEL") or "qwen/qwen-2.5-72b-instruct").strip()
+    messages = []
+    if sys_text:
+        messages.append({"role": "system", "content": sys_text})
+    messages.append({"role": "user", "content": prompt_text})
+    payload = {
+        "model": mod,
+        "messages": messages,
+        "temperature": 0.3,
+    }
+    res = _post_json_http(
+        "https://openrouter.ai/api/v1/chat/completions",
+        {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://plataforma-matematicas-bgu.onrender.com",
+            "X-Title": "Plataforma Matematicas BGU",
+        },
+        payload,
+    )
+    txt = res["choices"][0]["message"]["content"].strip()
+    return _RespuestaIAFallback(txt, provider=f"openrouter:{mod}")
+
 
 def _llamar_gemini_con_reintentos(fn_llamada, *args, **kwargs):
-    # Reintenta automaticamente hasta 4 veces ante errores 503 / sobrecarga de Gemini
-    esperas = [4, 8, 14, 20]
+    esperas = [3, 6]
     ultimo_error = None
     for intento in range(len(esperas) + 1):
         try:
@@ -17,15 +160,30 @@ def _llamar_gemini_con_reintentos(fn_llamada, *args, **kwargs):
         except Exception as exc:
             ultimo_error = exc
             msg = str(exc).lower()
-            es_temporal = any(k in msg for k in ("503", "unavailable", "overloaded", "alta demanda", "429", "resource_exhausted", "timeout", "timed out"))
-            if not es_temporal or intento >= len(esperas):
+            es_temporal = any(k in msg for k in (
+                "503", "unavailable", "overloaded", "alta demanda",
+                "429", "resource_exhausted", "quota", "timeout", "timed out"
+            ))
+            if not es_temporal:
                 raise
-            if intento >= 2 and "model" in kwargs and isinstance(kwargs["model"], str) and "pro" in kwargs["model"]:
-                kwargs = dict(kwargs)
-                kwargs["model"] = "gemini-2.5-flash"
-            _time_g503.sleep(esperas[intento])
+            if intento < len(esperas):
+                if intento >= 1 and "model" in kwargs and isinstance(kwargs["model"], str) and "pro" in kwargs["model"]:
+                    kwargs = dict(kwargs)
+                    kwargs["model"] = "gemini-2.5-flash"
+                _time_fb.sleep(esperas[intento])
+
+    prompt_text, sys_text = _extraer_prompt_y_sistema(args, kwargs)
+    for proveedor in (_llamar_groq_qwen_llama, _llamar_claude_directo, _llamar_openrouter):
+        try:
+            res_fb = proveedor(prompt_text, sys_text)
+            if res_fb and getattr(res_fb, "text", "").strip():
+                return res_fb
+        except Exception:
+            continue
+
     raise ultimo_error
-# === FIN REINTENTO AUTOMATICO GEMINI 503 ===
+# === FIN FALLBACK MULTIMODELO (GEMINI -> GROQ/QWEN -> CLAUDE -> OPENROUTER) ===
+
 
 REGLAS_MATEMATICAS_Y_SUCESIONES_IA = (
     "\nREGLAS OBLIGATORIAS DE CONTENIDO, DIFICULTAD Y FORMATO MATEMATICO:\n"
@@ -324,6 +482,7 @@ _BANCO_SUCESIONES_BASICAS = [
 
 _BANCO_SUCESIONES_REALES = _BANCO_SUCESIONES_SUPER_SENCILLAS + _BANCO_SUCESIONES_BASICAS
 
+
 def _leer_grupo_llaves_ia(s, idx):
     if idx >= len(s) or s[idx] != "{":
         return idx
@@ -336,6 +495,7 @@ def _leer_grupo_llaves_ia(s, idx):
             depth -= 1
         i += 1
     return i
+
 
 def _envolver_matematica_suelta_ia(txt):
     n = len(txt)
@@ -443,6 +603,7 @@ def _envolver_matematica_suelta_ia(txt):
 
     return "".join(out)
 
+
 def limpiar_latex_esp_ia(texto):
     if not isinstance(texto, str) or not texto:
         return texto
@@ -493,6 +654,7 @@ def limpiar_latex_esp_ia(texto):
     final = _re_ia.sub(r"[ \t]{2,}", " ", final).strip()
     return final
 
+
 def _es_progresion_prohibida(texto):
     if not isinstance(texto, str):
         return False
@@ -514,6 +676,7 @@ def _es_progresion_prohibida(texto):
     )
     return any(p in norm for p in patrones)
 
+
 def _es_tema_sucesiones(tema_str, items):
     norm = _ud_ia.normalize("NFKD", str(tema_str or "")).encode("ascii", "ignore").decode("ascii").lower()
     if "sucesion" in norm:
@@ -524,6 +687,7 @@ def _es_tema_sucesiones(tema_str, items):
             if "sucesi" in tx.lower() or "a_n" in tx or "a_1" in tx:
                 return True
     return False
+
 
 def asegurar_evaluacion_20_sobre_10(lista_eval, tema_hint=""):
     if not isinstance(lista_eval, list):
@@ -566,6 +730,7 @@ def asegurar_evaluacion_20_sobre_10(lista_eval, tema_hint=""):
             q_obj["dificultad"] = "Basica"
     return final_20
 
+
 def sanitizar_contenido_modulo_ia(data, tema_hint=""):
     if isinstance(data, str):
         return limpiar_latex_esp_ia(data)
@@ -600,11 +765,13 @@ def sanitizar_contenido_modulo_ia(data, tema_hint=""):
         return limpio
     return data
 
+
 def _json_loads_sanitizado_ia(s, *args, **kwargs):
     obj = _json_orig_ia.loads(s, *args, **kwargs)
     if isinstance(obj, (dict, list)):
         return sanitizar_contenido_modulo_ia(obj)
     return obj
+
 
 def _envolver_sanitizador_ia(fn):
     def _wrapped(*args, **kwargs):
@@ -617,13 +784,20 @@ def _envolver_sanitizador_ia(fn):
     return _wrapped
 # === FIN SANITIZADOR MATEMATICO IA ===
 
+
 from django.utils.dateparse import parse_datetime
+
+
 def _nivel_bgu(n):
-    u=(n or "").upper()
-    if any(k in u for k in ("1RO","1ERO","PRIMERO")): return "1RO BGU"
-    if any(k in u for k in ("2DO","SEGUNDO")): return "2DO BGU"
-    if any(k in u for k in ("3RO","3ERO","TERCERO")): return "3RO BGU"
+    u = (n or "").upper()
+    if any(k in u for k in ("1RO", "1ERO", "PRIMERO")):
+        return "1RO BGU"
+    if any(k in u for k in ("2DO", "SEGUNDO")):
+        return "2DO BGU"
+    if any(k in u for k in ("3RO", "3ERO", "TERCERO")):
+        return "3RO BGU"
     return u.strip()
+
 
 import re
 import os
@@ -634,7 +808,6 @@ import time
 import base64
 import urllib.request
 import urllib.error
-from concurrent.futures import ThreadPoolExecutor
 from collections import defaultdict
 from urllib.parse import quote
 from PIL import Image
@@ -750,13 +923,10 @@ def _es_titulo_eis(titulo):
 def _gemini_url(k):
     k = (k or "").strip().strip('"').strip("'")
     pref = [
-        "models/gemini-3.5-flash-lite",
-        "models/gemini-3.1-flash-lite",
-        "models/gemini-2.5-flash-lite",
-        "models/gemini-3.8-flash",
-        "models/gemini-3.5-flash",
         "models/gemini-2.5-flash",
+        "models/gemini-2.5-flash-lite",
         "models/gemini-flash-latest",
+        "models/gemini-2.5-pro",
     ]
     try:
         u = f"https://generativelanguage.googleapis.com/v1beta/models?key={k}"
@@ -765,7 +935,7 @@ def _gemini_url(k):
             m["name"] for m in d.get("models", [])
             if "generateContent" in m.get("supportedGenerationMethods", [])
             and "gemini" in m.get("name", "").lower()
-            and not any(x in m.get("name", "").lower() for x in ("tts", "image", "audio", "embedding", "exp", "preview", "1.5", "2.0", "vision", "aqa", "veo"))
+            and not any(x in m.get("name", "").lower() for x in ("tts", "image", "audio", "embedding", "exp", "preview", "1.5", "2.0", "vision", "aqa", "veo", "3."))
         ]
         for m in pref:
             if m in ms:
@@ -777,7 +947,20 @@ def _gemini_url(k):
             return f"https://generativelanguage.googleapis.com/v1beta/{sorted(ms, reverse=True)[0]}:generateContent?key={k}"
     except Exception:
         pass
-    return f"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key={k}"
+    return f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={k}"
+
+
+def _extraer_json_de_texto_ia(raw_text):
+    txt = (raw_text or "").strip()
+    txt = re.sub(r"^```(?:json)?\s*", "", txt, flags=re.IGNORECASE)
+    txt = re.sub(r"\s*```$", "", txt)
+    try:
+        return _json_loads_sanitizado_ia(txt)
+    except Exception:
+        m = re.search(r"\{[\s\S]*\}", txt)
+        if m:
+            return _json_loads_sanitizado_ia(m.group(0))
+        raise
 
 
 def _llamar_gemini_json(api_key, base_url, parts):
@@ -787,68 +970,278 @@ def _llamar_gemini_json(api_key, base_url, parts):
         if seg.startswith("key="):
             k = seg[4:]
 
-    cands = [base_url]
+    cands = []
     if k:
-        for alt in (
-            "models/gemini-3.5-flash-lite",
+        for mod in (
+            "models/gemini-2.5-flash",
             "models/gemini-2.5-flash-lite",
-            "models/gemini-3.8-flash",
             "models/gemini-flash-latest",
+            "models/gemini-2.5-pro",
         ):
-            u_alt = f"https://generativelanguage.googleapis.com/v1beta/{alt}:generateContent?key={k}"
+            u_alt = f"https://generativelanguage.googleapis.com/v1beta/{mod}:generateContent?key={k}"
             if u_alt not in cands:
                 cands.append(u_alt)
+    if base_url and base_url not in cands:
+        cands.append(base_url)
 
+    esperas_ciclo = [4, 8, 14, 20]
     last_err = None
-    for u_try in cands[:4]:
-        es_25 = "2.5" in u_try
-        thinking_cfg = {"thinkingBudget": 0} if es_25 else {"thinkingLevel": "LOW"}
 
-        for usar_thinking in (True, False):
-            gen_cfg = {
-                "responseMimeType": "application/json",
-                "temperature": 0.3,
-            }
-            if usar_thinking:
-                gen_cfg["thinkingConfig"] = thinking_cfg
+    for ciclo in range(len(esperas_ciclo) + 1):
+        for u_try in cands:
+            es_25 = "2.5" in u_try
+            thinking_cfg = {"thinkingBudget": 0} if es_25 else {"thinkingLevel": "LOW"}
 
-            payload = {
-                "contents": [{"parts": parts}],
-                "generationConfig": gen_cfg,
-            }
-            req = urllib.request.Request(
-                u_try,
-                data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            try:
-                with urllib.request.urlopen(req, timeout=115) as resp:
-                    data = _json_loads_sanitizado_ia(resp.read().decode("utf-8"))
-                raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
-                return _json_loads_sanitizado_ia(raw_text)
-            except urllib.error.HTTPError as he:
-                err_txt = ""
+            for usar_thinking in (True, False):
+                gen_cfg = {
+                    "responseMimeType": "application/json",
+                    "temperature": 0.3,
+                }
+                if usar_thinking:
+                    gen_cfg["thinkingConfig"] = thinking_cfg
+
+                payload = {
+                    "contents": [{"parts": parts}],
+                    "generationConfig": gen_cfg,
+                }
+                req = urllib.request.Request(
+                    u_try,
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
                 try:
-                    err_txt = he.read().decode("utf-8", errors="ignore")
-                except Exception:
-                    pass
-                last_err = Exception(f"HTTP {he.code} [{u_try.split('/')[-1].split('?')[0]}]: {err_txt[:220]}")
-                if he.code == 400 and "thinking" in err_txt.lower() and usar_thinking:
-                    continue
-                if he.code in (404, 429, 500, 502, 503, 504):
-                    time.sleep(0.3 if he.code == 404 else 2.2)
+                    with urllib.request.urlopen(req, timeout=120) as resp:
+                        data = _json_loads_sanitizado_ia(resp.read().decode("utf-8"))
+                    raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
+                    return _extraer_json_de_texto_ia(raw_text)
+                except urllib.error.HTTPError as he:
+                    err_txt = ""
+                    try:
+                        err_txt = he.read().decode("utf-8", errors="ignore")
+                    except Exception:
+                        pass
+                    last_err = Exception(f"HTTP {he.code} [{u_try.split('/')[-1].split('?')[0]}]: {err_txt[:220]}")
+                    if he.code == 400 and "thinking" in err_txt.lower() and usar_thinking:
+                        continue
+                    if he.code in (404, 429, 500, 502, 503, 504):
+                        time.sleep(0.5 if he.code == 404 else 1.5)
+                        break
+                    raise last_err
+                except Exception as te:
+                    last_err = Exception(f"{te} [{u_try.split('/')[-1].split('?')[0]}]")
                     break
-                raise last_err
-            except Exception as te:
-                last_err = Exception(f"{te} [{u_try.split('/')[-1].split('?')[0]}]")
-                break
+
+        if ciclo < len(esperas_ciclo):
+            time.sleep(esperas_ciclo[ciclo])
+
+    prompt_solo_texto = "\n".join(p.get("text", "") for p in parts if isinstance(p, dict) and p.get("text"))
+    if prompt_solo_texto.strip():
+        for proveedor in (_llamar_groq_qwen_llama, _llamar_claude_directo, _llamar_openrouter):
+            try:
+                res_fb = proveedor(prompt_solo_texto, "Responde exclusivamente con JSON válido sin texto adicional.")
+                if res_fb and getattr(res_fb, "text", "").strip():
+                    return _extraer_json_de_texto_ia(res_fb.text)
+            except Exception:
+                continue
 
     if last_err:
         if "503" in str(last_err) or "429" in str(last_err):
-            raise Exception("Los servidores de Gemini tienen alta demanda temporal (503). Espera 15 segundos y vuelve a presionar Generar.")
+            raise Exception("Los servidores de Gemini siguen saturados tras varios reintentos automáticos (503). Intenta de nuevo en 1 minuto o pega el enlace de GitHub Pages en el recuadro verde.")
         raise last_err
     raise Exception("No se pudo obtener respuesta de Gemini.")
+
+
+def _desactivar_modulos_previos_curso(curso_obj):
+    """Oculta/desactiva módulos anteriores del curso para que en el Aula Virtual solo aparezca el recién creado."""
+    if not curso_obj:
+        return
+    try:
+        mod_fields = {f.name for f in ModuloInteractivo._meta.fields}
+        upd_mod = {}
+        if "activo" in mod_fields:
+            upd_mod["activo"] = False
+        if "activa" in mod_fields:
+            upd_mod["activa"] = False
+        if "visible" in mod_fields:
+            upd_mod["visible"] = False
+        if "publicado" in mod_fields:
+            upd_mod["publicado"] = False
+        if upd_mod:
+            ModuloInteractivo.objects.filter(curso=curso_obj).update(**upd_mod)
+    except Exception:
+        pass
+
+    try:
+        ev_fields = {f.name for f in Evaluacion._meta.fields}
+        upd_ev = {}
+        if "activa" in ev_fields:
+            upd_ev["activa"] = False
+        if "activo" in ev_fields:
+            upd_ev["activo"] = False
+        if "publicada" in ev_fields:
+            upd_ev["publicada"] = False
+        if "visible" in ev_fields:
+            upd_ev["visible"] = False
+        if upd_ev:
+            Evaluacion.objects.filter(curso=curso_obj).update(**upd_ev)
+    except Exception:
+        pass
+
+
+def _construir_kwargs_evaluacion(titulo_eval, curso_obj, fecha_limite_dt, asignatura="Matemática", instrucciones="", enlace_externo=""):
+    ev_fields = {f.name for f in Evaluacion._meta.fields}
+    kw = {
+        "titulo": titulo_eval,
+        "curso": curso_obj,
+    }
+    if "fecha_limite" in ev_fields:
+        kw["fecha_limite"] = fecha_limite_dt
+    if "asignatura" in ev_fields:
+        kw["asignatura"] = asignatura
+    if "descripcion" in ev_fields:
+        kw["descripcion"] = instrucciones or f"Desarrolla la actividad interactiva: {titulo_eval}."
+    if "instrucciones" in ev_fields:
+        kw["instrucciones"] = instrucciones or f"Desarrolla la actividad interactiva: {titulo_eval}."
+    if "enlace_externo" in ev_fields and enlace_externo:
+        kw["enlace_externo"] = enlace_externo
+    if "url_externa" in ev_fields and enlace_externo:
+        kw["url_externa"] = enlace_externo
+    if "link" in ev_fields and enlace_externo:
+        kw["link"] = enlace_externo
+    if "activa" in ev_fields:
+        kw["activa"] = True
+    if "activo" in ev_fields:
+        kw["activo"] = True
+    if "publicada" in ev_fields:
+        kw["publicada"] = True
+    if "visible" in ev_fields:
+        kw["visible"] = True
+    return kw
+
+
+@staff_member_required
+@require_POST
+def api_actualizar_nota_sabana(request):
+    try:
+        data = json.loads(request.body.decode("utf-8"))
+        est_id = int(data.get("estudiante_id"))
+        tipo = str(data.get("tipo", "")).strip().upper()
+        nota_raw = str(data.get("nota", "0")).replace(",", ".").strip()
+        nota = round(max(0.0, min(10.0, float(nota_raw))), 2)
+
+        est = get_object_or_404(EstudiantePerfil, id=est_id)
+        filtro_eis = (
+            Q(evaluacion__titulo__startswith="[EIS]")
+            | Q(evaluacion__titulo__startswith="[Módulo IA]")
+            | Q(evaluacion__titulo__startswith="[Modulo IA]")
+            | Q(evaluacion__titulo__icontains="(EIS)")
+        )
+
+        if tipo == "EIS":
+            resultados = list(ResultadoEvaluacion.objects.filter(estudiante=est).filter(filtro_eis).order_by("id"))
+            if resultados:
+                for r in resultados:
+                    r.nota_obtenida = nota
+                    r.nota_original = nota
+                    r.save(update_fields=["nota_obtenida", "nota_original"])
+            else:
+                ev = (
+                    Evaluacion.objects.filter(curso=est.curso)
+                    .filter(
+                        Q(titulo__startswith="[EIS]")
+                        | Q(titulo__startswith="[Módulo IA]")
+                        | Q(titulo__startswith="[Modulo IA]")
+                        | Q(titulo__icontains="(EIS)")
+                    )
+                    .order_by("-id")
+                    .first()
+                )
+                if not ev:
+                    ev = Evaluacion.objects.create(titulo="[EIS] Evaluación Manual en Hoja", curso=est.curso)
+                ResultadoEvaluacion.objects.create(
+                    estudiante=est, evaluacion=ev, nota_obtenida=nota, nota_original=nota
+                )
+        elif tipo == "EVALUACION":
+            resultados = list(ResultadoEvaluacion.objects.filter(estudiante=est).exclude(filtro_eis).order_by("id"))
+            if resultados:
+                for r in resultados:
+                    r.nota_obtenida = nota
+                    r.nota_original = nota
+                    r.save(update_fields=["nota_obtenida", "nota_original"])
+            else:
+                ev = (
+                    Evaluacion.objects.filter(curso=est.curso)
+                    .exclude(
+                        Q(titulo__startswith="[EIS]")
+                        | Q(titulo__startswith="[Módulo IA]")
+                        | Q(titulo__startswith="[Modulo IA]")
+                        | Q(titulo__icontains="(EIS)")
+                    )
+                    .order_by("-id")
+                    .first()
+                )
+                if not ev:
+                    ev = Evaluacion.objects.create(titulo="[Evaluación IA] Evaluación Manual en Hoja", curso=est.curso)
+                ResultadoEvaluacion.objects.create(
+                    estudiante=est, evaluacion=ev, nota_obtenida=nota, nota_original=nota
+                )
+        else:
+            return JsonResponse({"ok": False, "error": "Tipo de columna inválido"}, status=400)
+
+        p_ent = defaultdict(float)
+        for row in (
+            EntregaTarea.objects.filter(estudiante=est)
+            .values("tarea__tipo_tarea")
+            .annotate(p=Avg("nota_calculada"))
+        ):
+            p_ent[row["tarea__tipo_tarea"]] = float(row["p"] or 0)
+
+        res_eis = (
+            ResultadoEvaluacion.objects.filter(estudiante=est)
+            .filter(filtro_eis)
+            .order_by("fecha_registro", "id")
+            .last()
+        )
+        nota_eis = float(res_eis.nota_obtenida or 0) if res_eis else 0.0
+
+        p_eva_row = (
+            ResultadoEvaluacion.objects.filter(estudiante=est)
+            .exclude(filtro_eis)
+            .aggregate(p=Avg("nota_obtenida"))
+        )
+        p_eva = float(p_eva_row["p"] or 0)
+
+        PESOS_ASIST = {"P": 1.0, "J": 0.9, "A": 0.7, "F": 0.0, "FG": 0.0, "FUGA": 0.0}
+        pts_a, marcadas = 0.0, 0
+        for r_a in RegistroAsistencia.objects.filter(estudiante=est).values("estado"):
+            c_a = (r_a["estado"] or "").strip().upper()
+            if c_a in PESOS_ASIST:
+                marcadas += 1
+                pts_a += PESOS_ASIST[c_a]
+        p_act = round((pts_a / marcadas) * 10.0, 2) if marcadas > 0 else 0.0
+
+        p_piz_row = RegistroPizarra.objects.filter(estudiante=est).aggregate(p=Avg("nota_cuanti"))
+        p_piz = float(p_piz_row["p"] or 0)
+
+        activas = [
+            n for n in (
+                p_ent.get("MATERIA", 0.0),
+                p_ent.get("DEBER", 0.0),
+                p_ent.get("TALLER", 0.0),
+                p_act,
+                p_piz,
+                nota_eis,
+                p_eva,
+            ) if n > 0
+        ]
+        promedio_nuevo = round(sum(activas) / len(activas), 2) if activas else 0.0
+
+        return JsonResponse({"ok": True, "nota": nota, "promedio": promedio_nuevo})
+    except Exception as e:
+        return JsonResponse({"ok": False, "error": str(e)}, status=400)
+
+
 @_envolver_sanitizador_ia
 @staff_member_required
 def panel_docente_institucional(request):
@@ -1056,8 +1449,6 @@ def panel_docente_institucional(request):
     )
 
 
-@staff_member_required
-
 def _parsear_fecha_limite_post(request):
     raw = (request.POST.get("fecha_limite") or "").strip()
     if not raw:
@@ -1067,18 +1458,17 @@ def _parsear_fecha_limite_post(request):
         dt = timezone.make_aware(dt, timezone.get_current_timezone())
     return dt
 
+
 def _limpiar_latex_profesional(val, forzar_math=False):
     if val is None:
         return ""
     s = str(val).strip()
     if not s:
         return ""
-    # 1. Reparar palabras espanolas rotas por reemplazos previos de \int
     s = re.sub(r"\\int\s*egral", "integral", s, flags=re.IGNORECASE)
     s = re.sub(r"\\int\s*ervalo", "intervalo", s, flags=re.IGNORECASE)
     s = re.sub(r"\\int\s*erpret", "interpret", s, flags=re.IGNORECASE)
     s = re.sub(r"\\int\s*roducci", "introducci", s, flags=re.IGNORECASE)
-    # 2. Reparar caracteres de control JSON
     reparaciones = [
         ("\x0crac", "\\frac"),
         ("\x09imes", "\\times"),
@@ -1097,7 +1487,6 @@ def _limpiar_latex_profesional(val, forzar_math=False):
     for roto, bien in reparaciones:
         s = s.replace(roto, bien)
     s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", s)
-    # 3. Reparar comandos LaTeX sueltos sin barra invertida
     s = re.sub(r"(?<![A-Za-z\\])rac\{", r"\\frac{", s)
     s = re.sub(r"(?<![A-Za-z\\])frac\{", r"\\frac{", s)
     s = re.sub(r"(?<![A-Za-z\\])sqrt\{", r"\\sqrt{", s)
@@ -1111,11 +1500,9 @@ def _limpiar_latex_profesional(val, forzar_math=False):
     s = re.sub(r"(?<![A-Za-z\\])geq(?![A-Za-z])", r"\\geq", s)
     s = re.sub(r"(?<![A-Za-z\\])neq(?![A-Za-z])", r"\\neq", s)
     s = re.sub(r"(?<![A-Za-z\\])infty(?![A-Za-z])", r"\\infty", s)
-    # 4. Normalizar delimitadores y barras duplicadas
     s = s.replace("\\(", "$").replace("\\)", "$")
     s = s.replace("\\[", "$$").replace("\\]", "$$")
     s = re.sub(r"\\\\(frac|int|sqrt|sum|lim|left|right|cdot|times|pm|leq|geq|neq|infty|alpha|beta|theta|pi|sin|cos|tan|ln|log|text|quad)", r"\\\1", s)
-    # 5. Reparar signos $ desbalanceados (ej. "\frac{3}{2}x^4 ... + C$" sin $ al inicio)
     if s.count("$") % 2 == 1:
         if s.endswith("$") and not s.startswith("$"):
             if ":" in s:
@@ -1127,7 +1514,6 @@ def _limpiar_latex_profesional(val, forzar_math=False):
             s = f"{s}$"
         else:
             s = s.replace("$", "")
-    # 6. Envolver en $...$ si aun no tiene delimitadores
     if "$" not in s:
         sin_cmds = re.sub(r"\\[a-zA-Z]+", "", s)
         tiene_prosa = bool(re.search(r"[a-zA-Z\u00e1\u00e9\u00ed\u00f3\u00fa\u00c1\u00c9\u00cd\u00d3\u00da\u00f1\u00d1]{5,}", sin_cmds))
@@ -1142,7 +1528,6 @@ def _limpiar_latex_profesional(val, forzar_math=False):
                 if rest_st and any(cmd in rest_st for cmd in ("\\frac", "\\int", "\\sqrt", "\\sum", "\\lim")):
                     s = f"{pref}: ${rest_st}$"
     return s
-
 
 
 def _normalizar_contenido_buho(parsed, titulo=""):
@@ -1193,7 +1578,7 @@ def _normalizar_contenido_buho(parsed, titulo=""):
             pasos_clean = [_limpiar_latex_profesional(p) for p in pasos_raw if str(p).strip()]
             clean_res.append({
                 "num": idx + 1,
-                "nivel": _limpiar_latex_profesional(r.get("nivel") or ("B\u00e1sico" if idx < 2 else ("Intermedio" if idx < 4 else "Avanzado"))),
+                "nivel": _limpiar_latex_profesional(r.get("nivel") or ("Básico" if idx < 2 else ("Intermedio" if idx < 4 else "Avanzado"))),
                 "titulo": _limpiar_latex_profesional(r.get("titulo") or f"Ejercicio Resuelto {idx + 1}"),
                 "enunciado": _limpiar_latex_profesional(r.get("enunciado") or r.get("ejemplo_enunciado") or "", forzar_math=True),
                 "pasos": pasos_clean,
@@ -1205,7 +1590,7 @@ def _normalizar_contenido_buho(parsed, titulo=""):
     clean_dc = []
     for idx, d in enumerate(raw_dc):
         if isinstance(d, dict):
-            dif = d.get("tema") or d.get("dificultad") or ("B\u00e1sico" if idx < 3 else ("Intermedio" if idx < 7 else "Avanzado"))
+            dif = d.get("tema") or d.get("dificultad") or ("Básico" if idx < 3 else ("Intermedio" if idx < 7 else "Avanzado"))
             clean_dc.append({
                 "num": idx + 1,
                 "tema": _limpiar_latex_profesional(dif),
@@ -1218,9 +1603,9 @@ def _normalizar_contenido_buho(parsed, titulo=""):
     for idx, q in enumerate(raw_deber):
         if not isinstance(q, dict):
             continue
-        dif = q.get("dificultad") or ("B\u00e1sico" if idx < 2 else ("Intermedio" if idx < 4 else "Avanzado"))
+        dif = q.get("dificultad") or ("Básico" if idx < 2 else ("Intermedio" if idx < 4 else "Avanzado"))
         c_val = q.get("indice_correcto") if q.get("indice_correcto") is not None else q.get("correcta", 0)
-        opts = [_limpiar_latex_profesional(o) for o in (q.get("opciones") or ["Opci\u00f3n A", "Opci\u00f3n B", "Opci\u00f3n C", "Opci\u00f3n D"])]
+        opts = [_limpiar_latex_profesional(o) for o in (q.get("opciones") or ["Opción A", "Opción B", "Opción C", "Opción D"])]
         clean_deber.append({
             "pregunta": _limpiar_latex_profesional(q.get("pregunta", f"Ejercicio guiado {idx+1}")),
             "opciones": opts,
@@ -1238,7 +1623,7 @@ def _normalizar_contenido_buho(parsed, titulo=""):
         if not isinstance(q, dict):
             continue
         c_val = q.get("indice_correcto") if q.get("indice_correcto") is not None else q.get("correcta", 0)
-        opts = [_limpiar_latex_profesional(o) for o in (q.get("opciones") or ["Opci\u00f3n A", "Opci\u00f3n B", "Opci\u00f3n C", "Opci\u00f3n D"])]
+        opts = [_limpiar_latex_profesional(o) for o in (q.get("opciones") or ["Opción A", "Opción B", "Opción C", "Opción D"])]
         clean_evs.append({
             "pregunta": _limpiar_latex_profesional(q.get("pregunta", f"Pregunta {idx+1}")),
             "opciones": opts,
@@ -1249,6 +1634,8 @@ def _normalizar_contenido_buho(parsed, titulo=""):
         })
     parsed["evaluacion_20"] = clean_evs
     return parsed
+
+
 @_envolver_sanitizador_ia
 def crear_modulo_ia(request):
     try:
@@ -1272,11 +1659,13 @@ def crear_modulo_ia(request):
             _esp_in = (request.POST.get("especialidad") or "").strip().lower()
             _par_in = (request.POST.get("paralelo") or "").strip().lower()
             _par_letra = re.sub(r"^paralelo\s+", "", _par_in).strip()
+
             def _es_nivel(nom):
                 low = (nom or "").strip().lower()
                 if _pref == "2DO":
                     return bool(re.match(r"^(2do|2°|segundo)\b", low))
                 return bool(re.match(r"^(3ro|3°|tercero)\b", low))
+
             _candidatos = [c for c in CursoBGU.objects.all().order_by("id") if _es_nivel(c.nombre)]
             _elegido = None
             for _c in _candidatos:
@@ -1310,58 +1699,137 @@ def crear_modulo_ia(request):
         tarea_id = request.POST.get("tarea_id") or None
         destino_sabana = (request.POST.get("destino_sabana") or "EVALUACION").strip().upper()
         es_eis = (destino_sabana == "EIS")
+        enlace_github = (request.POST.get("enlace_github") or "").strip()
         fotos = request.FILES.getlist("fotos_texto")
 
         api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-        if not api_key:
-            error_msg = "Falta configurar la variable GEMINI_API_KEY en Render."
-        elif not titulo or not curso_id:
+        if not titulo or not curso_id:
             error_msg = "Debes ingresar el tema del módulo y seleccionar el curso."
+        elif enlace_github:
+            curso = get_object_or_404(CursoBGU, id=curso_id)
+            prefijo_eval = "[EIS]" if es_eis else "[Evaluación IA]"
+            titulo_eval_vinculada = f"{prefijo_eval} {titulo}"
+            fecha_limite_dt = _parsear_fecha_limite_post(request)
+            inst_texto = destreza or f"Desarrolla la actividad interactiva sobre {titulo}."
+            tarea_obj = Tarea.objects.filter(id=tarea_id).first() if tarea_id else None
+
+            def _nivel_grupo_ext(nombre_curso):
+                low = (nombre_curso or "").strip().lower()
+                if re.match(r"^(2do|2°|segundo)\b", low):
+                    return "2DO"
+                if re.match(r"^(3ro|3°|tercero)\b", low):
+                    return "3RO"
+                return None
+
+            aplicar_todos = (
+                request.POST.get("aplicar_todos_nivel") == "1"
+                if "aplicar_todos_nivel_presente" in request.POST
+                else True
+            )
+            grupo = _nivel_grupo_ext(curso.nombre if curso else "")
+            cursos_destino = [curso]
+            if aplicar_todos and grupo:
+                todos_nivel = [
+                    c for c in CursoBGU.objects.all().order_by("id")
+                    if _nivel_grupo_ext(c.nombre) == grupo
+                ]
+                if todos_nivel:
+                    cursos_destino = [curso] + [c for c in todos_nivel if c.id != curso.id]
+
+            contenido_ext = {
+                "es_migrado_externo": True,
+                "enlace_externo": enlace_github,
+                "instrucciones": inst_texto,
+            }
+            json_ext = json.dumps(contenido_ext, ensure_ascii=False)
+            modulo_principal = None
+
+            for c_dest in cursos_destino:
+                # Ocultar/desactivar los módulos anteriores del curso para que solo aparezca el recién creado
+                _desactivar_modulos_previos_curso(c_dest)
+
+                ev_kwargs = _construir_kwargs_evaluacion(
+                    titulo_eval_vinculada,
+                    c_dest,
+                    fecha_limite_dt,
+                    asignatura=asignatura,
+                    instrucciones=inst_texto,
+                    enlace_externo=enlace_github,
+                )
+                eval_dest = Evaluacion.objects.create(**ev_kwargs)
+
+                if c_dest.id == curso.id:
+                    tarea_dest = tarea_obj
+                    esp_dest = especialidad
+                    par_dest = paralelo
+                else:
+                    tarea_dest = None
+                    esp_dest, par_dest = _detectar_especialidad_paralelo(c_dest.nombre)
+                    esp_dest = esp_dest or especialidad
+                    par_dest = par_dest or paralelo
+
+                mod_creado = ModuloInteractivo.objects.create(
+                    fecha_limite=fecha_limite_dt,
+                    titulo=titulo,
+                    asignatura=asignatura,
+                    institucion=institucion,
+                    curso=c_dest,
+                    especialidad=esp_dest,
+                    paralelo=par_dest,
+                    destreza_indicadores=inst_texto,
+                    tiempo_minutos=tiempo_minutos,
+                    contenido_json=json_ext,
+                    evaluacion_vinculada=eval_dest,
+                    tarea_deber_vinculada=tarea_dest,
+                )
+                if modulo_principal is None:
+                    modulo_principal = mod_creado
+
+            return redirect("ver_modulo_interactivo", modulo_id=modulo_principal.id)
+        elif not api_key:
+            error_msg = "Falta configurar la variable GEMINI_API_KEY en Render."
         else:
             curso = get_object_or_404(CursoBGU, id=curso_id)
             destreza_txt = destreza if destreza else "Alineado al currículo vigente del Ministerio de Educación de Ecuador."
-
             curso_nombre = getattr(curso, "nombre", "") or ""
-
-            instrucciones_docente = destreza_txt if "destreza_txt" in locals() else (destreza if "destreza" in locals() else "")
-
+            instrucciones_docente = destreza_txt
             contexto_extra = ""
 
             prompt_parte1 = f"""
-Act\u00faa como un catedr\u00e1tico experto en Matem\u00e1tica de Bachillerato General Unificado (BGU - Ecuador) preparando una gu\u00eda de estudio de excelencia acad\u00e9mica.
+Actúa como un catedrático experto en Matemática de Bachillerato General Unificado (BGU - Ecuador) preparando una guía de estudio de excelencia académica.
 Tema: "{titulo}". Curso: "{curso_nombre}".
 Instrucciones adicionales del docente: "{instrucciones_docente}".
 {contexto_extra}
-- Analiza tambi\u00e9n las im\u00e1genes o documentos adjuntos y extrae fielmente sus ejercicios y rigor matem\u00e1tico.
+- Analiza también los documentos PDF o imágenes adjuntas y extrae fielmente sus ejercicios y rigor matemático.
 
-REGLAS ESTRICTAS DE NOTACI\u00d3N MATEM\u00c1TICA Y CALIDAD PEDAG\u00d3GICA:
-1. Toda f\u00f3rmula, expresi\u00f3n algebraica, exponente, fracci\u00f3n o radical DEBE escribirse en LaTeX v\u00e1lido envuelto estrictamente entre signos de d\u00f3lar `$ ... $` (o `$$ ... $$` para f\u00f3rmulas principales).
-2. En JSON debes escapar correctamente la barra invertida de LaTeX (`\\frac{{a}}{{b}}`, `\\int`, `\\sqrt{{x}}`, `\\sqrt[3]{{x^2}}`, `\\cdot`). Nunca dejes comandos sin barra ni s\u00edmbolos rotos.
-3. NO generes infograf\u00edas decorativas. Genera \u00fanicamente MATERIA ESENCIAL (lo m\u00e1s importante, definiciones precisas, propiedades y reglas clave) y EJERCICIOS RESUELTOS PASO A PASO bien definidos.
+REGLAS ESTRICTAS DE NOTACIÓN MATEMÁTICA Y CALIDAD PEDAGÓGICA:
+1. Toda fórmula, expresión algebraica, exponente, fracción o radical DEBE escribirse en LaTeX válido envuelto estrictamente entre signos de dólar `$ ... $` (o `$$ ... $$` para fórmulas principales).
+2. En JSON debes escapar correctamente la barra invertida de LaTeX (`\\frac{{a}}{{b}}`, `\\int`, `\\sqrt{{x}}`, `\\sqrt[3]{{x^2}}`, `\\cdot`). Nunca dejes comandos sin barra ni símbolos rotos.
+3. NO generes infografías decorativas. Genera únicamente MATERIA ESENCIAL (lo más importante, definiciones precisas, propiedades y reglas clave) y EJERCICIOS RESUELTOS PASO A PASO bien definidos.
 4. RIGOR EN EJERCICIOS Y DEBER EN CASA:
-   - Evita ejercicios triviales de un solo t\u00e9rmino.
-   - Los 10 ejercicios de "deber_casa" deben tener expresiones de 3 a 5 t\u00e9rminos e incluir obligatoriamente EXPONENTES NEGATIVOS (ej. $x^{{-3}}$, $\\frac{{5}}{{x^4}}$) y EXPONENTES FRACCIONARIOS / RADICALES (ej. $x^{{3/2}}$, $\\sqrt{{x}}$, $\\sqrt[3]{{x^2}}$, $\\frac{{2}}{{\\sqrt{{x}}}}$) adaptados al tema "{titulo}".
+   - Evita ejercicios triviales de un solo término.
+   - Los 10 ejercicios de "deber_casa" deben tener expresiones de 3 a 5 términos e incluir obligatoriamente EXPONENTES NEGATIVOS (ej. $x^{{-3}}$, $\\frac{{5}}{{x^4}}$) y EXPONENTES FRACCIONARIOS / RADICALES (ej. $x^{{3/2}}$, $\\sqrt{{x}}$, $\\sqrt[3]{{x^2}}$, $\\frac{{2}}{{\\sqrt{{x}}}}$) adaptados al tema "{titulo}".
 
-Devuelve \u00daNICAMENTE un objeto JSON v\u00e1lido con esta estructura exacta:
+Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
 {{
-  "subtitulo": "Subt\u00edtulo acad\u00e9mico claro del tema",
-  "formula_principal": "$$\\text{{F\u00f3rmula o teorema central del tema en LaTeX}}$$",
+  "subtitulo": "Subtítulo académico claro del tema",
+  "formula_principal": "$$\\text{{Fórmula o teorema central del tema en LaTeX}}$$",
   "materia_esencial": [
     {{
       "titulo": "Concepto o regla fundamental 1",
-      "regla_latex": "$\\text{{Expresi\u00f3n simb\u00f3lica o propiedad clave}}$",
-      "explicacion": "Explicaci\u00f3n clara, directa y rigurosa de c\u00f3mo y cu\u00e1ndo se aplica esta regla.",
+      "regla_latex": "$\\text{{Expresión simbólica o propiedad clave}}$",
+      "explicacion": "Explicación clara, directa y rigurosa de cómo y cuándo se aplica esta regla.",
       "nota_clave": "Advertencia sobre errores comunes (signos, exponentes negativos o fraccionarios)."
     }}
   ],
   "ejercicios_resueltos": [
     {{
-      "nivel": "B\u00e1sico | Intermedio | Avanzado",
-      "titulo": "T\u00edtulo descriptivo del caso resuelto",
-      "enunciado": "$\\text{{Enunciado matem\u00e1tico completo del ejercicio}}$",
+      "nivel": "Básico | Intermedio | Avanzado",
+      "titulo": "Título descriptivo del caso resuelto",
+      "enunciado": "$\\text{{Enunciado matemático completo del ejercicio}}$",
       "pasos": [
         "Paso 1: Reescribir radicales y potencias del denominador usando exponentes fraccionarios y negativos: $...$",
-        "Paso 2: Aplicar la regla correspondiente t\u00e9rmino a t\u00e9rmino: $...$",
+        "Paso 2: Aplicar la regla correspondiente término a término: $...$",
         "Paso 3: Simplificar coeficientes fraccionarios y expresar el resultado en forma ordenada: $...$"
       ],
       "resultado_final": "$\\text{{Respuesta final simplificada}}$"
@@ -1369,22 +1837,22 @@ Devuelve \u00daNICAMENTE un objeto JSON v\u00e1lido con esta estructura exacta:
   ],
   "tarea_guiada": [
     {{
-      "dificultad": "B\u00e1sico | Intermedio | Avanzado",
-      "pregunta": "Enunciado con LaTeX entre $...$ (incluyendo varios t\u00e9rminos, exponentes negativos y fraccionarios)",
-      "opciones": ["$Opci\u00f3n A$", "$Opci\u00f3n B$", "$Opci\u00f3n C$", "$Opci\u00f3n D$"],
+      "dificultad": "Básico | Intermedio | Avanzado",
+      "pregunta": "Enunciado con LaTeX entre $...$ (incluyendo varios términos, exponentes negativos y fraccionarios)",
+      "opciones": ["$Opción A$", "$Opción B$", "$Opción C$", "$Opción D$"],
       "indice_correcto": 0,
-      "explicacion": "Soluci\u00f3n detallada paso a paso."
+      "explicacion": "Solución detallada paso a paso."
     }}
   ],
   "deber_casa": [
     {{
       "num": 1,
-      "tema": "B\u00e1sico | Intermedio | Avanzado",
-      "enunciado": "Resolver: $...$ (Ejercicios 1-3: 3-4 t\u00e9rminos; Ejercicios 4-7: 4 t\u00e9rminos con exponentes negativos y fracciones; Ejercicios 8-10: 4-5 t\u00e9rminos combinando exponentes negativos, fraccionarios y radicales)"
+      "tema": "Básico | Intermedio | Avanzado",
+      "enunciado": "Resolver: $...$ (Ejercicios 1-3: 3-4 términos; Ejercicios 4-7: 4 términos con exponentes negativos y fracciones; Ejercicios 8-10: 4-5 términos combinando exponentes negativos, fraccionarios y radicales)"
     }}
   ]
 }}
-CANTIDADES EXACTAS OBLIGATORIAS: "materia_esencial" (4 bloques esenciales), "ejercicios_resueltos" (6 ejercicios resueltos paso a paso: 2 B\u00e1sico, 2 Intermedio, 2 Avanzado), "tarea_guiada" (6 ejercicios), "deber_casa" (10 ejercicios rigurosos).
+CANTIDADES EXACTAS OBLIGATORIAS: "materia_esencial" (4 bloques esenciales), "ejercicios_resueltos" (6 ejercicios resueltos paso a paso: 2 Básico, 2 Intermedio, 2 Avanzado), "tarea_guiada" (6 ejercicios), "deber_casa" (10 ejercicios rigurosos).
 """
 
             prompt_parte2 = f"""
@@ -1394,7 +1862,7 @@ Genera el paquete gamificado del Búho Matemático y una evaluación exacta de 1
 - Asignatura: {asignatura}
 - Curso: {curso.nombre}
 - Destreza e Indicadores: {destreza_txt}
-{"- Toma en cuenta también las imágenes adjuntas del texto escolar." if fotos else ""}
+{"- Toma en cuenta también los documentos PDF adjuntos del texto escolar." if fotos else ""}
 
 REGLAS:
 1. Usa LaTeX entre $...$ solo para fórmulas matemáticas (ej. $\\bar{{x}} = 12$). NUNCA pongas palabras en español ni \\text{{...}} dentro de $...$.
@@ -1412,24 +1880,29 @@ REGLAS:
 }}
 """
 
-            imagenes_b64 = []
-            for foto in fotos[:3]:
-                imagenes_b64.append(_optimizar_imagen_b64(foto))
+            archivos_adjuntos = []
+            for arch in fotos[:3]:
+                nombre_low = (getattr(arch, "name", "") or "").lower()
+                ctype = (getattr(arch, "content_type", "") or "").lower()
+                if nombre_low.endswith(".pdf") or "pdf" in ctype:
+                    arch.seek(0)
+                    b64_pdf = base64.b64encode(arch.read()).decode("utf-8")
+                    archivos_adjuntos.append({"mime_type": "application/pdf", "data": b64_pdf})
+                else:
+                    archivos_adjuntos.append({"mime_type": "image/jpeg", "data": _optimizar_imagen_b64(arch)})
 
             parts_1 = [{"text": prompt_parte1}]
             parts_2 = [{"text": prompt_parte2}]
-            for b64_img in imagenes_b64:
-                inline = {"inline_data": {"mime_type": "image/jpeg", "data": b64_img}}
+            for adj in archivos_adjuntos:
+                inline = {"inline_data": adj}
                 parts_1.append(inline)
                 parts_2.append(inline)
 
             url = _gemini_url(api_key)
             try:
-                with ThreadPoolExecutor(max_workers=2) as pool:
-                    fut_1 = pool.submit(_llamar_gemini_json, api_key, url, parts_1)
-                    fut_2 = pool.submit(_llamar_gemini_json, api_key, url, parts_2)
-                    res_1 = fut_1.result()
-                    res_2 = fut_2.result()
+                res_1 = _llamar_gemini_json(api_key, url, parts_1)
+                time.sleep(1.5)
+                res_2 = _llamar_gemini_json(api_key, url, parts_2)
 
                 parsed = {
                     "subtitulo": res_1.get("subtitulo", titulo),
@@ -1442,18 +1915,11 @@ REGLAS:
                     "evaluacion_20": res_2.get("evaluacion_20", []),
                 }
 
-                # Prefijo que dirige automáticamente la calificación a EIS o a Evaluación Online
-                # y mantiene la conexión directa con /aula/ (Portal del Estudiante)
                 prefijo_eval = "[EIS]" if es_eis else "[Evaluación IA]"
                 titulo_eval_vinculada = f"{prefijo_eval} {titulo}"
 
                 parsed = _normalizar_contenido_buho(parsed, titulo)
                 fecha_limite_dt = _parsear_fecha_limite_post(request)
-                evaluacion = Evaluacion.objects.create(
-                    fecha_limite=fecha_limite_dt,
-                    titulo=titulo_eval_vinculada,
-                    curso=curso,
-                )
                 tarea_obj = Tarea.objects.filter(id=tarea_id).first() if tarea_id else None
 
                 def _nivel_grupo(nombre_curso):
@@ -1502,14 +1968,22 @@ REGLAS:
                 modulo_principal = None
                 json_base = json.dumps(parsed, ensure_ascii=False)
                 for c_dest in cursos_destino:
+                    _desactivar_modulos_previos_curso(c_dest)
+                    ev_kw = _construir_kwargs_evaluacion(
+                        titulo_eval_vinculada,
+                        c_dest,
+                        fecha_limite_dt,
+                        asignatura=asignatura,
+                        instrucciones=destreza_txt,
+                    )
+                    eval_dest = Evaluacion.objects.create(**ev_kw)
+
                     if c_dest.id == curso.id:
-                        eval_dest = evaluacion
                         tarea_dest = tarea_obj
                         esp_dest = especialidad
                         par_dest = paralelo
                         json_dest = json_base
                     else:
-                        eval_dest = _clonar_registro(evaluacion, c_dest)
                         tarea_dest = _clonar_registro(tarea_obj, c_dest)
                         esp_dest, par_dest = _detectar_especialidad_paralelo(c_dest.nombre)
                         esp_dest = esp_dest or especialidad
@@ -1527,7 +2001,7 @@ REGLAS:
                         curso=c_dest,
                         especialidad=esp_dest,
                         paralelo=par_dest,
-                        destreza_indicadores=destreza,
+                        destreza_indicadores=destreza_txt,
                         tiempo_minutos=tiempo_minutos,
                         contenido_json=json_dest,
                         evaluacion_vinculada=eval_dest,
@@ -1552,7 +2026,6 @@ REGLAS:
     )
 
 
-
 def _construir_nomina_modulo(modulo):
     evaluados_map = {}
     if getattr(modulo, "evaluacion_vinculada_id", None):
@@ -1561,6 +2034,15 @@ def _construir_nomina_modulo(modulo):
                 "nota": f"{float(res.nota_obtenida):.2f}",
                 "fecha": res.fecha_registro.strftime("%d/%m/%Y %H:%M") if getattr(res, "fecha_registro", None) else "",
             }
+
+    tit_mod = (getattr(modulo, "titulo", "") or "").strip()
+    if len(tit_mod) >= 5:
+        for res in ResultadoEvaluacion.objects.filter(evaluacion__titulo__icontains=tit_mod):
+            if res.estudiante_id not in evaluados_map:
+                evaluados_map[res.estudiante_id] = {
+                    "nota": f"{float(res.nota_obtenida):.2f}",
+                    "fecha": res.fecha_registro.strftime("%d/%m/%Y %H:%M") if getattr(res, "fecha_registro", None) else "",
+                }
 
     nomina_map = {}
     for est in EstudiantePerfil.objects.select_related("curso", "user").filter(retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE'):
@@ -1578,7 +2060,8 @@ def _construir_nomina_modulo(modulo):
                     (getattr(est, "nombre_completo", None) or "").strip(),
                 ) if n and n != (est.cedula or "").strip()),
                 (est.cedula or "").strip(),
-            ), "curso_id": est.curso_id,
+            ),
+            "curso_id": est.curso_id,
             "curso": c_nom,
             "especialidad": esp_e,
             "paralelo": par_e,
@@ -1587,23 +2070,68 @@ def _construir_nomina_modulo(modulo):
             "fecha_evaluacion": ev_info["fecha"] if ev_info else "",
         }
     return nomina_map
-@_envolver_sanitizador_ia
+
+
 def ver_modulo_interactivo(request, modulo_id):
     try:
         reparar_registros_corruptos()
     except Exception:
         pass
     modulo = get_object_or_404(ModuloInteractivo, id=modulo_id)
-    contenido = _json_loads_sanitizado_ia(modulo.contenido_json)
-    contenido = _normalizar_contenido_buho(dict(contenido) if isinstance(contenido, dict) else {}, getattr(modulo, "titulo", ""))
+
+    raw_json = modulo.contenido_json
+    if isinstance(raw_json, dict):
+        contenido = sanitizar_contenido_modulo_ia(dict(raw_json), getattr(modulo, "titulo", ""))
+    elif isinstance(raw_json, str) and raw_json.strip():
+        try:
+            parsed = _json_loads_sanitizado_ia(raw_json)
+            contenido = parsed if isinstance(parsed, dict) else {}
+        except Exception:
+            contenido = {}
+    else:
+        contenido = {}
+
+    contenido = _normalizar_contenido_buho(dict(contenido), getattr(modulo, "titulo", ""))
     nomina_map = _construir_nomina_modulo(modulo)
     nomina_json_str = json.dumps(nomina_map, ensure_ascii=False)
     cedula_inicial = request.GET.get("cedula", "").strip()
     ir_evaluacion = request.GET.get("ir", "").strip().lower() in ("1", "true", "evaluacion", "eval")
 
-    if contenido.get("es_migrado_externo"):
-        raw_inst = limpiar_signos_utf8(contenido.get("instrucciones") or "").strip()
-        enlace_ext = (contenido.get("enlace_externo") or "").strip()
+    if cedula_inicial and cedula_inicial != "0912457215":
+        info_est = nomina_map.get(cedula_inicial)
+        if info_est and info_est.get("ya_evaluado"):
+            html_bloqueo = f"""
+            <!DOCTYPE html>
+            <html lang="es">
+            <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Evaluación Ya Rendida</title></head>
+            <body style="font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px;">
+              <div style="background:#fff;border:2px solid #dc2626;border-radius:16px;padding:32px;max-width:480px;width:100%;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,0.08);">
+                <div style="font-size:44px;margin-bottom:10px;">🔒</div>
+                <h2 style="color:#991b1b;margin:0 0 10px;">Evaluación Ya Rendida</h2>
+                <p style="color:#334155;font-size:15px;line-height:1.5;margin:0 0 16px;">
+                  El estudiante <strong>{info_est.get('nombre')}</strong> ya completó esta evaluación anteriormente.
+                </p>
+                <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:14px;margin-bottom:18px;">
+                  <div style="font-size:12px;color:#7f1d1d;text-transform:uppercase;font-weight:700;">Calificación Oficial Registrada</div>
+                  <div style="font-size:28px;font-weight:800;color:#b91c1c;margin-top:4px;">{info_est.get('nota_obtenida')} / 10</div>
+                  <div style="font-size:12px;color:#64748b;margin-top:4px;">Fecha: {info_est.get('fecha_evaluacion') or 'Registrada'}</div>
+                </div>
+                <p style="font-size:13px;color:#64748b;margin:0;">
+                  Por disposición académica, solo se permite <strong>1 intento único</strong> por estudiante sin importar el dispositivo o lugar de conexión.
+                </p>
+              </div>
+            </body>
+            </html>
+            """
+            return HttpResponse(html_bloqueo, status=403)
+
+    enlace_ext = (contenido.get("enlace_externo") or "").strip()
+    if not enlace_ext and getattr(modulo, "evaluacion_vinculada", None):
+        enlace_ext = (getattr(modulo.evaluacion_vinculada, "enlace_externo", None) or "").strip()
+
+    if contenido.get("es_migrado_externo") or enlace_ext:
+        raw_inst = limpiar_signos_utf8(contenido.get("instrucciones") or modulo.destreza_indicadores or "").strip()
         if not enlace_ext and raw_inst:
             m_u = re.search(r"https?://\S+", raw_inst)
             if m_u:
@@ -1624,7 +2152,10 @@ def ver_modulo_interactivo(request, modulo_id):
                 "cedula_inicial": cedula_inicial,
                 "instrucciones_limpias": instrucciones_limpias,
                 "enlace_externo": enlace_ext,
-                "estudiantes_nomina_json": nomina_json_str, "modulo_curso_id": modulo.curso_id or 0, "modulo_curso_nombre": modulo.curso.nombre if modulo.curso else "", "modulo_nivel_bgu": _nivel_bgu(modulo.curso.nombre) if modulo.curso else "",
+                "estudiantes_nomina_json": nomina_json_str,
+                "modulo_curso_id": modulo.curso_id or 0,
+                "modulo_curso_nombre": modulo.curso.nombre if modulo.curso else "",
+                "modulo_nivel_bgu": _nivel_bgu(modulo.curso.nombre) if modulo.curso else "",
                 "ir_evaluacion": ir_evaluacion,
             },
         )
@@ -1639,23 +2170,50 @@ def ver_modulo_interactivo(request, modulo_id):
         {
             "modulo": modulo,
             "contenido": contenido,
-            "contenido_json_str": modulo.contenido_json,
+            "contenido_json_str": json.dumps(contenido, ensure_ascii=False),
             "cedula_inicial": cedula_inicial,
             "estudiante_inicial": estudiante_inicial,
-            "estudiantes_nomina_json": nomina_json_str, "modulo_curso_id": modulo.curso_id or 0, "modulo_curso_nombre": modulo.curso.nombre if modulo.curso else "", "modulo_nivel_bgu": _nivel_bgu(modulo.curso.nombre) if modulo.curso else "",
+            "estudiantes_nomina_json": nomina_json_str,
+            "modulo_curso_id": modulo.curso_id or 0,
+            "modulo_curso_nombre": modulo.curso.nombre if modulo.curso else "",
+            "modulo_nivel_bgu": _nivel_bgu(modulo.curso.nombre) if modulo.curso else "",
             "ir_evaluacion": ir_evaluacion,
         },
     )
+
+
 @_envolver_sanitizador_ia
 def api_buscar_estudiante(request):
     cedula = request.GET.get("cedula", "").strip()
+    modulo_id = request.GET.get("modulo_id", "").strip()
+    evaluacion_id = request.GET.get("evaluacion_id", "").strip()
+
     est = EstudiantePerfil.objects.filter(cedula=cedula).select_related("curso", "user").first()
     if not est:
         return JsonResponse({"encontrado": False})
+
+    ya_evaluado = False
+    nota_obtenida = ""
+    if cedula != "0912457215":
+        res_prev = None
+        if evaluacion_id.isdigit():
+            res_prev = ResultadoEvaluacion.objects.filter(estudiante=est, evaluacion_id=int(evaluacion_id)).first()
+        elif modulo_id.isdigit():
+            mod = ModuloInteractivo.objects.filter(id=int(modulo_id)).first()
+            if mod and mod.evaluacion_vinculada_id:
+                res_prev = ResultadoEvaluacion.objects.filter(estudiante=est, evaluacion_id=mod.evaluacion_vinculada_id).first()
+            if not res_prev and mod and len((mod.titulo or "").strip()) >= 5:
+                res_prev = ResultadoEvaluacion.objects.filter(estudiante=est, evaluacion__titulo__icontains=mod.titulo.strip()).first()
+        if res_prev:
+            ya_evaluado = True
+            nota_obtenida = f"{float(res_prev.nota_obtenida):.2f}"
+
     esp, par = _detectar_especialidad_paralelo(est.curso.nombre if est.curso else "")
     return JsonResponse(
         {
             "encontrado": True,
+            "ya_evaluado": ya_evaluado,
+            "nota_obtenida": nota_obtenida,
             "nombre": next(
                 (f"{(est.cedula or '').strip()} - {n}" for n in (
                     (getattr(est, "apellidos_nombres", None) or "").strip(),
@@ -1669,6 +2227,8 @@ def api_buscar_estudiante(request):
             "paralelo": par,
         }
     )
+
+
 @_envolver_sanitizador_ia
 @require_POST
 def api_guardar_evaluacion_modulo(request, modulo_id):
@@ -1700,7 +2260,6 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
                 {"ok": False, "mensaje": "Cédula no encontrada en la nómina del colegio."}, status=400
             )
 
-        estudiante = est
         if not getattr(modulo, "evaluacion_vinculada", None):
             try:
                 EvalModel = modulo._meta.get_field("evaluacion_vinculada").related_model
@@ -1725,22 +2284,31 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
                 modulo.save(update_fields=["evaluacion_vinculada"])
             except Exception:
                 pass
+
         if modulo.evaluacion_vinculada:
             if modulo.curso_id and estudiante.curso_id and _nivel_bgu(estudiante.curso.nombre) != _nivel_bgu(modulo.curso.nombre):
                 return JsonResponse({"ok": False, "mensaje": "Este modulo no corresponde a tu curso."}, status=403)
+
             ya_existe = ResultadoEvaluacion.objects.filter(
                 estudiante=est, evaluacion=modulo.evaluacion_vinculada
             ).first()
-            if ya_existe:
+            if not ya_existe and len((modulo.titulo or "").strip()) >= 5:
+                ya_existe = ResultadoEvaluacion.objects.filter(
+                    estudiante=est, evaluacion__titulo__icontains=modulo.titulo.strip()
+                ).first()
+
+            if ya_existe and cedula != "0912457215":
                 return JsonResponse(
                     {
-                        "ok": True,
+                        "ok": False,
                         "ya_registrada": True,
                         "nota_20": aciertos,
                         "nota_10": float(ya_existe.nota_obtenida),
-                        "mensaje": f"Ya tenías registrada tu calificación oficial de {ya_existe.nota_obtenida}/10.",
-                    }
+                        "mensaje": f"🔒 BLOQUEADO: Ya rendiste esta evaluación anteriormente y tu calificación oficial registrada es {ya_existe.nota_obtenida}/10.",
+                    },
+                    status=403,
                 )
+
             ResultadoEvaluacion.objects.create(
                 estudiante=est,
                 evaluacion=modulo.evaluacion_vinculada,
@@ -1760,11 +2328,15 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
                 "ya_registrada": False,
                 "nota_20": aciertos,
                 "nota_10": nota_10,
-                "entregado_atrasado": esta_atrasado, "xp_ganados": xp_ganados, "mensaje": f"🦉 ¡Evaluación registrada! {aciertos}/{total} aciertos -> Nota final: {nota_10}/10" + (" (Calificado sobre 7.00 por entrega fuera de fecha)." if esta_atrasado else f" (+{xp_ganados} XP Búho)."),
+                "entregado_atrasado": esta_atrasado,
+                "xp_ganados": xp_ganados,
+                "mensaje": f"🦉 ¡Evaluación registrada! {aciertos}/{total} aciertos -> Nota final: {nota_10}/10" + (" (Calificado sobre 7.00 por entrega fuera de fecha)." if esta_atrasado else f" (+{xp_ganados} XP Búho)."),
             }
         )
     except Exception as e:
         return JsonResponse({"ok": False, "mensaje": str(e)}, status=400)
+
+
 @_envolver_sanitizador_ia
 @staff_member_required
 def centro_esquelas(request):
@@ -1885,6 +2457,8 @@ def centro_esquelas(request):
             "reporte": reporte,
         },
     )
+
+
 @_envolver_sanitizador_ia
 @staff_member_required
 def imprimir_esquela(request, estudiante_id):
