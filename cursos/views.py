@@ -25,13 +25,47 @@ def _obtener_modelo_estudiante_nee():
             return obj
     return None
 
+def _resolver_curso_para_modulo_nee(ModModel, est_obj):
+    est_curso = getattr(est_obj, "curso", None)
+    try:
+        campo_curso = ModModel._meta.get_field("curso")
+    except Exception:
+        return est_curso
+
+    rel_model = getattr(campo_curso, "related_model", None)
+    if rel_model is None:
+        return str(est_curso or "")
+
+    if isinstance(est_curso, rel_model):
+        return est_curso
+
+    txt = str(est_curso or "").strip()
+    if not txt:
+        return None
+    for f in rel_model._meta.fields:
+        if f.get_internal_type() in ("CharField", "TextField"):
+            obj = rel_model.objects.filter(**{f"{f.name}__iexact": txt}).first()
+            if obj:
+                return obj
+            obj = rel_model.objects.filter(**{f"{f.name}__icontains": txt}).first()
+            if obj:
+                return obj
+    return None
+
 def _lista_estudiantes_ordenada_nee():
     EstModel = _obtener_modelo_estudiante_nee()
     if not EstModel:
         return []
     try:
-        qs = EstModel.objects.select_related("curso").all()
-        return sorted(qs, key=lambda e: (str(getattr(e, "curso", "")), str(e)))
+        qs = EstModel.objects.all()
+        if any(f.name == "retirado" for f in EstModel._meta.fields):
+            qs = qs.filter(retirado=False)
+        lista = list(qs)
+        def _clave_orden(e):
+            nom = str(getattr(e, "apellidos_nombres", "") or str(e)).upper()
+            prioridad = 0 if ("CABRERA" in nom or "BORJA" in nom) else 1
+            return (prioridad, str(getattr(e, "curso", "")), nom)
+        return sorted(lista, key=_clave_orden)
     except Exception:
         return []
 
@@ -44,7 +78,7 @@ def _gestor_creacion_unica_nee(request):
 
     est_obj = None
     if nivel in ("GRADO_2", "GRADO_3") and est_id and EstModel:
-        est_obj = EstModel.objects.select_related("curso").filter(id=est_id).first()
+        est_obj = EstModel.objects.filter(id=est_id).first()
 
     if not est_obj or not ModModel:
         _set_ctx_nee("REGULAR", "")
@@ -54,6 +88,7 @@ def _gestor_creacion_unica_nee(request):
             _set_ctx_nee("REGULAR", "")
         return
 
+    curso_destino = _resolver_curso_para_modulo_nee(ModModel, est_obj)
     _set_ctx_nee(nivel, str(est_obj))
     orig_create = ModModel.objects.create
     orig_save = ModModel.save
@@ -62,8 +97,9 @@ def _gestor_creacion_unica_nee(request):
     def _create_unico_nee(*args, **kwargs):
         if estado["creado"] is not None:
             return estado["creado"]
-        kwargs.pop("curso_id", None)
-        kwargs["curso"] = est_obj.curso
+        if curso_destino is not None:
+            kwargs.pop("curso_id", None)
+            kwargs["curso"] = curso_destino
         kwargs["nivel_nee"] = nivel
         kwargs["estudiante_nee"] = est_obj
         obj = orig_create(*args, **kwargs)
@@ -76,7 +112,8 @@ def _gestor_creacion_unica_nee(request):
                 self.pk = estado["creado"].pk
                 self.id = estado["creado"].id
                 return
-            self.curso = est_obj.curso
+            if curso_destino is not None:
+                self.curso = curso_destino
             self.nivel_nee = nivel
             self.estudiante_nee = est_obj
             res = orig_save(self, *args, **kwargs)

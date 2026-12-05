@@ -163,17 +163,17 @@
             </div>
 
             <div class="pt-2 flex justify-end">
-                
+
 <!-- === INICIO BLOQUE NEE GENERADOR === -->
-<div id="bloque-nee-opcional" style="margin: 18px 0; padding: 18px; border-radius: 14px; border: 1px solid rgba(56, 189, 248, 0.4); background: rgba(15, 23, 42, 0.85);">
-  <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+<div id="bloque-nee-opcional" style="width: 100%; flex: 0 0 100%; grid-column: 1 / -1; box-sizing: border-box; margin: 16px 0; padding: 18px; border-radius: 14px; border: 1px solid rgba(56, 189, 248, 0.45); background: rgba(15, 23, 42, 0.9);">
+  <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
     <label style="font-weight: 800; color: #38bdf8; font-size: 0.95rem; margin: 0;">
       ADAPTACION CURRICULAR (NEE GRADO 2 / GRADO 3) - OPCIONAL
     </label>
     <span style="font-size: 0.78rem; color: #94a3b8;">Por defecto se genera para todo el curso</span>
   </div>
 
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px;">
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;">
     <div>
       <label for="id_nivel_nee" style="display: block; font-size: 0.84rem; color: #e2e8f0; margin-bottom: 6px; font-weight: 600;">
         Tipo de Modulo
@@ -192,8 +192,8 @@
       <select name="estudiante_nee" id="id_estudiante_nee" style="width: 100%; padding: 10px 12px; border-radius: 8px; background: #0f172a; color: #f8fafc; border: 1px solid #334155;">
         <option value="">-- Seleccione el estudiante NEE --</option>
         {% for est in estudiantes_nee_lista %}
-          <option value="{{ est.id }}" data-curso="{{ est.curso_id }}">
-            {{ est }} - [{{ est.curso }}]
+          <option value="{{ est.id }}" data-curso-id="{{ est.curso_id|default:'' }}" data-curso-txt="{{ est.curso|default:'' }}">
+            {{ est.apellidos_nombres|default:est }} - [{{ est.curso }}]
           </option>
         {% endfor %}
       </select>
@@ -219,45 +219,44 @@
     selEst.required = activo;
     if (!activo) {
       selEst.value = "";
-      Array.from(selEst.options).forEach(function (opt) {
-        opt.hidden = false;
-        opt.disabled = false;
-      });
-      return;
-    }
-    const selCurso = document.querySelector('select[name="curso"], select[name="curso_id"]');
-    if (selCurso && selCurso.value) {
-      const cid = String(selCurso.value);
-      Array.from(selEst.options).forEach(function (opt) {
-        if (!opt.value) return;
-        const ok = String(opt.dataset.curso || "") === cid;
-        opt.hidden = !ok;
-        opt.disabled = !ok;
-      });
-      if (selEst.selectedOptions[0] && selEst.selectedOptions[0].disabled) {
-        selEst.value = "";
-      }
     }
   }
 
-  if (selNivel) selNivel.addEventListener("change", sincronizarUI);
+  if (selNivel) {
+    selNivel.addEventListener("change", sincronizarUI);
+    sincronizarUI();
+  }
+
   if (selEst) {
     selEst.addEventListener("change", function () {
       const opt = selEst.selectedOptions[0];
-      if (!opt || !opt.dataset.curso) return;
-      const cid = String(opt.dataset.curso);
+      if (!opt || !opt.value) return;
+      const cid = String(opt.dataset.cursoId || "").trim();
+      const ctxt = String(opt.dataset.cursoTxt || "").trim().toLowerCase();
+
       const selCurso = document.querySelector('select[name="curso"], select[name="curso_id"]');
-      if (selCurso) selCurso.value = cid;
+      if (selCurso) {
+        if (cid) {
+          selCurso.value = cid;
+        } else if (ctxt) {
+          Array.from(selCurso.options).forEach(function (o) {
+            if (o.text.toLowerCase().includes(ctxt) || String(o.value).toLowerCase() === ctxt) {
+              selCurso.value = o.value;
+            }
+          });
+        }
+      }
+
       document.querySelectorAll('input[type="checkbox"][name*="curso"]').forEach(function (chk) {
-        chk.checked = String(chk.value) === cid;
+        const lbl = (chk.parentElement ? chk.parentElement.textContent : "").toLowerCase();
+        if (cid && String(chk.value) === cid) {
+          chk.checked = true;
+        } else if (ctxt && (String(chk.value).toLowerCase() === ctxt || lbl.includes(ctxt))) {
+          chk.checked = true;
+        }
       });
     });
   }
-  document.addEventListener("change", function (ev) {
-    if (ev.target && (ev.target.name === "curso" || ev.target.name === "curso_id")) {
-      sincronizarUI();
-    }
-  });
 })();
 </script>
 <!-- === FIN BLOQUE NEE GENERADOR === -->
