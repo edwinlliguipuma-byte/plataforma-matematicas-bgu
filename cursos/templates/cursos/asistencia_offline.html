@@ -102,8 +102,8 @@
 
         <!-- BARRA ACCIONES RAPIDAS -->
         <div class="flex items-center justify-between gap-2 mb-3">
-            <input type="text" id="buscarAlumno" oninput="renderLista()" placeholder="Filtrar estudiante por nombre o c&eacute;dula..." class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white flex-1">
-            <button type="button" id="btnTodosP" onclick="alternarTodosPresentes()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer transition">
+            <input type="text" id="buscarAlumno" oninput="renderLista()" placeholder="Filtrar estudiante por nombre o c&eacute;dula..." class="input-filtro-asistencia-movil bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white flex-1">
+            <button type="button" id="btnTodosP" onclick="alternarTodosPresentes()" class="btn-todos-p-movil bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer transition">
                 &#9989; Todos (P)
             </button>
         </div>
@@ -851,5 +851,21 @@
 })();
 </script>
 
+<!-- === AJUSTE POSICION BOTON TODOS (P) EN CELULAR === -->
+<style id="estilo-ajuste-todos-p">
+@media (max-width: 768px) {
+  .input-filtro-asistencia-movil {
+    flex: 0 1 56% !important;
+    max-width: 56% !important;
+    min-width: 0 !important;
+  }
+  .btn-todos-p-movil {
+    margin-left: 6px !important;
+    margin-right: auto !important;
+    flex-shrink: 0 !important;
+  }
+}
+</style>
+<!-- === FIN AJUSTE POSICION BOTON TODOS (P) === -->
 </body>
 </html>
