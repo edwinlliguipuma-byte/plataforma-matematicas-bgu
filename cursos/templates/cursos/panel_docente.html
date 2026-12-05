@@ -6,16 +6,17 @@
     <title>Panel Docente • U.E. "Dr. Enrique Noboa" • Msc. Edwin Lliguipuma</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-  /* Compactar nombres de estudiantes a maximo 2 lineas con letra legible */
+  /* Aumentar tamano de nombres y mantener en 2 lineas */
   table thead th:nth-child(3),
   table tbody td:nth-child(3) {
-    min-width: 205px !important;
-    max-width: 235px !important;
+    min-width: 235px !important;
+    max-width: 265px !important;
   }
   table tbody td:nth-child(3),
   table tbody td:nth-child(3) * {
-    font-size: 12.5px !important;
-    line-height: 1.18 !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
     letter-spacing: 0.01em !important;
   }
   table tbody td:nth-child(2) {
@@ -735,6 +736,21 @@ document.addEventListener("DOMContentLoaded", function () {
   const tabla = document.querySelector("table");
   if (!tabla) return;
   const theadRow = tabla.querySelector("thead tr");
+  // Ocultar/eliminar filas de estudiantes retirados y renumerar correlativamente por curso
+  let numCorr = 0;
+  Array.from(tabla.querySelectorAll("tbody tr")).forEach(tr => {
+    const txtUpper = (tr.textContent || "").toUpperCase();
+    if (txtUpper.includes("RETIRADO") && tr.children.length >= 4) {
+      tr.remove();
+      return;
+    }
+    if (tr.children.length >= 10) {
+      numCorr += 1;
+      tr.children[0].textContent = String(numCorr);
+    } else {
+      numCorr = 0;
+    }
+  });
   const tbodyRows = Array.from(tabla.querySelectorAll("tbody tr"));
   if (!theadRow || tbodyRows.length === 0) return;
 
