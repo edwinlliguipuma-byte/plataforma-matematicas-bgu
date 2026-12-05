@@ -382,5 +382,209 @@
             modal.classList.remove('flex');
         }
     </script>
+<!-- === INICIO COLUMNA ESQUELA EN SABANA TRIMESTRAL === -->
+<style id="estilo-esquela-sabana">
+  .col-esquela-sabana {
+    text-align: center !important;
+    white-space: nowrap !important;
+    min-width: 175px;
+    padding: 6px 8px !important;
+  }
+  .badge-esq-activa {
+    display: inline-block;
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+  }
+  .badge-esq-ok {
+    display: inline-block;
+    background: #dcfce7;
+    color: #15803d;
+    border: 1px solid #86efac;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .acciones-esq-sabana {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+    margin-top: 2px;
+  }
+  .btn-esq-wa {
+    background: #16a34a;
+    color: #ffffff !important;
+    border: none;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn-esq-pdf {
+    background: #1e293b;
+    color: #ffffff !important;
+    border: none;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+</style>
+<script>
+function enviarEsquelaDesdeSabana(nombre, tipo, detalle) {
+  const selCurso = document.querySelector("select");
+  const cursoTxt = selCurso && selCurso.selectedIndex >= 0
+    ? selCurso.options[selCurso.selectedIndex].text.trim()
+    : "";
+
+  fetch(`/docente/esquela-sabana/?nombre=${encodeURIComponent(nombre)}&curso=${encodeURIComponent(cursoTxt)}&tipo=${encodeURIComponent(tipo)}&detalle=${encodeURIComponent(detalle)}&modo=json`)
+    .catch(() => {});
+
+  const motivoLinea = tipo === "LECCION"
+    ? `presenta *INCUMPLIMIENTO / BAJO RENDIMIENTO EN LECCIONES Y EVALUACIONES* (${detalle})`
+    : `registra un *PROMEDIO DE ASISTENCIA INFERIOR AL 70%* (${detalle})`;
+
+  const msg = `UNIDAD EDUCATIVA T\u00c9CNICA "DR. ENRIQUE NOBOA" - LA TRONCAL\n` +
+    `ESQUELA DE NOTIFICACI\u00d3N AL REPRESENTANTE LEGAL\n\n` +
+    `Estimado/a Representante Legal de *${nombre}*${cursoTxt ? " (" + cursoTxt + ")" : ""}:\n` +
+    `Le comunicamos que su representado/a ${motivoLinea} en la asignatura de *Matem\u00e1tica*.\n` +
+    `Docente: *MSc. Edwin Lliguipuma*\n\n` +
+    `Solicitamos su acercamiento o comunicaci\u00f3n con la instituci\u00f3n para el seguimiento acad\u00e9mico correspondiente.\n` +
+    `Horario de atenci\u00f3n a padres de familia: siempre los d\u00edas martes de 13:30 a 14:30 p.m.\n\n` +
+    `Atentamente, MSc. Edwin Lliguipuma - Docente de Matem\u00e1tica.`;
+
+  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, "_blank");
+}
+
+function abrirEsquelaOficialSabana(nombre, tipo, detalle) {
+  const selCurso = document.querySelector("select");
+  const cursoTxt = selCurso && selCurso.selectedIndex >= 0
+    ? selCurso.options[selCurso.selectedIndex].text.trim()
+    : "";
+  const url = `/docente/esquela-sabana/?nombre=${encodeURIComponent(nombre)}&curso=${encodeURIComponent(cursoTxt)}&tipo=${encodeURIComponent(tipo)}&detalle=${encodeURIComponent(detalle)}&modo=oficial`;
+  window.open(url, "_blank");
+}
+
+document.addEventListener("DOMContentLoaded", async function () {
+  let vencidasPorEst = {};
+  try {
+    const resp = await fetch("/docente/esquela-sabana/?modo=estado");
+    if (resp.ok) {
+      const data = await resp.json();
+      vencidasPorEst = data.vencidas || {};
+    }
+  } catch (e) {}
+
+  const tablas = document.querySelectorAll("table");
+  tablas.forEach(function (tabla) {
+    const theadRow = tabla.querySelector("thead tr");
+    const tbodyRows = tabla.querySelectorAll("tbody tr");
+    if (!theadRow || tbodyRows.length === 0) return;
+
+    const headerTxt = theadRow.innerText.toUpperCase();
+    const bodyTxt = tabla.querySelector("tbody").innerText;
+
+    const esTablaAsistencia = headerTxt.includes("ASISTENCIA") || /\d+[,.]\d+\s*%/.test(bodyTxt);
+    const esTablaLecciones = headerTxt.includes("LECCI") || headerTxt.includes("EVALUACI") || (!esTablaAsistencia && headerTxt.includes("PROM"));
+
+    if (!esTablaAsistencia && !esTablaLecciones) return;
+    if (theadRow.querySelector(".th-esquela-sabana")) return;
+
+    const th = document.createElement("th");
+    th.className = "th-esquela-sabana col-esquela-sabana";
+    th.textContent = "ESQUELA AL REPRESENTANTE";
+    theadRow.appendChild(th);
+
+    tbodyRows.forEach(function (tr) {
+      const tds = Array.from(tr.querySelectorAll("td"));
+      if (tds.length < 2) return;
+
+      let nombreEst = "";
+      for (let i = 0; i < Math.min(tds.length, 3); i++) {
+        const t = tds[i].innerText.trim();
+        if (t.length > 5 && /[A-ZÁÉÍÓÚÑ]{3,}/i.test(t)) {
+          nombreEst = t;
+          break;
+        }
+      }
+      if (!nombreEst) return;
+
+      const tdEsq = document.createElement("td");
+      tdEsq.className = "col-esquela-sabana";
+
+      let activarEsquela = false;
+      const tipoEsq = esTablaAsistencia ? "ASISTENCIA" : "LECCION";
+      let detalleEsq = "";
+
+      if (esTablaAsistencia) {
+        const celPct = tds.slice().reverse().find(c => /\d+[,.]\d+\s*%/.test(c.innerText));
+        if (celPct) {
+          const numStr = celPct.innerText.replace("%", "").replace(",", ".").trim();
+          const valPct = parseFloat(numStr);
+          if (!isNaN(valPct)) {
+            if (valPct < 70.0) {
+              activarEsquela = true;
+              detalleEsq = `Asistencia: ${celPct.innerText.trim()}`;
+              celPct.style.color = "#dc2626";
+              celPct.style.fontWeight = "800";
+            } else {
+              celPct.style.color = "#15803d";
+              celPct.style.fontWeight = "700";
+            }
+          }
+        }
+      } else if (esTablaLecciones) {
+        const listaVencidas = vencidasPorEst[nombreEst.toUpperCase()] || [];
+        const celdasNotas = tds.slice(2);
+        let promVal = null;
+        let tieneCero = false;
+
+        celdasNotas.forEach(function (c, idx) {
+          const txtC = c.innerText.trim();
+          const numC = parseFloat(txtC.replace(",", "."));
+          if (!isNaN(numC)) {
+            if (numC === 0) tieneCero = true;
+            if (idx === celdasNotas.length - 1) promVal = numC;
+          }
+        });
+
+        if (listaVencidas.length > 0) {
+          activarEsquela = true;
+          detalleEsq = `Evaluación vencida sin rendir: ${listaVencidas.join(", ")}`;
+        } else if (promVal !== null && promVal < 7.0 && tieneCero) {
+          activarEsquela = true;
+          detalleEsq = `Promedio Lecciones: ${promVal.toFixed(2)}`;
+        }
+      }
+
+      if (activarEsquela) {
+        const nomEsc = nombreEst.replace(/'/g, "\\'");
+        const detEsc = detalleEsq.replace(/'/g, "\\'");
+        tdEsq.innerHTML =
+          `<div class="badge-esq-activa">&#128680; Esquela Activa</div>` +
+          `<div class="acciones-esq-sabana">` +
+          `<button type="button" class="btn-esq-wa" onclick="enviarEsquelaDesdeSabana('${nomEsc}', '${tipoEsq}', '${detEsc}')">&#128241; WhatsApp</button>` +
+          `<button type="button" class="btn-esq-pdf" onclick="abrirEsquelaOficialSabana('${nomEsc}', '${tipoEsq}', '${detEsc}')">&#128424; Esquela</button>` +
+          `</div>`;
+      } else {
+        tdEsq.innerHTML = `<span class="badge-esq-ok">&#10003; Al día</span>`;
+      }
+
+      tr.appendChild(tdEsq);
+    });
+  });
+});
+</script>
+<!-- === FIN COLUMNA ESQUELA EN SABANA TRIMESTRAL === -->
 </body>
 </html>

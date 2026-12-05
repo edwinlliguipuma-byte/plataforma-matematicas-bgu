@@ -21,6 +21,7 @@ from .views_asistencia import (
 from .views_excel import exportar_plantilla_xlsm
 
 urlpatterns = [
+    path("docente/esquela-sabana/", views.registrar_esquela_sabana, name="registrar_esquela_sabana"),
     path("sincronizar-sheets-evaluaciones/", vista_sincronizar_sheets_admin, name="sincronizar_sheets_evaluaciones"),
     path('docente/', panel_docente_institucional, name='panel_docente'),
     path('docente/actualizar-nota-sabana/', api_actualizar_nota_sabana, name='api_actualizar_nota_sabana'),

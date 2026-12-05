@@ -1055,3 +1055,136 @@ def exportar_notas_csv(request):
             ])
 
     return response
+
+# === INICIO ENDPOINT ESQUELA SABANA ===
+def registrar_esquela_sabana(request):
+    from django.http import JsonResponse as _JsonResponse, HttpResponse as _HttpResponse
+    from django.utils import timezone as _tz
+    from cursos.models import EstudiantePerfil as _EstPerfil
+
+    modo = (request.GET.get("modo") or "json").strip().lower()
+
+    if modo == "estado":
+        pendientes = {}
+        try:
+            from cursos import models as _m
+            ModeloMod = getattr(_m, "Modulo", None) or getattr(_m, "Evaluacion", None)
+            ModeloRes = getattr(_m, "ResultadoEvaluacion", None)
+            if ModeloMod and ModeloRes:
+                ahora = _tz.now()
+                hoy = _tz.localdate()
+                for mod in ModeloMod.objects.all():
+                    fecha_lim = None
+                    for campo in ("fecha_limite", "fecha_limite_puntual", "fecha_entrega", "fecha_cierre", "fecha_fin"):
+                        val = getattr(mod, campo, None)
+                        if val is not None:
+                            fecha_lim = val
+                            break
+                    if fecha_lim is None:
+                        continue
+                    vencida = (fecha_lim < ahora) if hasattr(fecha_lim, "hour") else (fecha_lim < hoy)
+                    if not vencida:
+                        continue
+                    curso_mod = getattr(mod, "curso", None)
+                    qs_est = _EstPerfil.objects.filter(curso=curso_mod) if curso_mod else _EstPerfil.objects.all()
+                    if hasattr(_EstPerfil, "retirado"):
+                        qs_est = qs_est.filter(retirado=False)
+                    for est in qs_est:
+                        if not ModeloRes.objects.filter(modulo=mod, estudiante=est).exists():
+                            nom = str(getattr(est, "apellidos_nombres", "") or str(est)).strip().upper()
+                            pendientes.setdefault(nom, []).append(str(getattr(mod, "titulo", "Leccion/Evaluacion")))
+        except Exception:
+            pass
+        return _JsonResponse({"ok": True, "vencidas": pendientes})
+
+    nombre = (request.GET.get("nombre") or request.POST.get("nombre") or "").strip()
+    curso_txt = (request.GET.get("curso") or request.POST.get("curso") or "").strip()
+    tipo = (request.GET.get("tipo") or request.POST.get("tipo") or "ASISTENCIA").strip().upper()
+    detalle_extra = (request.GET.get("detalle") or request.POST.get("detalle") or "").strip()
+
+    est = None
+    if nombre:
+        for campo_nom in ("apellidos_nombres", "nombre_completo", "nombres"):
+            if hasattr(_EstPerfil, campo_nom):
+                qs = _EstPerfil.objects.filter(**{f"{campo_nom}__iexact": nombre})
+                if qs.exists():
+                    est = qs.first()
+                    break
+
+    curso_final = str(getattr(est, "curso", "") or curso_txt or "BGU")
+    if tipo == "LECCION":
+        motivo_txt = (
+            f"Incumplimiento / Bajo rendimiento en Lecciones y Evaluaciones ({detalle_extra})"
+            if detalle_extra
+            else "Incumplimiento / Bajo rendimiento en Lecciones y Evaluaciones"
+        )
+    else:
+        motivo_txt = (
+            f"Promedio de Asistencia inferior al 70% ({detalle_extra})"
+            if detalle_extra
+            else "Promedio de Asistencia inferior al 70%"
+        )
+    plazo_txt = "48 horas hábiles"
+
+    if est is not None:
+        try:
+            from cursos import models as _m
+            ModeloEsq = getattr(_m, "EsquelaIncumplimiento", None) or getattr(_m, "Esquela", None)
+            if ModeloEsq is not None:
+                campos_modelo = {f.name for f in ModeloEsq._meta.get_fields()}
+                filtros = {"estudiante": est}
+                defaults = {}
+                if "motivo" in campos_modelo:
+                    filtros["motivo"] = motivo_txt
+                elif "detalle" in campos_modelo:
+                    filtros["detalle"] = motivo_txt
+                elif "tipo" in campos_modelo:
+                    filtros["tipo"] = tipo
+                if "plazo" in campos_modelo:
+                    defaults["plazo"] = plazo_txt
+                if "plazo_regularizacion" in campos_modelo:
+                    defaults["plazo_regularizacion"] = plazo_txt
+                if "notificada_whatsapp" in campos_modelo:
+                    defaults["notificada_whatsapp"] = True
+                ModeloEsq.objects.get_or_create(**filtros, defaults=defaults)
+        except Exception:
+            pass
+
+    fecha_hoy = _tz.localdate().strftime("%d/%m/%Y")
+
+    if modo == "oficial":
+        html_doc = (
+            "<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'>"
+            f"<title>Esquela Oficial - {nombre}</title>"
+            "<style>"
+            "body{font-family:Arial,sans-serif;margin:28px;color:#0f172a;line-height:1.55;}"
+            ".hoja{max-width:720px;margin:0 auto;border:2px solid #0f172a;padding:24px 28px;border-radius:8px;}"
+            ".cab{text-align:center;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:16px;}"
+            ".cab h2{margin:0;font-size:18px;}.cab p{margin:4px 0 0;font-size:13px;font-weight:bold;}"
+            ".dato{margin:6px 0;font-size:14px;}"
+            ".caja{background:#fef2f2;border:1px solid #fecaca;padding:12px 14px;border-radius:6px;margin:14px 0;}"
+            ".firma{margin-top:38px;display:flex;justify-content:space-between;text-align:center;font-size:13px;}"
+            ".linea{border-top:1px solid #0f172a;width:240px;padding-top:4px;}"
+            "@media print{.no-print{display:none;}}"
+            "</style></head><body>"
+            "<div class='no-print' style='text-align:right;margin-bottom:12px;'>"
+            "<button onclick='window.print()' style='padding:8px 16px;background:#0f172a;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;'>Imprimir / Guardar PDF</button>"
+            "</div><div class='hoja'><div class='cab'>"
+            "<h2>UNIDAD EDUCATIVA TÉCNICA &quot;DR. ENRIQUE NOBOA&quot; - LA TRONCAL</h2>"
+            "<p>ESQUELA DE NOTIFICACIÓN AL REPRESENTANTE LEGAL</p></div>"
+            f"<p class='dato'><strong>Fecha de emisión:</strong> {fecha_hoy}</p>"
+            f"<p class='dato'><strong>Estudiante:</strong> {nombre}</p>"
+            f"<p class='dato'><strong>Curso:</strong> {curso_final}</p>"
+            "<p class='dato'><strong>Asignatura:</strong> Matemática</p>"
+            "<p class='dato'><strong>Docente:</strong> MSc. Edwin Lliguipuma</p>"
+            f"<div class='caja'><strong>Motivo de la notificación:</strong><br>{motivo_txt}</div>"
+            "<p class='dato'>Estimado/a Representante Legal, solicitamos su acercamiento o comunicación con el docente de la asignatura para el seguimiento académico de su representado/a.</p>"
+            "<p class='dato'><strong>Horario de atención a padres de familia:</strong> Siempre los días martes de 13:30 a 14:30 p.m.</p>"
+            "<div class='firma'><div class='linea'>MSc. Edwin Lliguipuma<br>Docente de Matemática</div>"
+            "<div class='linea'>Representante Legal<br>Recibí Conforme</div></div>"
+            "</div></body></html>"
+        )
+        return _HttpResponse(html_doc)
+
+    return _JsonResponse({"ok": True, "curso": curso_final, "motivo": motivo_txt})
+# === FIN ENDPOINT ESQUELA SABANA ===
