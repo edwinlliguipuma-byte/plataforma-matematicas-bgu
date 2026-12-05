@@ -917,6 +917,55 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
+  const getFilasEstudiantes = () =>
+    Array.from(tabla.querySelectorAll("tbody tr")).filter(r => r.querySelector(".inp-t3-celda"));
+
+  const getCeldasVisiblesFila = (tr) =>
+    Array.from(tr.querySelectorAll(".inp-t3-celda")).filter(el => el.offsetParent !== null);
+
+  function moverFocoCelda(inpActual, dir) {
+    const tr = inpActual.closest("tr");
+    if (!tr) return;
+    const filas = getFilasEstudiantes();
+    const rowIdx = filas.indexOf(tr);
+    if (rowIdx === -1) return;
+
+    const celdasFila = getCeldasVisiblesFila(tr);
+    const colIdx = celdasFila.indexOf(inpActual);
+    let destino = null;
+
+    if (dir === "right") {
+      if (colIdx !== -1 && colIdx + 1 < celdasFila.length) {
+        destino = celdasFila[colIdx + 1];
+      } else if (rowIdx + 1 < filas.length) {
+        const sigCeldas = getCeldasVisiblesFila(filas[rowIdx + 1]);
+        if (sigCeldas.length > 0) destino = sigCeldas[0];
+      }
+    } else if (dir === "left") {
+      if (colIdx > 0) {
+        destino = celdasFila[colIdx - 1];
+      } else if (rowIdx > 0) {
+        const prevCeldas = getCeldasVisiblesFila(filas[rowIdx - 1]);
+        if (prevCeldas.length > 0) destino = prevCeldas[prevCeldas.length - 1];
+      }
+    } else if (dir === "down") {
+      if (rowIdx + 1 < filas.length) {
+        const tipo = inpActual.getAttribute("data-tipo");
+        destino = filas[rowIdx + 1].querySelector(`input[data-tipo="${tipo}"]`);
+      }
+    } else if (dir === "up") {
+      if (rowIdx > 0) {
+        const tipo = inpActual.getAttribute("data-tipo");
+        destino = filas[rowIdx - 1].querySelector(`input[data-tipo="${tipo}"]`);
+      }
+    }
+
+    if (destino) {
+      inpActual.dispatchEvent(new Event("change"));
+      destino.focus();
+    }
+  }
+
   document.querySelectorAll(".inp-t3-celda").forEach(inp => {
     inp.onchange = null;
     inp.addEventListener("focus", function () {
@@ -945,15 +994,18 @@ document.addEventListener("DOMContentLoaded", function () {
       enviarNotaServidor(inp.getAttribute("data-est-id"), inp.getAttribute("data-tipo"), val, inp);
     });
     inp.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") {
+      if (e.key === "Enter" || e.key === "ArrowDown") {
         e.preventDefault();
-        inp.blur();
-        const tr = inp.closest("tr");
-        const nextTr = tr ? tr.nextElementSibling : null;
-        if (nextTr) {
-          const nextInp = nextTr.querySelector(`input[data-tipo="${inp.getAttribute("data-tipo")}"]`);
-          if (nextInp) { nextInp.focus(); nextInp.select(); }
-        }
+        moverFocoCelda(inp, "down");
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        moverFocoCelda(inp, "up");
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        moverFocoCelda(inp, "right");
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        moverFocoCelda(inp, "left");
       }
     });
   });
