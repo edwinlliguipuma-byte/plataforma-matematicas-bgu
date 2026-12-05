@@ -27,10 +27,27 @@
     padding-bottom: 6px !important;
   }
   .inp-t3-celda.celda-bloqueada {
-    background: rgba(15, 23, 42, 0.35) !important;
-    border-color: rgba(148, 163, 184, 0.16) !important;
-    color: #94a3b8 !important;
     cursor: not-allowed !important;
+  }
+  .inp-t3-celda.nota-cero {
+    background: rgba(15, 23, 42, 0.42) !important;
+    border-color: rgba(100, 116, 139, 0.24) !important;
+    color: #64748b !important;
+  }
+  .inp-t3-celda.nota-baja {
+    background: rgba(244, 63, 94, 0.20) !important;
+    border-color: rgba(251, 113, 133, 0.60) !important;
+    color: #fda4af !important;
+  }
+  .inp-t3-celda.nota-media {
+    background: rgba(234, 179, 8, 0.18) !important;
+    border-color: rgba(250, 204, 21, 0.58) !important;
+    color: #fde047 !important;
+  }
+  .inp-t3-celda.nota-excelente {
+    background: rgba(16, 185, 129, 0.22) !important;
+    border-color: rgba(52, 211, 153, 0.62) !important;
+    color: #6ee7b7 !important;
   }
   @keyframes pulsoCandado {
     0%, 100% { transform: scale(1); }
@@ -658,9 +675,10 @@ document.addEventListener("DOMContentLoaded", async function () {
   }
   .inp-t3-celda:focus {
     outline: none;
-    border-color: #38bdf8;
-    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
-    background: #0f172a;
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+    background: #0f172a !important;
+    color: #ffffff !important;
   }
   .inp-t3-celda.pendiente-offline {
     border-color: #f59e0b !important;
@@ -794,7 +812,25 @@ document.addEventListener("DOMContentLoaded", function () {
     return { txt: "NAAR", cls: "bg-rose-500/20 text-rose-300 border border-rose-500/40" };
   }
 
+  function colorearCeldaNota(inp) {
+    if (!inp) return;
+    const raw = String(inp.value || "").trim();
+    inp.classList.remove("nota-cero", "nota-baja", "nota-media", "nota-excelente");
+    if (raw === "") return;
+    const v = parseNum(raw);
+    if (v <= 0) {
+      inp.classList.add("nota-cero");
+    } else if (v < 7.0) {
+      inp.classList.add("nota-baja");
+    } else if (v < 9.0) {
+      inp.classList.add("nota-media");
+    } else {
+      inp.classList.add("nota-excelente");
+    }
+  }
+
   function recalcularFilaT3(tr) {
+    tr.querySelectorAll(".inp-t3-celda").forEach(colorearCeldaNota);
     const notas7 = TIPOS_7.map(t => {
       const inp = tr.querySelector(`input[data-tipo="${t}"]`);
       return inp ? parseNum(inp.value) : 0;
