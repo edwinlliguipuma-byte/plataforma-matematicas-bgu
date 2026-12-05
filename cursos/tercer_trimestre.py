@@ -277,4 +277,20 @@ def filtrar_html_esquela(html_str, estudiante=None):
             )
         return f"<tbody>{''.join(kept)}</tbody>"
 
-    return _re_html.sub(r"<tbody>([\s\S]*?)</tbody>", _reemplazar_tbody, html_str, count=1, flags=_re_html.IGNORECASE)
+    html_out = _re_html.sub(r"<tbody>([\s\S]*?)</tbody>", _reemplazar_tbody, html_str, count=1, flags=_re_html.IGNORECASE)
+    if "13:30 a 14:30" not in html_out:
+        aviso_horario = (
+            '<div style="margin: 12px 0 14px 0; padding: 10px 14px; '
+            'background: #f1f5f9; border-left: 4px solid #0f172a; '
+            'border-radius: 4px; font-size: 13px; color: #0f172a;">'
+            "<strong>Horario de Atenci&oacute;n a Representantes:</strong> "
+            "Se atiende al Padre, Madre de Familia o Representante Legal "
+            "<strong>&uacute;nicamente los d&iacute;as Martes de 13:30 a 14:30 p.m.</strong>"
+            "</div>"
+        )
+        pat_p48 = _re_html.compile(r"(<p\b[^>]*>[\s\S]*?48\s*horas[\s\S]*?</p>)", flags=_re_html.IGNORECASE)
+        if pat_p48.search(html_out):
+            html_out = pat_p48.sub(r"\1\n" + aviso_horario, html_out, count=1)
+        elif "</table>" in html_out.lower():
+            html_out = _re_html.sub(r"(</table>)", r"\1\n" + aviso_horario, html_out, count=1, flags=_re_html.IGNORECASE)
+    return html_out
