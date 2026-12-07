@@ -1247,5 +1247,54 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 <!-- === FIN BLOQUE T3 COMPACTO OFFLINE === -->
 
+
+<!-- === ACCESO DIRECTO A DESGLOSE POR INSUMO Y CURSO === -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (document.getElementById("btn-abrir-desglose-insumos")) return;
+  const selCurso = document.querySelector('select[name*="curso"], select[id*="curso"]');
+  function getUrlDesglose(insumoKey) {
+    const cid = selCurso && selCurso.value ? encodeURIComponent(selCurso.value) : "";
+    return "/docente/desglose-insumos/?curso=" + cid + "&insumo=" + (insumoKey || "EVALUACION");
+  }
+
+  const btnCsv = Array.from(document.querySelectorAll("a, button")).find(el =>
+    /descargar\s*csv/i.test(el.textContent || "")
+  );
+  if (btnCsv && btnCsv.parentElement) {
+    const btnDesglose = document.createElement("a");
+    btnDesglose.id = "btn-abrir-desglose-insumos";
+    btnDesglose.href = getUrlDesglose("EVALUACION");
+    btnDesglose.innerHTML = "&#128202; Desglose por Insumo";
+    btnDesglose.title = "Ver columnas por actividad/modulo, editar notas pendientes y exportar por curso";
+    btnDesglose.style.cssText = "display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:10px;background:#0284c7;color:#ffffff;font-weight:700;font-size:13.5px;text-decoration:none;border:1px solid #38bdf8;margin-left:8px;cursor:pointer;";
+    btnDesglose.addEventListener("click", function () {
+      this.href = getUrlDesglose("EVALUACION");
+    });
+    btnCsv.parentElement.appendChild(btnDesglose);
+  }
+
+  const mapHeaders = [
+    { re: /MATERIA/i, key: "MATERIA" },
+    { re: /DEBER/i, key: "DEBERES" },
+    { re: /TALLER/i, key: "TALLERES" },
+    { re: /ACTUACI/i, key: "ACTUACION" },
+    { re: /LECCI|PIZARRA/i, key: "LECCION" },
+    { re: /EVALUACI/i, key: "EVALUACION" }
+  ];
+  document.querySelectorAll("table thead th").forEach(th => {
+    const txt = (th.textContent || "").trim();
+    const match = mapHeaders.find(m => m.re.test(txt));
+    if (match) {
+      th.style.cursor = "pointer";
+      th.title = "Clic para abrir el desglose en columnas de " + txt + " (editar o exportar)";
+      th.addEventListener("click", function () {
+        window.location.href = getUrlDesglose(match.key);
+      });
+    }
+  });
+});
+</script>
+
 </body>
 </html>

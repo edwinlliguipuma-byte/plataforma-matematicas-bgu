@@ -338,3 +338,20 @@ def _instalar_wrapper_solo_modulo():
             urlpatterns[idx].callback = _envolver_vista_modulo(cb)
 
 _instalar_wrapper_solo_modulo()
+
+
+# === RUTAS DESGLOSE POR INSUMO Y CURSO ===
+def _registrar_rutas_desglose_insumos():
+    from django.urls import path as _dj_path
+    from cursos.desglose_insumos import (
+        vista_desglose_insumos,
+        api_guardar_nota_desglose,
+        exportar_desglose_curso,
+    )
+    rutas_existentes = {str(getattr(getattr(p, "pattern", None), "_route", "")) for p in urlpatterns}
+    if "docente/desglose-insumos/" not in rutas_existentes:
+        urlpatterns.insert(0, _dj_path("docente/desglose-insumos/exportar/", exportar_desglose_curso, name="exportar_desglose_curso"))
+        urlpatterns.insert(0, _dj_path("docente/desglose-insumos/guardar/", api_guardar_nota_desglose, name="api_guardar_nota_desglose"))
+        urlpatterns.insert(0, _dj_path("docente/desglose-insumos/", vista_desglose_insumos, name="vista_desglose_insumos"))
+
+_registrar_rutas_desglose_insumos()
