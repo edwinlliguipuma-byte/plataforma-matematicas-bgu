@@ -8,6 +8,7 @@ import unicodedata
 from urllib.parse import quote
 
 from django.apps import apps
+from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
 from django.utils import timezone
@@ -47,6 +48,12 @@ def _obtener_url_panel_docente():
     return "/docente/"
 
 
+def _get_field_names(model):
+    if not model:
+        return set()
+    return {f.name for f in model._meta.get_fields() if hasattr(f, "attname")}
+
+
 def _obtener_modelos_cursos():
     modelos = {"modulos_ia": []}
     try:
@@ -69,13 +76,13 @@ def _obtener_modelos_cursos():
         elif "notatarea" in mname or "entregatarea" in mname or "calificaciontarea" in mname:
             modelos["nota_tarea"] = m
 
+    EstModel = modelos.get("estudiante")
+    if EstModel is not None and "curso" in _get_field_names(EstModel):
+        f_curso = EstModel._meta.get_field("curso")
+        if getattr(f_curso, "is_relation", False) and getattr(f_curso, "related_model", None):
+            modelos["curso"] = f_curso.related_model
+
     return modelos
-
-
-def _get_field_names(model):
-    if not model:
-        return set()
-    return {f.name for f in model._meta.get_fields() if hasattr(f, "attname")}
 
 
 def _fk_field_to(model, target_model):
@@ -146,18 +153,23 @@ def _listar_cursos(modelos):
     elif EstModel is not None:
         fnames = _get_field_names(EstModel)
         if "curso" in fnames:
-            vals = (
-                EstModel.objects.exclude(curso__isnull=True)
-                .exclude(curso="")
-                .values_list("curso", flat=True)
-                .distinct()
-            )
-            seen = set()
-            for v in vals:
-                s = str(v).strip()
-                if s and s not in seen:
-                    seen.add(s)
-                    cursos.append({"id": s, "nombre": s, "obj": s})
+            f_curso = EstModel._meta.get_field("curso")
+            if getattr(f_curso, "is_relation", False) and getattr(f_curso, "related_model", None):
+                RelCurso = f_curso.related_model
+                for c in RelCurso.objects.all():
+                    cursos.append({"id": str(c.pk), "nombre": str(c), "obj": c})
+            else:
+                vals = (
+                    EstModel.objects.exclude(curso__isnull=True)
+                    .values_list("curso", flat=True)
+                    .distinct()
+                )
+                seen = set()
+                for v in vals:
+                    s = str(v or "").strip()
+                    if s and s not in seen:
+                        seen.add(s)
+                        cursos.append({"id": s, "nombre": s, "obj": s})
     cursos.sort(key=lambda x: _norm_curso(x["nombre"]))
     return cursos
 
@@ -267,7 +279,6 @@ def _pertenece_a_curso_texto(curso_reg, titulo_reg, curso_sel_nombre, todos_curs
 
 
 def _filtrar_qs_por_curso(qs, model, curso_sel, CursoModel):
-    fnames = _get_field_names(model)
     c_obj = curso_sel.get("obj")
     fk_curso = _fk_field_to(model, CursoModel)
     m2m_curso = _m2m_field_to(model, CursoModel)
@@ -275,9 +286,7 @@ def _filtrar_qs_por_curso(qs, model, curso_sel, CursoModel):
     if fk_curso and hasattr(c_obj, "pk"):
         return qs.filter(**{fk_curso: c_obj}), True
     if m2m_curso and hasattr(c_obj, "pk"):
-        return qs.filter(**{m2m_curso: c_obj}), True
-    if "curso" in fnames and not hasattr(c_obj, "pk"):
-        return qs.filter(curso__iexact=str(curso_sel["nombre"]).strip()), True
+        return qs.filter(Q(**{m2m_curso: c_obj}) | Q(**{f"{m2m_curso}__isnull": True})).distinct(), False
     return qs, False
 
 
@@ -308,8 +317,12 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                 continue
             fnames_m = _get_field_names(MModel)
             wanted_m = ["pk", t_field]
+            has_text_curso = False
             if "curso" in fnames_m:
-                wanted_m.append("curso")
+                f_c = MModel._meta.get_field("curso")
+                if not getattr(f_c, "is_relation", False):
+                    wanted_m.append("curso")
+                    has_text_curso = True
 
             qs_m, ya_filtrado = _filtrar_qs_por_curso(MModel.objects.all(), MModel, curso_sel, CursoModel)
             for row_m in qs_m.values(*wanted_m):
@@ -317,7 +330,8 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                 if not tit or _es_exclusivo_cabrera_nee2_txt(tit):
                     continue
                 if not ya_filtrado:
-                    if not _pertenece_a_curso_texto(row_m.get("curso", ""), tit, curso_sel["nombre"], todos_cursos_nombres):
+                    c_txt = row_m.get("curso", "") if has_text_curso else ""
+                    if not _pertenece_a_curso_texto(c_txt, tit, curso_sel["nombre"], todos_cursos_nombres):
                         continue
                 t_norm = _norm_txt(tit)
                 if t_norm not in cols_by_key:
@@ -393,8 +407,12 @@ def _construir_matriz_desglose(curso_id, insumo_key):
             wanted_t = ["pk", t_field]
             if tipo_f and tipo_f in fnames_t and tipo_f not in wanted_t:
                 wanted_t.append(tipo_f)
-            if "curso" in fnames_t and "curso" not in wanted_t:
-                wanted_t.append("curso")
+            has_text_curso = False
+            if "curso" in fnames_t:
+                f_c = TareaModel._meta.get_field("curso")
+                if not getattr(f_c, "is_relation", False):
+                    wanted_t.append("curso")
+                    has_text_curso = True
 
             qs_t, ya_filtrado = _filtrar_qs_por_curso(TareaModel.objects.all(), TareaModel, curso_sel, CursoModel)
             tareas_ids = []
@@ -403,7 +421,8 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                 if not tit or _es_exclusivo_cabrera_nee2_txt(tit):
                     continue
                 if not ya_filtrado:
-                    if not _pertenece_a_curso_texto(row_t.get("curso", ""), tit, curso_sel["nombre"], todos_cursos_nombres):
+                    c_txt = row_t.get("curso", "") if has_text_curso else ""
+                    if not _pertenece_a_curso_texto(c_txt, tit, curso_sel["nombre"], todos_cursos_nombres):
                         continue
                 tipo_val = row_t.get(tipo_f, "") if tipo_f else tit
                 if _coincide_tipo_tarea(tipo_val, insumo_key) or _coincide_tipo_tarea(tit, insumo_key):
@@ -626,7 +645,7 @@ def _crear_nueva_columna_actividad(curso_id, insumo_key, titulo_nuevo):
         kwargs = {t_field: titulo}
         if fk_curso and hasattr(c_obj, "pk"):
             kwargs[fk_curso] = c_obj
-        elif "curso" in fnames_m and not hasattr(c_obj, "pk"):
+        elif "curso" in fnames_m and not getattr(MModel._meta.get_field("curso"), "is_relation", False):
             kwargs["curso"] = curso_sel["nombre"]
         obj = MModel.objects.create(**kwargs)
         if m2m_curso and hasattr(c_obj, "pk"):
@@ -653,7 +672,7 @@ def _crear_nueva_columna_actividad(curso_id, insumo_key, titulo_nuevo):
             kwargs[tipo_f] = tipo_label_map.get(insumo_key, insumo_key)
         if fk_curso and hasattr(c_obj, "pk"):
             kwargs[fk_curso] = c_obj
-        elif "curso" in fnames_t and not hasattr(c_obj, "pk"):
+        elif "curso" in fnames_t and not getattr(TareaModel._meta.get_field("curso"), "is_relation", False):
             kwargs["curso"] = curso_sel["nombre"]
         obj = TareaModel.objects.create(**kwargs)
         if m2m_curso and hasattr(c_obj, "pk"):
