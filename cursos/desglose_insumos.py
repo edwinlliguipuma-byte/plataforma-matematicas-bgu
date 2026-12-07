@@ -9,6 +9,7 @@ import unicodedata
 from urllib.parse import quote
 
 from django.apps import apps
+from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
 from django.utils import timezone
@@ -64,6 +65,7 @@ def _obtener_modelos_cursos():
     modelos["resultado_evaluacion"] = by_name.get("ResultadoEvaluacion")
     modelos["modulo_interactivo"] = by_name.get("ModuloInteractivo")
     modelos["registro_pizarra"] = by_name.get("RegistroPizarra")
+    modelos["registro_asistencia"] = by_name.get("RegistroAsistencia")
     return modelos
 
 
@@ -128,8 +130,9 @@ def _estudiantes_de_curso(modelos, curso_info):
 
 INSUMOS_CONFIG = [
     {"key": "EVALUACION", "label": "Evaluaciones Online / M&oacute;dulos IA", "plain": "Evaluaciones Online / Modulos IA"},
+    {"key": "EIS", "label": "EIS", "plain": "EIS"},
     {"key": "LECCION", "label": "Lecci&oacute;n / Pizarra", "plain": "Leccion / Pizarra"},
-    {"key": "ACTUACION", "label": "Actuaci&oacute;n en Clase", "plain": "Actuacion en Clase"},
+    {"key": "ACTUACION", "label": "Actuaci&oacute;n en Clase (Asistencia)", "plain": "Actuacion en Clase (Asistencia)"},
     {"key": "MATERIA", "label": "Materia / Cuaderno", "plain": "Materia / Cuaderno"},
     {"key": "DEBERES", "label": "Deberes", "plain": "Deberes"},
     {"key": "TALLERES", "label": "Talleres", "plain": "Talleres"},
@@ -138,7 +141,16 @@ INSUMOS_CONFIG = [
 
 def _es_exclusivo_cabrera_nee2_txt(titulo):
     t = _norm_txt(titulo)
-    return any(k in t for k in ("CABRERA", "NEE2", "NEE 2", "NEE-2", "DOUGLAS"))
+    return any(k in t for k in ("CABRERA", "NEE2", "NEE 2", "NEE-2", "ADAPTACION", "DOUGLAS"))
+
+
+def _es_titulo_nota_manual_t3(titulo):
+    return _norm_txt(titulo).startswith("[NOTA MANUAL T3]")
+
+
+def _es_titulo_eis(titulo):
+    t = _norm_txt(titulo)
+    return bool(re.search(r"(^|[^A-Z0-9])EIS([^A-Z0-9]|$)", t))
 
 
 def _coincide_tipo_tarea(tipo_raw, insumo_key):
@@ -147,7 +159,7 @@ def _coincide_tipo_tarea(tipo_raw, insumo_key):
         return "MATERIA" in t or "CUADERNO" in t
     if insumo_key == "DEBERES":
         return "DEBER" in t or (
-            "TAREA" in t and not any(k in t for k in ("MATERIA", "TALLER", "ACTUACION", "LECCION", "PIZARRA", "EVAL"))
+            "TAREA" in t and not any(k in t for k in ("MATERIA", "TALLER", "ACTUACION", "LECCION", "PIZARRA", "EVAL", "EIS"))
         )
     if insumo_key == "TALLERES":
         return "TALLER" in t
@@ -155,40 +167,74 @@ def _coincide_tipo_tarea(tipo_raw, insumo_key):
         return "ACTUACION" in t or "PARTICIPACION" in t
     if insumo_key == "LECCION":
         return "LECCION" in t or "PIZARRA" in t or "PRUEBA" in t
+    if insumo_key == "EIS":
+        return _es_titulo_eis(t)
     return False
 
 
-def _obtener_notas_sabana_fallback(est_ids, insumo_key):
-    notas_est = {}
+def _nota_desde_estado_asistencia(estado):
+    e = _norm_txt(estado)
+    if e in ("A", "ASISTE", "P", "PRESENTE", "ASISTENCIA"):
+        return 10.0
+    if e in ("AT", "ATRASO", "T", "TARDANZA", "ATRASADO"):
+        return 9.0
+    if e in ("J", "FJ", "JUSTIFICADA", "JUSTIFICADO", "FALTA JUSTIFICADA"):
+        return 7.0
+    if e in ("F", "FI", "I", "FALTA", "INJUSTIFICADA", "FALTA INJUSTIFICADA", "AUSENTE"):
+        return 0.0
+    try:
+        return max(0.0, min(10.0, round(float(str(estado).replace(",", ".")), 2)))
+    except Exception:
+        return 0.0
+
+
+def _estado_desde_nota_asistencia(nota, AsistModel):
+    usa_corto = False
+    if AsistModel is not None:
+        sample = AsistModel.objects.values_list("estado", flat=True).first()
+        if sample and len(str(sample).strip()) <= 2:
+            usa_corto = True
+    if nota >= 9.5:
+        return "P" if usa_corto else "ASISTE"
+    if nota >= 8.0:
+        return "AT" if usa_corto else "ATRASO"
+    if nota >= 5.0:
+        return "J" if usa_corto else "JUSTIFICADA"
+    return "F" if usa_corto else "FALTA"
+
+
+def _obtener_notas_manuales_sabana(est_ids):
     if not est_ids:
-        return notas_est
+        return {}
     try:
         import cursos.tercer_trimestre as _t3
         if hasattr(_t3, "obtener_notas_manuales_t3"):
-            mapa = _t3.obtener_notas_manuales_t3(est_ids) or {}
-            key_candidates = {
-                "MATERIA": ("MATERIA", "CUADERNO"),
-                "DEBERES": ("DEBER", "DEBERES"),
-                "TALLERES": ("TALLER", "TALLERES"),
-                "ACTUACION": ("ACTUACION",),
-                "LECCION": ("LECCION", "PIZARRA"),
-                "EVALUACION": ("EVAL", "EVALUACION"),
-            }.get(insumo_key, (insumo_key,))
-
-            for eid in est_ids:
-                row = mapa.get(eid) or mapa.get(str(eid)) or {}
-                if not isinstance(row, dict):
-                    continue
-                for kc in key_candidates:
-                    if kc in row and row[kc] is not None and str(row[kc]).strip() != "":
-                        try:
-                            notas_est[eid] = round(float(row[kc]), 2)
-                            break
-                        except Exception:
-                            pass
+            return _t3.obtener_notas_manuales_t3(est_ids) or {}
     except Exception:
         pass
-    return notas_est
+    return {}
+
+
+def _extraer_nota_manual_insumo(mapa_t3, eid, insumo_key):
+    row = mapa_t3.get(str(int(eid))) or mapa_t3.get(int(eid)) or {}
+    if not isinstance(row, dict):
+        return None
+    key_candidates = {
+        "MATERIA": ("MATERIA", "CUADERNO"),
+        "DEBERES": ("DEBER", "DEBERES"),
+        "TALLERES": ("TALLER", "TALLERES"),
+        "ACTUACION": ("ACTUACION",),
+        "LECCION": ("LECCION", "PIZARRA"),
+        "EVALUACION": ("EVAL", "EVALUACION"),
+        "EIS": ("EIS",),
+    }.get(insumo_key, (insumo_key,))
+    for kc in key_candidates:
+        if kc in row and row[kc] is not None and str(row[kc]).strip() != "":
+            try:
+                return round(float(row[kc]), 2)
+            except Exception:
+                pass
+    return None
 
 
 def _construir_matriz_desglose(curso_id, insumo_key):
@@ -204,35 +250,60 @@ def _construir_matriz_desglose(curso_id, insumo_key):
 
     columnas = []
     notas_map = {}
+    mapa_t3 = _obtener_notas_manuales_sabana(est_ids)
 
-    if insumo_key == "EVALUACION":
+    if insumo_key in ("EVALUACION", "EIS"):
         EvalModel = modelos.get("evaluacion")
         ResEvalModel = modelos.get("resultado_evaluacion")
         ModIntModel = modelos.get("modulo_interactivo")
 
         evals_exclusivas_nee = set()
+        evals_eis_ids = set()
         if ModIntModel is not None:
             for mi in ModIntModel.objects.filter(curso=c_obj):
-                if mi.estudiante_nee_id is not None or _es_exclusivo_cabrera_nee2_txt(mi.nivel_nee) or _es_exclusivo_cabrera_nee2_txt(mi.titulo):
+                if (
+                    mi.estudiante_nee_id is not None
+                    or _es_exclusivo_cabrera_nee2_txt(mi.nivel_nee)
+                    or _es_exclusivo_cabrera_nee2_txt(mi.titulo)
+                ):
                     if mi.evaluacion_vinculada_id:
                         evals_exclusivas_nee.add(mi.evaluacion_vinculada_id)
+                if _es_titulo_eis(mi.titulo) and mi.evaluacion_vinculada_id:
+                    evals_eis_ids.add(mi.evaluacion_vinculada_id)
 
-        eval_ids = []
+        eval_ids_curso = set()
         if EvalModel is not None:
-            qs_eval = EvalModel.objects.filter(curso=c_obj).order_by("fecha_creacion", "id")
+            for ev in EvalModel.objects.filter(curso=c_obj):
+                eval_ids_curso.add(ev.pk)
+        if ResEvalModel is not None and est_ids:
+            for evid in ResEvalModel.objects.filter(estudiante_id__in=est_ids).values_list("evaluacion_id", flat=True).distinct():
+                if evid:
+                    eval_ids_curso.add(evid)
+
+        eval_ids_validos = []
+        if EvalModel is not None and eval_ids_curso:
+            qs_eval = EvalModel.objects.filter(pk__in=eval_ids_curso).order_by("fecha_creacion", "id")
             for ev in qs_eval:
-                if ev.pk in evals_exclusivas_nee or _es_exclusivo_cabrera_nee2_txt(ev.titulo):
+                tit = str(ev.titulo or f"Evaluacion {ev.pk}").strip()
+                if _es_titulo_nota_manual_t3(tit):
+                    continue
+                if ev.pk in evals_exclusivas_nee or _es_exclusivo_cabrera_nee2_txt(tit):
+                    continue
+                es_eis = (ev.pk in evals_eis_ids) or _es_titulo_eis(tit)
+                if insumo_key == "EIS" and not es_eis:
+                    continue
+                if insumo_key == "EVALUACION" and es_eis:
                     continue
                 col_id = f"EVAL_{ev.pk}"
-                eval_ids.append(ev.pk)
+                eval_ids_validos.append(ev.pk)
                 columnas.append({
                     "id": col_id,
-                    "titulo": str(ev.titulo or f"Evaluacion {ev.pk}").strip(),
+                    "titulo": tit,
                 })
 
-        if ResEvalModel is not None and eval_ids and est_ids:
+        if ResEvalModel is not None and eval_ids_validos and est_ids:
             qs_res = ResEvalModel.objects.filter(
-                evaluacion_id__in=eval_ids,
+                evaluacion_id__in=eval_ids_validos,
                 estudiante_id__in=est_ids,
             ).values("estudiante_id", "evaluacion_id", "nota_obtenida")
             for r in qs_res:
@@ -248,6 +319,71 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                             notas_map[key_m] = val_f
                     except Exception:
                         pass
+
+        notas_man_insumo = {}
+        for eid in est_ids:
+            vm = _extraer_nota_manual_insumo(mapa_t3, eid, insumo_key)
+            if vm is not None:
+                notas_man_insumo[eid] = vm
+
+        if notas_man_insumo or not columnas:
+            col_man_id = f"SABANA_{insumo_key}"
+            columnas.append({
+                "id": col_man_id,
+                "titulo": f"Nota Manual Sabana ({insumo_key})",
+            })
+            for eid, val_m in notas_man_insumo.items():
+                notas_map[(eid, col_man_id)] = val_m
+
+    elif insumo_key == "ACTUACION":
+        AsistModel = modelos.get("registro_asistencia")
+        fechas_curso = []
+        if AsistModel is not None and est_ids:
+            qs_as = AsistModel.objects.filter(estudiante_id__in=est_ids).order_by("fecha", "id")
+            fechas_set = set()
+            for reg in qs_as:
+                if reg.fecha and reg.fecha not in fechas_set:
+                    fechas_set.add(reg.fecha)
+                    fechas_curso.append(reg.fecha)
+                if reg.fecha:
+                    notas_map[(reg.estudiante_id, f"ASIST_{reg.fecha.isoformat()}")] = _nota_desde_estado_asistencia(reg.estado)
+
+            for f_dt in fechas_curso:
+                col_as_id = f"ASIST_{f_dt.isoformat()}"
+                columnas.append({
+                    "id": col_as_id,
+                    "titulo": f"Asist. {f_dt.strftime('%d/%m/%Y')}",
+                })
+                for eid in est_ids:
+                    if (eid, col_as_id) not in notas_map:
+                        notas_map[(eid, col_as_id)] = 0.0
+
+        TareaModel = modelos.get("tarea")
+        EntregaModel = modelos.get("entrega_tarea")
+        if TareaModel is not None:
+            tareas_act_ids = []
+            for t in TareaModel.objects.filter(curso=c_obj).order_by("fecha_limite", "id"):
+                tit = str(t.titulo or "").strip()
+                if not tit or _es_exclusivo_cabrera_nee2_txt(tit):
+                    continue
+                if _coincide_tipo_tarea(t.tipo_tarea, "ACTUACION") or _coincide_tipo_tarea(tit, "ACTUACION"):
+                    tareas_act_ids.append(t.pk)
+                    columnas.append({"id": f"TAREA_{t.pk}", "titulo": tit})
+            if EntregaModel is not None and tareas_act_ids and est_ids:
+                for ent in EntregaModel.objects.filter(tarea_id__in=tareas_act_ids, estudiante_id__in=est_ids).values("estudiante_id", "tarea_id", "nota_calculada"):
+                    if ent["nota_calculada"] is not None:
+                        try:
+                            notas_map[(ent["estudiante_id"], f"TAREA_{ent['tarea_id']}")] = round(float(ent["nota_calculada"]), 2)
+                        except Exception:
+                            pass
+
+        notas_man_act = {eid: _extraer_nota_manual_insumo(mapa_t3, eid, "ACTUACION") for eid in est_ids}
+        notas_man_act = {k: v for k, v in notas_man_act.items() if v is not None}
+        if notas_man_act or not columnas:
+            col_man_id = "SABANA_ACTUACION"
+            columnas.append({"id": col_man_id, "titulo": "Nota Manual Sabana (Actuacion)"})
+            for eid, val_m in notas_man_act.items():
+                notas_map[(eid, col_man_id)] = val_m
 
     else:
         TareaModel = modelos.get("tarea")
@@ -307,32 +443,38 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                         "titulo": f"Pizarra {f_dt.strftime('%d/%m/%Y')}",
                     })
 
-    notas_sabana = _obtener_notas_sabana_fallback(est_ids, insumo_key)
-    if not columnas and notas_sabana:
-        col_fb_id = f"SABANA_{insumo_key}"
-        columnas.append({
-            "id": col_fb_id,
-            "titulo": "Nota Actual en Sabana",
-        })
-        for eid, val_s in notas_sabana.items():
-            notas_map[(eid, col_fb_id)] = val_s
+        notas_man_ins = {eid: _extraer_nota_manual_insumo(mapa_t3, eid, insumo_key) for eid in est_ids}
+        notas_man_ins = {k: v for k, v in notas_man_ins.items() if v is not None}
+        if notas_man_ins or not columnas:
+            col_man_id = f"SABANA_{insumo_key}"
+            etiqueta_man = {
+                "MATERIA": "Materia",
+                "DEBERES": "Deberes",
+                "TALLERES": "Talleres",
+                "LECCION": "Leccion",
+            }.get(insumo_key, insumo_key)
+            columnas.append({
+                "id": col_man_id,
+                "titulo": f"Nota Manual Sabana ({etiqueta_man})",
+            })
+            for eid, val_m in notas_man_ins.items():
+                notas_map[(eid, col_man_id)] = val_m
 
     filas = []
-    num_cols = len(columnas)
     for idx, est in enumerate(estudiantes, start=1):
         celdas = []
-        suma = 0.0
+        vals_calificados = []
         for col in columnas:
             val = notas_map.get((est["id"], col["id"]), None)
             if val is not None:
-                suma += float(val)
+                vals_calificados.append(float(val))
             celdas.append({
                 "col_id": col["id"],
                 "titulo": col["titulo"],
                 "valor": val,
                 "valor_str": f"{val:.2f}".rstrip("0").rstrip(".") if val is not None else "",
             })
-        promedio = round(suma / num_cols, 2) if num_cols > 0 else 0.0
+        promedio = round(sum(vals_calificados) / len(vals_calificados), 2) if vals_calificados else 0.0
         filas.append({
             "num": idx,
             "estudiante_id": est["id"],
@@ -352,31 +494,53 @@ def _construir_matriz_desglose(curso_id, insumo_key):
     }
 
 
-def _sincronizar_promedio_sabana(est_pk, insumo_key, nuevo_prom):
+def _sincronizar_promedio_sabana(est_pk, insumo_key, nuevo_prom, forzar=False):
     try:
         import cursos.tercer_trimestre as _t3
-        if hasattr(_t3, "obtener_notas_manuales_t3"):
-            mapa_t3 = _t3.obtener_notas_manuales_t3([est_pk]) or {}
-            notas_est = mapa_t3.get(est_pk) or mapa_t3.get(str(est_pk)) or {}
-            t3_key_map = {
-                "MATERIA": "MATERIA",
-                "DEBERES": "DEBER",
-                "TALLERES": "TALLER",
-                "ACTUACION": "ACTUACION",
-                "LECCION": "LECCION",
-                "EVALUACION": "EVAL",
-            }
-            k_t3 = t3_key_map.get(insumo_key, insumo_key)
-            if k_t3 in ("MATERIA", "DEBER", "TALLER") or k_t3 in notas_est or insumo_key in notas_est:
-                for fn_name in ("guardar_nota_t3", "actualizar_nota_t3", "registrar_nota_t3"):
-                    fn_save = getattr(_t3, fn_name, None)
-                    if callable(fn_save):
-                        fn_save(
-                            est_pk,
-                            k_t3 if (k_t3 in notas_est or k_t3 in ("MATERIA", "DEBER", "TALLER")) else insumo_key,
-                            nuevo_prom,
-                        )
-                        break
+        t3_key_map = {
+            "MATERIA": "MATERIA",
+            "DEBERES": "DEBER",
+            "TALLERES": "TALLER",
+            "ACTUACION": "ACTUACION",
+            "LECCION": "LECCION",
+            "EVALUACION": "EVAL",
+            "EIS": "EIS",
+        }
+        k_t3 = t3_key_map.get(insumo_key, insumo_key)
+        mapa_t3 = _t3.obtener_notas_manuales_t3([est_pk]) if hasattr(_t3, "obtener_notas_manuales_t3") else {}
+        notas_est = mapa_t3.get(str(int(est_pk))) or mapa_t3.get(int(est_pk)) or {}
+
+        if forzar or k_t3 in notas_est or insumo_key in notas_est or k_t3 in ("MATERIA", "DEBER", "TALLER"):
+            for fn_name in ("guardar_nota_t3", "actualizar_nota_t3", "registrar_nota_t3"):
+                fn_save = getattr(_t3, fn_name, None)
+                if callable(fn_save):
+                    fn_save(est_pk, k_t3, nuevo_prom)
+                    return
+
+            modelos = _obtener_modelos_cursos()
+            EstModel = modelos.get("estudiante")
+            EvalModel = modelos.get("evaluacion")
+            ResEvalModel = modelos.get("resultado_evaluacion")
+            if EstModel and EvalModel and ResEvalModel:
+                est = EstModel.objects.select_related("curso").filter(pk=est_pk).first()
+                if est and est.curso:
+                    titulo_ev = f"[Nota Manual T3] {k_t3}"
+                    ev_obj, _ = EvalModel.objects.get_or_create(
+                        curso=est.curso,
+                        titulo=titulo_ev,
+                        defaults={
+                            "descripcion": f"Registro manual Tercer Trimestre ({k_t3}) - habilitado para ingreso sin internet.",
+                            "enlace_externo": "",
+                        },
+                    )
+                    ResEvalModel.objects.update_or_create(
+                        evaluacion=ev_obj,
+                        estudiante=est,
+                        defaults={
+                            "nota_obtenida": nuevo_prom,
+                            "nota_original": nuevo_prom,
+                        },
+                    )
     except Exception:
         pass
 
@@ -395,8 +559,14 @@ def _guardar_celda_individual(curso_id, insumo_key, estudiante_id, col_id, col_t
 
     if str(col_id).startswith("SABANA_"):
         val_sync = 0.0 if nota_limpia is None else nota_limpia
-        _sincronizar_promedio_sabana(est.pk, insumo_key, val_sync)
-        return True, "Guardado en Sabana", val_sync
+        _sincronizar_promedio_sabana(est.pk, insumo_key, val_sync, forzar=True)
+        matriz = _construir_matriz_desglose(curso_id, insumo_key)
+        nuevo_prom = val_sync
+        for f in matriz["filas"]:
+            if str(f["estudiante_id"]) == str(estudiante_id):
+                nuevo_prom = f["promedio"]
+                break
+        return True, "Guardado en Sabana", nuevo_prom
 
     if str(col_id).startswith("EVAL_"):
         EvalModel = modelos.get("evaluacion")
@@ -427,6 +597,31 @@ def _guardar_celda_individual(curso_id, insumo_key, estudiante_id, col_id, col_t
                 _rellenar_campos_requeridos(ResEvalModel, kwargs_c)
                 ResEvalModel.objects.create(**kwargs_c)
 
+    elif str(col_id).startswith("ASIST_"):
+        AsistModel = modelos.get("registro_asistencia")
+        if AsistModel is None:
+            return False, "Modelo RegistroAsistencia no encontrado", 0.0
+        fecha_iso = str(col_id).replace("ASIST_", "")
+        try:
+            fecha_obj = datetime.date.fromisoformat(fecha_iso)
+        except Exception:
+            return False, "Fecha de asistencia invalida", 0.0
+
+        val_asist = 0.0 if nota_limpia is None else nota_limpia
+        estado_str = _estado_desde_nota_asistencia(val_asist, AsistModel)
+        registro = AsistModel.objects.filter(estudiante=est, fecha=fecha_obj).first()
+        if registro is not None:
+            registro.estado = estado_str
+            registro.save()
+        else:
+            kwargs_a = {
+                "estudiante": est,
+                "fecha": fecha_obj,
+                "estado": estado_str,
+            }
+            _rellenar_campos_requeridos(AsistModel, kwargs_a)
+            AsistModel.objects.create(**kwargs_a)
+
     elif str(col_id).startswith("PIZARRA_"):
         PizarraModel = modelos.get("registro_pizarra")
         if PizarraModel is None:
@@ -442,14 +637,18 @@ def _guardar_celda_individual(curso_id, insumo_key, estudiante_id, col_id, col_t
             if registro is not None:
                 registro.delete()
         else:
+            cuali = "A" if nota_limpia >= 9.0 else ("B" if nota_limpia >= 7.0 else "C")
             if registro is not None:
                 registro.nota_cuanti = nota_limpia
+                if hasattr(registro, "codigo_cuali") and not registro.codigo_cuali:
+                    registro.codigo_cuali = cuali
                 registro.save()
             else:
                 kwargs_p = {
                     "estudiante": est,
                     "fecha": fecha_obj,
                     "nota_cuanti": nota_limpia,
+                    "codigo_cuali": cuali,
                 }
                 _rellenar_campos_requeridos(PizarraModel, kwargs_p)
                 PizarraModel.objects.create(**kwargs_p)
@@ -489,7 +688,7 @@ def _guardar_celda_individual(curso_id, insumo_key, estudiante_id, col_id, col_t
             nuevo_prom = f["promedio"]
             break
 
-    _sincronizar_promedio_sabana(est.pk, insumo_key, nuevo_prom)
+    _sincronizar_promedio_sabana(est.pk, insumo_key, nuevo_prom, forzar=False)
     return True, "Guardado", nuevo_prom
 
 
@@ -506,12 +705,13 @@ def _crear_nueva_columna_actividad(curso_id, insumo_key, titulo_nuevo):
 
     c_obj = curso_sel["obj"]
 
-    if insumo_key == "EVALUACION":
+    if insumo_key in ("EVALUACION", "EIS"):
         EvalModel = modelos.get("evaluacion")
         if EvalModel is None:
             return False, "Modelo Evaluacion no encontrado"
+        tit_final = titulo if (insumo_key != "EIS" or _es_titulo_eis(titulo)) else f"{titulo} (EIS)"
         kwargs = {
-            "titulo": titulo,
+            "titulo": tit_final,
             "curso": c_obj,
         }
         _rellenar_campos_requeridos(EvalModel, kwargs)
@@ -924,7 +1124,7 @@ def vista_desglose_insumos(request):
   <div class="top-bar no-print">
     <div class="titulo-box">
       <h1>&#128202; Desglose Detallado por Insumo y Curso</h1>
-      <p>Visualiza cada m&oacute;dulo o actividad en columnas, edita notas pendientes (sin internet) y descarga el reporte para informar al estudiante.</p>
+      <p>Visualiza cada m&oacute;dulo, asistencia o actividad en columnas, edita notas pendientes (sin internet) y descarga el reporte para informar al estudiante.</p>
     </div>
     <div class="acciones-top">
       <span id="status-sync-desglose" class="estado-guardado">&#128994; Listo</span>
