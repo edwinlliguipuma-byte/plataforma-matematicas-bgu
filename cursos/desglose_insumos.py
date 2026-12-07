@@ -54,37 +54,6 @@ def _get_field_names(model):
     return {f.name for f in model._meta.get_fields() if hasattr(f, "attname")}
 
 
-def _obtener_modelos_cursos():
-    modelos = {"modulos_ia": []}
-    try:
-        app_models = list(apps.get_app_config("cursos").get_models())
-    except Exception:
-        app_models = []
-
-    for m in app_models:
-        mname = m.__name__.lower()
-        if "estudiante" in mname or "alumno" in mname:
-            modelos["estudiante"] = m
-        elif mname in ("curso", "cursomateria", "paralelo"):
-            modelos.setdefault("curso", m)
-        elif "evaluaciononline" in mname or "resultadoevaluacion" in mname:
-            modelos["eval_online"] = m
-        elif "moduloia" in mname or "evaluacionia" in mname:
-            modelos["modulos_ia"].append(m)
-        elif mname in ("tarea", "actividad"):
-            modelos["tarea"] = m
-        elif "notatarea" in mname or "entregatarea" in mname or "calificaciontarea" in mname:
-            modelos["nota_tarea"] = m
-
-    EstModel = modelos.get("estudiante")
-    if EstModel is not None and "curso" in _get_field_names(EstModel):
-        f_curso = EstModel._meta.get_field("curso")
-        if getattr(f_curso, "is_relation", False) and getattr(f_curso, "related_model", None):
-            modelos["curso"] = f_curso.related_model
-
-    return modelos
-
-
 def _fk_field_to(model, target_model):
     if not model or not target_model:
         return None
@@ -127,9 +96,9 @@ def _find_title_field(model):
         for f in model._meta.get_fields():
             internal = getattr(f, "get_internal_type", lambda: "")()
             if (
-                internal == "CharField"
+                internal in ("CharField", "TextField")
                 and not getattr(f, "primary_key", False)
-                and f.name not in ("cedula", "estado", "tipo", "categoria", "curso")
+                and f.name not in ("cedula", "estado", "tipo", "categoria", "curso", "insumo")
             ):
                 return f.name
     return None
@@ -137,10 +106,64 @@ def _find_title_field(model):
 
 def _find_tipo_field(model):
     fnames = _get_field_names(model)
-    for p in ("tipo", "categoria", "insumo", "tipo_actividad", "tipo_tarea"):
+    for p in ("tipo", "insumo", "categoria", "tipo_actividad", "tipo_tarea", "componente"):
         if p in fnames:
             return p
     return None
+
+
+def _obtener_modelos_cursos():
+    modelos = {"modulos_ia": [], "otros_modelos": []}
+    try:
+        app_models = list(apps.get_app_config("cursos").get_models())
+    except Exception:
+        app_models = []
+
+    modelos["otros_modelos"] = app_models
+
+    for m in app_models:
+        mname = m.__name__.lower()
+        if "estudiante" in mname or "alumno" in mname:
+            modelos["estudiante"] = m
+        elif mname in ("curso", "cursomateria", "paralelo"):
+            modelos.setdefault("curso", m)
+        elif "evaluaciononline" in mname or "resultadoevaluacion" in mname:
+            modelos["eval_online"] = m
+        elif "moduloia" in mname or "evaluacionia" in mname:
+            modelos["modulos_ia"].append(m)
+        elif "notatarea" in mname or "entregatarea" in mname or "calificaciontarea" in mname or "notaactividad" in mname:
+            modelos["nota_tarea"] = m
+        elif "tarea" in mname or "actividad" in mname:
+            modelos.setdefault("tarea", m)
+
+    EstModel = modelos.get("estudiante")
+    if EstModel is not None and "curso" in _get_field_names(EstModel):
+        f_curso = EstModel._meta.get_field("curso")
+        if getattr(f_curso, "is_relation", False) and getattr(f_curso, "related_model", None):
+            modelos["curso"] = f_curso.related_model
+
+    if EstModel is not None:
+        for m in app_models:
+            fk_e = _fk_field_to(m, EstModel)
+            sc_f = _find_score_field(m)
+            if not fk_e or not sc_f:
+                continue
+            mname = m.__name__.lower()
+            if "eval" in mname or "modulo" in mname or "prueba" in mname:
+                modelos.setdefault("eval_online", m)
+            else:
+                parent_act = None
+                for f in m._meta.get_fields():
+                    if getattr(f, "many_to_one", False):
+                        rel_m = getattr(f, "related_model", None)
+                        if rel_m and rel_m != EstModel and rel_m != modelos.get("curso"):
+                            parent_act = rel_m
+                            break
+                if parent_act is not None:
+                    modelos.setdefault("nota_tarea", m)
+                    modelos.setdefault("tarea", parent_act)
+
+    return modelos
 
 
 def _listar_cursos(modelos):
@@ -174,6 +197,34 @@ def _listar_cursos(modelos):
     return cursos
 
 
+def _extraer_nombre_estudiante(est_obj):
+    for k in ("apellidos_nombres", "nombre_completo", "nombres_completos", "nombre"):
+        val = getattr(est_obj, k, None)
+        if val and str(val).strip() and not str(val).strip().lower().startswith("estudiante "):
+            return str(val).strip()
+
+    ap = str(getattr(est_obj, "apellidos", "") or getattr(est_obj, "apellido", "") or "").strip()
+    nom = str(getattr(est_obj, "nombres", "") or "").strip()
+    if ap or nom:
+        return f"{ap} {nom}".strip()
+
+    user_obj = getattr(est_obj, "user", None) or getattr(est_obj, "usuario", None)
+    if user_obj is not None:
+        u_last = str(getattr(user_obj, "last_name", "") or "").strip()
+        u_first = str(getattr(user_obj, "first_name", "") or "").strip()
+        if u_last or u_first:
+            return f"{u_last} {u_first}".strip()
+        u_name = str(getattr(user_obj, "username", "") or "").strip()
+        if u_name:
+            return u_name
+
+    s_obj = str(est_obj).strip()
+    if s_obj and s_obj != f"{est_obj.__class__.__name__} object ({est_obj.pk})":
+        return s_obj
+
+    return f"Estudiante {est_obj.pk}"
+
+
 def _estudiantes_de_curso(modelos, curso_info):
     EstModel = modelos.get("estudiante")
     if EstModel is None or not curso_info:
@@ -182,41 +233,27 @@ def _estudiantes_de_curso(modelos, curso_info):
     c_obj = curso_info.get("obj")
     cid = curso_info.get("id")
 
-    wanted = ["pk"]
-    for cand in (
-        "apellidos_nombres", "nombre_completo", "nombres_completos",
-        "apellidos", "nombres", "cedula", "identificacion",
-        "retirado", "es_retirado", "esta_retirado", "inactivo", "estado", "curso",
-    ):
-        if cand in fnames and cand not in wanted:
-            wanted.append(cand)
-
     qs = EstModel.objects.all()
+    if "user" in fnames:
+        qs = qs.select_related("user")
+    elif "usuario" in fnames:
+        qs = qs.select_related("usuario")
+
     if hasattr(c_obj, "pk"):
         qs = qs.filter(curso=c_obj)
     elif "curso" in fnames:
         qs = qs.filter(curso=cid)
 
     activos = []
-    for row in qs.values(*wanted):
-        if any(bool(row.get(flag)) for flag in ("retirado", "es_retirado", "esta_retirado", "inactivo")):
+    for est_obj in qs:
+        if any(bool(getattr(est_obj, flag, False)) for flag in ("retirado", "es_retirado", "esta_retirado", "inactivo")):
             continue
-        if "RETIRAD" in _norm_txt(row.get("estado", "")):
+        if "RETIRAD" in _norm_txt(getattr(est_obj, "estado", "")):
             continue
 
-        pk_val = row["pk"]
-        nombre = ""
-        for k in ("apellidos_nombres", "nombre_completo", "nombres_completos"):
-            if row.get(k) and str(row[k]).strip():
-                nombre = str(row[k]).strip()
-                break
-        if not nombre:
-            ap = str(row.get("apellidos") or "").strip()
-            nom = str(row.get("nombres") or "").strip()
-            nombre = f"{ap} {nom}".strip() or f"Estudiante {pk_val}"
-
-        cedula = str(row.get("cedula") or row.get("identificacion") or "").strip()
-        activos.append({"id": pk_val, "nombre": nombre, "cedula": cedula})
+        nombre = _extraer_nombre_estudiante(est_obj)
+        cedula = str(getattr(est_obj, "cedula", "") or getattr(est_obj, "identificacion", "") or "").strip()
+        activos.append({"id": est_obj.pk, "nombre": nombre, "cedula": cedula})
 
     activos.sort(key=lambda x: _norm_txt(x["nombre"]))
     return activos
@@ -288,6 +325,39 @@ def _filtrar_qs_por_curso(qs, model, curso_sel, CursoModel):
     if m2m_curso and hasattr(c_obj, "pk"):
         return qs.filter(Q(**{m2m_curso: c_obj}) | Q(**{f"{m2m_curso}__isnull": True})).distinct(), False
     return qs, False
+
+
+def _obtener_notas_sabana_fallback(est_ids, insumo_key):
+    notas_est = {}
+    if not est_ids:
+        return notas_est
+    try:
+        import cursos.tercer_trimestre as _t3
+        if hasattr(_t3, "obtener_notas_manuales_t3"):
+            mapa = _t3.obtener_notas_manuales_t3(est_ids) or {}
+            key_candidates = {
+                "MATERIA": ("MATERIA", "CUADERNO"),
+                "DEBERES": ("DEBER", "DEBERES"),
+                "TALLERES": ("TALLER", "TALLERES"),
+                "ACTUACION": ("ACTUACION",),
+                "LECCION": ("LECCION", "PIZARRA"),
+                "EVALUACION": ("EVAL", "EVALUACION"),
+            }.get(insumo_key, (insumo_key,))
+
+            for eid in est_ids:
+                row = mapa.get(eid) or mapa.get(str(eid)) or {}
+                if not isinstance(row, dict):
+                    continue
+                for kc in key_candidates:
+                    if kc in row and row[kc] is not None and str(row[kc]).strip() != "":
+                        try:
+                            notas_est[eid] = round(float(row[kc]), 2)
+                            break
+                        except Exception:
+                            pass
+    except Exception:
+        pass
+    return notas_est
 
 
 def _construir_matriz_desglose(curso_id, insumo_key):
@@ -424,7 +494,7 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                     c_txt = row_t.get("curso", "") if has_text_curso else ""
                     if not _pertenece_a_curso_texto(c_txt, tit, curso_sel["nombre"], todos_cursos_nombres):
                         continue
-                tipo_val = row_t.get(tipo_f, "") if tipo_f else tit
+                tipo_val = row_t.get(tipo_f, "") if tipo_f else ""
                 if _coincide_tipo_tarea(tipo_val, insumo_key) or _coincide_tipo_tarea(tit, insumo_key):
                     tid = row_t["pk"]
                     tareas_ids.append(tid)
@@ -451,6 +521,16 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                             notas_map[(eid, f"TAREA_{tid}")] = round(float(val_raw), 2)
                         except Exception:
                             pass
+
+    notas_sabana = _obtener_notas_sabana_fallback(est_ids, insumo_key)
+    if not columnas and notas_sabana:
+        col_fb_id = f"SABANA_{insumo_key}"
+        columnas.append({
+            "id": col_fb_id,
+            "titulo": "Nota Actual en Sabana",
+        })
+        for eid, val_s in notas_sabana.items():
+            notas_map[(eid, col_fb_id)] = val_s
 
     filas = []
     num_cols = len(columnas)
@@ -487,6 +567,35 @@ def _construir_matriz_desglose(curso_id, insumo_key):
     }
 
 
+def _sincronizar_promedio_sabana(est_pk, insumo_key, nuevo_prom):
+    try:
+        import cursos.tercer_trimestre as _t3
+        if hasattr(_t3, "obtener_notas_manuales_t3"):
+            mapa_t3 = _t3.obtener_notas_manuales_t3([est_pk]) or {}
+            notas_est = mapa_t3.get(est_pk) or mapa_t3.get(str(est_pk)) or {}
+            t3_key_map = {
+                "MATERIA": "MATERIA",
+                "DEBERES": "DEBER",
+                "TALLERES": "TALLER",
+                "ACTUACION": "ACTUACION",
+                "LECCION": "LECCION",
+                "EVALUACION": "EVAL",
+            }
+            k_t3 = t3_key_map.get(insumo_key, insumo_key)
+            if k_t3 in ("MATERIA", "DEBER", "TALLER") or k_t3 in notas_est or insumo_key in notas_est:
+                for fn_name in ("guardar_nota_t3", "actualizar_nota_t3", "registrar_nota_t3"):
+                    fn_save = getattr(_t3, fn_name, None)
+                    if callable(fn_save):
+                        fn_save(
+                            est_pk,
+                            k_t3 if (k_t3 in notas_est or k_t3 in ("MATERIA", "DEBER", "TALLER")) else insumo_key,
+                            nuevo_prom,
+                        )
+                        break
+    except Exception:
+        pass
+
+
 def _guardar_celda_individual(curso_id, insumo_key, estudiante_id, col_id, col_titulo, nota_val):
     modelos = _obtener_modelos_cursos()
     EstModel = modelos.get("estudiante")
@@ -498,6 +607,11 @@ def _guardar_celda_individual(curso_id, insumo_key, estudiante_id, col_id, col_t
         return False, "Estudiante no encontrado", 0.0
 
     nota_limpia = None if nota_val is None else max(0.0, min(10.0, round(float(nota_val), 2)))
+
+    if str(col_id).startswith("SABANA_"):
+        val_sync = 0.0 if nota_limpia is None else nota_limpia
+        _sincronizar_promedio_sabana(est.pk, insumo_key, val_sync)
+        return True, "Guardado en Sabana", val_sync
 
     if insumo_key == "EVALUACION":
         EvalOnline = modelos.get("eval_online")
@@ -589,33 +703,7 @@ def _guardar_celda_individual(curso_id, insumo_key, estudiante_id, col_id, col_t
             nuevo_prom = f["promedio"]
             break
 
-    try:
-        import cursos.tercer_trimestre as _t3
-        if hasattr(_t3, "obtener_notas_manuales_t3"):
-            mapa_t3 = _t3.obtener_notas_manuales_t3([est.pk]) or {}
-            notas_est = mapa_t3.get(est.pk) or mapa_t3.get(str(est.pk)) or {}
-            t3_key_map = {
-                "MATERIA": "MATERIA",
-                "DEBERES": "DEBER",
-                "TALLERES": "TALLER",
-                "ACTUACION": "ACTUACION",
-                "LECCION": "LECCION",
-                "EVALUACION": "EVAL",
-            }
-            k_t3 = t3_key_map.get(insumo_key, insumo_key)
-            if k_t3 in ("MATERIA", "DEBER", "TALLER") or k_t3 in notas_est or insumo_key in notas_est:
-                for fn_name in ("guardar_nota_t3", "actualizar_nota_t3", "registrar_nota_t3"):
-                    fn_save = getattr(_t3, fn_name, None)
-                    if callable(fn_save):
-                        fn_save(
-                            est.pk,
-                            k_t3 if (k_t3 in notas_est or k_t3 in ("MATERIA", "DEBER", "TALLER")) else insumo_key,
-                            nuevo_prom,
-                        )
-                        break
-    except Exception:
-        pass
-
+    _sincronizar_promedio_sabana(est.pk, insumo_key, nuevo_prom)
     return True, "Guardado", nuevo_prom
 
 
