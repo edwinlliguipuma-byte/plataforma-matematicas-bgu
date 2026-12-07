@@ -1,3 +1,4 @@
+﻿import base64
 import csv
 import datetime
 import html as html_lib
@@ -9,7 +10,6 @@ import unicodedata
 from urllib.parse import quote
 
 from django.apps import apps
-from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
 from django.utils import timezone
@@ -235,6 +235,33 @@ def _extraer_nota_manual_insumo(mapa_t3, eid, insumo_key):
             except Exception:
                 pass
     return None
+
+
+def _listar_titulos_columnas_por_nivel(modelos, insumo_key):
+    cursos = _listar_cursos(modelos)
+    titulos_2do = []
+    titulos_3ro = []
+    vistos_2 = set()
+    vistos_3 = set()
+
+    for c in cursos:
+        c_norm = _norm_curso(c["nombre"])
+        es_2do = c_norm.startswith("2") or "2DO" in c_norm or "SEGUNDO" in c_norm
+        es_3ro = c_norm.startswith("3") or "3RO" in c_norm or "3ERO" in c_norm or "TERCER" in c_norm
+        mat = _construir_matriz_desglose(c["id"], insumo_key)
+        for col in mat["columnas"]:
+            t = str(col["titulo"] or "").strip()
+            t_key = _norm_txt(t)
+            if not t:
+                continue
+            if es_2do and t_key not in vistos_2:
+                vistos_2.add(t_key)
+                titulos_2do.append(t)
+            if es_3ro and t_key not in vistos_3:
+                vistos_3.add(t_key)
+                titulos_3ro.append(t)
+
+    return titulos_2do, titulos_3ro
 
 
 def _construir_matriz_desglose(curso_id, insumo_key):
@@ -545,6 +572,130 @@ def _sincronizar_promedio_sabana(est_pk, insumo_key, nuevo_prom, forzar=False):
         pass
 
 
+def _escribir_nota_en_columna_bd(modelos, est, col_id, nota_limpia):
+    if str(col_id).startswith("SABANA_"):
+        return True
+
+    if str(col_id).startswith("EVAL_"):
+        EvalModel = modelos.get("evaluacion")
+        ResEvalModel = modelos.get("resultado_evaluacion")
+        if EvalModel is None or ResEvalModel is None:
+            return False
+
+        eval_pk = str(col_id).replace("EVAL_", "")
+        ev_obj = EvalModel.objects.filter(pk=eval_pk).first()
+        if ev_obj is None:
+            return False
+
+        qs_reg = ResEvalModel.objects.filter(estudiante=est, evaluacion=ev_obj).order_by("-nota_obtenida", "-id")
+        registro = qs_reg.first()
+        if nota_limpia is None:
+            qs_reg.delete()
+        else:
+            if registro is not None:
+                registro.nota_obtenida = nota_limpia
+                registro.save()
+            else:
+                kwargs_c = {
+                    "estudiante": est,
+                    "evaluacion": ev_obj,
+                    "nota_obtenida": nota_limpia,
+                    "entregado_atrasado": False,
+                }
+                _rellenar_campos_requeridos(ResEvalModel, kwargs_c)
+                ResEvalModel.objects.create(**kwargs_c)
+        return True
+
+    if str(col_id).startswith("ASIST_"):
+        AsistModel = modelos.get("registro_asistencia")
+        if AsistModel is None:
+            return False
+        fecha_iso = str(col_id).replace("ASIST_", "")
+        try:
+            fecha_obj = datetime.date.fromisoformat(fecha_iso)
+        except Exception:
+            return False
+
+        val_asist = 0.0 if nota_limpia is None else nota_limpia
+        estado_str = _estado_desde_nota_asistencia(val_asist, AsistModel)
+        registro = AsistModel.objects.filter(estudiante=est, fecha=fecha_obj).first()
+        if registro is not None:
+            registro.estado = estado_str
+            registro.save()
+        else:
+            kwargs_a = {
+                "estudiante": est,
+                "fecha": fecha_obj,
+                "estado": estado_str,
+            }
+            _rellenar_campos_requeridos(AsistModel, kwargs_a)
+            AsistModel.objects.create(**kwargs_a)
+        return True
+
+    if str(col_id).startswith("PIZARRA_"):
+        PizarraModel = modelos.get("registro_pizarra")
+        if PizarraModel is None:
+            return False
+        fecha_iso = str(col_id).replace("PIZARRA_", "")
+        try:
+            fecha_obj = datetime.date.fromisoformat(fecha_iso)
+        except Exception:
+            return False
+
+        registro = PizarraModel.objects.filter(estudiante=est, fecha=fecha_obj).first()
+        if nota_limpia is None:
+            if registro is not None:
+                registro.delete()
+        else:
+            cuali = "A" if nota_limpia >= 9.0 else ("B" if nota_limpia >= 7.0 else "C")
+            if registro is not None:
+                registro.nota_cuanti = nota_limpia
+                if hasattr(registro, "codigo_cuali") and not registro.codigo_cuali:
+                    registro.codigo_cuali = cuali
+                registro.save()
+            else:
+                kwargs_p = {
+                    "estudiante": est,
+                    "fecha": fecha_obj,
+                    "nota_cuanti": nota_limpia,
+                    "codigo_cuali": cuali,
+                }
+                _rellenar_campos_requeridos(PizarraModel, kwargs_p)
+                PizarraModel.objects.create(**kwargs_p)
+        return True
+
+    if str(col_id).startswith("TAREA_"):
+        TareaModel = modelos.get("tarea")
+        EntregaModel = modelos.get("entrega_tarea")
+        if TareaModel is None or EntregaModel is None:
+            return False
+
+        tarea_pk = str(col_id).replace("TAREA_", "")
+        tarea = TareaModel.objects.filter(pk=tarea_pk).first()
+        if tarea is None:
+            return False
+
+        qs_ent = EntregaModel.objects.filter(estudiante=est, tarea=tarea).order_by("-nota_calculada", "-id")
+        registro = qs_ent.first()
+        if nota_limpia is None:
+            qs_ent.delete()
+        else:
+            if registro is not None:
+                registro.nota_calculada = nota_limpia
+                registro.save()
+            else:
+                kwargs_t = {
+                    "estudiante": est,
+                    "tarea": tarea,
+                    "nota_calculada": nota_limpia,
+                }
+                _rellenar_campos_requeridos(EntregaModel, kwargs_t)
+                EntregaModel.objects.create(**kwargs_t)
+        return True
+
+    return False
+
+
 def _guardar_celda_individual(curso_id, insumo_key, estudiante_id, col_id, col_titulo, nota_val):
     modelos = _obtener_modelos_cursos()
     EstModel = modelos.get("estudiante")
@@ -568,118 +719,9 @@ def _guardar_celda_individual(curso_id, insumo_key, estudiante_id, col_id, col_t
                 break
         return True, "Guardado en Sabana", nuevo_prom
 
-    if str(col_id).startswith("EVAL_"):
-        EvalModel = modelos.get("evaluacion")
-        ResEvalModel = modelos.get("resultado_evaluacion")
-        if EvalModel is None or ResEvalModel is None:
-            return False, "Modelos Evaluacion/ResultadoEvaluacion no encontrados", 0.0
-
-        eval_pk = str(col_id).replace("EVAL_", "")
-        ev_obj = EvalModel.objects.filter(pk=eval_pk).first()
-        if ev_obj is None:
-            return False, "Evaluacion no encontrada", 0.0
-
-        qs_reg = ResEvalModel.objects.filter(estudiante=est, evaluacion=ev_obj).order_by("-nota_obtenida", "-id")
-        registro = qs_reg.first()
-        if nota_limpia is None:
-            qs_reg.delete()
-        else:
-            if registro is not None:
-                registro.nota_obtenida = nota_limpia
-                registro.save()
-            else:
-                kwargs_c = {
-                    "estudiante": est,
-                    "evaluacion": ev_obj,
-                    "nota_obtenida": nota_limpia,
-                    "entregado_atrasado": False,
-                }
-                _rellenar_campos_requeridos(ResEvalModel, kwargs_c)
-                ResEvalModel.objects.create(**kwargs_c)
-
-    elif str(col_id).startswith("ASIST_"):
-        AsistModel = modelos.get("registro_asistencia")
-        if AsistModel is None:
-            return False, "Modelo RegistroAsistencia no encontrado", 0.0
-        fecha_iso = str(col_id).replace("ASIST_", "")
-        try:
-            fecha_obj = datetime.date.fromisoformat(fecha_iso)
-        except Exception:
-            return False, "Fecha de asistencia invalida", 0.0
-
-        val_asist = 0.0 if nota_limpia is None else nota_limpia
-        estado_str = _estado_desde_nota_asistencia(val_asist, AsistModel)
-        registro = AsistModel.objects.filter(estudiante=est, fecha=fecha_obj).first()
-        if registro is not None:
-            registro.estado = estado_str
-            registro.save()
-        else:
-            kwargs_a = {
-                "estudiante": est,
-                "fecha": fecha_obj,
-                "estado": estado_str,
-            }
-            _rellenar_campos_requeridos(AsistModel, kwargs_a)
-            AsistModel.objects.create(**kwargs_a)
-
-    elif str(col_id).startswith("PIZARRA_"):
-        PizarraModel = modelos.get("registro_pizarra")
-        if PizarraModel is None:
-            return False, "Modelo RegistroPizarra no encontrado", 0.0
-        fecha_iso = str(col_id).replace("PIZARRA_", "")
-        try:
-            fecha_obj = datetime.date.fromisoformat(fecha_iso)
-        except Exception:
-            return False, "Fecha de pizarra invalida", 0.0
-
-        registro = PizarraModel.objects.filter(estudiante=est, fecha=fecha_obj).first()
-        if nota_limpia is None:
-            if registro is not None:
-                registro.delete()
-        else:
-            cuali = "A" if nota_limpia >= 9.0 else ("B" if nota_limpia >= 7.0 else "C")
-            if registro is not None:
-                registro.nota_cuanti = nota_limpia
-                if hasattr(registro, "codigo_cuali") and not registro.codigo_cuali:
-                    registro.codigo_cuali = cuali
-                registro.save()
-            else:
-                kwargs_p = {
-                    "estudiante": est,
-                    "fecha": fecha_obj,
-                    "nota_cuanti": nota_limpia,
-                    "codigo_cuali": cuali,
-                }
-                _rellenar_campos_requeridos(PizarraModel, kwargs_p)
-                PizarraModel.objects.create(**kwargs_p)
-
-    elif str(col_id).startswith("TAREA_"):
-        TareaModel = modelos.get("tarea")
-        EntregaModel = modelos.get("entrega_tarea")
-        if TareaModel is None or EntregaModel is None:
-            return False, "Modelos Tarea/EntregaTarea no encontrados", 0.0
-
-        tarea_pk = str(col_id).replace("TAREA_", "")
-        tarea = TareaModel.objects.filter(pk=tarea_pk).first()
-        if tarea is None:
-            return False, "Tarea no encontrada", 0.0
-
-        qs_ent = EntregaModel.objects.filter(estudiante=est, tarea=tarea).order_by("-nota_calculada", "-id")
-        registro = qs_ent.first()
-        if nota_limpia is None:
-            qs_ent.delete()
-        else:
-            if registro is not None:
-                registro.nota_calculada = nota_limpia
-                registro.save()
-            else:
-                kwargs_t = {
-                    "estudiante": est,
-                    "tarea": tarea,
-                    "nota_calculada": nota_limpia,
-                }
-                _rellenar_campos_requeridos(EntregaModel, kwargs_t)
-                EntregaModel.objects.create(**kwargs_t)
+    ok_bd = _escribir_nota_en_columna_bd(modelos, est, col_id, nota_limpia)
+    if not ok_bd:
+        return False, "No se pudo guardar en la actividad seleccionada", 0.0
 
     matriz = _construir_matriz_desglose(curso_id, insumo_key)
     nuevo_prom = 0.0
@@ -690,6 +732,340 @@ def _guardar_celda_individual(curso_id, insumo_key, estudiante_id, col_id, col_t
 
     _sincronizar_promedio_sabana(est.pk, insumo_key, nuevo_prom, forzar=False)
     return True, "Guardado", nuevo_prom
+
+
+def _parsear_filas_tabular(raw_bytes, filename):
+    fname = str(filename or "").lower()
+    rows = []
+    if fname.endswith(".xlsx") and raw_bytes:
+        import openpyxl
+        wb = openpyxl.load_workbook(io.BytesIO(raw_bytes), data_only=True)
+        ws = wb.active
+        for r in ws.iter_rows(values_only=True):
+            rows.append(["" if v is None else str(v).strip() for v in r])
+        return rows
+
+    txt = ""
+    for enc in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
+        try:
+            txt = raw_bytes.decode(enc)
+            break
+        except Exception:
+            pass
+    if not txt:
+        return []
+
+    lines = [l for l in txt.splitlines() if l.strip()]
+    if not lines:
+        return []
+
+    sample = "\n".join(lines[:10])
+    delim = "\t" if "\t" in sample else (";" if sample.count(";") > sample.count(",") else ",")
+    reader = csv.reader(lines, delimiter=delim)
+    for r in reader:
+        rows.append([str(c or "").strip() for c in r])
+    return rows
+
+
+def _extraer_nota_sobre_10(celda_raw):
+    s = str(celda_raw or "").strip()
+    if not s:
+        return None
+    m_frac = re.search(r"(\d+(?:[.,]\d+)?)\s*/\s*(\d+(?:[.,]\d+)?)", s)
+    if m_frac:
+        try:
+            num = float(m_frac.group(1).replace(",", "."))
+            den = float(m_frac.group(2).replace(",", "."))
+            if den > 0:
+                val10 = (num / den) * 10.0
+                return max(0.0, min(10.0, round(val10, 2)))
+        except Exception:
+            return None
+    s_clean = re.sub(r"[^0-9.,]", "", s)
+    if not s_clean:
+        return None
+    try:
+        val = float(s_clean.replace(",", "."))
+        if val > 10.0 and val <= 20.0:
+            val = (val / 20.0) * 10.0
+        return max(0.0, min(10.0, round(val, 2)))
+    except Exception:
+        return None
+
+
+def _extraer_cedula_y_nombre(celda_raw):
+    s = str(celda_raw or "").strip()
+    if not s:
+        return "", ""
+    m_ced = re.search(r"\b(\d{9,10})\b", s)
+    ced = ""
+    if m_ced:
+        ced = m_ced.group(1)
+        if len(ced) == 9:
+            ced = "0" + ced
+    nom = re.sub(r"\b\d{9,10}\b\s*[-:|]?\s*", "", s).strip()
+    return ced, nom
+
+
+def _importar_lote_sheets(insumo_key, titulo_2do, titulo_3ro, modo_intentos, fuentes):
+    modelos = _obtener_modelos_cursos()
+    EstModel = modelos.get("estudiante")
+    if EstModel is None:
+        return False, "Modelo EstudiantePerfil no encontrado", {}
+
+    if not titulo_2do and not titulo_3ro:
+        return False, "Selecciona al menos una evaluacion destino (para 2do BGU o 3ro BGU).", {}
+
+    qs_est = EstModel.objects.select_related("user", "curso").filter(retirado=False).exclude(apellidos_nombres__icontains="PRUEBA DOCENTE")
+    by_cedula = {}
+    by_exact_name = {}
+    all_ests = []
+
+    for est in qs_est:
+        nom = str(est.apellidos_nombres or "").strip()
+        if not nom and est.user_id:
+            nom = f"{est.user.last_name} {est.user.first_name}".strip() or est.user.username
+        ced = re.sub(r"\D", "", str(est.cedula or ""))
+        if len(ced) == 9:
+            ced = "0" + ced
+        c_nombre = str(getattr(est.curso, "nombre", "") or "")
+        c_norm = _norm_curso(c_nombre)
+        nivel = "2DO" if (c_norm.startswith("2") or "2DO" in c_norm or "SEGUNDO" in c_norm) else (
+            "3RO" if (c_norm.startswith("3") or "3RO" in c_norm or "3ERO" in c_norm or "TERCER" in c_norm) else "OTRO"
+        )
+        info = {
+            "obj": est,
+            "id": est.pk,
+            "curso_id": str(est.curso_id or ""),
+            "curso_nombre": c_nombre,
+            "curso_norm": c_norm,
+            "nivel": nivel,
+            "nombre": nom,
+            "nombre_norm": _norm_txt(nom),
+            "tokens": set(_norm_txt(nom).split()),
+        }
+        all_ests.append(info)
+        if ced:
+            by_cedula[ced] = info
+        if info["nombre_norm"]:
+            by_exact_name[info["nombre_norm"]] = info
+
+    def _filtrar_por_curso_hint(candidatos, curso_hint):
+        if not curso_hint:
+            return candidatos
+        c_hint = _norm_curso(curso_hint)
+        sub = list(candidatos)
+        if any(k in c_hint for k in ("2DO", "SEGUNDO")):
+            sub2 = [c for c in sub if c["nivel"] == "2DO"]
+            if sub2:
+                sub = sub2
+        elif any(k in c_hint for k in ("3RO", "3ER", "TERCER")):
+            sub3 = [c for c in sub if c["nivel"] == "3RO"]
+            if sub3:
+                sub = sub3
+        if "INFORMATICA" in c_hint:
+            sub_i = [c for c in sub if "INFORMATICA" in c["curso_norm"]]
+            if sub_i:
+                sub = sub_i
+        elif "CONTABILIDAD" in c_hint:
+            sub_c = [c for c in sub if "CONTABILIDAD" in c["curso_norm"]]
+            if sub_c:
+                sub = sub_c
+        for letra in ("A", "B", "C", "D"):
+            if re.search(rf"(^|\s){letra}(\s|$)", c_hint):
+                sub_l = [c for c in sub if re.search(rf"(^|\s){letra}(\s|$)", c["curso_norm"])]
+                if sub_l:
+                    sub = sub_l
+                break
+        return sub
+
+    def _buscar_est(ced_row, nom_row, curso_hint):
+        if ced_row and ced_row in by_cedula:
+            return by_cedula[ced_row]
+        n_norm = _norm_txt(nom_row)
+        if not n_norm:
+            return None
+        if n_norm in by_exact_name:
+            return by_exact_name[n_norm]
+        toks = set(n_norm.split())
+        if len(toks) < 2:
+            return None
+
+        candidatos = [
+            e_info for e_info in all_ests
+            if toks.issubset(e_info["tokens"]) or e_info["tokens"].issubset(toks)
+        ]
+        if len(candidatos) == 1:
+            return candidatos[0]
+        if len(candidatos) > 1:
+            filtrados = _filtrar_por_curso_hint(candidatos, curso_hint)
+            if len(filtrados) == 1:
+                return filtrados[0]
+
+        if curso_hint:
+            pool = _filtrar_por_curso_hint(all_ests, curso_hint)
+            min_match = 3 if len(toks) >= 3 else 2
+            parciales = [e_info for e_info in pool if len(toks.intersection(e_info["tokens"])) >= min_match]
+            if len(parciales) == 1:
+                return parciales[0]
+
+        return None
+
+    notas_por_est = {}
+    no_encontrados = []
+    filas_leidas = 0
+
+    for fuente in fuentes:
+        raw_bytes = fuente.get("raw_bytes", b"")
+        filename = fuente.get("filename", "datos.csv")
+        rows = _parsear_filas_tabular(raw_bytes, filename)
+        if not rows:
+            continue
+
+        idx_nombre = None
+        idx_cedula = None
+        idx_nota = None
+        idx_curso = None
+        idx_esp = None
+        start_row = 0
+
+        first_norm = [_norm_txt(c) for c in rows[0]]
+        has_header = any(
+            any(k in cell for k in ("APELLIDO", "NOMBRE", "ESTUDIANTE", "NOTA", "CEDULA", "PUNTAJE"))
+            for cell in first_norm
+        )
+        if has_header:
+            start_row = 1
+            for i, h in enumerate(first_norm):
+                if "CEDULA" in h:
+                    idx_cedula = i
+                elif any(k in h for k in ("APELLIDO", "NOMBRE", "ESTUDIANTE")):
+                    idx_nombre = i
+                elif any(k in h for k in ("NOTA", "CALIFICACION", "PUNTAJE", "SCORE")):
+                    idx_nota = i
+                elif "CURSO" in h or "PARALELO" in h:
+                    idx_curso = i
+                elif "ESPECIALIDAD" in h or "FIGURA" in h:
+                    idx_esp = i
+
+        if idx_nombre is None or idx_nota is None:
+            for r in rows[start_row:start_row + 15]:
+                for i, val in enumerate(r):
+                    v_str = str(val or "").strip()
+                    if not v_str:
+                        continue
+                    if idx_nota is None and re.search(r"^\d+(?:[.,]\d+)?\s*/\s*\d+(?:[.,]\d+)?$", v_str):
+                        idx_nota = i
+                    elif idx_nombre is None and re.search(r"[A-Za-z\u00C0-\u017F]{3,}", v_str):
+                        v_up = _norm_txt(v_str)
+                        if not any(d in v_up for d in ("LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES", "SABADO", "DOMINGO", "BACHILLERATO", "INFORMATICA", "CONTABILIDAD", "CIENCIAS")):
+                            idx_nombre = i
+
+        if (idx_nombre is None and idx_cedula is None) or idx_nota is None:
+            continue
+
+        for r in rows[start_row:]:
+            if len(r) <= idx_nota:
+                continue
+            nota_val = _extraer_nota_sobre_10(r[idx_nota])
+            if nota_val is None:
+                continue
+
+            raw_ced = r[idx_cedula] if (idx_cedula is not None and len(r) > idx_cedula) else ""
+            raw_nom = r[idx_nombre] if (idx_nombre is not None and len(r) > idx_nombre) else ""
+            ced_1, nom_1 = _extraer_cedula_y_nombre(raw_ced)
+            ced_2, nom_2 = _extraer_cedula_y_nombre(raw_nom)
+            ced_final = ced_1 or ced_2
+            nom_final = nom_2 or nom_1
+
+            if not ced_final and not nom_final:
+                continue
+            filas_leidas += 1
+
+            curso_hint = ""
+            if idx_esp is not None and len(r) > idx_esp:
+                curso_hint += f" {r[idx_esp]}"
+            if idx_curso is not None and len(r) > idx_curso:
+                curso_hint += f" {r[idx_curso]}"
+
+            est_match = _buscar_est(ced_final, nom_final, curso_hint)
+            if not est_match:
+                etiqueta = f"{ced_final} - {nom_final}".strip(" -")
+                if etiqueta and etiqueta not in no_encontrados:
+                    no_encontrados.append(etiqueta)
+                continue
+
+            eid = est_match["id"]
+            if eid not in notas_por_est:
+                notas_por_est[eid] = {"est_info": est_match, "nota": nota_val}
+            else:
+                if modo_intentos == "last":
+                    notas_por_est[eid]["nota"] = nota_val
+                else:
+                    if nota_val > notas_por_est[eid]["nota"]:
+                        notas_por_est[eid]["nota"] = nota_val
+
+    if not notas_por_est:
+        return False, f"Se leyeron {filas_leidas} registros con nota, pero ninguno coincidio con estudiantes activos.", {
+            "no_encontrados": no_encontrados[:15],
+        }
+
+    tit_2_norm = _norm_txt(titulo_2do)
+    tit_3_norm = _norm_txt(titulo_3ro)
+    col_por_curso = {}
+    cursos_involucrados = {v["est_info"]["curso_id"] for v in notas_por_est.values() if v["est_info"]["curso_id"]}
+
+    for cid in cursos_involucrados:
+        mat_c = _construir_matriz_desglose(cid, insumo_key)
+        c_nombre = mat_c["curso_sel"]["nombre"] if mat_c["curso_sel"] else ""
+        c_norm = _norm_curso(c_nombre)
+        es_2do = c_norm.startswith("2") or "2DO" in c_norm or "SEGUNDO" in c_norm
+        es_3ro = c_norm.startswith("3") or "3RO" in c_norm or "3ERO" in c_norm or "TERCER" in c_norm
+
+        objetivo = tit_2_norm if es_2do else (tit_3_norm if es_3ro else (tit_3_norm or tit_2_norm))
+        if not objetivo:
+            continue
+        col_match = next((c["id"] for c in mat_c["columnas"] if _norm_txt(c["titulo"]) == objetivo), None)
+        if col_match:
+            col_por_curso[cid] = col_match
+
+    actualizados = 0
+    cursos_actualizados = set()
+    sin_columna_en_curso = set()
+
+    for eid, item in notas_por_est.items():
+        est_info = item["est_info"]
+        est_obj = est_info["obj"]
+        cid = est_info["curso_id"]
+        target_col_id = col_por_curso.get(cid)
+        if not target_col_id:
+            sin_columna_en_curso.add(est_info["curso_nombre"] or cid)
+            continue
+
+        nota_f = item["nota"]
+        if str(target_col_id).startswith("SABANA_"):
+            _sincronizar_promedio_sabana(est_obj.pk, insumo_key, nota_f, forzar=True)
+            actualizados += 1
+            cursos_actualizados.add(est_info["curso_nombre"])
+        else:
+            if _escribir_nota_en_columna_bd(modelos, est_obj, target_col_id, nota_f):
+                actualizados += 1
+                cursos_actualizados.add(est_info["curso_nombre"])
+
+    for cid in cursos_involucrados:
+        if cid not in col_por_curso:
+            continue
+        mat_upd = _construir_matriz_desglose(cid, insumo_key)
+        for f in mat_upd["filas"]:
+            if int(f["estudiante_id"]) in notas_por_est:
+                _sincronizar_promedio_sabana(int(f["estudiante_id"]), insumo_key, f["promedio"], forzar=False)
+
+    return True, f"Se subieron {actualizados} notas automaticamente a sus cursos.", {
+        "actualizados": actualizados,
+        "cursos_actualizados": sorted(cursos_actualizados),
+        "sin_columna_en_curso": sorted(sin_columna_en_curso),
+        "no_encontrados": no_encontrados[:15],
+    }
 
 
 def _crear_nueva_columna_actividad(curso_id, insumo_key, titulo_nuevo):
@@ -755,6 +1131,43 @@ def api_guardar_nota_desglose(request):
     if accion == "crear_columna":
         ok, msg = _crear_nueva_columna_actividad(curso_id, insumo_key, data.get("titulo", ""))
         return JsonResponse({"ok": ok, "error": "" if ok else msg})
+
+    if accion == "importar_notas":
+        titulo_2do = data.get("titulo_2do", "")
+        titulo_3ro = data.get("titulo_3ro", "")
+        modo_intentos = data.get("modo_intentos", "max")
+        archivos = data.get("archivos") or []
+        texto_pegado = data.get("texto_pegado", "")
+
+        fuentes = []
+        for a in archivos:
+            b64 = a.get("file_b64", "")
+            if b64:
+                try:
+                    fuentes.append({
+                        "filename": a.get("filename", "archivo.csv"),
+                        "raw_bytes": base64.b64decode(b64),
+                    })
+                except Exception:
+                    pass
+        if str(texto_pegado or "").strip():
+            fuentes.append({
+                "filename": "pegado.tsv",
+                "raw_bytes": str(texto_pegado).encode("utf-8"),
+            })
+
+        if not fuentes:
+            return JsonResponse({"ok": False, "error": "Sube al menos un archivo (.csv o .xlsx) o pega las filas."}, status=400)
+
+        ok, msg, detalle = _importar_lote_sheets(
+            insumo_key, titulo_2do, titulo_3ro, modo_intentos, fuentes
+        )
+        return JsonResponse({
+            "ok": ok,
+            "mensaje": msg,
+            "error": "" if ok else msg,
+            "detalle": detalle,
+        })
 
     est_id = data.get("estudiante_id")
     col_id = data.get("col_id", "")
@@ -909,6 +1322,8 @@ def vista_desglose_insumos(request):
             insumo_key = "EVALUACION"
 
         matriz = _construir_matriz_desglose(curso_id, insumo_key)
+        modelos = _obtener_modelos_cursos()
+        titulos_2do, titulos_3ro = _listar_titulos_columnas_por_nivel(modelos, insumo_key)
     except Exception:
         err_txt = html_lib.escape(traceback.format_exc())
         return HttpResponse(
@@ -931,6 +1346,16 @@ def vista_desglose_insumos(request):
         f'{"selected" if str(c["id"]) == str(curso_sel_id) else ""}>'
         f'{html_lib.escape(str(c["nombre"]))}</option>'
         for c in matriz["cursos"]
+    )
+    options_2do = '<option value="">-- No subir 2do BGU --</option>' + "".join(
+        f'<option value="{html_lib.escape(t, quote=True)}">{html_lib.escape(t)}</option>'
+        for t in titulos_2do
+    )
+    options_3ro = '<option value="">-- No subir 3ro BGU --</option>' + "".join(
+        f'<option value="{html_lib.escape(t, quote=True)}" '
+        f'{"selected" if "MONOMIOS-1" in _norm_txt(t) else ""}>'
+        f'{html_lib.escape(t)}</option>'
+        for t in titulos_3ro
     )
     tabs_insumos = "".join(
         f'<a href="?curso={curso_sel_q}&insumo={ins["key"]}" '
@@ -1024,6 +1449,8 @@ def vista_desglose_insumos(request):
   .btn-lock {{ background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: rgba(245, 158, 11, 0.5); }}
   .btn-lock.abierto {{ background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border-color: #10b981; }}
   .btn-nueva {{ background: #2563eb; color: #fff; }}
+  .btn-import {{ background: #7c3aed; color: #fff; box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.35); }}
+  .btn-import:hover {{ background: #6d28d9; }}
   .btn-excel {{ background: #059669; color: #fff; }}
   .btn-print {{ background: #0284c7; color: #fff; }}
   .filtros-card {{
@@ -1102,6 +1529,31 @@ def vista_desglose_insumos(request):
   .estado-guardado {{ font-size: 12.5px; font-weight: 700; color: #34d399; }}
   .solo-impresion {{ display: none; }}
 
+  .modal-bg {{
+    display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.84);
+    z-index: 9999; align-items: center; justify-content: center; padding: 16px;
+  }}
+  .modal-bg.abierto {{ display: flex; }}
+  .modal-card {{
+    background: #0f172a; border: 1px solid #334155; border-radius: 16px;
+    width: 100%; max-width: 650px; padding: 20px 24px; color: #f8fafc;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65); max-height: 92vh; overflow-y: auto;
+  }}
+  .modal-card h2 {{ margin: 0 0 6px 0; font-size: 18px; color: #a78bfa; }}
+  .modal-card p {{ margin: 0 0 14px 0; font-size: 13px; color: #cbd5e1; line-height: 1.45; }}
+  .bloque-nivel {{
+    background: #020617; border: 1px solid #1e293b; border-radius: 12px;
+    padding: 12px 14px; margin-bottom: 12px;
+  }}
+  .bloque-nivel h3 {{ margin: 0 0 8px 0; font-size: 14px; color: #38bdf8; }}
+  .campo-modal {{ margin-bottom: 10px; }}
+  .campo-modal label {{ display: block; font-size: 12.5px; font-weight: 700; color: #cbd5e1; margin-bottom: 4px; }}
+  .campo-modal select, .campo-modal input[type="file"], .campo-modal textarea {{
+    width: 100%; background: #0f172a; color: #f8fafc; border: 1px solid #334155;
+    border-radius: 9px; padding: 8px 10px; font-size: 13px;
+  }}
+  .modal-btns {{ display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }}
+
   @media print {{
     body {{ background: #fff !important; color: #000 !important; padding: 0; }}
     .no-print {{ display: none !important; }}
@@ -1124,14 +1576,15 @@ def vista_desglose_insumos(request):
   <div class="top-bar no-print">
     <div class="titulo-box">
       <h1>&#128202; Desglose Detallado por Insumo y Curso</h1>
-      <p>Visualiza cada m&oacute;dulo, asistencia o actividad en columnas, edita notas pendientes (sin internet) y descarga el reporte para informar al estudiante.</p>
+      <p>Visualiza cada m&oacute;dulo, asistencia o actividad en columnas, carga notas de 2dos y 3eros BGU y sincroniza con la S&aacute;bana.</p>
     </div>
     <div class="acciones-top">
       <span id="status-sync-desglose" class="estado-guardado">&#128994; Listo</span>
-      <button type="button" id="btn-toggle-lock-desglose" class="btn btn-lock">&#128274; Edici&oacute;n bloqueada (Clic para ingresar notas)</button>
-      <button type="button" id="btn-nueva-col-desglose" class="btn btn-nueva">+ Nueva Columna / Actividad</button>
-      <a href="/docente/desglose-insumos/exportar/?curso={curso_sel_q}&insumo={insumo_key}" class="btn btn-excel">&#128190; Guardar Excel del Curso</a>
-      <button type="button" onclick="window.print()" class="btn btn-print">&#128424; Imprimir / PDF Estudiantes</button>
+      <button type="button" id="btn-abrir-import-desglose" class="btn btn-import">&#128229; Cargar Notas (2dos y 3eros BGU)</button>
+      <button type="button" id="btn-toggle-lock-desglose" class="btn btn-lock">&#128274; Edici&oacute;n bloqueada</button>
+      <button type="button" id="btn-nueva-col-desglose" class="btn btn-nueva">+ Nueva Columna</button>
+      <a href="/docente/desglose-insumos/exportar/?curso={curso_sel_q}&insumo={insumo_key}" class="btn btn-excel">&#128190; Excel</a>
+      <button type="button" onclick="window.print()" class="btn btn-print">&#128424; Imprimir / PDF</button>
       <a href="{html_lib.escape(url_panel, quote=True)}" class="btn btn-volver">&larr; Volver a S&aacute;bana</a>
     </div>
   </div>
@@ -1165,6 +1618,59 @@ def vista_desglose_insumos(request):
         {cuerpo_tabla}
       </tbody>
     </table>
+  </div>
+
+  <div id="modal-import-sheets" class="modal-bg no-print">
+    <div class="modal-card">
+      <h2>&#128229; Cargar Evaluaciones de 2dos y 3eros BGU</h2>
+      <p>Sube los archivos descargados de Google Sheets (<code>ACTIV-3ERO BGU</code> y <code>actividades-2do-BGU</code>). El sistema reconoce autom&aacute;ticamente a cada estudiante, convierte las notas de <strong>/20 a /10</strong> en 2do BGU y las coloca en su curso y paralelo exacto.</p>
+
+      <div class="bloque-nivel">
+        <h3>&#128313; 3RO BGU (Contabilidad e Inform&aacute;tica A, B, C)</h3>
+        <div class="campo-modal">
+          <label for="imp-col-3ro">Evaluaci&oacute;n de 3ro BGU donde se guardar&aacute;n:</label>
+          <select id="imp-col-3ro">
+            {options_3ro}
+          </select>
+        </div>
+        <div class="campo-modal" style="margin-bottom:0;">
+          <label for="imp-file-3ro">Archivo de Google Sheets de 3ro BGU (.csv o .xlsx):</label>
+          <input type="file" id="imp-file-3ro" accept=".csv,.xlsx,.txt,.tsv">
+        </div>
+      </div>
+
+      <div class="bloque-nivel">
+        <h3>&#128312; 2DO BGU (Contabilidad e Inform&aacute;tica A, B, C &mdash; convierte /20 a /10 autom&aacute;tico)</h3>
+        <div class="campo-modal">
+          <label for="imp-col-2do">Evaluaci&oacute;n de 2do BGU donde se guardar&aacute;n:</label>
+          <select id="imp-col-2do">
+            {options_2do}
+          </select>
+        </div>
+        <div class="campo-modal" style="margin-bottom:0;">
+          <label for="imp-file-2do">Archivo de Google Sheets de 2do BGU (.csv o .xlsx):</label>
+          <input type="file" id="imp-file-2do" accept=".csv,.xlsx,.txt,.tsv">
+        </div>
+      </div>
+
+      <div class="campo-modal">
+        <label for="imp-modo">Si un estudiante rindi&oacute; varias veces:</label>
+        <select id="imp-modo">
+          <option value="max" selected>Guardar su nota m&aacute;s alta (Recomendado)</option>
+          <option value="last">Guardar su &uacute;ltimo intento</option>
+        </select>
+      </div>
+
+      <div class="campo-modal">
+        <label for="imp-texto">Opcional: pegar filas copiadas directo de Google Sheets (Ctrl+V):</label>
+        <textarea id="imp-texto" rows="3" placeholder="Pega aqui si copiaste filas directo de la hoja..."></textarea>
+      </div>
+
+      <div class="modal-btns">
+        <button type="button" id="btn-cerrar-import" class="btn btn-volver">Cancelar</button>
+        <button type="button" id="btn-procesar-import" class="btn btn-import">&#9989; Subir y Repartir Notas Autom&aacute;tico</button>
+      </div>
+    </div>
   </div>
 
 <script>
@@ -1220,10 +1726,10 @@ def vista_desglose_insumos(request):
       }});
       if (edicionActiva) {{
         btnLock.classList.add("abierto");
-        btnLock.innerHTML = "&#128275; Edici&oacute;n ACTIVA (Clic para bloquear)";
+        btnLock.innerHTML = "&#128275; Edici&oacute;n ACTIVA";
       }} else {{
         btnLock.classList.remove("abierto");
-        btnLock.innerHTML = "&#128274; Edici&oacute;n bloqueada (Clic para ingresar notas)";
+        btnLock.innerHTML = "&#128274; Edici&oacute;n bloqueada";
       }}
     }});
   }}
@@ -1352,6 +1858,103 @@ def vista_desglose_insumos(request):
         }}
       }} catch (e) {{
         alert("Error de conexion al crear la columna.");
+      }}
+    }});
+  }}
+
+  const modalImp = document.getElementById("modal-import-sheets");
+  const btnAbrirImp = document.getElementById("btn-abrir-import-desglose");
+  const btnCerrarImp = document.getElementById("btn-cerrar-import");
+  const btnProcImp = document.getElementById("btn-procesar-import");
+
+  if (btnAbrirImp && modalImp) {{
+    btnAbrirImp.addEventListener("click", () => modalImp.classList.add("abierto"));
+  }}
+  if (btnCerrarImp && modalImp) {{
+    btnCerrarImp.addEventListener("click", () => modalImp.classList.remove("abierto"));
+  }}
+
+  function leerArchivoB64(fileObj) {{
+    return new Promise((resolve) => {{
+      if (!fileObj) return resolve(null);
+      const reader = new FileReader();
+      reader.onload = () => {{
+        const res = String(reader.result || "");
+        const idx = res.indexOf(",");
+        resolve({{
+          filename: fileObj.name,
+          file_b64: idx >= 0 ? res.slice(idx + 1) : ""
+        }});
+      }};
+      reader.readAsDataURL(fileObj);
+    }});
+  }}
+
+  if (btnProcImp) {{
+    btnProcImp.addEventListener("click", async function() {{
+      const titulo3ro = document.getElementById("imp-col-3ro").value;
+      const titulo2do = document.getElementById("imp-col-2do").value;
+      const modo = document.getElementById("imp-modo").value;
+      const f3Input = document.getElementById("imp-file-3ro");
+      const f2Input = document.getElementById("imp-file-2do");
+      const textoPegado = document.getElementById("imp-texto").value;
+
+      const f3Obj = f3Input && f3Input.files && f3Input.files[0] ? f3Input.files[0] : null;
+      const f2Obj = f2Input && f2Input.files && f2Input.files[0] ? f2Input.files[0] : null;
+
+      if (!titulo3ro && !titulo2do) {{
+        alert("Selecciona al menos una evaluacion (de 3ro BGU o de 2do BGU).");
+        return;
+      }}
+      if (!f3Obj && !f2Obj && !textoPegado.trim()) {{
+        alert("Sube el archivo de 3ro BGU, el de 2do BGU, o pega las filas.");
+        return;
+      }}
+
+      btnProcImp.disabled = true;
+      btnProcImp.textContent = "Subiendo y repartiendo notas...";
+      setStatus("Subiendo notas...", "#fbbf24");
+
+      const archivos = [];
+      const a3 = await leerArchivoB64(f3Obj);
+      if (a3) archivos.push(a3);
+      const a2 = await leerArchivoB64(f2Obj);
+      if (a2) archivos.push(a2);
+
+      try {{
+        const resp = await fetch("/docente/desglose-insumos/guardar/", {{
+          method: "POST",
+          headers: {{ "Content-Type": "application/json" }},
+          body: JSON.stringify({{
+            accion: "importar_notas",
+            curso_id: CURSO_ID,
+            insumo: INSUMO_KEY,
+            titulo_3ro: titulo3ro,
+            titulo_2do: titulo2do,
+            modo_intentos: modo,
+            archivos: archivos,
+            texto_pegado: textoPegado
+          }})
+        }});
+        const data = await resp.json();
+        if (data && data.ok) {{
+          const det = data.detalle || {{}};
+          const cursosTxt = (det.cursos_actualizados || []).join("\n- ");
+          const noEnc = (det.no_encontrados || []);
+          let resumen = data.mensaje;
+          if (cursosTxt) resumen += "\n\nCursos actualizados:\n- " + cursosTxt;
+          if (noEnc.length > 0) resumen += "\n\nNombres no encontrados (" + noEnc.length + "):\n" + noEnc.slice(0, 8).join("\n");
+          alert(resumen);
+          window.location.reload();
+        }} else {{
+          alert(data.error || "No se pudieron subir las notas.");
+          btnProcImp.disabled = false;
+          btnProcImp.innerHTML = "&#9989; Subir y Repartir Notas Autom&aacute;tico";
+        }}
+      }} catch (e) {{
+        alert("Error de conexion al subir.");
+        btnProcImp.disabled = false;
+        btnProcImp.innerHTML = "&#9989; Subir y Repartir Notas Autom&aacute;tico";
       }}
     }});
   }}
