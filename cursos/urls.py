@@ -188,3 +188,153 @@ def _instalar_wrapper_esquela_t3():
             urlpatterns[idx].callback = _envolver_panel_conteo_esquela(cb)
 
 _instalar_wrapper_esquela_t3()
+
+
+# === ENLACE EXCLUSIVO POR MODULO IA (?solo=1) ===
+def _instalar_wrapper_solo_modulo():
+    import re as _re_sm
+    from django.shortcuts import redirect as _dj_redirect
+
+    def _inyectar_ui_solo_modulo(html_str, es_vista_solo, mod_id_actual):
+        js_helper = r"""
+<script>
+(function() {
+  const params = new URLSearchParams(window.location.search);
+  const esSolo = params.get("solo") === "1";
+
+  function copiarTextoClip(url, btn) {
+    const okMsg = () => {
+      const orig = btn.innerHTML;
+      btn.innerHTML = "&#9989; Enlace &uacute;nico copiado";
+      btn.style.background = "#059669";
+      btn.style.color = "#ffffff";
+      setTimeout(() => { btn.innerHTML = orig; btn.style.background = ""; btn.style.color = ""; }, 2200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(okMsg).catch(() => {
+        window.prompt("Copia este enlace exclusivo del modulo:", url);
+      });
+    } else {
+      window.prompt("Copia este enlace exclusivo del modulo:", url);
+    }
+  }
+
+  if (!esSolo) {
+    const links = Array.from(document.querySelectorAll("a[href]"));
+    const vistos = new Set();
+    links.forEach(a => {
+      const href = a.getAttribute("href") || "";
+      const m = href.match(/(?:modulo[^/]*\/(\d+)|[?&](?:modulo|modulo_id|id)=(\d+))/i);
+      if (!m) return;
+      const contenedor = a.closest("tr, li, .card, .modulo-card, div[class*='rounded'], div[class*='border']") || a.parentElement;
+      if (!contenedor || vistos.has(contenedor)) return;
+      vistos.add(contenedor);
+
+      const urlObj = new URL(a.href, window.location.origin);
+      urlObj.searchParams.set("solo", "1");
+      const urlUnica = urlObj.toString();
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.innerHTML = "&#128279; Copiar link (solo este m&oacute;dulo)";
+      btn.style.cssText = "margin-left:8px;margin-top:6px;padding:5px 10px;border-radius:8px;border:1px solid #38bdf8;background:rgba(14,165,233,0.18);color:#7dd3fc;font-size:12px;font-weight:700;cursor:pointer;";
+      btn.addEventListener("click", function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        copiarTextoClip(urlUnica, btn);
+      });
+      contenedor.appendChild(btn);
+    });
+
+    const mActual = window.location.pathname.match(/modulo[^/]*\/(\d+)/i);
+    if (mActual && !document.getElementById("btn-copiar-link-unico-actual")) {
+      const urlObj = new URL(window.location.href);
+      urlObj.searchParams.set("solo", "1");
+      const barra = document.createElement("div");
+      barra.style.cssText = "position:sticky;top:8px;z-index:999;margin:8px auto;max-width:780px;padding:8px 14px;border-radius:10px;background:#0f172a;border:1px solid #38bdf8;display:flex;justify-content:space-between;align-items:center;gap:10px;color:#e2e8f0;font-size:13px;";
+      barra.innerHTML = "<span>&#128204; Comparte solo este tema con tus estudiantes:</span>";
+      const btnTop = document.createElement("button");
+      btnTop.id = "btn-copiar-link-unico-actual";
+      btnTop.type = "button";
+      btnTop.innerHTML = "&#128279; Copiar enlace &uacute;nico de este m&oacute;dulo";
+      btnTop.style.cssText = "padding:6px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:700;cursor:pointer;";
+      btnTop.addEventListener("click", function() { copiarTextoClip(urlObj.toString(), btnTop); });
+      barra.appendChild(btnTop);
+      document.body.insertBefore(barra, document.body.firstChild);
+    }
+  } else {
+    const modActual = (window.location.pathname.match(/modulo[^/]*\/(\d+)/i) || [])[1] || "";
+    document.querySelectorAll("a[href]").forEach(a => {
+      const href = a.getAttribute("href") || "";
+      if (/modulo|portal|estudiante|inicio|volver|lista/i.test(href)) {
+        if (modActual && href.includes("/" + modActual)) return;
+        a.style.display = "none";
+      }
+    });
+  }
+})();
+</script>
+"""
+        if "btn-copiar-link-unico-actual" in html_str:
+            return html_str
+        if "</body>" in html_str.lower():
+            return _re_sm.sub(r"(</body>)", js_helper + "\n\\1", html_str, count=1, flags=_re_sm.IGNORECASE)
+        return html_str + js_helper
+
+    def _envolver_vista_modulo(orig_view):
+        if getattr(orig_view, "_solo_mod_wrapped", False):
+            return orig_view
+
+        def _vista_filtrada(request, *args, **kwargs):
+            es_docente = bool(getattr(request, "user", None) and request.user.is_authenticated and (
+                getattr(request.user, "is_staff", False)
+                or getattr(request.user, "is_superuser", False)
+                or hasattr(request.user, "docente")
+            ))
+            ruta_actual = request.path or ""
+            m_ruta = _re_sm.search(r"modulo[^/]*/(\d+)", ruta_actual, flags=_re_sm.IGNORECASE)
+            mod_id_url = m_ruta.group(1) if m_ruta else (request.GET.get("solo_modulo") or request.GET.get("modulo_id") or "")
+
+            if not es_docente:
+                if request.GET.get("solo") == "1" and mod_id_url:
+                    request.session["solo_modulo_id"] = str(mod_id_url)
+                    request.session["solo_modulo_path"] = f"{ruta_actual}?solo=1"
+                elif request.GET.get("solo_modulo"):
+                    mid = str(request.GET.get("solo_modulo"))
+                    request.session["solo_modulo_id"] = mid
+                    request.session["solo_modulo_path"] = f"/modulo-ia/{mid}/?solo=1"
+
+                solo_id = request.session.get("solo_modulo_id")
+                solo_path = request.session.get("solo_modulo_path")
+                if solo_id and solo_path:
+                    if mod_id_url and str(mod_id_url) != str(solo_id):
+                        return _dj_redirect(solo_path)
+                    if not mod_id_url and any(k in ruta_actual.lower() for k in ("portal", "estudiante", "modulo")):
+                        if "login" not in ruta_actual.lower() and "salir" not in ruta_actual.lower():
+                            return _dj_redirect(solo_path)
+
+            resp = orig_view(request, *args, **kwargs)
+            if hasattr(resp, "render") and callable(resp.render) and not getattr(resp, "is_rendered", True):
+                resp.render()
+            ctype = str(resp.get("Content-Type", "")) if hasattr(resp, "get") else ""
+            if "text/html" in ctype and getattr(resp, "content", None):
+                try:
+                    decoded = resp.content.decode("utf-8")
+                    updated = _inyectar_ui_solo_modulo(decoded, request.GET.get("solo") == "1", mod_id_url)
+                    resp.content = updated.encode("utf-8")
+                    if "Content-Length" in resp:
+                        resp["Content-Length"] = len(resp.content)
+                except Exception:
+                    pass
+            return resp
+
+        _vista_filtrada._solo_mod_wrapped = True
+        return _vista_filtrada
+
+    for idx, pattern in enumerate(urlpatterns):
+        ruta = str(getattr(getattr(pattern, "pattern", None), "_route", "") or getattr(pattern, "pattern", "")).lower()
+        cb = getattr(pattern, "callback", None)
+        if cb and any(k in ruta for k in ("modulo", "portal", "estudiante")):
+            urlpatterns[idx].callback = _envolver_vista_modulo(cb)
+
+_instalar_wrapper_solo_modulo()
