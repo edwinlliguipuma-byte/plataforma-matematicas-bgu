@@ -1,11 +1,14 @@
-import datetime
+import csv
+import html as html_lib
 import io
 import json
 import re
 import unicodedata
+from urllib.parse import quote
 
 from django.apps import apps
 from django.http import HttpResponse, JsonResponse
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
@@ -18,6 +21,12 @@ def _norm_txt(txt):
     )
 
 
+def _norm_curso(txt):
+    s = _norm_txt(txt)
+    s = s.replace("'", " ").replace('"', " ").replace("-", " ")
+    return " ".join(s.split())
+
+
 def _es_docente_autorizado(user):
     if not user or not getattr(user, "is_authenticated", False):
         return False
@@ -28,39 +37,17 @@ def _es_docente_autorizado(user):
     )
 
 
-def _es_retirado_est(est):
-    if est is None:
-        return True
-    for attr in ("retirado", "es_retirado", "esta_retirado", "inactivo"):
-        if getattr(est, attr, False):
-            return True
-    estado = _norm_txt(getattr(est, "estado", ""))
-    return "RETIRAD" in estado
-
-
-def _nombre_est(est):
-    for attr in ("apellidos_nombres", "nombre_completo", "nombres_completos"):
-        val = getattr(est, attr, None)
-        if val and str(val).strip():
-            return str(val).strip()
-    ap = str(getattr(est, "apellidos", "") or "").strip()
-    nom = str(getattr(est, "nombres", "") or "").strip()
-    if ap or nom:
-        return f"{ap} {nom}".strip()
-    return str(est)
-
-
-def _cedula_est(est):
-    for attr in ("cedula", "identificacion", "dni", "ci"):
-        val = getattr(est, attr, None)
-        if val:
-            return str(val).strip()
-    return ""
+def _obtener_url_panel_docente():
+    for name in ("panel_docente", "docente", "vista_docente", "sabana_docente"):
+        try:
+            return reverse(name)
+        except Exception:
+            pass
+    return "/docente/"
 
 
 def _obtener_modelos_cursos():
-    """Descubre dinamicamente los modelos de la app 'cursos'."""
-    modelos = {}
+    modelos = {"modulos_ia": []}
     try:
         app_models = list(apps.get_app_config("cursos").get_models())
     except Exception:
@@ -75,15 +62,19 @@ def _obtener_modelos_cursos():
         elif "evaluaciononline" in mname or "resultadoevaluacion" in mname:
             modelos["eval_online"] = m
         elif "moduloia" in mname or "evaluacionia" in mname:
-            modelos.setdefault("modulos_ia", []).append(m)
+            modelos["modulos_ia"].append(m)
         elif mname in ("tarea", "actividad"):
             modelos["tarea"] = m
         elif "notatarea" in mname or "entregatarea" in mname or "calificaciontarea" in mname:
             modelos["nota_tarea"] = m
-        elif "notamanual" in mname or "tercertrimestre" in mname or "notat3" in mname:
-            modelos["nota_t3"] = m
 
     return modelos
+
+
+def _get_field_names(model):
+    if not model:
+        return set()
+    return {f.name for f in model._meta.get_fields() if hasattr(f, "attname")}
 
 
 def _fk_field_to(model, target_model):
@@ -105,42 +96,35 @@ def _m2m_field_to(model, target_model):
 
 
 def _find_score_field(model):
-    if not model:
-        return None
-    preferidos = ("nota", "nota_obtenida", "calificacion", "puntaje", "valor", "score")
-    field_names = [f.name for f in model._meta.get_fields() if hasattr(f, "attname")]
-    for p in preferidos:
-        if p in field_names:
+    fnames = _get_field_names(model)
+    for p in ("nota", "nota_obtenida", "calificacion", "puntaje", "valor", "score"):
+        if p in fnames:
             return p
-    for f in model._meta.get_fields():
-        internal = getattr(f, "get_internal_type", lambda: "")()
-        if internal in ("DecimalField", "FloatField") and f.name != "id":
-            return f.name
+    if model:
+        for f in model._meta.get_fields():
+            internal = getattr(f, "get_internal_type", lambda: "")()
+            if internal in ("DecimalField", "FloatField") and f.name != "id":
+                return f.name
     return None
 
 
 def _find_title_field(model):
-    if not model:
-        return None
-    preferidos = ("titulo", "tema", "nombre", "evaluacion", "evaluacion_online", "actividad", "descripcion")
-    field_names = [f.name for f in model._meta.get_fields() if hasattr(f, "attname")]
-    for p in preferidos:
-        if p in field_names:
+    fnames = _get_field_names(model)
+    for p in ("titulo", "tema", "nombre", "evaluacion", "evaluacion_online", "actividad", "descripcion"):
+        if p in fnames:
             return p
-    for f in model._meta.get_fields():
-        internal = getattr(f, "get_internal_type", lambda: "")()
-        if internal == "CharField" and f.name not in ("id", "cedula", "estado", "tipo", "categoria"):
-            return f.name
+    if model:
+        for f in model._meta.get_fields():
+            internal = getattr(f, "get_internal_type", lambda: "")()
+            if internal == "CharField" and f.name not in ("id", "cedula", "estado", "tipo", "categoria", "curso"):
+                return f.name
     return None
 
 
 def _find_tipo_field(model):
-    if not model:
-        return None
-    preferidos = ("tipo", "categoria", "insumo", "tipo_actividad", "tipo_tarea")
-    field_names = [f.name for f in model._meta.get_fields() if hasattr(f, "attname")]
-    for p in preferidos:
-        if p in field_names:
+    fnames = _get_field_names(model)
+    for p in ("tipo", "categoria", "insumo", "tipo_actividad", "tipo_tarea"):
+        if p in fnames:
             return p
     return None
 
@@ -153,17 +137,21 @@ def _listar_cursos(modelos):
         for c in CursoModel.objects.all():
             cursos.append({"id": str(c.pk), "nombre": str(c), "obj": c})
     elif EstModel is not None:
-        vistos = set()
-        for e in EstModel.objects.all():
-            if _es_retirado_est(e):
-                continue
-            c_val = getattr(e, "curso", None)
-            if c_val is not None:
-                cid = str(getattr(c_val, "pk", c_val))
-                if cid not in vistos:
-                    vistos.add(cid)
-                    cursos.append({"id": cid, "nombre": str(c_val), "obj": c_val})
-    cursos.sort(key=lambda x: x["nombre"])
+        fnames = _get_field_names(EstModel)
+        if "curso" in fnames:
+            vals = (
+                EstModel.objects.exclude(curso__isnull=True)
+                .exclude(curso="")
+                .values_list("curso", flat=True)
+                .distinct()
+            )
+            seen = set()
+            for v in vals:
+                s = str(v).strip()
+                if s and s not in seen:
+                    seen.add(s)
+                    cursos.append({"id": s, "nombre": s, "obj": s})
+    cursos.sort(key=lambda x: _norm_curso(x["nombre"]))
     return cursos
 
 
@@ -171,19 +159,46 @@ def _estudiantes_de_curso(modelos, curso_info):
     EstModel = modelos.get("estudiante")
     if EstModel is None or not curso_info:
         return []
+    fnames = _get_field_names(EstModel)
     c_obj = curso_info.get("obj")
     cid = curso_info.get("id")
+
+    wanted = ["id"]
+    for cand in (
+        "apellidos_nombres", "nombre_completo", "nombres_completos",
+        "apellidos", "nombres", "cedula", "identificacion",
+        "retirado", "es_retirado", "esta_retirado", "inactivo", "estado", "curso",
+    ):
+        if cand in fnames:
+            wanted.append(cand)
+
     qs = EstModel.objects.all()
     if hasattr(c_obj, "pk"):
-        try:
-            qs = EstModel.objects.filter(curso=c_obj)
-        except Exception:
-            qs = [e for e in qs if str(getattr(getattr(e, "curso", None), "pk", "")) == str(cid)]
-    else:
-        qs = [e for e in qs if str(getattr(e, "curso", "")) == str(cid)]
+        qs = qs.filter(curso=c_obj)
+    elif "curso" in fnames:
+        qs = qs.filter(curso=cid)
 
-    activos = [e for e in qs if not _es_retirado_est(e)]
-    activos.sort(key=lambda e: _nombre_est(e))
+    activos = []
+    for row in qs.values(*wanted):
+        if any(bool(row.get(flag)) for flag in ("retirado", "es_retirado", "esta_retirado", "inactivo")):
+            continue
+        if "RETIRAD" in _norm_txt(row.get("estado", "")):
+            continue
+
+        nombre = ""
+        for k in ("apellidos_nombres", "nombre_completo", "nombres_completos"):
+            if row.get(k) and str(row[k]).strip():
+                nombre = str(row[k]).strip()
+                break
+        if not nombre:
+            ap = str(row.get("apellidos") or "").strip()
+            nom = str(row.get("nombres") or "").strip()
+            nombre = f"{ap} {nom}".strip() or f"Estudiante {row['id']}"
+
+        cedula = str(row.get("cedula") or row.get("identificacion") or "").strip()
+        activos.append({"id": row["id"], "nombre": nombre, "cedula": cedula})
+
+    activos.sort(key=lambda x: _norm_txt(x["nombre"]))
     return activos
 
 
@@ -202,7 +217,9 @@ def _coincide_tipo_tarea(tipo_raw, insumo_key):
     if insumo_key == "MATERIA":
         return "MATERIA" in t or "CUADERNO" in t
     if insumo_key == "DEBERES":
-        return "DEBER" in t or ("TAREA" in t and not any(k in t for k in ("MATERIA", "TALLER", "ACTUACION", "LECCION", "PIZARRA", "EVAL")))
+        return "DEBER" in t or (
+            "TAREA" in t and not any(k in t for k in ("MATERIA", "TALLER", "ACTUACION", "LECCION", "PIZARRA", "EVAL"))
+        )
     if insumo_key == "TALLERES":
         return "TALLER" in t
     if insumo_key == "ACTUACION":
@@ -217,6 +234,45 @@ def _es_exclusivo_cabrera_nee2_txt(titulo):
     return any(k in t for k in ("CABRERA", "NEE2", "NEE 2", "NEE-2", "DOUGLAS"))
 
 
+def _pertenece_a_curso_texto(curso_reg, titulo_reg, curso_sel_nombre, todos_cursos_nombres):
+    target_norm = _norm_curso(curso_sel_nombre)
+    if not target_norm:
+        return True
+
+    c_reg_norm = _norm_curso(curso_reg)
+    if c_reg_norm:
+        if c_reg_norm == target_norm:
+            return True
+        otros_norm = [_norm_curso(o) for o in todos_cursos_nombres if _norm_curso(o) != target_norm]
+        if target_norm in c_reg_norm and not any(o and o in c_reg_norm for o in otros_norm):
+            return True
+        return False
+
+    t_norm = _norm_curso(titulo_reg)
+    if not t_norm:
+        return False
+    otros_norm = [_norm_curso(o) for o in todos_cursos_nombres if _norm_curso(o) != target_norm]
+    for otro in otros_norm:
+        if otro and otro in t_norm and target_norm not in t_norm:
+            return False
+    return True
+
+
+def _filtrar_qs_por_curso(qs, model, curso_sel, CursoModel):
+    fnames = _get_field_names(model)
+    c_obj = curso_sel.get("obj")
+    fk_curso = _fk_field_to(model, CursoModel)
+    m2m_curso = _m2m_field_to(model, CursoModel)
+
+    if fk_curso and hasattr(c_obj, "pk"):
+        return qs.filter(**{fk_curso: c_obj}), True
+    if m2m_curso and hasattr(c_obj, "pk"):
+        return qs.filter(**{m2m_curso: c_obj}), True
+    if "curso" in fnames and not hasattr(c_obj, "pk"):
+        return qs.filter(curso__iexact=str(curso_sel["nombre"]).strip()), True
+    return qs, False
+
+
 def _construir_matriz_desglose(curso_id, insumo_key):
     modelos = _obtener_modelos_cursos()
     cursos = _listar_cursos(modelos)
@@ -224,50 +280,49 @@ def _construir_matriz_desglose(curso_id, insumo_key):
         return {"cursos": [], "curso_sel": None, "insumo_sel": insumo_key, "columnas": [], "filas": []}
 
     curso_sel = next((c for c in cursos if c["id"] == str(curso_id)), cursos[0])
+    todos_cursos_nombres = [c["nombre"] for c in cursos]
     estudiantes = _estudiantes_de_curso(modelos, curso_sel)
-    est_ids = [e.pk for e in estudiantes]
+    est_ids = [e["id"] for e in estudiantes]
 
     columnas = []
     notas_map = {}
+    CursoModel = modelos.get("curso")
+    EstModel = modelos.get("estudiante")
 
     if insumo_key == "EVALUACION":
         EvalOnline = modelos.get("eval_online")
         modulos_models = modelos.get("modulos_ia", [])
         cols_by_key = {}
 
-        CursoModel = modelos.get("curso")
         for MModel in modulos_models:
             t_field = _find_title_field(MModel)
             if not t_field:
                 continue
-            fk_curso = _fk_field_to(MModel, CursoModel)
-            m2m_curso = _m2m_field_to(MModel, CursoModel)
-            qs_m = MModel.objects.all()
-            if fk_curso and hasattr(curso_sel["obj"], "pk"):
-                qs_m = qs_m.filter(**{fk_curso: curso_sel["obj"]})
-            elif m2m_curso and hasattr(curso_sel["obj"], "pk"):
-                qs_m = qs_m.filter(**{m2m_curso: curso_sel["obj"]})
+            fnames_m = _get_field_names(MModel)
+            wanted_m = ["id", t_field]
+            if "curso" in fnames_m:
+                wanted_m.append("curso")
 
-            for m_obj in qs_m:
-                tit = str(getattr(m_obj, t_field, "") or "").strip()
+            qs_m, ya_filtrado = _filtrar_qs_por_curso(MModel.objects.all(), MModel, curso_sel, CursoModel)
+            for row_m in qs_m.values(*wanted_m):
+                tit = str(row_m.get(t_field) or "").strip()
                 if not tit or _es_exclusivo_cabrera_nee2_txt(tit):
                     continue
-                ckey = f"MOD_{MModel.__name__}_{m_obj.pk}"
+                if not ya_filtrado:
+                    if not _pertenece_a_curso_texto(row_m.get("curso", ""), tit, curso_sel["nombre"], todos_cursos_nombres):
+                        continue
                 t_norm = _norm_txt(tit)
                 if t_norm not in cols_by_key:
                     cols_by_key[t_norm] = {
-                        "id": ckey,
+                        "id": f"MOD_{MModel.__name__}_{row_m['id']}",
                         "titulo": tit,
-                        "tipo_origen": "modulo_ia",
-                        "model_name": MModel.__name__,
-                        "obj_id": m_obj.pk,
                     }
 
         if EvalOnline is not None and est_ids:
-            EstModel = modelos.get("estudiante")
             fk_est = _fk_field_to(EvalOnline, EstModel) or "estudiante"
             score_f = _find_score_field(EvalOnline) or "nota"
             title_f = _find_title_field(EvalOnline)
+            fnames_eo = _get_field_names(EvalOnline)
 
             fk_mod_field = None
             for MModel in modulos_models:
@@ -276,19 +331,28 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                     fk_mod_field = fk_cand
                     break
 
-            qs_eo = EvalOnline.objects.filter(**{f"{fk_est}__in": est_ids})
-            for eo in qs_eo:
-                eid = getattr(eo, f"{fk_est}_id", None) or getattr(getattr(eo, fk_est, None), "pk", None)
+            wanted_eo = [f"{fk_est}_id", score_f]
+            if title_f and title_f in fnames_eo:
+                wanted_eo.append(title_f)
+            if fk_mod_field:
+                MRel = EvalOnline._meta.get_field(fk_mod_field).related_model
+                m_tf = _find_title_field(MRel)
+                if m_tf:
+                    wanted_eo.append(f"{fk_mod_field}__{m_tf}")
+
+            qs_eo = EvalOnline.objects.filter(**{f"{fk_est}_id__in": est_ids}).values(*wanted_eo)
+            for row_eo in qs_eo:
+                eid = row_eo.get(f"{fk_est}_id")
                 if eid is None:
                     continue
                 tit = ""
-                mod_fk_obj = getattr(eo, fk_mod_field, None) if fk_mod_field else None
-                if mod_fk_obj is not None:
-                    mf_title = _find_title_field(type(mod_fk_obj))
-                    tit = str(getattr(mod_fk_obj, mf_title, "") or str(mod_fk_obj)).strip()
+                if fk_mod_field:
+                    MRel = EvalOnline._meta.get_field(fk_mod_field).related_model
+                    m_tf = _find_title_field(MRel)
+                    if m_tf:
+                        tit = str(row_eo.get(f"{fk_mod_field}__{m_tf}") or "").strip()
                 if not tit and title_f:
-                    raw_t = getattr(eo, title_f, "")
-                    tit = str(raw_t or "").strip()
+                    tit = str(row_eo.get(title_f) or "").strip()
                 if not tit or _es_exclusivo_cabrera_nee2_txt(tit):
                     continue
 
@@ -297,11 +361,9 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                     cols_by_key[t_norm] = {
                         "id": f"EO_TXT_{abs(hash(t_norm))}",
                         "titulo": tit,
-                        "tipo_origen": "eval_online_txt",
-                        "raw_titulo": tit,
                     }
                 col_id = cols_by_key[t_norm]["id"]
-                val_raw = getattr(eo, score_f, None)
+                val_raw = row_eo.get(score_f)
                 if val_raw is not None:
                     try:
                         val_f = round(float(val_raw), 2)
@@ -316,49 +378,49 @@ def _construir_matriz_desglose(curso_id, insumo_key):
     else:
         TareaModel = modelos.get("tarea")
         NotaTareaModel = modelos.get("nota_tarea")
-        CursoModel = modelos.get("curso")
-        EstModel = modelos.get("estudiante")
 
         if TareaModel is not None:
             t_field = _find_title_field(TareaModel) or "titulo"
             tipo_f = _find_tipo_field(TareaModel)
-            fk_curso = _fk_field_to(TareaModel, CursoModel)
-            m2m_curso = _m2m_field_to(TareaModel, CursoModel)
+            fnames_t = _get_field_names(TareaModel)
 
-            qs_t = TareaModel.objects.all()
-            if fk_curso and hasattr(curso_sel["obj"], "pk"):
-                qs_t = qs_t.filter(**{fk_curso: curso_sel["obj"]})
-            elif m2m_curso and hasattr(curso_sel["obj"], "pk"):
-                qs_t = qs_t.filter(**{m2m_curso: curso_sel["obj"]})
+            wanted_t = ["id", t_field]
+            if tipo_f and tipo_f in fnames_t:
+                wanted_t.append(tipo_f)
+            if "curso" in fnames_t:
+                wanted_t.append("curso")
 
-            tareas_filtradas = []
-            for t_obj in qs_t:
-                tit = str(getattr(t_obj, t_field, "") or "").strip()
+            qs_t, ya_filtrado = _filtrar_qs_por_curso(TareaModel.objects.all(), TareaModel, curso_sel, CursoModel)
+            tareas_ids = []
+            for row_t in qs_t.values(*wanted_t):
+                tit = str(row_t.get(t_field) or "").strip()
                 if not tit or _es_exclusivo_cabrera_nee2_txt(tit):
                     continue
-                tipo_val = getattr(t_obj, tipo_f, "") if tipo_f else tit
+                if not ya_filtrado:
+                    if not _pertenece_a_curso_texto(row_t.get("curso", ""), tit, curso_sel["nombre"], todos_cursos_nombres):
+                        continue
+                tipo_val = row_t.get(tipo_f, "") if tipo_f else tit
                 if _coincide_tipo_tarea(tipo_val, insumo_key) or _coincide_tipo_tarea(tit, insumo_key):
-                    tareas_filtradas.append(t_obj)
+                    tid = row_t["id"]
+                    tareas_ids.append(tid)
                     columnas.append({
-                        "id": f"TAREA_{t_obj.pk}",
+                        "id": f"TAREA_{tid}",
                         "titulo": tit,
-                        "tipo_origen": "tarea",
-                        "tarea_id": t_obj.pk,
                     })
 
-            if NotaTareaModel is not None and tareas_filtradas and est_ids:
+            if NotaTareaModel is not None and tareas_ids and est_ids:
                 fk_est = _fk_field_to(NotaTareaModel, EstModel) or "estudiante"
                 fk_tar = _fk_field_to(NotaTareaModel, TareaModel) or "tarea"
                 score_f = _find_score_field(NotaTareaModel) or "nota"
-                t_ids = [t.pk for t in tareas_filtradas]
 
                 qs_nt = NotaTareaModel.objects.filter(
-                    **{f"{fk_est}__in": est_ids, f"{fk_tar}__in": t_ids}
-                )
-                for nt in qs_nt:
-                    eid = getattr(nt, f"{fk_est}_id", None)
-                    tid = getattr(nt, f"{fk_tar}_id", None)
-                    val_raw = getattr(nt, score_f, None)
+                    **{f"{fk_est}_id__in": est_ids, f"{fk_tar}_id__in": tareas_ids}
+                ).values(f"{fk_est}_id", f"{fk_tar}_id", score_f)
+
+                for row_nt in qs_nt:
+                    eid = row_nt.get(f"{fk_est}_id")
+                    tid = row_nt.get(f"{fk_tar}_id")
+                    val_raw = row_nt.get(score_f)
                     if eid is not None and tid is not None and val_raw is not None:
                         try:
                             notas_map[(eid, f"TAREA_{tid}")] = round(float(val_raw), 2)
@@ -371,7 +433,7 @@ def _construir_matriz_desglose(curso_id, insumo_key):
         celdas = []
         suma = 0.0
         for col in columnas:
-            val = notas_map.get((est.pk, col["id"]), None)
+            val = notas_map.get((est["id"], col["id"]), None)
             if val is not None:
                 suma += float(val)
             celdas.append({
@@ -383,9 +445,9 @@ def _construir_matriz_desglose(curso_id, insumo_key):
         promedio = round(suma / num_cols, 2) if num_cols > 0 else 0.0
         filas.append({
             "num": idx,
-            "estudiante_id": est.pk,
-            "cedula": _cedula_est(est),
-            "nombre": _nombre_est(est),
+            "estudiante_id": est["id"],
+            "cedula": est["cedula"],
+            "nombre": est["nombre"],
             "celdas": celdas,
             "promedio": promedio,
             "promedio_str": f"{promedio:.2f}".replace(".", ","),
@@ -401,7 +463,6 @@ def _construir_matriz_desglose(curso_id, insumo_key):
 
 
 def _guardar_celda_individual(curso_id, insumo_key, estudiante_id, col_id, col_titulo, nota_val):
-    """Guarda o crea la nota en el modelo correspondiente y sincroniza el promedio con T3."""
     modelos = _obtener_modelos_cursos()
     EstModel = modelos.get("estudiante")
     if EstModel is None:
@@ -461,12 +522,12 @@ def _guardar_celda_individual(curso_id, insumo_key, estudiante_id, col_id, col_t
                     kwargs_create[fk_mod_field] = target_mod_obj
                 if title_f and col_titulo:
                     kwargs_create[title_f] = col_titulo
-                field_names = {f.name for f in EvalOnline._meta.get_fields() if hasattr(f, "attname")}
-                if "fuera_de_fecha" in field_names:
+                fnames_eo = _get_field_names(EvalOnline)
+                if "fuera_de_fecha" in fnames_eo:
                     kwargs_create["fuera_de_fecha"] = False
-                if "entregado_fuera_fecha" in field_names:
+                if "entregado_fuera_fecha" in fnames_eo:
                     kwargs_create["entregado_fuera_fecha"] = False
-                if "fecha_registro" in field_names:
+                if "fecha_registro" in fnames_eo:
                     kwargs_create["fecha_registro"] = timezone.now()
                 EvalOnline.objects.create(**kwargs_create)
 
@@ -521,7 +582,11 @@ def _guardar_celda_individual(curso_id, insumo_key, estudiante_id, col_id, col_t
                 for fn_name in ("guardar_nota_t3", "actualizar_nota_t3", "registrar_nota_t3"):
                     fn_save = getattr(_t3, fn_name, None)
                     if callable(fn_save):
-                        fn_save(est.pk, k_t3 if k_t3 in notas_est or k_t3 in ("MATERIA", "DEBER", "TALLER") else insumo_key, nuevo_prom)
+                        fn_save(
+                            est.pk,
+                            k_t3 if (k_t3 in notas_est or k_t3 in ("MATERIA", "DEBER", "TALLER")) else insumo_key,
+                            nuevo_prom,
+                        )
                         break
     except Exception:
         pass
@@ -540,21 +605,26 @@ def _crear_nueva_columna_actividad(curso_id, insumo_key, titulo_nuevo):
     if not titulo:
         return False, "Escribe un nombre para la actividad"
 
+    CursoModel = modelos.get("curso")
+    c_obj = curso_sel.get("obj")
+
     if insumo_key == "EVALUACION":
         modulos_models = modelos.get("modulos_ia", [])
         MModel = modulos_models[0] if modulos_models else None
         if MModel is None:
             return False, "No se encontro el modelo de Evaluacion/Modulo IA"
         t_field = _find_title_field(MModel) or "titulo"
-        CursoModel = modelos.get("curso")
+        fnames_m = _get_field_names(MModel)
         fk_curso = _fk_field_to(MModel, CursoModel)
         m2m_curso = _m2m_field_to(MModel, CursoModel)
         kwargs = {t_field: titulo}
-        if fk_curso and hasattr(curso_sel["obj"], "pk"):
-            kwargs[fk_curso] = curso_sel["obj"]
+        if fk_curso and hasattr(c_obj, "pk"):
+            kwargs[fk_curso] = c_obj
+        elif "curso" in fnames_m and not hasattr(c_obj, "pk"):
+            kwargs["curso"] = curso_sel["nombre"]
         obj = MModel.objects.create(**kwargs)
-        if m2m_curso and hasattr(curso_sel["obj"], "pk"):
-            getattr(obj, m2m_curso).add(curso_sel["obj"])
+        if m2m_curso and hasattr(c_obj, "pk"):
+            getattr(obj, m2m_curso).add(c_obj)
         return True, "Evaluacion creada"
     else:
         TareaModel = modelos.get("tarea")
@@ -562,7 +632,7 @@ def _crear_nueva_columna_actividad(curso_id, insumo_key, titulo_nuevo):
             return False, "No se encontro el modelo de Tarea"
         t_field = _find_title_field(TareaModel) or "titulo"
         tipo_f = _find_tipo_field(TareaModel)
-        CursoModel = modelos.get("curso")
+        fnames_t = _get_field_names(TareaModel)
         fk_curso = _fk_field_to(TareaModel, CursoModel)
         m2m_curso = _m2m_field_to(TareaModel, CursoModel)
         tipo_label_map = {
@@ -575,11 +645,13 @@ def _crear_nueva_columna_actividad(curso_id, insumo_key, titulo_nuevo):
         kwargs = {t_field: titulo}
         if tipo_f:
             kwargs[tipo_f] = tipo_label_map.get(insumo_key, insumo_key)
-        if fk_curso and hasattr(curso_sel["obj"], "pk"):
-            kwargs[fk_curso] = curso_sel["obj"]
+        if fk_curso and hasattr(c_obj, "pk"):
+            kwargs[fk_curso] = c_obj
+        elif "curso" in fnames_t and not hasattr(c_obj, "pk"):
+            kwargs["curso"] = curso_sel["nombre"]
         obj = TareaModel.objects.create(**kwargs)
-        if m2m_curso and hasattr(curso_sel["obj"], "pk"):
-            getattr(obj, m2m_curso).add(curso_sel["obj"])
+        if m2m_curso and hasattr(c_obj, "pk"):
+            getattr(obj, m2m_curso).add(c_obj)
         return True, "Actividad creada"
 
 
@@ -649,12 +721,13 @@ def exportar_desglose_curso(request):
         thin = Side(border_style="thin", color="CBD5E1")
         border_cell = Border(left=thin, right=thin, top=thin, bottom=thin)
 
-        ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=max(4, 3 + len(matriz["columnas"])))
+        max_c = max(4, 3 + len(matriz["columnas"]))
+        ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=max_c)
         ws["A1"] = 'UNIDAD EDUCATIVA TECNICA "DR. ENRIQUE NOBOA" - ASIGNATURA: MATEMATICA'
         ws["A1"].font = Font(bold=True, size=12, color="0F172A")
         ws["A1"].alignment = Alignment(horizontal="center")
 
-        ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=max(4, 3 + len(matriz["columnas"])))
+        ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=max_c)
         ws["A2"] = f"Curso: {curso_nombre}  |  Insumo: {insumo_plain}  |  Docente: Msc. Edwin Lliguipuma"
         ws["A2"].font = Font(bold=True, size=10, color="1E3A8A")
         ws["A2"].alignment = Alignment(horizontal="center")
@@ -726,7 +799,6 @@ def exportar_desglose_curso(request):
         resp["Content-Disposition"] = f'attachment; filename="Reporte_{safe_name}.xlsx"'
         return resp
     except Exception:
-        import csv
         buf = io.StringIO()
         buf.write("\ufeff")
         writer = csv.writer(buf, delimiter=";")
@@ -753,21 +825,26 @@ def vista_desglose_insumos(request):
 
     matriz = _construir_matriz_desglose(curso_id, insumo_key)
     curso_sel_id = matriz["curso_sel"]["id"] if matriz["curso_sel"] else ""
+    curso_sel_q = quote(str(curso_sel_id), safe="")
     curso_sel_nombre = matriz["curso_sel"]["nombre"] if matriz["curso_sel"] else "Sin cursos"
+    curso_sel_esc = html_lib.escape(curso_sel_nombre, quote=True)
     insumo_label = next((i["label"] for i in INSUMOS_CONFIG if i["key"] == insumo_key), insumo_key)
+    url_panel = _obtener_url_panel_docente()
 
     options_cursos = "".join(
-        f'<option value="{c["id"]}" {"selected" if c["id"] == curso_sel_id else ""}>{c["nombre"]}</option>'
+        f'<option value="{html_lib.escape(str(c["id"]), quote=True)}" '
+        f'{"selected" if str(c["id"]) == str(curso_sel_id) else ""}>'
+        f'{html_lib.escape(str(c["nombre"]))}</option>'
         for c in matriz["cursos"]
     )
     tabs_insumos = "".join(
-        f'<a href="?curso={curso_sel_id}&insumo={ins["key"]}" '
-        f'class="tab-insumo {"activo" if ins["key"] == insumo_key else ""}">{ins["label"]}</a>'
+        f'<a href="?curso={curso_sel_q}&insumo={ins["key"]}" '
+        f'class="tab-insumo js-nav-desglose {"activo" if ins["key"] == insumo_key else ""}">{ins["label"]}</a>'
         for ins in INSUMOS_CONFIG
     )
 
     ths_cols = "".join(
-        f'<th class="col-act" title="{c["titulo"]}">{c["titulo"]}</th>'
+        f'<th class="col-act" title="{html_lib.escape(c["titulo"], quote=True)}">{html_lib.escape(c["titulo"])}</th>'
         for c in matriz["columnas"]
     )
 
@@ -788,18 +865,18 @@ def vista_desglose_insumos(request):
                     cls_color = "nota-excelente"
             tds_celdas.append(
                 f'<td><input type="text" inputmode="decimal" class="inp-desglose {cls_color}" '
-                f'data-est-id="{fila["estudiante_id"]}" '
-                f'data-col-id="{c["col_id"]}" '
-                f'data-col-titulo="{c["titulo"]}" '
-                f'value="{c["valor_str"]}" '
+                f'data-est-id="{html_lib.escape(str(fila["estudiante_id"]), quote=True)}" '
+                f'data-col-id="{html_lib.escape(str(c["col_id"]), quote=True)}" '
+                f'data-col-titulo="{html_lib.escape(str(c["titulo"]), quote=True)}" '
+                f'value="{html_lib.escape(str(c["valor_str"]), quote=True)}" '
                 f'placeholder="-" readonly></td>'
             )
         prom = fila["promedio"]
         cls_prom = "prom-bajo" if prom < 7.0 else ("prom-medio" if prom < 9.0 else "prom-alto")
         trs_html.append(
-            f'<tr data-row-est="{fila["estudiante_id"]}">'
+            f'<tr data-row-est="{html_lib.escape(str(fila["estudiante_id"]), quote=True)}">'
             f'<td class="col-num">{fila["num"]}</td>'
-            f'<td class="col-nom">{fila["nombre"]}</td>'
+            f'<td class="col-nom">{html_lib.escape(fila["nombre"])}</td>'
             f'{"".join(tds_celdas)}'
             f'<td class="col-prom"><span class="badge-prom {cls_prom}">{fila["promedio_str"]}</span></td>'
             f'</tr>'
@@ -814,17 +891,19 @@ def vista_desglose_insumos(request):
     if not matriz["columnas"]:
         aviso_sin_cols = (
             '<div class="aviso-vacio">'
-            f'A&uacute;n no hay actividades ni m&oacute;dulos registrados en <strong>{insumo_label}</strong> para este curso. '
+            f'A&uacute;n no hay actividades ni m&oacute;dulos registrados en <strong>{insumo_label}</strong> para <strong>{curso_sel_esc}</strong>. '
             'Usa el bot&oacute;n <strong>+ Nueva Columna / Actividad</strong> para crear uno y empezar a calificar.'
             '</div>'
         )
+
+    curso_id_js = json.dumps(str(curso_sel_id))
 
     html = f"""<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Desglose por Insumo | {curso_sel_nombre}</title>
+<title>Desglose por Insumo | {curso_sel_esc}</title>
 <style>
   * {{ box-sizing: border-box; }}
   body {{
@@ -868,7 +947,9 @@ def vista_desglose_insumos(request):
   .tab-insumo {{
     padding: 7px 13px; border-radius: 9px; font-size: 13px; font-weight: 700;
     text-decoration: none; color: #cbd5e1; background: #1e293b; border: 1px solid #334155;
+    cursor: pointer;
   }}
+  .tab-insumo:hover {{ background: #334155; color: #fff; }}
   .tab-insumo.activo {{
     background: #0284c7; color: #ffffff; border-color: #38bdf8;
   }}
@@ -885,7 +966,7 @@ def vista_desglose_insumos(request):
     padding: 10px 8px; border-bottom: 1px solid #1e293b; text-align: center;
   }}
   thead th.col-nom-h {{ text-align: left; min-width: 255px; }}
-  thead th.col-act {{ min-width: 125px; max-width: 170px; line-height: 1.25; }}
+  thead th.col-act {{ min-width: 125px; max-width: 185px; line-height: 1.25; }}
   tbody tr {{ border-bottom: 1px solid #1e293b; }}
   tbody tr:hover {{ background: rgba(30, 41, 59, 0.45); }}
   tbody td {{ padding: 6px 8px; text-align: center; }}
@@ -942,7 +1023,7 @@ def vista_desglose_insumos(request):
   <div class="solo-impresion">
     <h2 style="margin:0;font-size:15px;">UNIDAD EDUCATIVA T&Eacute;CNICA &ldquo;DR. ENRIQUE NOBOA&rdquo;</h2>
     <p style="margin:2px 0;font-size:12px;"><strong>Asignatura:</strong> MATEM&Aacute;TICA &bull; <strong>Docente:</strong> Msc. Edwin Lliguipuma</p>
-    <p style="margin:2px 0;font-size:12px;"><strong>Curso:</strong> {curso_sel_nombre} &bull; <strong>Insumo:</strong> {insumo_label}</p>
+    <p style="margin:2px 0;font-size:12px;"><strong>Curso:</strong> {curso_sel_esc} &bull; <strong>Insumo:</strong> {insumo_label}</p>
   </div>
 
   <div class="top-bar no-print">
@@ -954,16 +1035,16 @@ def vista_desglose_insumos(request):
       <span id="status-sync-desglose" class="estado-guardado">&#128994; Listo</span>
       <button type="button" id="btn-toggle-lock-desglose" class="btn btn-lock">&#128274; Edici&oacute;n bloqueada (Clic para ingresar notas)</button>
       <button type="button" id="btn-nueva-col-desglose" class="btn btn-nueva">+ Nueva Columna / Actividad</button>
-      <a href="/docente/desglose-insumos/exportar/?curso={curso_sel_id}&insumo={insumo_key}" class="btn btn-excel">&#128190; Guardar Excel del Curso</a>
+      <a href="/docente/desglose-insumos/exportar/?curso={curso_sel_q}&insumo={insumo_key}" class="btn btn-excel">&#128190; Guardar Excel del Curso</a>
       <button type="button" onclick="window.print()" class="btn btn-print">&#128424; Imprimir / PDF Estudiantes</button>
-      <a href="/docente/" class="btn btn-volver">&larr; Volver a S&aacute;bana</a>
+      <a href="{html_lib.escape(url_panel, quote=True)}" class="btn btn-volver">&larr; Volver a S&aacute;bana</a>
     </div>
   </div>
 
   <div class="filtros-card no-print">
     <div class="fila-select">
       <label for="sel-curso-desglose">CURSO:</label>
-      <select id="sel-curso-desglose" onchange="window.location.href='?curso='+this.value+'&insumo={insumo_key}'">
+      <select id="sel-curso-desglose">
         {options_cursos}
       </select>
       <input type="text" id="buscar-est-desglose" placeholder="Buscar estudiante..." style="min-width:250px;">
@@ -993,19 +1074,33 @@ def vista_desglose_insumos(request):
 
 <script>
 (function() {{
-  const CURSO_ID = "{curso_sel_id}";
+  const CURSO_ID = {curso_id_js};
   const INSUMO_KEY = "{insumo_key}";
   let edicionActiva = false;
 
   const btnLock = document.getElementById("btn-toggle-lock-desglose");
   const inputs = Array.from(document.querySelectorAll(".inp-desglose"));
   const statusEl = document.getElementById("status-sync-desglose");
+  const selCurso = document.getElementById("sel-curso-desglose");
 
   function setStatus(txt, color) {{
     if (!statusEl) return;
     statusEl.textContent = txt;
     statusEl.style.color = color || "#34d399";
   }}
+
+  if (selCurso) {{
+    selCurso.addEventListener("change", function() {{
+      setStatus("Cargando curso...", "#fbbf24");
+      window.location.href = "?curso=" + encodeURIComponent(this.value) + "&insumo=" + INSUMO_KEY;
+    }});
+  }}
+
+  document.querySelectorAll(".js-nav-desglose").forEach(a => {{
+    a.addEventListener("click", function() {{
+      setStatus("Cargando insumo...", "#fbbf24");
+    }});
+  }});
 
   function colorearInput(inp) {{
     const raw = String(inp.value || "").trim();
