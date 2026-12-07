@@ -1580,7 +1580,7 @@ def vista_desglose_insumos(request):
     </div>
     <div class="acciones-top">
       <span id="status-sync-desglose" class="estado-guardado">&#128994; Listo</span>
-      <button type="button" id="btn-abrir-import-desglose" class="btn btn-import">&#128229; Cargar Notas (2dos y 3eros BGU)</button>
+      <button type="button" id="btn-abrir-import-desglose" onclick="document.getElementById('modal-import-sheets').classList.add('abierto')" class="btn btn-import">&#128229; Cargar Notas (2dos y 3eros BGU)</button>
       <button type="button" id="btn-toggle-lock-desglose" class="btn btn-lock">&#128274; Edici&oacute;n bloqueada</button>
       <button type="button" id="btn-nueva-col-desglose" class="btn btn-nueva">+ Nueva Columna</button>
       <a href="/docente/desglose-insumos/exportar/?curso={curso_sel_q}&insumo={insumo_key}" class="btn btn-excel">&#128190; Excel</a>
@@ -1667,7 +1667,7 @@ def vista_desglose_insumos(request):
       </div>
 
       <div class="modal-btns">
-        <button type="button" id="btn-cerrar-import" class="btn btn-volver">Cancelar</button>
+        <button type="button" id="btn-cerrar-import" onclick="document.getElementById('modal-import-sheets').classList.remove('abierto')" class="btn btn-volver">Cancelar</button>
         <button type="button" id="btn-procesar-import" class="btn btn-import">&#9989; Subir y Repartir Notas Autom&aacute;tico</button>
       </div>
     </div>
@@ -1939,11 +1939,12 @@ def vista_desglose_insumos(request):
         const data = await resp.json();
         if (data && data.ok) {{
           const det = data.detalle || {{}};
-          const cursosTxt = (det.cursos_actualizados || []).join("\n- ");
+          const NL = String.fromCharCode(10);
+          const cursosTxt = (det.cursos_actualizados || []).join(NL + "- ");
           const noEnc = (det.no_encontrados || []);
           let resumen = data.mensaje;
-          if (cursosTxt) resumen += "\n\nCursos actualizados:\n- " + cursosTxt;
-          if (noEnc.length > 0) resumen += "\n\nNombres no encontrados (" + noEnc.length + "):\n" + noEnc.slice(0, 8).join("\n");
+          if (cursosTxt) resumen += NL + NL + "Cursos actualizados:" + NL + "- " + cursosTxt;
+          if (noEnc.length > 0) resumen += NL + NL + "Nombres no encontrados (" + noEnc.length + "):" + NL + noEnc.slice(0, 8).join(NL);
           alert(resumen);
           window.location.reload();
         }} else {{
