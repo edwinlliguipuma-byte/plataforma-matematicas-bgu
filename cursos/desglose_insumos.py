@@ -3,6 +3,7 @@ import html as html_lib
 import io
 import json
 import re
+import traceback
 import unicodedata
 from urllib.parse import quote
 
@@ -103,7 +104,7 @@ def _find_score_field(model):
     if model:
         for f in model._meta.get_fields():
             internal = getattr(f, "get_internal_type", lambda: "")()
-            if internal in ("DecimalField", "FloatField") and f.name != "id":
+            if internal in ("DecimalField", "FloatField") and not getattr(f, "primary_key", False):
                 return f.name
     return None
 
@@ -112,11 +113,17 @@ def _find_title_field(model):
     fnames = _get_field_names(model)
     for p in ("titulo", "tema", "nombre", "evaluacion", "evaluacion_online", "actividad", "descripcion"):
         if p in fnames:
-            return p
+            f = model._meta.get_field(p)
+            if not getattr(f, "is_relation", False):
+                return p
     if model:
         for f in model._meta.get_fields():
             internal = getattr(f, "get_internal_type", lambda: "")()
-            if internal == "CharField" and f.name not in ("id", "cedula", "estado", "tipo", "categoria", "curso"):
+            if (
+                internal == "CharField"
+                and not getattr(f, "primary_key", False)
+                and f.name not in ("cedula", "estado", "tipo", "categoria", "curso")
+            ):
                 return f.name
     return None
 
@@ -163,13 +170,13 @@ def _estudiantes_de_curso(modelos, curso_info):
     c_obj = curso_info.get("obj")
     cid = curso_info.get("id")
 
-    wanted = ["id"]
+    wanted = ["pk"]
     for cand in (
         "apellidos_nombres", "nombre_completo", "nombres_completos",
         "apellidos", "nombres", "cedula", "identificacion",
         "retirado", "es_retirado", "esta_retirado", "inactivo", "estado", "curso",
     ):
-        if cand in fnames:
+        if cand in fnames and cand not in wanted:
             wanted.append(cand)
 
     qs = EstModel.objects.all()
@@ -185,6 +192,7 @@ def _estudiantes_de_curso(modelos, curso_info):
         if "RETIRAD" in _norm_txt(row.get("estado", "")):
             continue
 
+        pk_val = row["pk"]
         nombre = ""
         for k in ("apellidos_nombres", "nombre_completo", "nombres_completos"):
             if row.get(k) and str(row[k]).strip():
@@ -193,10 +201,10 @@ def _estudiantes_de_curso(modelos, curso_info):
         if not nombre:
             ap = str(row.get("apellidos") or "").strip()
             nom = str(row.get("nombres") or "").strip()
-            nombre = f"{ap} {nom}".strip() or f"Estudiante {row['id']}"
+            nombre = f"{ap} {nom}".strip() or f"Estudiante {pk_val}"
 
         cedula = str(row.get("cedula") or row.get("identificacion") or "").strip()
-        activos.append({"id": row["id"], "nombre": nombre, "cedula": cedula})
+        activos.append({"id": pk_val, "nombre": nombre, "cedula": cedula})
 
     activos.sort(key=lambda x: _norm_txt(x["nombre"]))
     return activos
@@ -299,7 +307,7 @@ def _construir_matriz_desglose(curso_id, insumo_key):
             if not t_field:
                 continue
             fnames_m = _get_field_names(MModel)
-            wanted_m = ["id", t_field]
+            wanted_m = ["pk", t_field]
             if "curso" in fnames_m:
                 wanted_m.append("curso")
 
@@ -314,7 +322,7 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                 t_norm = _norm_txt(tit)
                 if t_norm not in cols_by_key:
                     cols_by_key[t_norm] = {
-                        "id": f"MOD_{MModel.__name__}_{row_m['id']}",
+                        "id": f"MOD_{MModel.__name__}_{row_m['pk']}",
                         "titulo": tit,
                     }
 
@@ -325,20 +333,19 @@ def _construir_matriz_desglose(curso_id, insumo_key):
             fnames_eo = _get_field_names(EvalOnline)
 
             fk_mod_field = None
+            m_tf = None
             for MModel in modulos_models:
                 fk_cand = _fk_field_to(EvalOnline, MModel)
                 if fk_cand:
                     fk_mod_field = fk_cand
+                    m_tf = _find_title_field(MModel)
                     break
 
             wanted_eo = [f"{fk_est}_id", score_f]
-            if title_f and title_f in fnames_eo:
+            if title_f and title_f in fnames_eo and title_f not in wanted_eo:
                 wanted_eo.append(title_f)
-            if fk_mod_field:
-                MRel = EvalOnline._meta.get_field(fk_mod_field).related_model
-                m_tf = _find_title_field(MRel)
-                if m_tf:
-                    wanted_eo.append(f"{fk_mod_field}__{m_tf}")
+            if fk_mod_field and m_tf:
+                wanted_eo.append(f"{fk_mod_field}__{m_tf}")
 
             qs_eo = EvalOnline.objects.filter(**{f"{fk_est}_id__in": est_ids}).values(*wanted_eo)
             for row_eo in qs_eo:
@@ -346,14 +353,13 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                 if eid is None:
                     continue
                 tit = ""
-                if fk_mod_field:
-                    MRel = EvalOnline._meta.get_field(fk_mod_field).related_model
-                    m_tf = _find_title_field(MRel)
-                    if m_tf:
-                        tit = str(row_eo.get(f"{fk_mod_field}__{m_tf}") or "").strip()
+                if fk_mod_field and m_tf:
+                    tit = str(row_eo.get(f"{fk_mod_field}__{m_tf}") or "").strip()
                 if not tit and title_f:
                     tit = str(row_eo.get(title_f) or "").strip()
                 if not tit or _es_exclusivo_cabrera_nee2_txt(tit):
+                    continue
+                if not _pertenece_a_curso_texto("", tit, curso_sel["nombre"], todos_cursos_nombres):
                     continue
 
                 t_norm = _norm_txt(tit)
@@ -384,10 +390,10 @@ def _construir_matriz_desglose(curso_id, insumo_key):
             tipo_f = _find_tipo_field(TareaModel)
             fnames_t = _get_field_names(TareaModel)
 
-            wanted_t = ["id", t_field]
-            if tipo_f and tipo_f in fnames_t:
+            wanted_t = ["pk", t_field]
+            if tipo_f and tipo_f in fnames_t and tipo_f not in wanted_t:
                 wanted_t.append(tipo_f)
-            if "curso" in fnames_t:
+            if "curso" in fnames_t and "curso" not in wanted_t:
                 wanted_t.append("curso")
 
             qs_t, ya_filtrado = _filtrar_qs_por_curso(TareaModel.objects.all(), TareaModel, curso_sel, CursoModel)
@@ -401,7 +407,7 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                         continue
                 tipo_val = row_t.get(tipo_f, "") if tipo_f else tit
                 if _coincide_tipo_tarea(tipo_val, insumo_key) or _coincide_tipo_tarea(tit, insumo_key):
-                    tid = row_t["id"]
+                    tid = row_t["pk"]
                     tareas_ids.append(tid)
                     columnas.append({
                         "id": f"TAREA_{tid}",
@@ -818,18 +824,30 @@ def vista_desglose_insumos(request):
     if not _es_docente_autorizado(getattr(request, "user", None)):
         return HttpResponse("Acceso exclusivo para docentes.", status=403)
 
-    curso_id = request.GET.get("curso", "")
-    insumo_key = str(request.GET.get("insumo", "EVALUACION")).strip().upper()
-    if insumo_key not in {i["key"] for i in INSUMOS_CONFIG}:
-        insumo_key = "EVALUACION"
+    url_panel = _obtener_url_panel_docente()
+    try:
+        curso_id = request.GET.get("curso", "")
+        insumo_key = str(request.GET.get("insumo", "EVALUACION")).strip().upper()
+        if insumo_key not in {i["key"] for i in INSUMOS_CONFIG}:
+            insumo_key = "EVALUACION"
 
-    matriz = _construir_matriz_desglose(curso_id, insumo_key)
+        matriz = _construir_matriz_desglose(curso_id, insumo_key)
+    except Exception:
+        err_txt = html_lib.escape(traceback.format_exc())
+        return HttpResponse(
+            f'<!DOCTYPE html><html><body style="background:#070b14;color:#f8fafc;font-family:sans-serif;padding:24px;">'
+            f'<h2 style="color:#f87171;">Detalle tecnico al cargar desglose</h2>'
+            f'<a href="{html_lib.escape(url_panel, quote=True)}" style="color:#38bdf8;font-weight:bold;">&larr; Volver a Sabana</a>'
+            f'<pre style="background:#0f172a;padding:16px;border-radius:10px;overflow:auto;color:#fde047;margin-top:14px;">{err_txt}</pre>'
+            f'</body></html>',
+            status=200,
+        )
+
     curso_sel_id = matriz["curso_sel"]["id"] if matriz["curso_sel"] else ""
     curso_sel_q = quote(str(curso_sel_id), safe="")
     curso_sel_nombre = matriz["curso_sel"]["nombre"] if matriz["curso_sel"] else "Sin cursos"
     curso_sel_esc = html_lib.escape(curso_sel_nombre, quote=True)
     insumo_label = next((i["label"] for i in INSUMOS_CONFIG if i["key"] == insumo_key), insumo_key)
-    url_panel = _obtener_url_panel_docente()
 
     options_cursos = "".join(
         f'<option value="{html_lib.escape(str(c["id"]), quote=True)}" '
