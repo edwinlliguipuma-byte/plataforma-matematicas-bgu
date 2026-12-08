@@ -1,11 +1,23 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<!-- perf-opt-head -->
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+<style>
+  html, body, input, select, textarea, button { touch-action: manipulation; }
+  input, select, textarea { transition: none !important; }
+  @media (max-width: 768px) {
+    [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  }
+</style>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Resultado de Evaluación</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
 </head>
 <body class="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 font-sans text-slate-100 min-h-screen flex items-center justify-center p-6">
     <div class="max-w-xl w-full bg-white/10 backdrop-blur-md rounded-3xl shadow-2xl p-10 text-center border border-white/20 space-y-8">
@@ -27,5 +39,27 @@
             <i class="fa-solid fa-circle-check text-xl"></i> Tu nota ha sido guardada exitosamente en el sistema del profesor.
         </p>
     </div>
+<!-- perf-opt-body -->
+<script>
+(function(){
+  if (window.__perfOptInit) return;
+  window.__perfOptInit = true;
+  if (typeof window.filtrarEstudiantesTabla === 'function') {
+    var origFilter = window.filtrarEstudiantesTabla;
+    var timer = null;
+    window.filtrarEstudiantesTabla = function() {
+      var ctx = this, args = arguments;
+      clearTimeout(timer);
+      timer = setTimeout(function() { origFilter.apply(ctx, args); }, 160);
+    };
+  }
+  document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('input[type="text"], input[type="search"], input:not([type])').forEach(function(el) {
+      el.setAttribute('autocorrect', 'off');
+      el.setAttribute('spellcheck', 'false');
+    });
+  });
+})();
+</script>
 </body>
 </html>

@@ -836,4 +836,26 @@
   renderCal();
 })();
 </script>
+<!-- perf-opt-body -->
+<script>
+(function(){
+  if (window.__perfOptInit) return;
+  window.__perfOptInit = true;
+  if (typeof window.filtrarEstudiantesTabla === 'function') {
+    var origFilter = window.filtrarEstudiantesTabla;
+    var timer = null;
+    window.filtrarEstudiantesTabla = function() {
+      var ctx = this, args = arguments;
+      clearTimeout(timer);
+      timer = setTimeout(function() { origFilter.apply(ctx, args); }, 160);
+    };
+  }
+  document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('input[type="text"], input[type="search"], input:not([type])').forEach(function(el) {
+      el.setAttribute('autocorrect', 'off');
+      el.setAttribute('spellcheck', 'false');
+    });
+  });
+})();
+</script>
 {% endblock %}
