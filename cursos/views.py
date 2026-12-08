@@ -444,7 +444,8 @@ def calificar_cuaderno_con_gemini(tarea, archivos):
         'contents': [{'parts': partes}],
         'generationConfig': {
             'temperature': 0.1,
-            'responseMimeType': 'application/json'
+            'responseMimeType': 'application/json',
+            'thinkingConfig': {'thinkingBudget': 0}
         }
     }
 
@@ -466,8 +467,14 @@ def calificar_cuaderno_con_gemini(tarea, archivos):
         _last_err = None
         for _u_try in _urls_gem:
             try:
-                req = urllib.request.Request(_u_try, data=_raw_payload, headers={'Content-Type': 'application/json'}, method='POST')
-                with urllib.request.urlopen(req, timeout=55) as resp:
+                _p_use = dict(payload)
+                if "2.5" not in _u_try and isinstance(_p_use.get("generationConfig"), dict):
+                    _gc = dict(_p_use["generationConfig"])
+                    _gc.pop("thinkingConfig", None)
+                    _p_use["generationConfig"] = _gc
+                _data_use = _json_dumps_modulo_safe(_p_use).encode('utf-8')
+                req = urllib.request.Request(_u_try, data=_data_use, headers={'Content-Type': 'application/json'}, method='POST')
+                with urllib.request.urlopen(req, timeout=45) as resp:
                     body = _json_loads_modulo_safe(resp.read().decode('utf-8'))
                 break
             except _uerr_gem.HTTPError as _he:
@@ -475,8 +482,11 @@ def calificar_cuaderno_con_gemini(tarea, archivos):
                 try: _det = _he.read().decode('utf-8', 'ignore')[:140]
                 except Exception: pass
                 _last_err = RuntimeError(f'HTTP {_he.code}: {_det or _he.reason}')
-                if _he.code in (404, 429, 503): continue
+                if _he.code in (400, 404, 429, 503): continue
                 raise _last_err
+            except Exception as _te:
+                _last_err = _te
+                continue
         if body is None:
             raise (_last_err or RuntimeError('No hubo respuesta de Gemini'))
             texto_respuesta = body['candidates'][0]['content']['parts'][0]['text'].strip()
