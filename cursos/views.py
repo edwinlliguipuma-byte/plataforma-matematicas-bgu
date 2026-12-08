@@ -321,7 +321,108 @@ def _detectar_mime(archivo):
     return 'image/jpeg'
 
 
-def calificar_cuaderno_con_gemini(tarea, archivos):
+def _leer_archivos_entrega(entrega):
+    from django.core.files.base import ContentFile
+    from django.core.files.storage import default_storage
+    import json as _json_ent
+    salida = []
+    if getattr(entrega, 'archivo', None):
+        try:
+            entrega.archivo.seek(0)
+            data = entrega.archivo.read()
+            entrega.archivo.seek(0)
+            if data:
+                cf = ContentFile(data, name=os.path.basename(entrega.archivo.name or 'pagina_1.jpg'))
+                salida.append(cf)
+        except Exception:
+            pass
+    raw_extra = getattr(entrega, 'archivos_adicionales', '') or ''
+    if raw_extra:
+        try:
+            rutas = _json_ent.loads(raw_extra)
+            for idx, ruta in enumerate(rutas, 2):
+                if ruta and default_storage.exists(ruta):
+                    with default_storage.open(ruta, 'rb') as fh:
+                        data = fh.read()
+                    if data:
+                        cf = ContentFile(data, name=os.path.basename(ruta) or f'pagina_{idx}.jpg')
+                        salida.append(cf)
+        except Exception:
+            pass
+    return salida
+
+
+def _obtener_partes_muestra_materia(tarea):
+    partes_m = []
+    nombre_m = None
+    est_m = getattr(tarea, 'estudiante_muestra', None)
+    if est_m:
+        nombre_m = est_m.nombre_completo
+        ent_m = EntregaTarea.objects.filter(tarea=tarea, estudiante=est_m).first()
+        if ent_m:
+            for f in _leer_archivos_entrega(ent_m)[:6]:
+                f.seek(0)
+                raw_b = f.read()
+                f.seek(0)
+                if raw_b:
+                    partes_m.append({
+                        'inline_data': {
+                            'mime_type': _detectar_mime(f),
+                            'data': base64.b64encode(raw_b).decode('utf-8'),
+                        }
+                    })
+    if not partes_m and getattr(tarea, 'archivo_muestra', None):
+        try:
+            tarea.archivo_muestra.seek(0)
+            raw_b = tarea.archivo_muestra.read()
+            tarea.archivo_muestra.seek(0)
+            if raw_b:
+                if not nombre_m:
+                    nombre_m = "Cuaderno Muestra del Docente"
+                partes_m.append({
+                    'inline_data': {
+                        'mime_type': _detectar_mime(tarea.archivo_muestra),
+                        'data': base64.b64encode(raw_b).decode('utf-8'),
+                    }
+                })
+        except Exception:
+            pass
+    return partes_m, nombre_m
+
+
+def reevaluar_entrega_individual_ia(entrega):
+    archivos_ent = _leer_archivos_entrega(entrega)
+    if not archivos_ent:
+        return False
+    tarea = entrega.tarea
+    tipo = (tarea.tipo_tarea or '').lower().strip()
+    analisis = calificar_cuaderno_con_gemini(tarea, archivos_ent, estudiante=entrega.estudiante)
+    sellos_c = analisis['sellos_completos']
+    entrega.estado_materia = analisis['estado_materia']
+    entrega.sellos_deberes = sellos_c if tipo == 'deber' else 0
+    entrega.sellos_talleres = sellos_c if tipo == 'taller' else 0
+    entrega.sellos_atrasados = analisis['sellos_atrasados']
+    entrega.nota_calculada = analisis['nota']
+    entrega.observacion_ia = analisis['observacion']
+    entrega.save(update_fields=[
+        'estado_materia', 'sellos_deberes', 'sellos_talleres',
+        'sellos_atrasados', 'nota_calculada', 'observacion_ia'
+    ])
+    return True
+
+
+def reevaluar_entregas_tarea_ia(tarea, excluir_estudiante_id=None):
+    qs = EntregaTarea.objects.select_related('tarea', 'estudiante').filter(tarea=tarea)
+    if excluir_estudiante_id:
+        qs = qs.exclude(estudiante_id=excluir_estudiante_id)
+    total = 0
+    for ent in qs:
+        if reevaluar_entrega_individual_ia(ent):
+            total += 1
+    return total
+
+
+def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
     api_key = os.environ.get('GEMINI_API_KEY', '').strip()
     tipo = (tarea.tipo_tarea or '').lower().strip()
 
@@ -336,7 +437,20 @@ def calificar_cuaderno_con_gemini(tarea, archivos):
 
     partes = []
 
+    nombre_muestra = None
+    es_mismo_muestra = False
     if tipo == 'materia':
+        est_m = getattr(tarea, 'estudiante_muestra', None)
+        if est_m and estudiante and getattr(est_m, 'id', None) == getattr(estudiante, 'id', None):
+            es_mismo_muestra = True
+            nombre_muestra = est_m.nombre_completo
+        else:
+            partes_muestra, nombre_muestra = _obtener_partes_muestra_materia(tarea)
+            if partes_muestra:
+                partes.append({'text': f"=== CUADERNO MODELO DE REFERENCIA (ESTUDIANTE MUESTRA: {nombre_muestra}) ==="})
+                partes.extend(partes_muestra)
+                partes.append({'text': "=== CUADERNO DEL ESTUDIANTE A CALIFICAR ==="})
+
         for f in archivos:
             f.seek(0)
             raw_bytes = f.read()
@@ -348,19 +462,50 @@ def calificar_cuaderno_con_gemini(tarea, archivos):
                 }
             })
 
-        prompt = (
-            f"Eres un docente de Matemática de Bachillerato Técnico en Ecuador revisando el cuaderno de MATERIA.\n"
-            f"Título de la actividad: '{tarea.titulo}'.\n"
-            f"Temas/Instrucciones esperadas: '{tarea.descripcion}'.\n\n"
-            "Analiza todas las páginas (imágenes o PDF) adjuntas siguiendo estas reglas estrictas:\n"
-            "1. Verifica si tiene CARÁTULA al inicio.\n"
-            "2. Evalúa la PRESENTACIÓN (orden, limpieza, caligrafía legible, títulos subrayados).\n"
-            "3. Verifica si la MATERIA está COMPLETA acorde a los temas solicitados.\n"
-            "4. Asigna una NOTA numérica entre 6.00 (mínimo absoluto, incluso si está incompleta o sin carátula) y 10.00 (si tiene carátula, excelente presentación y materia completa). "
-            "Si falta carátula o está incompleta, asigna entre 6.00 y 7.90 según el avance.\n\n"
-            "Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:\n"
-            '{"tiene_caratula": true, "estado_materia": "completo", "nota": 9.5, "observacion": "Explicación breve en español para el estudiante"}'
-        )
+        if es_mismo_muestra:
+            prompt = (
+                f"Eres un docente de Matemática de Bachillerato Técnico en Ecuador revisando el cuaderno de MATERIA del ESTUDIANTE MUESTRA (cuaderno modelo de referencia).\n"
+                f"Título de la actividad: '{tarea.titulo}'.\n"
+                f"Temas/Instrucciones: '{tarea.descripcion or ''}'.\n\n"
+                "Verifica únicamente:\n"
+                "1. Si tiene CARÁTULA o SEPARADOR al inicio del cuaderno/unidad (tiene_caratula: true/false).\n"
+                "2. Que el contenido sea legible y corresponda a la materia.\n"
+                "Asigna nota 10.00 como cuaderno modelo de referencia (el sistema aplicará -5% solo si falta carátula).\n\n"
+                "Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:\n"
+                '{"tiene_caratula": true, "estado_materia": "completo", "nota": 10.0, "observacion": "Cuaderno modelo de referencia del curso."}'
+            )
+        elif nombre_muestra:
+            prompt = (
+                f"Eres un docente de Matemática de Bachillerato Técnico en Ecuador calificando el cuaderno de MATERIA de un estudiante comparándolo con el CUADERNO MODELO adjunto primero.\n"
+                f"Título de la actividad: '{tarea.titulo}'.\n"
+                f"Temas/Instrucciones adicionales: '{tarea.descripcion or ''}'.\n\n"
+                "Evalúa página por página siguiendo estas reglas estrictas:\n"
+                "1. CARÁTULA: Verifica si el cuaderno del estudiante a calificar tiene CARÁTULA o SEPARADOR al inicio (tiene_caratula: true/false).\n"
+                "2. COMPARACIÓN CON EL ESTUDIANTE MUESTRA: Compara los temas, títulos, definiciones, fórmulas, gráficos y ejercicios resueltos contra el CUADERNO MODELO de referencia.\n"
+                "3. PRESENTACIÓN Y ORDEN: Evalúa limpieza, caligrafía legible, títulos subrayados y desarrollo completo.\n"
+                "4. NOTA SOBRE 10 (ESCALA ESTRICTA DE 5.00 A 10.00):\n"
+                "   - 9.50 a 10.00: Tiene prácticamente todos los temas y ejercicios del cuaderno muestra, ordenado y completo.\n"
+                "   - 8.00 a 9.40: Tiene la mayoría de temas del cuaderno muestra, con pequeñas omisiones o menor detalle.\n"
+                "   - 6.50 a 7.90: Materia parcialmente completa respecto al cuaderno muestra (faltan temas o ejercicios).\n"
+                "   - 5.00 a 6.40: Muy incompleto respecto al cuaderno muestra (5.00 es la nota mínima absoluta).\n"
+                "   (No restes tú el 5% por carátula en 'nota'; el sistema lo descontará automáticamente si 'tiene_caratula' es false).\n\n"
+                "Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:\n"
+                '{"tiene_caratula": true, "estado_materia": "completo", "nota": 9.2, "observacion": "Detalle breve en español indicando qué temas coinciden con el estudiante muestra y qué falta"}'
+            )
+        else:
+            prompt = (
+                f"Eres un docente de Matemática de Bachillerato Técnico en Ecuador revisando el cuaderno de MATERIA de un estudiante (sin sellos).\n"
+                f"Título de la actividad: '{tarea.titulo}'.\n"
+                f"Temas/Instrucciones esperadas: '{tarea.descripcion or ''}'.\n\n"
+                "Analiza todas las páginas (imágenes o PDF) adjuntas siguiendo estas reglas estrictas:\n"
+                "1. Verifica si tiene CARÁTULA o SEPARADOR al inicio (tiene_caratula: true/false).\n"
+                "2. Evalúa la PRESENTACIÓN (orden, limpieza, caligrafía legible, títulos subrayados).\n"
+                "3. Verifica si la MATERIA está COMPLETA acorde a los temas solicitados.\n"
+                "4. Asigna una NOTA numérica estrictamente entre 5.00 (mínimo absoluto) y 10.00 (máximo).\n"
+                "   (No restes tú el 5% por carátula en 'nota'; el sistema lo descontará automáticamente si 'tiene_caratula' es false).\n\n"
+                "Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:\n"
+                '{"tiene_caratula": true, "estado_materia": "completo", "nota": 9.0, "observacion": "Explicación breve en español"}'
+            )
         partes.append({'text': prompt})
 
     else:
@@ -494,13 +639,23 @@ def calificar_cuaderno_con_gemini(tarea, archivos):
             resultado = _json_loads_modulo_safe(texto_respuesta)
 
             if tipo == 'materia':
-                nota_raw = float(resultado.get('nota', 7.0))
-                nota_final = round(max(6.0, min(10.0, nota_raw)), 2)
+                raw_car = resultado.get('tiene_caratula', False)
+                tiene_caratula = raw_car if isinstance(raw_car, bool) else str(raw_car).strip().lower() in ('true', '1', 'si', 'sí')
+                nota_raw = 10.0 if es_mismo_muestra else float(resultado.get('nota', 7.5))
+                nota_base = max(5.0, min(10.0, nota_raw))
+                factor_car = 1.0 if tiene_caratula else 0.95
+                nota_final = round(max(5.0, min(10.0, nota_base * factor_car)), 2)
                 estado_mat = str(resultado.get('estado_materia', 'completo')).lower()
                 if estado_mat not in ('completo', 'incompleto'):
                     estado_mat = 'completo' if nota_final >= 8.0 else 'incompleto'
-                tiene_car = "Sí" if resultado.get('tiene_caratula') else "No detectada"
-                obs = f"[Carátula: {tiene_car}] {resultado.get('observacion', '')}".strip()
+                txt_car = 'Sí' if tiene_caratula else 'No (-5%)'
+                if es_mismo_muestra:
+                    ref_tag = f"Cuaderno Muestra ({nombre_muestra})"
+                elif nombre_muestra:
+                    ref_tag = f"Comparado con: {nombre_muestra}"
+                else:
+                    ref_tag = "Sin estudiante muestra asignado"
+                obs = f"[{ref_tag} | Carátula: {txt_car}] {resultado.get('observacion', '')}".strip()
                 return {
                     'nota': nota_final,
                     'estado_materia': estado_mat,
@@ -672,7 +827,7 @@ def subir_tarea(request, tarea_id):
             elif not archivos:
                 error = "Debes subir al menos una imagen o un archivo PDF de tu cuaderno."
             else:
-                analisis = calificar_cuaderno_con_gemini(tarea, archivos)
+                analisis = calificar_cuaderno_con_gemini(tarea, archivos, estudiante=estudiante)
                 nota = analisis['nota']
                 estado_materia = analisis['estado_materia']
                 sellos_completos = analisis['sellos_completos']
@@ -682,14 +837,26 @@ def subir_tarea(request, tarea_id):
                 sellos_deb = sellos_completos if tipo == 'deber' else 0
                 sellos_tall = sellos_completos if tipo == 'taller' else 0
 
+                import json as _json_save
+                from django.core.files.storage import default_storage as _def_storage
+                rutas_extra = []
+                for idx_f, f_ext in enumerate(archivos[1:], 2):
+                    try:
+                        f_ext.seek(0)
+                        ext_n = os.path.splitext(getattr(f_ext, 'name', '') or '')[1] or '.jpg'
+                        ruta_rel = _def_storage.save(f"entregas_tareas/extra/t{tarea.id}_e{estudiante.id}_{idx_f}{ext_n}", f_ext)
+                        rutas_extra.append(ruta_rel)
+                        f_ext.seek(0)
+                    except Exception:
+                        pass
                 archivo_principal = archivos[0]
                 archivo_principal.seek(0)
-
                 EntregaTarea.objects.update_or_create(
                     tarea=tarea,
                     estudiante=estudiante,
                     defaults={
                         'archivo': archivo_principal,
+                        'archivos_adicionales': _json_save.dumps(rutas_extra) if rutas_extra else '',
                         'estado_materia': estado_materia,
                         'sellos_deberes': sellos_deb,
                         'sellos_talleres': sellos_tall,
@@ -698,6 +865,11 @@ def subir_tarea(request, tarea_id):
                         'observacion_ia': observacion_ia,
                     }
                 )
+                if tipo == 'materia' and getattr(tarea, 'estudiante_muestra_id', None) == estudiante.id:
+                    try:
+                        reevaluar_entregas_tarea_ia(tarea, excluir_estudiante_id=estudiante.id)
+                    except Exception:
+                        pass
                 return _render_modulo_safe(request, 'cursos/tarea_exitosa.html', {
                     'tarea': tarea,
                     'tipo_tarea': tipo,

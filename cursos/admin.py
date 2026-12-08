@@ -153,6 +153,18 @@ class TareaAdmin(admin.ModelAdmin):
     readonly_fields = ("enlace_directo",)
     actions = ["clonar_2dos", "clonar_3eros"]
 
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "estudiante_muestra":
+            obj_id = request.resolver_match.kwargs.get("object_id") if getattr(request, "resolver_match", None) else None
+            if obj_id:
+                t_obj = Tarea.objects.filter(pk=obj_id).first()
+                if t_obj and t_obj.curso_id:
+                    kwargs["queryset"] = EstudiantePerfil.objects.filter(curso_id=t_obj.curso_id).order_by("apellidos_nombres")
+            else:
+                kwargs["queryset"] = EstudiantePerfil.objects.select_related("curso").order_by("curso__nombre", "apellidos_nombres")
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
     def enlace_directo(self, obj):
         if not obj or not obj.pk:
             return "Guarda primero la tarea para generar su enlace."
@@ -199,6 +211,17 @@ class EntregaTareaAdmin(admin.ModelAdmin):
         "sellos_atrasados",
         "fecha_envio",
     )
+    actions = ["reevaluar_con_ia"]
+
+    @admin.action(description="Re-evaluar entregas seleccionadas con IA")
+    def reevaluar_con_ia(self, request, queryset):
+        from .views import reevaluar_entrega_individual_ia
+        ok = 0
+        for ent in queryset.select_related("tarea", "estudiante"):
+            if reevaluar_entrega_individual_ia(ent):
+                ok += 1
+        self.message_user(request, f"Se re-evaluaron {ok} entrega(s) con IA.")
+
     list_filter = ("tarea__tipo_tarea", "estudiante__curso", "tarea")
     search_fields = (
         "estudiante__apellidos_nombres",
