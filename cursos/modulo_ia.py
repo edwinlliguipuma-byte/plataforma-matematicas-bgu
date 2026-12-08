@@ -2333,6 +2333,23 @@ def api_buscar_estudiante(request):
     )
 
 
+from django.http import HttpResponse as _HttpResponseCors
+from django.views.decorators.csrf import csrf_exempt as _csrf_exempt_cors
+
+def _permitir_cors_github(view_func):
+    @_csrf_exempt_cors
+    def _wrapped(request, *args, **kwargs):
+        if request.method == "OPTIONS":
+            resp = _HttpResponseCors("", status=200)
+        else:
+            resp = view_func(request, *args, **kwargs)
+        resp["Access-Control-Allow-Origin"] = "*"
+        resp["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        resp["Access-Control-Allow-Headers"] = "Content-Type, X-CSRFToken"
+        return resp
+    return _wrapped
+
+@_permitir_cors_github
 @_envolver_sanitizador_ia
 @require_POST
 def api_guardar_evaluacion_modulo(request, modulo_id):
