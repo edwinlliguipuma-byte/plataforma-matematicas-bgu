@@ -147,10 +147,11 @@ class EstudiantePerfilAdmin(admin.ModelAdmin):
 @admin.register(Tarea)
 class TareaAdmin(admin.ModelAdmin):
     list_select_related = True
-    list_display = ("titulo", "tipo_tarea", "curso", "total_sellos_esperados", "fecha_limite")
+    list_display = ("titulo", "tipo_tarea", "curso", "total_sellos_esperados", "fecha_limite", "link_rapido")
     list_filter = ("tipo_tarea", "curso")
     search_fields = ("titulo",)
     readonly_fields = ("enlace_directo",)
+    actions = ["clonar_2dos", "clonar_3eros"]
 
     def enlace_directo(self, obj):
         if not obj or not obj.pk:
@@ -161,6 +162,30 @@ class TareaAdmin(admin.ModelAdmin):
     enlace_directo.short_description = "Enlace directo para el estudiante"
 
 
+    def link_rapido(self, obj):
+        if not obj or not obj.pk: return '-'
+        from django.utils.html import format_html
+        u = reverse("subir_tarea", args=[obj.pk])
+        return format_html('<input value="{}" readonly onclick="this.select();document.execCommand(\'copy\')" style="width:150px;font-size:11px">', u)
+    link_rapido.short_description = "Enlace rapido"
+    def _clonar(self, request, queryset, lvl):
+        import re as _r
+        CM = Tarea._meta.get_field("curso").related_model
+        rx = _r.compile(r'(?:^|\b)(?:2\s*(?:do|\u00b0|\u00ba|\.)?|segundo)(?:\b|$)' if lvl==2 else r'(?:^|\b)(?:3\s*(?:ero|ro|\u00b0|\u00ba|\.)?|tercero)(?:\b|$)', _r.I)
+        cs = [c for c in CM.objects.all() if rx.search(str(getattr(c, 'nombre', c)))]
+        if not cs: return self.message_user(request, f'No hay cursos de {lvl}do/ero BGU.', level='warning')
+        flds = [f.name for f in Tarea._meta.concrete_fields if not f.primary_key and f.name != "curso" and not getattr(f, "auto_now_add", False)]
+        n = 0
+        for t in queryset:
+            d = {k: getattr(t, k) for k in flds}
+            for c in cs:
+                if not Tarea.objects.filter(titulo=t.titulo, tipo_tarea=t.tipo_tarea, curso=c).exists():
+                    Tarea.objects.create(curso=c, **d); n += 1
+        self.message_user(request, f'Listo: {n} tareas creadas con enlace individual.')
+    def clonar_2dos(self, request, queryset): self._clonar(request, queryset, 2)
+    clonar_2dos.short_description = "Clonar a todos los 2dos BGU"
+    def clonar_3eros(self, request, queryset): self._clonar(request, queryset, 3)
+    clonar_3eros.short_description = "Clonar a todos los 3eros BGU"
 @admin.register(EntregaTarea)
 class EntregaTareaAdmin(admin.ModelAdmin):
     list_select_related = True
