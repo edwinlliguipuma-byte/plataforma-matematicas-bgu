@@ -329,6 +329,7 @@ def _instalar_wrapper_solo_modulo():
             return resp
 
         _vista_filtrada._solo_mod_wrapped = True
+        _vista_filtrada.csrf_exempt = getattr(orig_view, 'csrf_exempt', False)
         return _vista_filtrada
 
     for idx, pattern in enumerate(urlpatterns):
