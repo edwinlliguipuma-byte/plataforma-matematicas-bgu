@@ -147,7 +147,7 @@ class EstudiantePerfilAdmin(admin.ModelAdmin):
 @admin.register(Tarea)
 class TareaAdmin(admin.ModelAdmin):
     list_select_related = True
-    list_display = ("titulo", "tipo_tarea", "curso", "total_sellos_esperados", "fecha_limite", "link_rapido")
+    list_display = ("titulo", "tipo_tarea", "curso", "total_sellos_esperados", "fecha_limite", "link_rapido", "enviado")
     list_filter = ("tipo_tarea", "curso")
     search_fields = ("titulo",)
     readonly_fields = ("enlace_directo",)
@@ -322,7 +322,13 @@ class ModuloInteractivoAdminForm(forms.ModelForm):
 class ModuloInteractivoAdmin(admin.ModelAdmin):
     list_select_related = True
     form = ModuloInteractivoAdminForm
-    list_display = ("titulo", "tipo_columna_sabana", "curso", "especialidad", "paralelo", "fecha_creacion")
+    list_display = ("titulo", "tipo_columna_sabana", "curso", "especialidad", "paralelo", "fecha_creacion", "enlace_enviado")
+
+    @admin.display(boolean=True, description="Enviado")
+    def enlace_enviado(self, obj):
+        ev = getattr(obj, "evaluacion_vinculada", None)
+        return bool(getattr(ev, "enviado", False))
+
     list_filter = ("curso", "especialidad", "paralelo")
     search_fields = ("titulo", "asignatura")
     readonly_fields = ("enlace_modulo", "evaluacion_vinculada")

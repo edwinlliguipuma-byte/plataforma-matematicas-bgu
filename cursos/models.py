@@ -139,6 +139,7 @@ class Tarea(models.Model):
     total_sellos_esperados = models.PositiveIntegerField(
         default=10, verbose_name="Total de Sellos/Firmas Esperados"
     )
+    enviado = models.BooleanField(default=False, verbose_name="Enviado (Visible al estudiante)")
 
     class Meta:
         verbose_name = "Tarea / Cuaderno"
@@ -174,6 +175,7 @@ class Evaluacion(models.Model):
     enlace_externo = models.URLField(blank=True, null=True)
     curso = models.ForeignKey(CursoBGU, on_delete=models.CASCADE, verbose_name="Curso BGU")
     fecha_creacion = models.DateTimeField(auto_now_add=True)
+    enviado = models.BooleanField(default=False, verbose_name="Enviado (Visible al estudiante)")
 
     class Meta:
         verbose_name = "Módulo de Clase y Lección"

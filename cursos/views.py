@@ -639,6 +639,9 @@ def buscar_estudiante_json(request, cedula):
 
 def subir_tarea(request, tarea_id):
     tarea = get_object_or_404(Tarea.objects.select_related('curso'), id=tarea_id)
+    if not getattr(tarea, 'enviado', True):
+        tarea.enviado = True
+        tarea.save(update_fields=['enviado'])
     tipo = (tarea.tipo_tarea or '').lower().strip()
     error = None
     cedula_inicial = (request.POST.get('cedula') or request.GET.get('cedula') or '').strip()
@@ -713,6 +716,9 @@ def subir_tarea(request, tarea_id):
 
 def ver_evaluacion(request, evaluacion_id):
     evaluacion = get_object_or_404(Evaluacion.objects.select_related('curso'), id=evaluacion_id)
+    if not getattr(evaluacion, 'enviado', True):
+        evaluacion.enviado = True
+        evaluacion.save(update_fields=['enviado'])
     enlaces = re.findall(r'https?://[^\s<>"]+', evaluacion.descripcion or '')
     error = None
     estudiante = None
@@ -726,7 +732,7 @@ def ver_evaluacion(request, evaluacion_id):
             estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
             if estudiante.curso_id != evaluacion.curso_id:
                 curso_incorrecto = True
-                modulos_su_curso = Evaluacion.objects.filter(curso=estudiante.curso).order_by('-fecha_creacion')
+                modulos_su_curso = Evaluacion.objects.filter(curso=estudiante.curso, enviado=True).order_by('-fecha_creacion')
             else:
                 resultado_guardado = ResultadoEvaluacion.objects.filter(
                     evaluacion=evaluacion,
@@ -784,7 +790,9 @@ def portal_estudiante(request):
                 estudiante, todos_cursos_prueba = _obtener_o_crear_estudiante_prueba(cedula, curso_id_param)
             else:
                 estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
-            modulos = Evaluacion.objects.filter(curso=estudiante.curso).order_by('-fecha_creacion')
+            from django.db.models import Q as _Q_vis
+            _eval_hechas = ResultadoEvaluacion.objects.filter(estudiante=estudiante).values_list('evaluacion_id', flat=True)
+            modulos = Evaluacion.objects.filter(curso=estudiante.curso).filter(_Q_vis(enviado=True) | _Q_vis(id__in=_eval_hechas)).order_by('-fecha_creacion')
             resultados_map = {
                 r.evaluacion_id: r
                 for r in ResultadoEvaluacion.objects.filter(estudiante=estudiante, evaluacion__in=modulos)
@@ -795,7 +803,9 @@ def portal_estudiante(request):
                     'resultado': resultados_map.get(mod.id),
                 })
 
-            tareas = Tarea.objects.filter(curso=estudiante.curso).order_by('-fecha_limite')
+            from django.db.models import Q as _Q_vis2
+            _tareas_hechas = EntregaTarea.objects.filter(estudiante=estudiante).values_list('tarea_id', flat=True)
+            tareas = Tarea.objects.filter(curso=estudiante.curso).filter(_Q_vis2(enviado=True) | _Q_vis2(id__in=_tareas_hechas)).order_by('-fecha_limite')
             entregas_map = {
                 e.tarea_id: e
                 for e in EntregaTarea.objects.filter(estudiante=estudiante, tarea__in=tareas)
