@@ -380,3 +380,25 @@ class RegistroPizarra(models.Model):
 
     def __str__(self):
         return f"{self.estudiante.nombre_completo} - {self.fecha}: {self.codigo_cuali} ({self.nota_cuanti})"
+
+
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+import re as _re_t
+
+@receiver(post_save, sender=Tarea)
+def recalcular_entregas_al_cambiar_total(sender, instance, created, **kwargs):
+    if created or getattr(instance, 'tipo_tarea', '') not in ('DEBER', 'TALLER'): return
+    esp = max(1, int(instance.total_sellos_esperados or 10))
+    for e in EntregaTarea.objects.filter(tarea=instance):
+        obs = e.observacion_ia or ''
+        mt = _re_t.search(r'Puntaje sellos:\s*([0-9]+(?:\.[0-9]+)?)\s*/\s*\d+\s*esperados', obs)
+        if mt:
+            pts = float(mt.group(1))
+            nobs = _re_t.sub(r'(Puntaje sellos:\s*[0-9]+(?:\.[0-9]+)?\s*/\s*)\d+(\s*esperados)', rf'\g<1>{esp}\g<2>', obs, count=1)
+        else:
+            pts = float((e.sellos_deberes + e.sellos_talleres) * 1.0 + e.sellos_atrasados * 0.8)
+            nobs = obs
+        nnota = round(min(10.0, (pts / esp) * 10.0), 2)
+        if float(e.nota_calculada) != nnota or nobs != obs:
+            EntregaTarea.objects.filter(pk=e.pk).update(nota_calculada=nnota, observacion_ia=nobs)

@@ -427,12 +427,15 @@ def calificar_cuaderno_con_gemini(tarea, archivos):
             f"Total de sellos o firmas esperados en esta actividad: {tarea.total_sellos_esperados}.\n"
             f"{texto_desc_docente}"
             f"{regla_comparacion}\n"
-            "Clasifica cada sello/firma auténtico del docente encontrado en las hojas del estudiante:\n"
-            "1. 'sellos_completos': cantidad de sellos/firmas del docente que NO tienen marca de atraso (valen 1.0 punto cada uno).\n"
-            "2. 'sellos_atrasados': cantidad de sellos/firmas del docente que tienen escrita a mano la letra 'A' (atrasado) junto al sello o firma (valen la mitad: 0.5 puntos cada uno).\n"
+            "Verifica en cada sello/firma auténtico del docente: a) numeración del deber/taller al inicio (ej. Deber #1, Taller 2), b) fecha escrita junto al sello/firma, y c) ausencia de una letra 'A' encerrada en un círculo junto al sello/firma (indica atraso).\n"
+            "Clasifica cada sello/firma auténtico en 4 categorías excluyentes:\n"
+            "1. 'sellos_completos' (1.0): tiene numeración al inicio, fecha junto al sello/firma y NO tiene 'A' en círculo.\n"
+            "2. 'sellos_sin_num_fecha' (-20%, 0.8): NO tiene 'A' en círculo, pero falta numeración al inicio o fecha junto al sello/firma.\n"
+            "3. 'sellos_atrasados' (-20%, 0.8): tiene 'A' encerrada en círculo junto al sello/firma, pero sí tiene numeración y fecha.\n"
+            "4. 'sellos_atrasados_sin_num_fecha' (-40%, 0.6): tiene 'A' encerrada en círculo Y además falta numeración o fecha.\n"
             "No cuentes dos veces el mismo sello en páginas repetidas.\n\n"
-            "Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:\n"
-            '{"sellos_completos": 0, "sellos_atrasados": 0, "observacion": "Detalle claro en español indicando cuántos sellos/firmas completos y cuántos atrasados (A) se identificaron"}'
+            "Responde ÚNICAMENTE con un JSON válido exacto:\n"
+            '{"sellos_completos": 0, "sellos_sin_num_fecha": 0, "sellos_atrasados": 0, "sellos_atrasados_sin_num_fecha": 0, "observacion": "Detalle claro en español"}'
         )
         partes.append({'text': prompt})
 
@@ -476,21 +479,23 @@ def calificar_cuaderno_con_gemini(tarea, archivos):
                 }
             else:
                 completos = max(0, int(resultado.get('sellos_completos', 0)))
+                sin_nf = max(0, int(resultado.get('sellos_sin_num_fecha', 0)))
                 atrasados = max(0, int(resultado.get('sellos_atrasados', 0)))
-                puntaje_total = completos * 1.0 + atrasados * 0.5
+                atr_sin_nf = max(0, int(resultado.get('sellos_atrasados_sin_num_fecha', 0)))
+                puntaje_total = round(completos * 1.0 + sin_nf * 0.8 + atrasados * 0.8 + atr_sin_nf * 0.6, 2)
                 esperados = max(1, int(tarea.total_sellos_esperados or 10))
                 nota_final = round(min(10.0, (puntaje_total / esperados) * 10.0), 2)
                 obs = (
-                    f"Completos: {completos} (={completos * 1.0:.1f} pts) | "
-                    f"Atrasados 'A': {atrasados} (={atrasados * 0.5:.1f} pts) | "
-                    f"Total: {puntaje_total:.1f} / {esperados} esperados. "
+                    f"Puntaje sellos: {puntaje_total:.2f} / {esperados} esperados | "
+                    f"Completos: {completos} | Sin num/fecha (-20%): {sin_nf} | "
+                    f"Atrasados 'A' (-20%): {atrasados} | Atrasados+sin num/fecha (-40%): {atr_sin_nf}. "
                     f"{resultado.get('observacion', '')}"
                 ).strip()
                 return {
                     'nota': nota_final,
                     'estado_materia': None,
-                    'sellos_completos': completos,
-                    'sellos_atrasados': atrasados,
+                    'sellos_completos': completos + sin_nf,
+                    'sellos_atrasados': atrasados + atr_sin_nf,
                     'observacion': obs,
                 }
 
