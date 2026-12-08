@@ -140,6 +140,20 @@ class Tarea(models.Model):
         default=10, verbose_name="Total de Sellos/Firmas Esperados"
     )
     enviado = models.BooleanField(default=False, verbose_name="Enviado (Visible al estudiante)")
+    estudiante_muestra = models.ForeignKey(
+        "EstudiantePerfil",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="tareas_como_muestra",
+        verbose_name="Estudiante Muestra (Cuaderno Modelo para Materia)",
+    )
+    archivo_muestra = models.FileField(
+        upload_to="muestras_materia/",
+        null=True,
+        blank=True,
+        verbose_name="Archivo Muestra Alternativo (PDF/Foto si el estudiante aún no sube)",
+    )
 
     class Meta:
         verbose_name = "Tarea / Cuaderno"
@@ -153,6 +167,7 @@ class EntregaTarea(models.Model):
     tarea = models.ForeignKey(Tarea, on_delete=models.CASCADE)
     estudiante = models.ForeignKey(EstudiantePerfil, on_delete=models.CASCADE)
     archivo = models.FileField(upload_to="entregas/", blank=True, null=True)
+    archivos_adicionales = models.TextField(blank=True, default="", editable=False)
     nota_calculada = models.DecimalField(max_digits=4, decimal_places=2, default=0)
     estado_materia = models.CharField(max_length=100, blank=True, null=True)
     sellos_deberes = models.PositiveIntegerField(default=0)
@@ -405,3 +420,16 @@ def recalcular_entregas_al_cambiar_total(sender, instance, created, **kwargs):
         nnota = round(min(10.0, (pts / esp) * 10.0) * factor_car, 2)
         if float(e.nota_calculada) != nnota or nobs != obs:
             EntregaTarea.objects.filter(pk=e.pk).update(nota_calculada=nnota, observacion_ia=nobs)
+
+
+@receiver(post_save, sender=Tarea)
+def recalcular_materia_al_cambiar_muestra(sender, instance, created, **kwargs):
+    if created or getattr(instance, 'tipo_tarea', '') != 'MATERIA':
+        return
+    if not (getattr(instance, 'estudiante_muestra_id', None) or getattr(instance, 'archivo_muestra', None)):
+        return
+    try:
+        from .views import reevaluar_entregas_tarea_ia
+        reevaluar_entregas_tarea_ia(instance)
+    except Exception:
+        pass
