@@ -399,6 +399,7 @@ def recalcular_entregas_al_cambiar_total(sender, instance, created, **kwargs):
         else:
             pts = float((e.sellos_deberes + e.sellos_talleres) * 1.0 + e.sellos_atrasados * 0.8)
             nobs = obs
-        nnota = round(min(10.0, (pts / esp) * 10.0), 2)
+        factor_car = 0.95 if 'Carátula/Separador: No (-5%)' in nobs else 1.0
+        nnota = round(min(10.0, (pts / esp) * 10.0) * factor_car, 2)
         if float(e.nota_calculada) != nnota or nobs != obs:
             EntregaTarea.objects.filter(pk=e.pk).update(nota_calculada=nnota, observacion_ia=nobs)
