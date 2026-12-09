@@ -2357,9 +2357,36 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
     try:
         body = _json_loads_sanitizado_ia(request.body.decode("utf-8"))
         cedula = str(body.get("cedula", "")).strip()
-        aciertos = int(body.get("aciertos", 0))
-        total = int(body.get("total", 20)) or 20
-        nota_base_10 = round((aciertos / total) * 10.0, 2)
+        def _to_float(val, default=None):
+            if val is None or str(val).strip() == "":
+                return default
+            try:
+                return float(str(val).strip().replace(",", "."))
+            except Exception:
+                return default
+
+        raw_nota = None
+        for k_nota in ("nota", "nota_10", "calificacion", "puntaje", "score"):
+            if k_nota in body and _to_float(body.get(k_nota)) is not None:
+                raw_nota = _to_float(body.get(k_nota))
+                break
+
+        raw_aciertos = _to_float(body.get("aciertos"))
+        raw_total = _to_float(body.get("total"))
+
+        if raw_aciertos is not None and raw_total and raw_total > 0:
+            aciertos = int(round(raw_aciertos))
+            total = int(round(raw_total)) or 20
+            nota_base_10 = round(min(10.0, max(0.0, (raw_aciertos / raw_total) * 10.0)), 2)
+        elif raw_nota is not None:
+            escala = raw_total if (raw_total and raw_total > 0) else (20.0 if raw_nota > 10.0 else 10.0)
+            nota_base_10 = round(min(10.0, max(0.0, (raw_nota / escala) * 10.0)), 2)
+            aciertos = int(round((nota_base_10 / 10.0) * 20))
+            total = 20
+        else:
+            aciertos = int(round(raw_aciertos or 0))
+            total = int(round(raw_total or 20)) or 20
+            nota_base_10 = round(min(10.0, max(0.0, (aciertos / total) * 10.0)), 2)
         fecha_lim = getattr(modulo, 'fecha_limite', None) or (getattr(modulo.evaluacion_vinculada, 'fecha_limite', None) if modulo.evaluacion_vinculada else None)
         esta_atrasado = bool(fecha_lim and timezone.now() > fecha_lim)
         nota_10 = round(nota_base_10 * 0.70, 2) if esta_atrasado else nota_base_10

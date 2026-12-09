@@ -304,6 +304,13 @@
                 u.searchParams.set("asignatura", ASIGNATURA_TXT);
                 u.searchParams.set("antitrampa", "1");
                 u.searchParams.set("tiempo_min", "30");
+        const mMod = window.location.pathname.match(/\/modulo(?:-ia)?\/(\d+)/i);
+        const modIdActual = mMod ? mMod[1] : "";
+        if (modIdActual) {
+            u.searchParams.set("modulo_id", modIdActual);
+            u.searchParams.set("calificar_url", window.location.origin + "/api/modulo/" + modIdActual + "/calificar/");
+        }
+        u.searchParams.set("api_url", window.location.origin);
                 if (soloRepaso) {
                     u.searchParams.set("solo_repaso", "1");
                     u.searchParams.set("bloquear_eval", "1");
@@ -1258,6 +1265,20 @@
     });
   });
 })();
+</script>
+
+<script>
+document.addEventListener("click", function (ev) {
+    const a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
+    if (!a || typeof URL_BASE_EXTERNA === "undefined" || !URL_BASE_EXTERNA) return;
+    const rawHref = a.getAttribute("href") || "";
+    if (rawHref === URL_BASE_EXTERNA || a.href.indexOf("github.io") !== -1) {
+        const urlConParams = construirUrlConDatos(a.href.indexOf("solo_repaso=1") !== -1);
+        if (urlConParams && urlConParams !== rawHref) {
+            a.href = urlConParams;
+        }
+    }
+}, true);
 </script>
 </body>
 </html>
