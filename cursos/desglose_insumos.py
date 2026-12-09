@@ -1025,6 +1025,9 @@ def _importar_lote_sheets(insumo_key, titulo_2do, titulo_3ro, modo_intentos, fue
         objetivo = tit_2_norm if es_2do else (tit_3_norm if es_3ro else (tit_3_norm or tit_2_norm))
         if not objetivo:
             continue
+        solo_cid = next((f.get("_solo_curso_id") for f in fuentes if f.get("_solo_curso_id")), "")
+        if solo_cid and str(cid) != str(solo_cid):
+            continue
         col_match = next((c["id"] for c in mat_c["columnas"] if _norm_txt(c["titulo"]) == objetivo), None)
         if col_match:
             col_por_curso[cid] = col_match
@@ -1159,6 +1162,14 @@ def api_guardar_nota_desglose(request):
         if not fuentes:
             return JsonResponse({"ok": False, "error": "Sube al menos un archivo (.csv o .xlsx) o pega las filas."}, status=400)
 
+        if not str(titulo_2do or "").strip() and not str(titulo_3ro or "").strip():
+            return JsonResponse(
+                {"ok": False, "error": "Debes seleccionar el módulo exacto antes de importar el archivo Excel."},
+                status=400,
+            )
+        solo_curso_id = data.get("solo_curso_id") or ""
+        if solo_curso_id:
+            fuentes = [{**f, "_solo_curso_id": str(solo_curso_id)} for f in fuentes]
         ok, msg, detalle = _importar_lote_sheets(
             insumo_key, titulo_2do, titulo_3ro, modo_intentos, fuentes
         )
@@ -1654,6 +1665,12 @@ def vista_desglose_insumos(request):
       </div>
 
       <div class="campo-modal">
+        <div class="campo-modal" style="background:#fef3c7;border:1px solid #f59e0b;padding:8px 10px;border-radius:6px;">
+          <label style="display:flex;align-items:center;gap:8px;color:#92400e;font-weight:700;cursor:pointer;margin:0;">
+            <input type="checkbox" id="imp-solo-curso-actual">
+            Importar &uacute;nicamente en el curso/paralelo seleccionado arriba (evita llenar otros paralelos)
+          </label>
+        </div>
         <label for="imp-modo">Si un estudiante rindi&oacute; varias veces:</label>
         <select id="imp-modo">
           <option value="max" selected>Guardar su nota m&aacute;s alta (Recomendado)</option>
@@ -1679,6 +1696,17 @@ def vista_desglose_insumos(request):
   const INSUMO_KEY = "{insumo_key}";
   let edicionActiva = false;
 
+  document.querySelectorAll("select[id^='imp-']").forEach(function(el) {{
+    if (el.id === "imp-modo") return;
+    if (!Array.from(el.options).some(o => o.value === "")) {{
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "-- Selecciona el módulo exacto --";
+      opt.selected = true;
+      el.insertBefore(opt, el.firstChild);
+      el.value = "";
+    }}
+  }});
   const btnLock = document.getElementById("btn-toggle-lock-desglose");
   const inputs = Array.from(document.querySelectorAll(".inp-desglose"));
   const statusEl = document.getElementById("status-sync-desglose");
@@ -1912,6 +1940,18 @@ def vista_desglose_insumos(request):
       }}
 
       btnProcImp.disabled = true;
+      if (f3Obj && f3Obj.files && f3Obj.files.length > 0 && !titulo3ro) {{
+        setStatus("Selecciona el módulo exacto de 3ro BGU antes de subir.", "#f87171");
+        return;
+      }}
+      if (f2Obj && f2Obj.files && f2Obj.files.length > 0 && !titulo2do) {{
+        setStatus("Selecciona el módulo exacto de 2do BGU antes de subir.", "#f87171");
+        return;
+      }}
+      if (!titulo3ro && !titulo2do) {{
+        setStatus("Selecciona al menos un módulo exacto antes de importar.", "#f87171");
+        return;
+      }}
       btnProcImp.textContent = "Subiendo y repartiendo notas...";
       setStatus("Subiendo notas...", "#fbbf24");
 
@@ -1931,6 +1971,7 @@ def vista_desglose_insumos(request):
             insumo: INSUMO_KEY,
             titulo_3ro: titulo3ro,
             titulo_2do: titulo2do,
+            solo_curso_id: (document.getElementById("imp-solo-curso-actual") && document.getElementById("imp-solo-curso-actual").checked) ? CURSO_ID : "", 
             modo_intentos: modo,
             archivos: archivos,
             texto_pegado: textoPegado
