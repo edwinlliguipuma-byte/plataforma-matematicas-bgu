@@ -541,7 +541,7 @@
                 return;
             }
 
-            cedulaActual = (data && data.cedula) ? data.cedula : ced;
+            cedulaActual = (info && info.cedula) ? String(info.cedula).replace(/[^a-zA-Z0-9]/g, "").toUpperCase() : ced;
             infoActual = info;
             msg.className = "text-xs text-emerald-400 font-bold mt-2";
             msg.innerText = "Estudiante y curso verificados correctamente.";
