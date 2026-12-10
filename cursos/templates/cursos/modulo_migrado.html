@@ -44,7 +44,7 @@
                 <input
                     type="text"
                     id="inputCedulaMig"
-                    inputmode="numeric"
+                    inputmode="text"
                     maxlength="10"
                     value="{{ cedula_inicial }}"
                     placeholder="Ej: 0302867700"
@@ -469,7 +469,7 @@
         }
 
         function manejarInputCedulaMig(val) {
-            const limpio = (val || "").replace(/\D/g, "");
+            const limpio = (val || "").replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
             const inp = document.getElementById("inputCedulaMig");
             if (inp && inp.value !== limpio) inp.value = limpio;
             if (limpio.length === 10) {

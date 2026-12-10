@@ -779,7 +779,7 @@
                     <input
                         type="text"
                         id="portadaInputCedula"
-                        inputmode="numeric"
+                        inputmode="text"
                         maxlength="10"
                         value="{{ cedula_inicial }}"
                         placeholder="Ej: 0302950100"
@@ -1011,7 +1011,7 @@
     };
 
     window.portadaManejarCedula = function(val) {
-        const limpio = (val || "").replace(/\D/g, "");
+        const limpio = (val || "").replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
         const inp = document.getElementById("portadaInputCedula");
         if (inp && inp.value !== limpio) inp.value = limpio;
 
