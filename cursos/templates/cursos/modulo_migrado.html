@@ -492,9 +492,8 @@
             verificarEstudianteMig();
         }
     }
-        }
 
-        function verificarEstudianteMig() {
+    function verificarEstudianteMig() {
             let ced = (document.getElementById("inputCedulaMig").value || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
             const msg = document.getElementById("msgCedulaMig");
             const bloqueErr = document.getElementById("bloqueCursoIncorrecto");
