@@ -509,7 +509,7 @@
                 return;
             }
 
-            cedulaActual = ced;
+            cedulaActual = (data && data.cedula) ? data.cedula : ced;
             infoActual = info;
             msg.className = "text-xs text-emerald-400 font-bold mt-2";
             msg.innerText = "Estudiante y curso verificados correctamente.";

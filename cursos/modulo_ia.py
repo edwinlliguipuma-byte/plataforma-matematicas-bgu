@@ -2287,12 +2287,37 @@ def ver_modulo_interactivo(request, modulo_id):
 
 
 @_envolver_sanitizador_ia
+def _buscar_est_cedula_flex(qs, cedula_raw):
+    ced = re.sub(r"[^A-Za-z0-9]", "", str(cedula_raw or "")).upper()
+    if not ced:
+        return None
+    est = qs.filter(cedula__iexact=ced).first()
+    if est:
+        return est
+    dig = re.sub(r"\D", "", ced)
+    if not dig:
+        return None
+    cands = {dig}
+    if len(dig) == 9:
+        cands.add("0" + dig)
+    for d in list(cands):
+        est = qs.filter(cedula__iexact=d).first()
+        if est:
+            return est
+    for obj in qs.filter(cedula__endswith=dig[-8:]):
+        db_alnum = re.sub(r"[^A-Za-z0-9]", "", str(getattr(obj, "cedula", "") or "")).upper()
+        db_dig = re.sub(r"\D", "", db_alnum)
+        if db_alnum == ced or db_dig in cands:
+            return obj
+    return None
+
+
 def api_buscar_estudiante(request):
     cedula = request.GET.get("cedula", "").strip()
     modulo_id = request.GET.get("modulo_id", "").strip()
     evaluacion_id = request.GET.get("evaluacion_id", "").strip()
 
-    est = EstudiantePerfil.objects.filter(cedula=cedula, retirado=False).select_related("curso", "user").first()
+    est = _buscar_est_cedula_flex(EstudiantePerfil.objects.filter(retirado=False).select_related("curso"), cedula)  #.select_related("curso", "user").first()
     if not est:
         return JsonResponse({"encontrado": False})
 
@@ -2316,6 +2341,7 @@ def api_buscar_estudiante(request):
     return JsonResponse(
         {
             "encontrado": True,
+            "cedula": (est.cedula or "").strip(),
             "ya_evaluado": ya_evaluado,
             "nota_obtenida": nota_obtenida,
             "nombre": next(
@@ -2392,7 +2418,7 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
         nota_10 = round(nota_base_10 * 0.70, 2) if esta_atrasado else nota_base_10
         xp_ganados = int(aciertos * 15 + (50 if nota_10 >= 7.0 else 15))
 
-        est = EstudiantePerfil.objects.filter(cedula=cedula, retirado=False).first() if cedula else None
+        est = _buscar_est_cedula_flex(EstudiantePerfil.objects.filter(retirado=False), cedula) if cedula else None
         if not est:
             nom_raw = str(body.get("nombre") or body.get("estudiante") or "").strip()
             if nom_raw:

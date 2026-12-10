@@ -770,6 +770,31 @@ def api_guardar_nota_evaluacion(request):
         return _agregar_cors(JsonResponse({'ok': False, 'error': str(e)}, status=400))
 
 
+def _buscar_perfil_cedula_flex(cedula_raw):
+    import re as _re_ced
+    ced = _re_ced.sub(r"[^A-Za-z0-9]", "", str(cedula_raw or "")).upper()
+    if not ced:
+        return None
+    qs = EstudiantePerfil.objects.select_related('user', 'curso').filter(retirado=False)
+    est = qs.filter(cedula__iexact=ced).first()
+    if est:
+        return est
+    dig = _re_ced.sub(r"\D", "", ced)
+    if not dig:
+        return None
+    cands = {dig, "0" + dig} if len(dig) == 9 else {dig}
+    for d in cands:
+        est = qs.filter(cedula__iexact=d).first()
+        if est:
+            return est
+    for obj in qs.filter(cedula__endswith=dig[-8:]):
+        db_alnum = _re_ced.sub(r"[^A-Za-z0-9]", "", str(getattr(obj, "cedula", "") or "")).upper()
+        db_dig = _re_ced.sub(r"\D", "", db_alnum)
+        if db_alnum == ced or db_dig in cands:
+            return obj
+    return None
+
+
 def buscar_estudiante_json(request, cedula):
     cedula_limpia = (cedula or '').strip()
     evaluacion_id = (request.GET.get('evaluacion_id') or '').strip()
@@ -777,7 +802,9 @@ def buscar_estudiante_json(request, cedula):
         if cedula_limpia == '0912457215':
             estudiante, _ = _obtener_o_crear_estudiante_prueba(cedula_limpia)
         else:
-            estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula_limpia)
+            estudiante = _buscar_perfil_cedula_flex(cedula_limpia)
+            if not estudiante:
+                raise EstudiantePerfil.DoesNotExist()
 
         ya_evaluado = False
         nota_previa = None
