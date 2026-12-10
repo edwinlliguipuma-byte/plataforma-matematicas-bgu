@@ -51,7 +51,7 @@
                     autofocus
                     oninput="manejarInputCedulaMig(this.value)"
                     onkeydown="if(event.key==='Enter'){ event.preventDefault(); verificarEstudianteMig(); }"
-                    class="flex-1 bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-4 py-3 text-lg font-mono font-bold tracking-widest text-white"
+                    class="flex-1 bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-4 py-3 text-lg font-mono font-bold tracking-widest text-white uppercase"
                 >
                 <button
                     type="button"
@@ -483,12 +483,15 @@
         }
 
         function manejarInputCedulaMig(val) {
-            const limpio = (val || "").replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-            const inp = document.getElementById("inputCedulaMig");
-            if (inp && inp.value !== limpio) inp.value = limpio;
-            if (limpio.length === 10) {
-                verificarEstudianteMig();
-            }
+        const limpio = String(val || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+        const msg = document.getElementById("msgCedulaMig");
+        if (msg && limpio.length < 10) {
+            msg.innerText = "";
+        }
+        if (limpio.length === 10 || limpio.length === 11) {
+            verificarEstudianteMig();
+        }
+    }
         }
 
         function verificarEstudianteMig() {
