@@ -549,7 +549,7 @@
             document.getElementById("detCedula").innerText = ced;
             document.getElementById("detNombre").innerText = info.nombre;
             document.getElementById("detCurso").innerText = info.curso;
-            document.getElementById("detEspPar").innerText = `${info.especialidad} • Paralelo ${info.paralelo}`;
+            document.getElementById("detEspPar").innerText = (info.especialidad || "") + " • Paralelo " + (info.paralelo || "");
 
             cargarEstadoLocal();
             actualizarInterfazPasos();
