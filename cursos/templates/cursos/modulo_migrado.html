@@ -45,7 +45,7 @@
                     type="text"
                     id="inputCedulaMig"
                     inputmode="text"
-                    maxlength="10"
+                    maxlength="15" autocapitalize="characters" autocomplete="off" spellcheck="false"
                     value="{{ cedula_inicial }}"
                     placeholder="Ej: 0302867700"
                     autofocus
@@ -258,6 +258,20 @@
 
     <script>
         const NOMINA_ESTUDIANTES = {{ estudiantes_nomina_json|default:"{}"|safe }};
+    try {
+        if (typeof NOMINA_ESTUDIANTES === "object" && NOMINA_ESTUDIANTES) {
+            for (const [k, v] of Object.entries(NOMINA_ESTUDIANTES)) {
+                const kUp = String(k || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+                const kDig = kUp.replace(/\D/g, "");
+                if (kUp && !NOMINA_ESTUDIANTES[kUp]) NOMINA_ESTUDIANTES[kUp] = v;
+                if (kDig && !NOMINA_ESTUDIANTES[kDig]) NOMINA_ESTUDIANTES[kDig] = v;
+                if (kDig.length === 10 && kDig.startsWith("0") && !NOMINA_ESTUDIANTES[kDig.slice(1)]) {
+                    NOMINA_ESTUDIANTES[kDig.slice(1)] = v;
+                }
+            }
+        }
+    } catch (e) {}
+
         const MODULO_ID = "{{ modulo.id }}";
         const MODULO_CURSO_ID = Number("{{ modulo_curso_id|default:'0' }}"); const MODULO_NIVEL_BGU = "{{ modulo_nivel_bgu|default:''|escapejs }}"; function nivelBGU(c){ const u=(c||"").toUpperCase(); if(u.includes("1RO")||u.includes("1ERO")||u.includes("PRIMERO")) return "1RO BGU"; if(u.includes("2DO")||u.includes("SEGUNDO")) return "2DO BGU"; if(u.includes("3RO")||u.includes("3ERO")||u.includes("TERCERO")) return "3RO BGU"; return u.trim(); }
         const URL_BASE_EXTERNA = "{{ enlace_externo|escapejs }}";
@@ -478,7 +492,7 @@
         }
 
         function verificarEstudianteMig() {
-            const ced = (document.getElementById("inputCedulaMig").value || "").trim();
+            let ced = (document.getElementById("inputCedulaMig").value || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
             const msg = document.getElementById("msgCedulaMig");
             const bloqueErr = document.getElementById("bloqueCursoIncorrecto");
             const bloqueOk = document.getElementById("bloqueEstudianteVerificado");
@@ -492,7 +506,23 @@
                 return;
             }
 
-            const info = NOMINA_ESTUDIANTES[ced];
+            const cedDig = ced.replace(/\D/g, "");
+        let info = NOMINA_ESTUDIANTES[ced] || (cedDig ? NOMINA_ESTUDIANTES[cedDig] : null) || (cedDig.length === 9 ? NOMINA_ESTUDIANTES["0" + cedDig] : null);
+        if (!info && cedDig.length >= 8) {
+            const suf = cedDig.slice(-8);
+            for (const [k, v] of Object.entries(NOMINA_ESTUDIANTES)) {
+                const kUp = String(k || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+                const kDig = kUp.replace(/\D/g, "");
+                if (kUp === ced || (kDig && (kDig === cedDig || kDig === "0" + cedDig || kDig.endsWith(suf)))) {
+                    info = v;
+                    ced = kUp || ced;
+                    break;
+                }
+            }
+        }
+        if (info && info.cedula) {
+            ced = String(info.cedula).replace(/[^a-zA-Z0-9]/g, "").toUpperCase() || ced;
+        }
             if (!info) {
                 msg.className = "text-xs text-red-400 font-bold mt-2";
                 msg.innerText = "Cédula no encontrada en la nómina institucional.";
