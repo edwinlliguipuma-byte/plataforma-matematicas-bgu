@@ -463,7 +463,13 @@ def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
             f.seek(0)
             partes.append({
                 'inline_data': {
-                    'mime_type': _detectar_mime(f),
+                    'mime_type': (
+                        'application/pdf' if raw_bytes[:5] == b'%PDF-' else
+                        'image/png' if raw_bytes[:8] == b'\x89PNG\r\n\x1a\n' else
+                        'image/jpeg' if raw_bytes[:3] == b'\xff\xd8\xff' else
+                        'image/webp' if (raw_bytes[:4] == b'RIFF' and raw_bytes[8:12] == b'WEBP') else
+                        _detectar_mime(f)
+                    ),
                     'data': base64.b64encode(raw_bytes).decode('utf-8')
                 }
             })
@@ -556,7 +562,13 @@ def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
             f.seek(0)
             partes.append({
                 'inline_data': {
-                    'mime_type': _detectar_mime(f),
+                    'mime_type': (
+                        'application/pdf' if raw_bytes[:5] == b'%PDF-' else
+                        'image/png' if raw_bytes[:8] == b'\x89PNG\r\n\x1a\n' else
+                        'image/jpeg' if raw_bytes[:3] == b'\xff\xd8\xff' else
+                        'image/webp' if (raw_bytes[:4] == b'RIFF' and raw_bytes[8:12] == b'WEBP') else
+                        _detectar_mime(f)
+                    ),
                     'data': base64.b64encode(raw_bytes).decode('utf-8')
                 }
             })
@@ -648,12 +660,15 @@ def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
         body = None
         _last_err = None
         _all_errs = []
+        _urls_gem.sort(key=lambda u: (0 if ('2.5-flash' in u and 'lite' not in u) else (1 if 'flash' in u else 2)))
         for _u_try in _urls_gem:
             for _strip_gc in (False, True):
                 _p_use = dict(payload)
                 if isinstance(_p_use.get('generationConfig'), dict):
                     _gc = dict(_p_use['generationConfig'])
-                    if '2.5' not in _u_try:
+                    if '2.5-flash' in _u_try and not _strip_gc:
+                        _gc['thinkingConfig'] = {'thinkingBudget': 0}
+                    else:
                         _gc.pop('thinkingConfig', None)
                     if _strip_gc:
                         _gc.pop('thinkingConfig', None)
@@ -662,7 +677,7 @@ def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
                 _data_use = _json_dumps_modulo_safe(_p_use).encode('utf-8')
                 try:
                     req = urllib.request.Request(_u_try, data=_data_use, headers={'Content-Type': 'application/json'})
-                    with urllib.request.urlopen(req, timeout=45) as resp:
+                    with urllib.request.urlopen(req, timeout=25) as resp:
                         body = _json_loads_modulo_safe(resp.read().decode('utf-8'))
                     break
                 except _uerr_gem.HTTPError as _he:
@@ -997,7 +1012,9 @@ def subir_tarea(request, tarea_id):
         except Exception as _err_subir:
             import traceback as _tb_subir
             _tb_subir.print_exc()
-            error = f'No se pudo completar el registro de la entrega ({type(_err_subir).__name__}: {_err_subir}). Intenta nuevamente.'
+            _tb_list = _tb_subir.extract_tb(_err_subir.__traceback__)
+            _loc_err = f'{os.path.basename(_tb_list[-1].filename)}:{_tb_list[-1].lineno}' if _tb_list else '?'
+            error = f'No se pudo completar el registro de la entrega ({_loc_err} - {type(_err_subir).__name__}: {_err_subir}). Intenta nuevamente.'
 
     return _render_modulo_safe(request, 'cursos/subir_tarea.html', {
         'tarea': tarea,
