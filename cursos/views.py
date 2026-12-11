@@ -599,7 +599,13 @@ def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
             "4. 'sellos_atrasados_sin_num_fecha' (-40%, 0.6): tiene 'A' encerrada en círculo Y además falta numeración o fecha.\n"
             "No cuentes dos veces el mismo sello en páginas repetidas.\n\n"
             "Responde ÚNICAMENTE con un JSON válido exacto:\n"
-            '{"tiene_caratula": true, "sellos_completos": 0, "sellos_sin_num_fecha": 0, "sellos_atrasados": 0, "sellos_atrasados_sin_num_fecha": 0, "observacion": "Detalle claro en español"}'
+            "IMPORTANTE: Además del conteo, identifica cada deber o taller individual en la lista 'items_detectados'. "
+            "Para cada uno indica: 'num' (número de deber/taller, ej. 1, 2, 3; usa 0 si no tiene número), "
+            "'tiene_firma' (true si tiene sello o firma del docente), "
+            "'completo' (true si los ejercicios están resueltos y no en blanco), "
+            "'atrasado' (true si tiene 'A' en círculo) y 'tiene_num_fecha' (true si tiene numeración y fecha). "
+            "Si un deber/taller está en blanco/incompleto o no tiene sello/firma del docente, NO lo cuentes como válido.\n"
+            '{"tiene_caratula": true, "sellos_completos": 0, "sellos_sin_num_fecha": 0, "sellos_atrasados": 0, "sellos_atrasados_sin_num_fecha": 0, "items_detectados": [{"num": 1, "tiene_firma": true, "completo": true, "atrasado": false, "tiene_num_fecha": true}], "observacion": "Detalle claro en español"}'
         )
         partes.append({'text': prompt})
 
@@ -754,6 +760,28 @@ def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
             sin_nf = _safe_int(resultado.get('sellos_sin_num_fecha', 0))
             atrasados = _safe_int(resultado.get('sellos_atrasados', 0))
             atr_sin_nf = _safe_int(resultado.get('sellos_atrasados_sin_num_fecha', 0))
+            raw_items = resultado.get('items_detectados') or []
+            items_norm = []
+            if isinstance(raw_items, list):
+                for it in raw_items:
+                    if not isinstance(it, dict):
+                        continue
+                    num_it = _safe_int(it.get('num', 0))
+                    firma_ok = bool(it.get('tiene_firma', True))
+                    comp_ok = bool(it.get('completo', True))
+                    if not firma_ok or not comp_ok:
+                        continue
+                    atr_ok = bool(it.get('atrasado', False))
+                    nf_ok = bool(it.get('tiene_num_fecha', True))
+                    if not atr_ok and nf_ok:
+                        fac_it, tag_it = 1.0, ''
+                    elif not atr_ok and not nf_ok:
+                        fac_it, tag_it = 0.8, 'SinNum/Fecha'
+                    elif atr_ok and nf_ok:
+                        fac_it, tag_it = 0.8, 'A'
+                    else:
+                        fac_it, tag_it = 0.6, 'A+SinNum'
+                    items_norm.append({'num': num_it, 'factor': fac_it, 'tag': tag_it, 'atrasado': atr_ok})
             puntaje_total = round(completos * 1.0 + sin_nf * 0.8 + atrasados * 0.8 + atr_sin_nf * 0.6, 2)
             esperados = max(1, int(tarea.total_sellos_esperados or 10))
             nota_base = min(10.0, (puntaje_total / esperados) * 10.0)
@@ -762,7 +790,7 @@ def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
             obs = (
                 f"Puntaje sellos: {puntaje_total:.2f} / {esperados} esperados | Carátula/Separador: {txt_car} | "
                 f"Completos: {completos} | Sin num/fecha (-20%): {sin_nf} | "
-                f"Atrasados 'A' (-20%): {atrasados} | Atrasados+sin num/fecha (-40%): {atr_sin_nf}. "
+                f"Atrasados 'A' (-20%): {atrasados} | Atrasados+sin num/fecha (-40%): {atr_sin_nf} | "
                 f"{resultado.get('observacion', '')}"
             ).strip()
             return {
@@ -771,6 +799,8 @@ def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
                 'sellos_completos': completos + sin_nf,
                 'sellos_atrasados': atrasados + atr_sin_nf,
                 'observacion': obs,
+                'items_detectados': items_norm,
+                'tiene_caratula': tiene_caratula,
             }
 
         return {
@@ -981,10 +1011,83 @@ def subir_tarea(request, tarea_id):
                     archivo_principal.seek(0)
                 except Exception:
                     pass
-                _ent_existente = EntregaTarea.objects.filter(tarea=tarea, estudiante=estudiante).order_by('-id').first()
+                import re as _re_acum
+                _ent_existente = EntregaTarea.objects.filter(tarea=tarea, estudiante=estudiante).first()
+                _rutas_acum = list(rutas_extra)
+                if _ent_existente is not None and tipo in ('deber', 'taller'):
+                    try:
+                        _prev_list = _json_save.loads(_ent_existente.archivos_adicionales) if _ent_existente.archivos_adicionales else []
+                        if isinstance(_prev_list, list):
+                            _rutas_acum = _prev_list + _rutas_acum
+                    except Exception:
+                        pass
+                    if getattr(_ent_existente, 'archivo', None) and getattr(_ent_existente, 'archivo.name', ''):
+                        _old_main = _ent_existente.archivo.name
+                        if _old_main not in _rutas_acum:
+                            _rutas_acum.insert(0, _old_main)
+                    _items_acum = {}
+                    for _m_it in _re_acum.finditer(r'#(\d+)\s*\(([\d.]+)([^)]*)\)', str(_ent_existente.observacion_ia or '')):
+                        _n_prev = int(_m_it.group(1))
+                        _f_prev = float(_m_it.group(2))
+                        _t_prev = _m_it.group(3).strip()
+                        if _n_prev > 0 and _f_prev > 0:
+                            _items_acum[_n_prev] = {'factor': _f_prev, 'tag': _t_prev, 'atrasado': ('A' in _t_prev)}
+                    _nuevos_items = analisis.get('items_detectados') or []
+                    _hubo_numerados = False
+                    for _it_n in _nuevos_items:
+                        _num_n = int(_it_n.get('num', 0) or 0)
+                        _fac_n = float(_it_n.get('factor', 0.0) or 0.0)
+                        if _num_n > 0 and _fac_n > 0:
+                            _hubo_numerados = True
+                            if _num_n not in _items_acum or _fac_n >= _items_acum[_num_n]['factor']:
+                                _items_acum[_num_n] = {'factor': _fac_n, 'tag': str(_it_n.get('tag', '')), 'atrasado': bool(_it_n.get('atrasado', False))}
+                    _esp_tot = max(1, int(getattr(tarea, 'total_sellos_esperados', 10) or 10))
+                    _car_prev = ('Carátula/Separador: Sí' in str(_ent_existente.observacion_ia or ''))
+                    _car_ok = _car_prev or bool(analisis.get('tiene_caratula', False))
+                    if _items_acum:
+                        _puntaje_acum = round(sum(v['factor'] for v in _items_acum.values()), 2)
+                        _nota_base_ac = min(10.0, (_puntaje_acum / _esp_tot) * 10.0)
+                        _nota_safe = round(_nota_base_ac * (1.0 if _car_ok else 0.95), 2)
+                        _tot_comp_ac = sum(1 for v in _items_acum.values() if not v.get('atrasado'))
+                        _tot_atr_ac = sum(1 for v in _items_acum.values() if v.get('atrasado'))
+                        _s_deb_safe = _tot_comp_ac if tipo == 'deber' else 0
+                        _s_tall_safe = _tot_comp_ac if tipo == 'taller' else 0
+                        _s_atr_safe = _tot_atr_ac
+                        _resumen_ids = ', '.join(f"#{k} ({v['factor']:.1f}{(' ' + v['tag']) if v['tag'] else ''})" for k, v in sorted(_items_acum.items()))
+                        _obs_safe = f"Acumulado: {len(_items_acum)}/{_esp_tot} | Ítems validados: {_resumen_ids} | {_obs_safe}"
+                    elif not _hubo_numerados:
+                        _prev_comp = (_ent_existente.sellos_deberes if tipo == 'deber' else _ent_existente.sellos_talleres) or 0
+                        _prev_atr = _ent_existente.sellos_atrasados or 0
+                        _s_deb_safe = min(_esp_tot, _prev_comp + _s_deb_safe) if tipo == 'deber' else 0
+                        _s_tall_safe = min(_esp_tot, _prev_comp + _s_tall_safe) if tipo == 'taller' else 0
+                        _s_atr_safe = min(_esp_tot, _prev_atr + _s_atr_safe)
+                        _puntaje_sum = (_s_deb_safe + _s_tall_safe) * 1.0 + _s_atr_safe * 0.8
+                        _nota_safe = round(min(10.0, (_puntaje_sum / _esp_tot) * 10.0) * (1.0 if _car_ok else 0.95), 2)
+                        _obs_safe = f"Entrega acumulativa ({_s_deb_safe + _s_tall_safe + _s_atr_safe}/{_esp_tot}) | {_obs_safe}"
+                elif _ent_existente is None and tipo in ('deber', 'taller'):
+                    _nuevos_items = analisis.get('items_detectados') or []
+                    _items_init = {}
+                    for _it_n in _nuevos_items:
+                        _num_n = int(_it_n.get('num', 0) or 0)
+                        _fac_n = float(_it_n.get('factor', 0.0) or 0.0)
+                        if _num_n > 0 and _fac_n > 0:
+                            if _num_n not in _items_init or _fac_n >= _items_init[_num_n]['factor']:
+                                _items_init[_num_n] = {'factor': _fac_n, 'tag': str(_it_n.get('tag', '')), 'atrasado': bool(_it_n.get('atrasado', False))}
+                    if _items_init:
+                        _esp_tot = max(1, int(getattr(tarea, 'total_sellos_esperados', 10) or 10))
+                        _car_ok = bool(analisis.get('tiene_caratula', False))
+                        _puntaje_init = round(sum(v['factor'] for v in _items_init.values()), 2)
+                        _nota_safe = round(min(10.0, (_puntaje_init / _esp_tot) * 10.0) * (1.0 if _car_ok else 0.95), 2)
+                        _tot_comp_in = sum(1 for v in _items_init.values() if not v.get('atrasado'))
+                        _tot_atr_in = sum(1 for v in _items_init.values() if v.get('atrasado'))
+                        _s_deb_safe = _tot_comp_in if tipo == 'deber' else 0
+                        _s_tall_safe = _tot_comp_in if tipo == 'taller' else 0
+                        _s_atr_safe = _tot_atr_in
+                        _resumen_ids = ', '.join(f"#{k} ({v['factor']:.1f}{(' ' + v['tag']) if v['tag'] else ''})" for k, v in sorted(_items_init.items()))
+                        _obs_safe = f"Acumulado: {len(_items_init)}/{_esp_tot} | Ítems validados: {_resumen_ids} | {_obs_safe}"
                 if _ent_existente is not None:
                     _ent_existente.archivo = archivo_principal
-                    _ent_existente.archivos_adicionales = _json_save.dumps(rutas_extra) if rutas_extra else ''
+                    _ent_existente.archivos_adicionales = _json_save.dumps(_rutas_acum) if _rutas_acum else ''
                     _ent_existente.estado_materia = _est_mat_safe
                     _ent_existente.sellos_deberes = _s_deb_safe
                     _ent_existente.sellos_talleres = _s_tall_safe
@@ -997,7 +1100,7 @@ def subir_tarea(request, tarea_id):
                         tarea=tarea,
                         estudiante=estudiante,
                         archivo=archivo_principal,
-                        archivos_adicionales=_json_save.dumps(rutas_extra) if rutas_extra else '',
+                        archivos_adicionales=_json_save.dumps(_rutas_acum) if _rutas_acum else '',
                         estado_materia=_est_mat_safe,
                         sellos_deberes=_s_deb_safe,
                         sellos_talleres=_s_tall_safe,
