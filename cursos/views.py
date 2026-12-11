@@ -709,6 +709,13 @@ def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
             texto_respuesta = '\n'.join(_txt_parts).strip()
             texto_respuesta = re.sub(r'^```json\s*|\s*```$', '', texto_respuesta).strip()
             resultado = _json_loads_modulo_safe(texto_respuesta)
+            if not isinstance(resultado, dict):
+                _t_raw = str(texto_respuesta or '')
+                _i1, _i2 = _t_raw.find('{'), _t_raw.rfind('}')
+                if _i1 != -1 and _i2 > _i1:
+                    resultado = _json_loads_modulo_safe(_t_raw[_i1:_i2+1])
+            if not isinstance(resultado, dict):
+                resultado = {}
 
             if tipo == 'materia':
                 raw_car = resultado.get('tiene_caratula', False)
@@ -766,6 +773,13 @@ def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
                     'observacion': obs,
                 }
 
+        return {
+            'nota': 6.0 if tipo == 'materia' else 0.0,
+            'estado_materia': 'incompleto' if tipo == 'materia' else None,
+            'sellos_completos': 0,
+            'sellos_atrasados': 0,
+            'observacion': 'Archivo recibido, pero la respuesta de IA no tuvo el formato esperado. Puedes reintentar.',
+        }
     except Exception as e:
         return {
             'nota': 6.0 if tipo == 'materia' else 0.0,
@@ -932,11 +946,13 @@ def subir_tarea(request, tarea_id):
                 error = "Debes subir al menos una imagen o un archivo PDF de tu cuaderno."
             else:
                 analisis = calificar_cuaderno_con_gemini(tarea, archivos, estudiante=estudiante)
-                nota = analisis['nota']
-                estado_materia = analisis['estado_materia']
-                sellos_completos = analisis['sellos_completos']
-                sellos_atrasados = analisis['sellos_atrasados']
-                observacion_ia = analisis['observacion']
+                if not isinstance(analisis, dict):
+                    analisis = {'nota': 0.0, 'estado_materia': None, 'sellos_completos': 0, 'sellos_atrasados': 0, 'observacion': 'Archivo recibido.'}
+                nota = analisis.get('nota', 0.0)
+                estado_materia = analisis.get('estado_materia', None)
+                sellos_completos = analisis.get('sellos_completos', 0)
+                sellos_atrasados = analisis.get('sellos_atrasados', 0)
+                observacion_ia = analisis.get('observacion', '')
 
                 sellos_deb = sellos_completos if tipo == 'deber' else 0
                 sellos_tall = sellos_completos if tipo == 'taller' else 0
