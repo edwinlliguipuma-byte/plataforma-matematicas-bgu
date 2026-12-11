@@ -161,6 +161,42 @@ class Tarea(models.Model):
 
     def __str__(self):
         return f"[{self.get_tipo_tarea_display()}] {self.titulo}"
+    def save(self, *args, **kwargs):
+        old_esperados = None
+        if self.pk:
+            old_esperados = Tarea.objects.filter(pk=self.pk).values_list('total_sellos_esperados', flat=True).first()
+        super().save(*args, **kwargs)
+        tipo = (self.tipo_tarea or '').lower().strip()
+        new_esperados = max(1, int(self.total_sellos_esperados or 10))
+        if tipo in ('deber', 'taller') and old_esperados is not None and int(old_esperados or 10) != new_esperados:
+            import re as _re_mod
+            entregas = list(EntregaTarea.objects.filter(tarea=self))
+            if entregas:
+                for ent in entregas:
+                    obs = str(ent.observacion_ia or '')
+                    items = {}
+                    for m in _re_mod.finditer(r'#(\d+)\s*\(([\d.]+)([^)]*)\)', obs):
+                        n = int(m.group(1))
+                        f = float(m.group(2))
+                        if n > 0 and f > 0:
+                            items[n] = f
+                    if items:
+                        puntaje = round(sum(items.values()), 2)
+                    else:
+                        m_ps = _re_mod.search(r'Puntaje sellos:\s*([\d.]+)\s*/\s*\d+\s*esperados', obs)
+                        if m_ps:
+                            puntaje = round(float(m_ps.group(1)), 2)
+                        else:
+                            comp = (ent.sellos_deberes if tipo == 'deber' else ent.sellos_talleres) or 0
+                            atr = ent.sellos_atrasados or 0
+                            puntaje = round(comp * 1.0 + atr * 0.8, 2)
+                    car_factor = 0.95 if 'Carátula/Separador: No' in obs else 1.0
+                    ent.nota_calculada = round(min(10.0, (puntaje / new_esperados) * 10.0) * car_factor, 2)
+                    obs_new = _re_mod.sub(r'(Acumulado:\s*\d+/)\d+', rf'\g<1>{new_esperados}', obs)
+                    obs_new = _re_mod.sub(r'(Entrega acumulativa\s*\(\d+/)\d+(\))', rf'\g<1>{new_esperados}\g<2>', obs_new)
+                    obs_new = _re_mod.sub(r'(Puntaje sellos:\s*[\d.]+\s*/\s*)\d+(\s*esperados)', rf'\g<1>{new_esperados}\g<2>', obs_new)
+                    ent.observacion_ia = obs_new
+                EntregaTarea.objects.bulk_update(entregas, ['nota_calculada', 'observacion_ia'])
 
 
 class EntregaTarea(models.Model):
