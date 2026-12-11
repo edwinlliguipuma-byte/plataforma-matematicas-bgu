@@ -447,11 +447,54 @@
             if (window.MathJax) MathJax.typesetPromise();
         }
 
-        function renderizarEvaluacion() {
-            preguntasMezcladas = mezclarArray(DATOS_MODULO.evaluacion_20).map((q) => {
-                const opcionesConFlag = q.opciones.map((txt, i) => ({ txt, esCorrecta: i === q.indice_correcto }));
-                return { pregunta: q.pregunta, opciones: mezclarArray(opcionesConFlag) };
-            });
+        function obtenerIndiceCorrectoPregunta(q, ops) {
+  if (!q || !Array.isArray(ops) || !ops.length) return 0;
+  const raw = (q.indice_correcto !== undefined && q.indice_correcto !== null && q.indice_correcto !== "")
+    ? q.indice_correcto
+    : ((q.respuesta_correcta !== undefined && q.respuesta_correcta !== null && q.respuesta_correcta !== "")
+      ? q.respuesta_correcta
+      : q.correcta);
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    const n = Math.trunc(raw);
+    if (n >= 0 && n < ops.length) return n;
+    if (n >= 1 && n <= ops.length) return n - 1;
+  }
+  if (typeof raw === "string") {
+    const s = raw.trim();
+    if (/^\d+$/.test(s)) {
+      const n = parseInt(s, 10);
+      if (n >= 0 && n < ops.length) return n;
+      if (n >= 1 && n <= ops.length) return n - 1;
+    }
+    const letras = { A: 0, B: 1, C: 2, D: 3, E: 4 };
+    const up = s.replace(/[\)\.\:]/g, "").trim().toUpperCase();
+    if (Object.prototype.hasOwnProperty.call(letras, up) && letras[up] < ops.length) {
+      return letras[up];
+    }
+    const norm = (v) => String(v || "").replace(/\$/g, "").replace(/\s+/g, "").toLowerCase();
+    const target = norm(s);
+    const idxTxt = ops.findIndex((o) => norm(typeof o === "object" ? (o.txt || o.texto) : o) === target);
+    if (idxTxt >= 0) return idxTxt;
+  }
+  return 0;
+}
+function renderizarEvaluacion() {
+  const listaBase = Array.isArray(DATOS_MODULO.evaluacion_20) && DATOS_MODULO.evaluacion_20.length
+    ? DATOS_MODULO.evaluacion_20
+    : (Array.isArray(DATOS_MODULO.evaluacion) ? DATOS_MODULO.evaluacion : []);
+  preguntasMezcladas = mezclarArray(listaBase).map((q) => {
+    const rawOps = Array.isArray(q.opciones) ? q.opciones : [];
+    const idxCorr = obtenerIndiceCorrectoPregunta(q, rawOps);
+    const opcionesConFlag = rawOps.map((op, i) => {
+      if (op && typeof op === "object") {
+        const txt = op.txt !== undefined ? op.txt : (op.texto !== undefined ? op.texto : String(op));
+        const flag = (typeof op.esCorrecta === "boolean") ? op.esCorrecta : (i === idxCorr);
+        return { txt, esCorrecta: flag };
+      }
+      return { txt: String(op), esCorrecta: i === idxCorr };
+    });
+    return { pregunta: q.pregunta || q.enunciado || "", opciones: mezclarArray(opcionesConFlag) };
+  });
 
             const cont = document.getElementById("contenedor-eval");
             cont.innerHTML = preguntasMezcladas.map((q, idx) => `
@@ -460,7 +503,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         ${q.opciones.map((op, opIdx) => `
                             <label class="flex items-center gap-3 border border-slate-200 hover:border-blue-500 rounded-xl p-3 cursor-pointer">
-                                <input type="radio" name="eval_${idx}" value="${opIdx}" class="w-4 h-4 text-blue-600">
+                                <input type="radio" name="eval_${idx}" value="${opIdx}" data-es-correcta="${op.esCorrecta ? 'true' : 'false'}" class="w-4 h-4 text-blue-600">
                                 <span class="text-sm font-medium">${op.txt}</span>
                             </label>
                         `).join("")}

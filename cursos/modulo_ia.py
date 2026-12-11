@@ -744,6 +744,41 @@ def _es_tema_sucesiones(tema_str, items):
     return False
 
 
+def _normalizar_indice_correcto_item(q, opts):
+    if not isinstance(q, dict) or not opts:
+        return 0
+    raw = None
+    for k in ("indice_correcto", "respuesta_correcta", "correcta", "respuesta"):
+        if q.get(k) is not None and str(q.get(k)).strip() != "":
+            raw = q.get(k)
+            break
+    if isinstance(raw, bool):
+        return 0
+    if isinstance(raw, (int, float)):
+        n = int(raw)
+        if 0 <= n < len(opts):
+            return n
+        if 1 <= n <= len(opts):
+            return n - 1
+    if isinstance(raw, str):
+        s = raw.strip()
+        if s.isdigit():
+            n = int(s)
+            if 0 <= n < len(opts):
+                return n
+            if 1 <= n <= len(opts):
+                return n - 1
+        letras = {"A": 0, "B": 1, "C": 2, "D": 3, "E": 4}
+        up = s.rstrip(").:").strip().upper()
+        if up in letras and letras[up] < len(opts):
+            return letras[up]
+        norm = lambda v: str(v or "").replace("$", "").replace(" ", "").lower()
+        target = norm(s)
+        for idx_o, o in enumerate(opts):
+            if norm(o) == target:
+                return idx_o
+    return 0
+
 def asegurar_evaluacion_20_sobre_10(lista_eval, tema_hint=""):
     if not isinstance(lista_eval, list):
         lista_eval = []
@@ -796,7 +831,14 @@ def sanitizar_contenido_modulo_ia(data, tema_hint=""):
         limpio = {}
         for k, v in data.items():
             if k == "evaluacion" and isinstance(v, list):
-                limpio[k] = asegurar_evaluacion_20_sobre_10(v, tema_actual)
+                _ev_tmp = asegurar_evaluacion_20_sobre_10(v, tema_actual)
+                for _q_it in _ev_tmp:
+                    if isinstance(_q_it, dict) and isinstance(_q_it.get('opciones'), list):
+                        _ic = _normalizar_indice_correcto_item(_q_it, _q_it['opciones'])
+                        _q_it['indice_correcto'] = _ic
+                        _q_it['respuesta_correcta'] = _ic
+                        _q_it['correcta'] = _ic
+                limpio[k] = _ev_tmp
             else:
                 limpio[k] = sanitizar_contenido_modulo_ia(v, tema_actual)
 
@@ -1708,8 +1750,8 @@ def _normalizar_contenido_buho(parsed, titulo=""):
         if not isinstance(q, dict):
             continue
         dif = q.get("dificultad") or ("Básico" if idx < 2 else ("Intermedio" if idx < 4 else "Avanzado"))
-        c_val = q.get("indice_correcto") if q.get("indice_correcto") is not None else q.get("correcta", 0)
         opts = [_limpiar_latex_profesional(o) for o in (q.get("opciones") or ["Opción A", "Opción B", "Opción C", "Opción D"])]
+        c_val = _normalizar_indice_correcto_item(q, opts)
         clean_deber.append({
             "pregunta": _limpiar_latex_profesional(q.get("pregunta", f"Ejercicio guiado {idx+1}")),
             "opciones": opts,
