@@ -367,7 +367,13 @@ def _obtener_partes_muestra_materia(tarea):
                 if raw_b:
                     partes_m.append({
                         'inline_data': {
-                            'mime_type': _detectar_mime(f),
+                            'mime_type': (
+                                'application/pdf' if raw_bytes[:5] == b'%PDF-' else
+                                'image/png' if raw_bytes[:8] == b'\x89PNG\r\n\x1a\n' else
+                                'image/jpeg' if raw_bytes[:3] == b'\xff\xd8\xff' else
+                                'image/webp' if (raw_bytes[:4] == b'RIFF' and raw_bytes[8:12] == b'WEBP') else
+                                _detectar_mime(f)
+                            ),
                             'data': base64.b64encode(raw_b).decode('utf-8'),
                         }
                     })

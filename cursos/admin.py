@@ -215,12 +215,24 @@ class EntregaTareaAdmin(admin.ModelAdmin):
 
     @admin.action(description="Re-evaluar entregas seleccionadas con IA")
     def reevaluar_con_ia(self, request, queryset):
-        from .views import reevaluar_entrega_individual_ia
+        from .views import reevaluar_entrega_individual_ia, _leer_archivos_entrega
         ok = 0
-        for ent in queryset.select_related("tarea", "estudiante"):
+        sin_archivo = 0
+        errores = []
+        for ent in queryset.select_related('tarea', 'estudiante'):
+            if not _leer_archivos_entrega(ent):
+                sin_archivo += 1
+                continue
             if reevaluar_entrega_individual_ia(ent):
                 ok += 1
-        self.message_user(request, f"Se re-evaluaron {ok} entrega(s) con IA.")
+            else:
+                errores.append((ent.observacion_ia or 'Error desconocido')[:140])
+        msg = f'Se re-evaluaron {ok} entrega(s) con IA.'
+        if sin_archivo:
+            msg += f' {sin_archivo} sin archivo en disco (borrado al reiniciar Render; pedir reenvio).'
+        if errores:
+            msg += f' Motivo: {errores[0]}'
+        self.message_user(request, msg)
 
     list_filter = ("tarea__tipo_tarea", "estudiante__curso", "tarea")
     search_fields = (
