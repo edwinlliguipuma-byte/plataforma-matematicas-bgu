@@ -599,40 +599,87 @@ def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
         _k_clean = (api_key or _os_gem.environ.get("GEMINI_API_KEY", "")).strip()
         _urls_gem = []
         try:
-            from .modulo_ia import _gemini_url as _mod_gem_url
-            _u_auto = _mod_gem_url(_k_clean)
-            if _u_auto: _urls_gem.append(_u_auto)
+            _req_list = urllib.request.Request(
+                f'https://generativelanguage.googleapis.com/v1beta/models?key={_k_clean}',
+                headers={'Accept': 'application/json'}
+            )
+            with urllib.request.urlopen(_req_list, timeout=15) as _resp_list:
+                _data_list = _json_loads_modulo_safe(_resp_list.read().decode('utf-8'))
+            _flash_m = []
+            _pro_m = []
+            for _m_info in (_data_list.get('models') or []):
+                if not isinstance(_m_info, dict):
+                    continue
+                _m_id = str(_m_info.get('name') or '').strip()
+                _methods = _m_info.get('supportedGenerationMethods') or []
+                if 'generateContent' not in _methods or not _m_id.startswith('models/gemini-'):
+                    continue
+                _m_low = _m_id.lower()
+                if any(_sk in _m_low for _sk in ('embedding', 'imagen', 'veo', 'tts', 'aqa', 'robotics', 'computer-use', 'deep-research', 'image-generation')):
+                    continue
+                _u_dyn = f'https://generativelanguage.googleapis.com/v1beta/{_m_id}:generateContent?key={_k_clean}'
+                if 'flash' in _m_low:
+                    _flash_m.append(_u_dyn)
+                elif 'pro' in _m_low:
+                    _pro_m.append(_u_dyn)
+            for _u_dyn in (_flash_m + _pro_m):
+                if _u_dyn not in _urls_gem:
+                    _urls_gem.append(_u_dyn)
         except Exception:
             pass
-        for _m_name in ("models/gemini-2.5-flash", "models/gemini-2.5-flash-lite", "models/gemini-flash-latest", "models/gemini-2.0-flash", "models/gemini-2.5-pro"):
-            _u_cand = f"https://generativelanguage.googleapis.com/v1beta/{_m_name}:generateContent?key={_k_clean}"
-            if _u_cand not in _urls_gem: _urls_gem.append(_u_cand)
-        _raw_payload = _json_dumps_modulo_safe(payload).encode('utf-8')
+        for _m_name in (
+            'models/gemini-3-flash-preview',
+            'models/gemini-3.1-flash-lite-preview',
+            'models/gemini-2.5-flash',
+            'models/gemini-2.5-flash-lite',
+            'models/gemini-flash-latest',
+            'models/gemini-3.1-pro-preview',
+            'models/gemini-pro-latest',
+        ):
+            _u_cand = f'https://generativelanguage.googleapis.com/v1beta/{_m_name}:generateContent?key={_k_clean}'
+            if _u_cand not in _urls_gem:
+                _urls_gem.append(_u_cand)
         body = None
         _last_err = None
+        _all_errs = []
         for _u_try in _urls_gem:
-            try:
+            for _strip_gc in (False, True):
                 _p_use = dict(payload)
-                if "2.5" not in _u_try and isinstance(_p_use.get("generationConfig"), dict):
-                    _gc = dict(_p_use["generationConfig"])
-                    _gc.pop("thinkingConfig", None)
-                    _p_use["generationConfig"] = _gc
+                if isinstance(_p_use.get('generationConfig'), dict):
+                    _gc = dict(_p_use['generationConfig'])
+                    if '2.5' not in _u_try:
+                        _gc.pop('thinkingConfig', None)
+                    if _strip_gc:
+                        _gc.pop('thinkingConfig', None)
+                        _gc.pop('responseMimeType', None)
+                    _p_use['generationConfig'] = _gc
                 _data_use = _json_dumps_modulo_safe(_p_use).encode('utf-8')
-                req = urllib.request.Request(_u_try, data=_data_use, headers={'Content-Type': 'application/json'}, method='POST')
-                with urllib.request.urlopen(req, timeout=45) as resp:
-                    body = _json_loads_modulo_safe(resp.read().decode('utf-8'))
+                try:
+                    req = urllib.request.Request(_u_try, data=_data_use, headers={'Content-Type': 'application/json'})
+                    with urllib.request.urlopen(req, timeout=45) as resp:
+                        body = _json_loads_modulo_safe(resp.read().decode('utf-8'))
+                    break
+                except _uerr_gem.HTTPError as _he:
+                    _det = ''
+                    try:
+                        _det = _he.read().decode('utf-8', 'ignore')[:160]
+                    except Exception:
+                        pass
+                    _m_short = _u_try.split('/models/')[-1].split(':')[0]
+                    _last_err = RuntimeError(f'HTTP {_he.code} ({_m_short}): {_det or _he.reason}')
+                    _all_errs.append(f'{_m_short}:{_he.code}')
+                    if _he.code == 400 and not _strip_gc:
+                        continue
+                    break
+                except Exception as _te:
+                    _last_err = _te
+                    break
+            if body is not None:
                 break
-            except _uerr_gem.HTTPError as _he:
-                _det = ''
-                try: _det = _he.read().decode('utf-8', 'ignore')[:140]
-                except Exception: pass
-                _last_err = RuntimeError(f'HTTP {_he.code}: {_det or _he.reason}')
-                if _he.code in (400, 404, 429, 503): continue
-                raise _last_err
-            except Exception as _te:
-                _last_err = _te
-                continue
         if body is None:
+            _summary_e = ', '.join(_all_errs[:4])
+            if _summary_e and _last_err:
+                raise RuntimeError(f'{_last_err} [intentos: {_summary_e}]')
             raise (_last_err or RuntimeError('No hubo respuesta de Gemini'))
             _parts = (body.get('candidates') or [{}])[0].get('content', {}).get('parts') or []
             _txt_parts = [p.get('text', '') for p in _parts if isinstance(p, dict) and p.get('text') and not p.get('thought')]
