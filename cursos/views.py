@@ -940,20 +940,40 @@ def subir_tarea(request, tarea_id):
                         pass
                 archivo_principal = archivos[0]
                 archivo_principal.seek(0)
-                EntregaTarea.objects.update_or_create(
-                    tarea=tarea,
-                    estudiante=estudiante,
-                    defaults={
-                        'archivo': archivo_principal,
-                        'archivos_adicionales': _json_save.dumps(rutas_extra) if rutas_extra else '',
-                        'estado_materia': estado_materia,
-                        'sellos_deberes': sellos_deb,
-                        'sellos_talleres': sellos_tall,
-                        'sellos_atrasados': sellos_atrasados,
-                        'nota_calculada': nota,
-                        'observacion_ia': observacion_ia,
-                    }
-                )
+                _nota_safe = round(max(0.0, min(10.0, float(nota or 0.0))), 2)
+                _s_deb_safe = max(0, int(sellos_deb or 0))
+                _s_tall_safe = max(0, int(sellos_tall or 0))
+                _s_atr_safe = max(0, int(sellos_atrasados or 0))
+                _est_mat_safe = (str(estado_materia).strip()[:100] if estado_materia else None)
+                _obs_safe = str(observacion_ia or '')
+                try:
+                    archivo_principal.seek(0)
+                except Exception:
+                    pass
+                _ent_existente = EntregaTarea.objects.filter(tarea=tarea, estudiante=estudiante).order_by('-id').first()
+                if _ent_existente is not None:
+                    _ent_existente.archivo = archivo_principal
+                    _ent_existente.archivos_adicionales = _json_save.dumps(rutas_extra) if rutas_extra else ''
+                    _ent_existente.estado_materia = _est_mat_safe
+                    _ent_existente.sellos_deberes = _s_deb_safe
+                    _ent_existente.sellos_talleres = _s_tall_safe
+                    _ent_existente.sellos_atrasados = _s_atr_safe
+                    _ent_existente.nota_calculada = _nota_safe
+                    _ent_existente.observacion_ia = _obs_safe
+                    _ent_existente.save()
+                else:
+                    EntregaTarea.objects.create(
+                        tarea=tarea,
+                        estudiante=estudiante,
+                        archivo=archivo_principal,
+                        archivos_adicionales=_json_save.dumps(rutas_extra) if rutas_extra else '',
+                        estado_materia=_est_mat_safe,
+                        sellos_deberes=_s_deb_safe,
+                        sellos_talleres=_s_tall_safe,
+                        sellos_atrasados=_s_atr_safe,
+                        nota_calculada=_nota_safe,
+                        observacion_ia=_obs_safe,
+                    )
                 if tipo == 'materia' and getattr(tarea, 'estudiante_muestra_id', None) == estudiante.id:
                     try:
                         reevaluar_entregas_tarea_ia(tarea, excluir_estudiante_id=estudiante.id)
@@ -974,6 +994,10 @@ def subir_tarea(request, tarea_id):
 
         except EstudiantePerfil.DoesNotExist:
             error = "La cédula ingresada no está registrada en el sistema."
+        except Exception as _err_subir:
+            import traceback as _tb_subir
+            _tb_subir.print_exc()
+            error = f'No se pudo completar el registro de la entrega ({type(_err_subir).__name__}: {_err_subir}). Intenta nuevamente.'
 
     return _render_modulo_safe(request, 'cursos/subir_tarea.html', {
         'tarea': tarea,
