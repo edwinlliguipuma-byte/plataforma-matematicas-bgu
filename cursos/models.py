@@ -405,7 +405,7 @@ import re as _re_t
 
 @receiver(post_save, sender=Tarea)
 def recalcular_entregas_al_cambiar_total(sender, instance, created, **kwargs):
-    if created or getattr(instance, 'tipo_tarea', '') not in ('DEBER', 'TALLER'): return
+    if created or str(getattr(instance, 'tipo_tarea', '') or '').strip().upper() not in ('DEBER', 'TALLER'): return
     esp = max(1, int(instance.total_sellos_esperados or 10))
     for e in EntregaTarea.objects.filter(tarea=instance):
         obs = e.observacion_ia or ''
@@ -433,3 +433,20 @@ def recalcular_materia_al_cambiar_muestra(sender, instance, created, **kwargs):
         reevaluar_entregas_tarea_ia(instance)
     except Exception:
         pass
+
+
+@receiver(post_save, sender=EntregaTarea)
+def recalcular_nota_al_guardar_sellos_admin(sender, instance, **kwargs):
+    try:
+        tipo = str(getattr(instance.tarea, 'tipo_tarea', '') or '').strip().upper()
+        if tipo not in ('DEBER', 'TALLER'):
+            return
+        total_s = (instance.sellos_deberes or 0) + (instance.sellos_talleres or 0) + (instance.sellos_atrasados or 0)
+        if total_s > 0 and float(instance.nota_calculada or 0) == 0.0:
+            esp = max(1, int(getattr(instance.tarea, 'total_sellos_esperados', None) or 10))
+            pts = float(((instance.sellos_deberes or 0) + (instance.sellos_talleres or 0)) * 1.0 + (instance.sellos_atrasados or 0) * 0.8)
+            nnota = round(min(10.0, (pts / esp) * 10.0), 2)
+            EntregaTarea.objects.filter(pk=instance.pk).update(nota_calculada=nnota)
+    except Exception:
+        pass
+

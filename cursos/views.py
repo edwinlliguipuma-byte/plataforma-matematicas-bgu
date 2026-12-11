@@ -634,7 +634,11 @@ def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
                 continue
         if body is None:
             raise (_last_err or RuntimeError('No hubo respuesta de Gemini'))
-            texto_respuesta = body['candidates'][0]['content']['parts'][0]['text'].strip()
+            _parts = (body.get('candidates') or [{}])[0].get('content', {}).get('parts') or []
+            _txt_parts = [p.get('text', '') for p in _parts if isinstance(p, dict) and p.get('text') and not p.get('thought')]
+            if not _txt_parts:
+                _txt_parts = [p.get('text', '') for p in _parts if isinstance(p, dict) and p.get('text')]
+            texto_respuesta = '\n'.join(_txt_parts).strip()
             texto_respuesta = re.sub(r'^```json\s*|\s*```$', '', texto_respuesta).strip()
             resultado = _json_loads_modulo_safe(texto_respuesta)
 
@@ -666,10 +670,15 @@ def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
             else:
                 raw_car = resultado.get('tiene_caratula', False)
                 tiene_caratula = raw_car if isinstance(raw_car, bool) else str(raw_car).strip().lower() in ('true', '1', 'si', 'sí')
-                completos = max(0, int(resultado.get('sellos_completos', 0)))
-                sin_nf = max(0, int(resultado.get('sellos_sin_num_fecha', 0)))
-                atrasados = max(0, int(resultado.get('sellos_atrasados', 0)))
-                atr_sin_nf = max(0, int(resultado.get('sellos_atrasados_sin_num_fecha', 0)))
+                def _safe_int(val):
+                    try:
+                        return max(0, int(round(float(val)))) if val is not None and str(val).strip() != '' else 0
+                    except Exception:
+                        return 0
+                completos = _safe_int(resultado.get('sellos_completos', 0))
+                sin_nf = _safe_int(resultado.get('sellos_sin_num_fecha', 0))
+                atrasados = _safe_int(resultado.get('sellos_atrasados', 0))
+                atr_sin_nf = _safe_int(resultado.get('sellos_atrasados_sin_num_fecha', 0))
                 puntaje_total = round(completos * 1.0 + sin_nf * 0.8 + atrasados * 0.8 + atr_sin_nf * 0.6, 2)
                 esperados = max(1, int(tarea.total_sellos_esperados or 10))
                 nota_base = min(10.0, (puntaje_total / esperados) * 10.0)
