@@ -702,76 +702,76 @@ def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
             if _summary_e and _last_err:
                 raise RuntimeError(f'{_last_err} [intentos: {_summary_e}]')
             raise (_last_err or RuntimeError('No hubo respuesta de Gemini'))
-            _parts = (body.get('candidates') or [{}])[0].get('content', {}).get('parts') or []
-            _txt_parts = [p.get('text', '') for p in _parts if isinstance(p, dict) and p.get('text') and not p.get('thought')]
-            if not _txt_parts:
-                _txt_parts = [p.get('text', '') for p in _parts if isinstance(p, dict) and p.get('text')]
-            texto_respuesta = '\n'.join(_txt_parts).strip()
-            texto_respuesta = re.sub(r'^```json\s*|\s*```$', '', texto_respuesta).strip()
-            resultado = _json_loads_modulo_safe(texto_respuesta)
-            if not isinstance(resultado, dict):
-                _t_raw = str(texto_respuesta or '')
-                _i1, _i2 = _t_raw.find('{'), _t_raw.rfind('}')
-                if _i1 != -1 and _i2 > _i1:
-                    resultado = _json_loads_modulo_safe(_t_raw[_i1:_i2+1])
-            if not isinstance(resultado, dict):
-                resultado = {}
+        _parts = (body.get('candidates') or [{}])[0].get('content', {}).get('parts') or []
+        _txt_parts = [p.get('text', '') for p in _parts if isinstance(p, dict) and p.get('text') and not p.get('thought')]
+        if not _txt_parts:
+            _txt_parts = [p.get('text', '') for p in _parts if isinstance(p, dict) and p.get('text')]
+        texto_respuesta = '\n'.join(_txt_parts).strip()
+        texto_respuesta = re.sub(r'^```json\s*|\s*```$', '', texto_respuesta).strip()
+        resultado = _json_loads_modulo_safe(texto_respuesta)
+        if not isinstance(resultado, dict):
+            _t_raw = str(texto_respuesta or '')
+            _i1, _i2 = _t_raw.find('{'), _t_raw.rfind('}')
+            if _i1 != -1 and _i2 > _i1:
+                resultado = _json_loads_modulo_safe(_t_raw[_i1:_i2+1])
+        if not isinstance(resultado, dict):
+            resultado = {}
 
-            if tipo == 'materia':
-                raw_car = resultado.get('tiene_caratula', False)
-                tiene_caratula = raw_car if isinstance(raw_car, bool) else str(raw_car).strip().lower() in ('true', '1', 'si', 'sí')
-                nota_raw = 10.0 if es_mismo_muestra else float(resultado.get('nota', 7.5))
-                nota_base = max(5.0, min(10.0, nota_raw))
-                factor_car = 1.0 if tiene_caratula else 0.95
-                nota_final = round(max(5.0, min(10.0, nota_base * factor_car)), 2)
-                estado_mat = str(resultado.get('estado_materia', 'completo')).lower()
-                if estado_mat not in ('completo', 'incompleto'):
-                    estado_mat = 'completo' if nota_final >= 8.0 else 'incompleto'
-                txt_car = 'Sí' if tiene_caratula else 'No (-5%)'
-                if es_mismo_muestra:
-                    ref_tag = f"Cuaderno Muestra ({nombre_muestra})"
-                elif nombre_muestra:
-                    ref_tag = f"Comparado con: {nombre_muestra}"
-                else:
-                    ref_tag = "Sin estudiante muestra asignado"
-                obs = f"[{ref_tag} | Carátula: {txt_car}] {resultado.get('observacion', '')}".strip()
-                return {
-                    'nota': nota_final,
-                    'estado_materia': estado_mat,
-                    'sellos_completos': 0,
-                    'sellos_atrasados': 0,
-                    'observacion': obs,
-                }
+        if tipo == 'materia':
+            raw_car = resultado.get('tiene_caratula', False)
+            tiene_caratula = raw_car if isinstance(raw_car, bool) else str(raw_car).strip().lower() in ('true', '1', 'si', 'sí')
+            nota_raw = 10.0 if es_mismo_muestra else float(resultado.get('nota', 7.5))
+            nota_base = max(5.0, min(10.0, nota_raw))
+            factor_car = 1.0 if tiene_caratula else 0.95
+            nota_final = round(max(5.0, min(10.0, nota_base * factor_car)), 2)
+            estado_mat = str(resultado.get('estado_materia', 'completo')).lower()
+            if estado_mat not in ('completo', 'incompleto'):
+                estado_mat = 'completo' if nota_final >= 8.0 else 'incompleto'
+            txt_car = 'Sí' if tiene_caratula else 'No (-5%)'
+            if es_mismo_muestra:
+                ref_tag = f"Cuaderno Muestra ({nombre_muestra})"
+            elif nombre_muestra:
+                ref_tag = f"Comparado con: {nombre_muestra}"
             else:
-                raw_car = resultado.get('tiene_caratula', False)
-                tiene_caratula = raw_car if isinstance(raw_car, bool) else str(raw_car).strip().lower() in ('true', '1', 'si', 'sí')
-                def _safe_int(val):
-                    try:
-                        return max(0, int(round(float(val)))) if val is not None and str(val).strip() != '' else 0
-                    except Exception:
-                        return 0
-                completos = _safe_int(resultado.get('sellos_completos', 0))
-                sin_nf = _safe_int(resultado.get('sellos_sin_num_fecha', 0))
-                atrasados = _safe_int(resultado.get('sellos_atrasados', 0))
-                atr_sin_nf = _safe_int(resultado.get('sellos_atrasados_sin_num_fecha', 0))
-                puntaje_total = round(completos * 1.0 + sin_nf * 0.8 + atrasados * 0.8 + atr_sin_nf * 0.6, 2)
-                esperados = max(1, int(tarea.total_sellos_esperados or 10))
-                nota_base = min(10.0, (puntaje_total / esperados) * 10.0)
-                nota_final = round(nota_base * (1.0 if tiene_caratula else 0.95), 2)
-                txt_car = 'Sí' if tiene_caratula else 'No (-5%)'
-                obs = (
-                    f"Puntaje sellos: {puntaje_total:.2f} / {esperados} esperados | Carátula/Separador: {txt_car} | "
-                    f"Completos: {completos} | Sin num/fecha (-20%): {sin_nf} | "
-                    f"Atrasados 'A' (-20%): {atrasados} | Atrasados+sin num/fecha (-40%): {atr_sin_nf}. "
-                    f"{resultado.get('observacion', '')}"
-                ).strip()
-                return {
-                    'nota': nota_final,
-                    'estado_materia': None,
-                    'sellos_completos': completos + sin_nf,
-                    'sellos_atrasados': atrasados + atr_sin_nf,
-                    'observacion': obs,
-                }
+                ref_tag = "Sin estudiante muestra asignado"
+            obs = f"[{ref_tag} | Carátula: {txt_car}] {resultado.get('observacion', '')}".strip()
+            return {
+                'nota': nota_final,
+                'estado_materia': estado_mat,
+                'sellos_completos': 0,
+                'sellos_atrasados': 0,
+                'observacion': obs,
+            }
+        else:
+            raw_car = resultado.get('tiene_caratula', False)
+            tiene_caratula = raw_car if isinstance(raw_car, bool) else str(raw_car).strip().lower() in ('true', '1', 'si', 'sí')
+            def _safe_int(val):
+                try:
+                    return max(0, int(round(float(val)))) if val is not None and str(val).strip() != '' else 0
+                except Exception:
+                    return 0
+            completos = _safe_int(resultado.get('sellos_completos', 0))
+            sin_nf = _safe_int(resultado.get('sellos_sin_num_fecha', 0))
+            atrasados = _safe_int(resultado.get('sellos_atrasados', 0))
+            atr_sin_nf = _safe_int(resultado.get('sellos_atrasados_sin_num_fecha', 0))
+            puntaje_total = round(completos * 1.0 + sin_nf * 0.8 + atrasados * 0.8 + atr_sin_nf * 0.6, 2)
+            esperados = max(1, int(tarea.total_sellos_esperados or 10))
+            nota_base = min(10.0, (puntaje_total / esperados) * 10.0)
+            nota_final = round(nota_base * (1.0 if tiene_caratula else 0.95), 2)
+            txt_car = 'Sí' if tiene_caratula else 'No (-5%)'
+            obs = (
+                f"Puntaje sellos: {puntaje_total:.2f} / {esperados} esperados | Carátula/Separador: {txt_car} | "
+                f"Completos: {completos} | Sin num/fecha (-20%): {sin_nf} | "
+                f"Atrasados 'A' (-20%): {atrasados} | Atrasados+sin num/fecha (-40%): {atr_sin_nf}. "
+                f"{resultado.get('observacion', '')}"
+            ).strip()
+            return {
+                'nota': nota_final,
+                'estado_materia': None,
+                'sellos_completos': completos + sin_nf,
+                'sellos_atrasados': atrasados + atr_sin_nf,
+                'observacion': obs,
+            }
 
         return {
             'nota': 6.0 if tipo == 'materia' else 0.0,
