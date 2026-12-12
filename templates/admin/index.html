@@ -1,859 +1,156 @@
 {% extends "admin/base_site.html" %}
 {% load i18n static log %}
-
-{% block content_title %}{% endblock %}
-{% block breadcrumbs %}{% endblock %}
-
-{% block content %}
+{% block extrastyle %}{{ block.super }}
 <style>
-  .en-dash-wrap {
-    padding: 0.25rem 0.25rem 1.5rem 0.25rem;
-    max-width: 1480px;
-    margin: 0 auto;
-  }
-
-  .en-inst-banner {
-    background: #ffffff;
-    border: 1px solid var(--en-border);
-    border-radius: 20px;
-    padding: 1.15rem 1.75rem;
-    margin-bottom: 1.35rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    box-shadow: 0 6px 24px rgba(11, 61, 46, 0.06);
-    flex-wrap: wrap;
-  }
-
-  .en-inst-side {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-  }
-
-  .en-crest {
-    width: 56px;
-    height: 56px;
-    border-radius: 16px;
-    background: linear-gradient(135deg, #0b3d2e 0%, #156b50 100%);
-    border: 2px solid #d4a223;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #facc15;
-    box-shadow: 0 4px 12px rgba(11, 61, 46, 0.18);
-    flex-shrink: 0;
-  }
-
-  .en-inst-center {
-    text-align: center;
-    flex: 1;
-    min-width: 240px;
-  }
-
-  .en-inst-title {
-    font-size: 1.48rem;
-    font-weight: 800;
-    color: #0b3d2e;
-    letter-spacing: 0.02em;
-    margin: 0;
-    line-height: 1.15;
-  }
-
-  .en-inst-sub {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin-top: 0.3rem;
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: #b88917;
-  }
-
-  .en-inst-sub::before,
-  .en-inst-sub::after {
-    content: "";
-    width: 28px;
-    height: 2px;
-    background: #d4a223;
-    border-radius: 2px;
-  }
-
-  .en-main-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 315px;
-    gap: 1.35rem;
-    align-items: start;
-  }
-
-  @media (max-width: 1100px) {
-    .en-main-grid { grid-template-columns: 1fr; }
-  }
-
-  .en-welcome-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    margin-bottom: 1.15rem;
-  }
-
-  .en-welcome-title {
-    font-size: 1.55rem;
-    font-weight: 800;
-    color: #0b3d2e;
-    margin: 0;
-  }
-
-  .en-welcome-desc {
-    color: #5a6e66;
-    font-size: 0.9rem;
-    margin: 0.2rem 0 0 0;
-  }
-
-  .en-quick-search {
-    position: relative;
-    min-width: 270px;
-    flex: 0 1 320px;
-  }
-
-  .en-quick-search input {
-    width: 100%;
-    padding: 0.68rem 1rem;
-    border-radius: 14px;
-    border: 1px solid #d5e2dc;
-    background: #ffffff;
-    font-size: 0.88rem;
-    color: #10231c;
-    box-shadow: 0 2px 8px rgba(11, 61, 46, 0.04);
-    outline: none;
-  }
-
-  .en-quick-search input:focus {
-    border-color: #156b50;
-    box-shadow: 0 0 0 3px rgba(21, 107, 80, 0.12);
-  }
-
-  .en-kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.95rem;
-    margin-bottom: 1.5rem;
-  }
-
-  @media (max-width: 960px) {
-    .en-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-
-  @media (max-width: 520px) {
-    .en-kpi-grid { grid-template-columns: 1fr; }
-  }
-
-  .en-kpi-card {
-    background: #ffffff;
-    border: 1px solid var(--en-border);
-    border-radius: 18px;
-    padding: 1rem 1.05rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    box-shadow: 0 4px 16px rgba(11, 61, 46, 0.04);
-    text-decoration: none !important;
-    min-width: 0;
-  }
-
-  .en-kpi-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 26px rgba(11, 61, 46, 0.1);
-  }
-
-  .en-kpi-top {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 0.8rem;
-    min-width: 0;
-  }
-
-  .en-kpi-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.15rem;
-    flex-shrink: 0;
-  }
-
-  .en-kpi-green  { background: #e6f4ef; color: #0f513c; }
-  .en-kpi-blue   { background: #e8f1fd; color: #1d4ed8; }
-  .en-kpi-gold   { background: #fdf6e2; color: #b88917; }
-  .en-kpi-purple { background: #f1ebfe; color: #6d28d9; }
-
-  .en-kpi-num {
-    font-size: 1.06rem;
-    font-weight: 800;
-    color: #10231c;
-    line-height: 1.2;
-  }
-
-  .en-kpi-label {
-    font-size: 0.77rem;
-    color: #5a6e66;
-    font-weight: 600;
-    margin-top: 2px;
-  }
-
-  .en-kpi-link {
-    font-size: 0.8rem;
-    font-weight: 700;
-    text-align: center;
-    padding-top: 0.55rem;
-    border-top: 1px dashed #e5ede9;
-  }
-
-  .en-section-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.95rem;
-  }
-
-  .en-section-title {
-    font-size: 1.12rem;
-    font-weight: 800;
-    color: #0b3d2e;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin: 0;
-  }
-
-  .en-featured-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.1rem;
-    margin-bottom: 1.65rem;
-  }
-
-  @media (max-width: 860px) {
-    .en-featured-grid { grid-template-columns: 1fr; }
-  }
-
-  .en-course-card {
-    background: #ffffff;
-    border: 1px solid var(--en-border);
-    border-radius: 18px;
-    overflow: hidden;
-    box-shadow: 0 5px 20px rgba(11, 61, 46, 0.05);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .en-course-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 28px rgba(11, 61, 46, 0.11);
-  }
-
-  .en-course-banner {
-    height: 112px;
-    padding: 1rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .en-banner-emerald { background: linear-gradient(135deg, #0b3d2e 0%, #197254 100%); }
-  .en-banner-blue    { background: linear-gradient(135deg, #164e87 0%, #2563eb 100%); }
-  .en-banner-gold    { background: linear-gradient(135deg, #a16207 0%, #d97706 100%); }
-
-  .en-course-body {
-    padding: 1.1rem 1.2rem;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .en-pill {
-    display: inline-block;
-    padding: 0.22rem 0.65rem;
-    border-radius: 8px;
-    font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    margin-bottom: 0.55rem;
-    width: fit-content;
-  }
-
-  .en-pill-emerald { background: #e6f4ef; color: #0f513c; }
-  .en-pill-blue    { background: #e8f1fd; color: #1d4ed8; }
-  .en-pill-gold    { background: #fdf6e2; color: #a16207; }
-
-  .en-course-title {
-    font-size: 1.05rem;
-    font-weight: 800;
-    color: #10231c;
-    margin: 0 0 0.35rem 0;
-  }
-
-  .en-course-desc {
-    font-size: 0.83rem;
-    color: #5a6e66;
-    margin: 0 0 0.9rem 0;
-    line-height: 1.45;
-    flex: 1;
-  }
-
-  .en-progress-row {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin-bottom: 0.85rem;
-  }
-
-  .en-progress-track {
-    flex: 1;
-    height: 7px;
-    background: #e8efec;
-    border-radius: 99px;
-    overflow: hidden;
-  }
-
-  .en-progress-fill-emerald { height: 100%; width: 92%; background: #156b50; border-radius: 99px; }
-  .en-progress-fill-blue    { height: 100%; width: 85%; background: #2563eb; border-radius: 99px; }
-  .en-progress-fill-gold    { height: 100%; width: 96%; background: #d97706; border-radius: 99px; }
-
-  .en-course-actions {
-    display: flex;
-    gap: 0.5rem;
-    padding-top: 0.7rem;
-    border-top: 1px solid #eef3f0;
-  }
-
-  .en-btn-open {
-    flex: 1;
-    text-align: center;
-    padding: 0.48rem 0.75rem;
-    border-radius: 10px;
-    font-size: 0.82rem;
-    font-weight: 700;
-    background: #0f513c;
-    color: #ffffff !important;
-    text-decoration: none !important;
-  }
-
-  .en-btn-open:hover { background: #0b3d2e; }
-
-  .en-modules-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.1rem;
-    align-items: start;
-  }
-
-  @media (max-width: 768px) {
-    .en-modules-grid { grid-template-columns: 1fr; }
-  }
-
-  .en-app-box {
-    background: #ffffff;
-    border: 1px solid var(--en-border);
-    border-radius: 18px;
-    padding: 1.15rem 1.25rem;
-    box-shadow: 0 4px 16px rgba(11, 61, 46, 0.04);
-  }
-
-  .en-app-box-title {
-    font-size: 1rem;
-    font-weight: 800;
-    color: #0b3d2e;
-    padding-bottom: 0.65rem;
-    margin-bottom: 0.75rem;
-    border-bottom: 1px solid #eef3f0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .en-model-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
-    padding: 0.55rem 0.45rem;
-    border-bottom: 1px solid #f2f6f4;
-    border-radius: 10px;
-    transition: background 0.15s ease;
-  }
-
-  .en-model-row:last-child { border-bottom: none; }
-  .en-model-row:hover { background: #f6faf8; }
-
-  .en-model-name {
-    font-weight: 700;
-    font-size: 0.88rem;
-    color: #163026 !important;
-    text-decoration: none !important;
-  }
-
-  .en-model-name:hover { color: #0f513c !important; }
-
-  .en-model-btns {
-    display: flex;
-    gap: 0.4rem;
-    flex-shrink: 0;
-  }
-
-  .en-tag-add {
-    background: #e6f4ef;
-    color: #0f513c !important;
-    border: 1px solid #bfe3d5;
-    padding: 0.25rem 0.62rem;
-    border-radius: 8px;
-    font-size: 0.76rem;
-    font-weight: 700;
-    text-decoration: none !important;
-  }
-
-  .en-tag-add:hover { background: #0f513c; color: #ffffff !important; }
-
-  .en-tag-edit {
-    background: #fdf6e2;
-    color: #9a6b0c !important;
-    border: 1px solid #f3dfa6;
-    padding: 0.25rem 0.62rem;
-    border-radius: 8px;
-    font-size: 0.76rem;
-    font-weight: 700;
-    text-decoration: none !important;
-  }
-
-  .en-tag-edit:hover { background: #d4a223; color: #0b261d !important; }
-
-  .en-right-col {
-    display: flex;
-    flex-direction: column;
-    gap: 1.2rem;
-  }
-
-  .en-side-card {
-    background: #ffffff;
-    border: 1px solid var(--en-border);
-    border-radius: 18px;
-    padding: 1.15rem;
-    box-shadow: 0 4px 18px rgba(11, 61, 46, 0.05);
-  }
-
-  .en-cal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.75rem;
-  }
-
-  .en-cal-nav {
-    background: #f2faf7;
-    border: 1px solid #d5e5de;
-    color: #0b3d2e;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    font-weight: 800;
-    cursor: pointer;
-  }
-
-  .en-cal-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 4px;
-    text-align: center;
-    font-size: 0.78rem;
-  }
-
-  .en-cal-dow {
-    font-weight: 700;
-    color: #6b7f77;
-    padding-bottom: 4px;
-  }
-
-  .en-cal-day {
-    padding: 6px 0;
-    border-radius: 50%;
-    font-weight: 600;
-    color: #1f352d;
-  }
-
-  .en-cal-today {
-    background: #0f513c !important;
-    color: #ffffff !important;
-    font-weight: 800 !important;
-    box-shadow: 0 3px 10px rgba(15, 81, 60, 0.35);
-  }
-
-  .en-cal-muted { color: #b5c3bd; }
-
-  .en-log-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.7rem;
-    padding: 0.6rem 0;
-    border-bottom: 1px solid #f0f5f2;
-  }
-
-  .en-log-item:last-child { border-bottom: none; }
-
-  .en-log-badge {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.85rem;
-    flex-shrink: 0;
-  }
-
-  .en-bottom-motto {
-    margin-top: 1.65rem;
-    background: linear-gradient(90deg, #0b3d2e 0%, #125641 50%, #0b3d2e 100%);
-    color: #fef3c7;
-    border-top: 3px solid #d4a223;
-    border-radius: 16px;
-    padding: 0.85rem 1.25rem;
-    text-align: center;
-    font-weight: 700;
-    font-size: 0.88rem;
-    letter-spacing: 0.02em;
-    box-shadow: 0 6px 20px rgba(11, 61, 46, 0.14);
-  }
+  #content-main { width: 100% !important; float: none !important; }
+  #content-related { display: none !important; }
+  .exec-wrap { max-width: 1180px; margin: 10px auto 40px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .exec-hero { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #fff; border-radius: 18px; padding: 26px 30px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18); margin-bottom: 24px; }
+  .exec-hero-tag { display: inline-block; background: rgba(255,255,255,0.14); color: #bfdbfe; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; margin-bottom: 8px; }
+  .exec-hero h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; color: #ffffff !important; }
+  .exec-hero p { margin: 0; color: #cbd5e1; font-size: 14px; max-width: 620px; }
+  .btn-barrido { background: #ffffff; color: #0f172a; border: none; border-radius: 12px; padding: 13px 20px; font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; box-shadow: 0 6px 16px rgba(0,0,0,0.2); transition: transform 0.18s ease, background 0.18s ease; }
+  .btn-barrido:hover { transform: translateY(-2px); background: #f1f5f9; }
+  .sec-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: #64748b; margin: 0 0 14px 4px; display: flex; align-items: center; gap: 8px; }
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; }
+  .doc-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; position: relative; overflow: hidden; }
+  .doc-card:hover { transform: translateY(-4px); box-shadow: 0 14px 28px rgba(15, 23, 42, 0.1); border-color: #93c5fd; }
+  .doc-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--accent, #2563eb); }
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .icon-box { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 26px; background: var(--icon-bg, #eff6ff); flex-shrink: 0; }
+  .card-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #f1f5f9; color: #475569; }
+  .doc-card h2 { margin: 0 0 6px; font-size: 18px; font-weight: 800; color: #0f172a; }
+  .doc-card p { margin: 0 0 18px; font-size: 13px; color: #64748b; line-height: 1.45; }
+  .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-open { flex: 1; text-align: center; background: #0f172a; color: #ffffff !important; text-decoration: none !important; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; transition: background 0.15s ease; }
+  .btn-open:hover { background: #1e3a8a; }
+  .btn-add { background: #f1f5f9; color: #0f172a !important; text-decoration: none !important; padding: 10px 13px; border-radius: 10px; font-size: 13px; font-weight: 700; border: 1px solid #e2e8f0; transition: background 0.15s ease; }
+  .btn-add:hover { background: #e2e8f0; }
+  /* Barrido Lateral Deslizable (Drawer) */
+  .drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 9998; }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+  .drawer-panel { position: fixed; top: 0; right: 0; width: 390px; max-width: 92vw; height: 100vh; background: #ffffff; box-shadow: -12px 0 36px rgba(15, 23, 42, 0.25); transform: translateX(102%); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); z-index: 9999; display: flex; flex-direction: column; }
+  .drawer-panel.open { transform: translateX(0); }
+  .drawer-head { padding: 20px 22px; background: #0f172a; color: #fff; display: flex; align-items: center; justify-content: space-between; }
+  .drawer-head h3 { margin: 0; font-size: 16px; font-weight: 800; color: #fff !important; }
+  .drawer-close { background: rgba(255,255,255,0.14); border: none; color: #fff; width: 34px; height: 34px; border-radius: 10px; font-size: 18px; cursor: pointer; }
+  .drawer-body { padding: 18px 22px; overflow-y: auto; flex: 1; }
+  .drawer-search { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; margin-bottom: 16px; }
+  .drawer-group { margin-bottom: 20px; }
+  .drawer-group-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin-bottom: 8px; }
+  .drawer-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px; border: 1px solid #f1f5f9; margin-bottom: 6px; background: #f8fafc; }
+  .drawer-item a.d-link { font-size: 13px; font-weight: 700; color: #1e293b; text-decoration: none; }
+  .drawer-item a.d-link:hover { color: #2563eb; }
+  .drawer-item a.d-add { font-size: 11px; font-weight: 700; color: #2563eb; background: #eff6ff; padding: 4px 8px; border-radius: 6px; text-decoration: none; }
+  .log-box { list-style: none; padding: 0; margin: 0; }
+  .log-box li { font-size: 12px; color: #475569; padding: 7px 0; border-bottom: 1px solid #f1f5f9; }
 </style>
-
-<div class="en-dash-wrap">
-  <div class="en-inst-banner">
-    <div class="en-inst-side">
-      <div class="en-crest" aria-hidden="true">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
-          <path d="M9 12l2 2 4-4"/>
-        </svg>
-      </div>
-      <div>
-        <div style="font-size:0.74rem; font-weight:700; color:#5a6e66; text-transform:uppercase;">Unidad Educativa</div>
-        <div style="font-size:1.05rem; font-weight:800; color:#0b3d2e;">&quot;Dr. Enrique Noboa&quot;</div>
-        <div style="font-size:0.74rem; font-weight:600; color:#b88917;">Ciencia, Matem&aacute;tica y Excelencia</div>
-      </div>
-    </div>
-
-    <div class="en-inst-center">
-      <h1 class="en-inst-title">PLATAFORMA ACAD&Eacute;MICA BGU</h1>
-      <div class="en-inst-sub">Matem&aacute;tica Interactiva y Gesti&oacute;n Docente</div>
-    </div>
-
-    <div class="en-inst-side">
-      <div style="text-align:right;">
-        <div style="font-size:0.72rem; font-weight:700; color:#5a6e66; text-transform:uppercase;">Rep&uacute;blica del Ecuador</div>
-        <div style="font-size:0.95rem; font-weight:800; color:#0b3d2e;">MINISTERIO DE EDUCACI&Oacute;N</div>
-        <div style="font-size:0.74rem; font-weight:600; color:#156b50;">Bachillerato General Unificado</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="en-main-grid">
+{% endblock %}
+{% block content %}
+<div class="exec-wrap">
+  <div class="exec-hero">
     <div>
-      <div class="en-welcome-row">
-        <div>
-          <h2 class="en-welcome-title">&iexcl;Bienvenido/a, {{ user.first_name|default:user.username }}! &#128075;</h2>
-          <p class="en-welcome-desc">Este es tu espacio de gesti&oacute;n acad&eacute;mica. Explora tus cursos, registra notas o crea m&oacute;dulos con IA.</p>
-        </div>
-        <div class="en-quick-search">
-          <input type="text" id="enDashFilter" placeholder="Filtrar m&oacute;dulos, cursos o herramientas..." autocomplete="off">
-        </div>
-      </div>
-
-      <div class="en-kpi-grid">
-        <a href="/docente/" data-sync-link="Panel Docente" class="en-kpi-card en-searchable">
-          <div class="en-kpi-top">
-            <div class="en-kpi-icon en-kpi-green"><i class="fas fa-chalkboard-teacher"></i></div>
-            <div>
-              <div class="en-kpi-num">Panel Docente</div>
-              <div class="en-kpi-label">Notas y cursos BGU</div>
-            </div>
-          </div>
-          <div class="en-kpi-link" style="color:#0f513c;">Abrir Panel Docente &rarr;</div>
-        </a>
-
-        <a href="/docente/crear-modulo-ia/" data-sync-link="Crear M" class="en-kpi-card en-searchable">
-          <div class="en-kpi-top">
-            <div class="en-kpi-icon en-kpi-blue"><i class="fas fa-robot"></i></div>
-            <div>
-              <div class="en-kpi-num">M&oacute;dulos IA</div>
-              <div class="en-kpi-label">Generador educativo</div>
-            </div>
-          </div>
-          <div class="en-kpi-link" style="color:#1d4ed8;">Crear M&oacute;dulo IA &rarr;</div>
-        </a>
-
-        <a href="/admin/cursos/registroasistencia/" data-sync-link="Asistencia Offline" class="en-kpi-card en-searchable">
-          <div class="en-kpi-top">
-            <div class="en-kpi-icon en-kpi-gold"><i class="fas fa-mobile-alt"></i></div>
-            <div>
-              <div class="en-kpi-num">Asistencia &amp; Pizarra</div>
-              <div class="en-kpi-label">App m&oacute;vil en clase</div>
-            </div>
-          </div>
-          <div class="en-kpi-link" style="color:#b88917;">Abrir App Pizarra &rarr;</div>
-        </a>
-
-        <a href="/docente/sabana-asistencia/" data-sync-link="Trimestral" class="en-kpi-card en-searchable">
-          <div class="en-kpi-top">
-            <div class="en-kpi-icon en-kpi-purple"><i class="fas fa-table"></i></div>
-            <div>
-              <div class="en-kpi-num">S&aacute;bana Trimestral</div>
-              <div class="en-kpi-label">Promedios y reportes</div>
-            </div>
-          </div>
-          <div class="en-kpi-link" style="color:#6d28d9;">Ver S&aacute;bana &rarr;</div>
-        </a>
-      </div>
-
-      <div class="en-section-head">
-        <h3 class="en-section-title"><i class="fas fa-book-open" style="color:#156b50;"></i> Herramientas Acad&eacute;micas Principales</h3>
-      </div>
-
-      <div class="en-featured-grid">
-        <div class="en-course-card en-searchable">
-          <div class="en-course-banner en-banner-emerald">
-            <svg width="72" height="72" viewBox="0 0 64 64" fill="none">
-              <rect x="8" y="12" width="48" height="34" rx="6" stroke="#a7f3d0" stroke-width="2.5"/>
-              <path d="M18 26h16M18 33h24M24 46l-4 8M40 46l4 8" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <div class="en-course-body">
-            <span class="en-pill en-pill-emerald">Pizarra &amp; Notas</span>
-            <h4 class="en-course-title">Panel Docente y Pizarra</h4>
-            <p class="en-course-desc">Calificaci&oacute;n r&aacute;pida en clase, m&uacute;ltiples notas por d&iacute;a y c&aacute;lculo autom&aacute;tico de promedios.</p>
-            <div class="en-progress-row">
-              <div class="en-progress-track"><div class="en-progress-fill-emerald"></div></div>
-              <span style="font-size:0.76rem; font-weight:800; color:#0f513c;">Activo</span>
-            </div>
-            <div class="en-course-actions">
-              <a href="/docente/asistencia-offline/" data-sync-link="Asistencia Offline" class="en-btn-open">Abrir Asistencia y Pizarra</a>
-            </div>
-          </div>
-        </div>
-
-        <div class="en-course-card en-searchable">
-          <div class="en-course-banner en-banner-blue">
-            <svg width="72" height="72" viewBox="0 0 64 64" fill="none">
-              <rect x="14" y="14" width="36" height="26" rx="5" stroke="#bfdbfe" stroke-width="2.5"/>
-              <circle cx="26" cy="27" r="3" fill="#fde047"/>
-              <circle cx="38" cy="27" r="3" fill="#fde047"/>
-              <path d="M22 48h20M32 40v8" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <div class="en-course-body">
-            <span class="en-pill en-pill-blue">Inteligencia Artificial</span>
-            <h4 class="en-course-title">M&oacute;dulos Interactivos IA</h4>
-            <p class="en-course-desc">Generaci&oacute;n de gu&iacute;as did&aacute;cticas, ejercicios de Matem&aacute;tica BGU y recursos interactivos.</p>
-            <div class="en-progress-row">
-              <div class="en-progress-track"><div class="en-progress-fill-blue"></div></div>
-              <span style="font-size:0.76rem; font-weight:800; color:#1d4ed8;">IA Lista</span>
-            </div>
-            <div class="en-course-actions">
-              <a href="/docente/crear-modulo-ia/" data-sync-link="Crear M" class="en-btn-open" style="background:#1d4ed8;">Crear / Abrir M&oacute;dulo IA</a>
-            </div>
-          </div>
-        </div>
-
-        <div class="en-course-card en-searchable">
-          <div class="en-course-banner en-banner-gold">
-            <svg width="72" height="72" viewBox="0 0 64 64" fill="none">
-              <path d="M18 14h22l8 8v28a4 4 0 01-4 4H18a4 4 0 01-4-4V18a4 4 0 014-4z" stroke="#fef3c7" stroke-width="2.5"/>
-              <path d="M23 32l6 6 12-12" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
-          <div class="en-course-body">
-            <span class="en-pill en-pill-gold">Seguimiento BGU</span>
-            <h4 class="en-course-title">Aula Virtual y Reportes</h4>
-            <p class="en-course-desc">Portal estudiantil, control de tareas, esquelas de incumplimiento y s&aacute;bana trimestral.</p>
-            <div class="en-progress-row">
-              <div class="en-progress-track"><div class="en-progress-fill-gold"></div></div>
-              <span style="font-size:0.76rem; font-weight:800; color:#b88917;">Al d&iacute;a</span>
-            </div>
-            <div class="en-course-actions">
-              <a href="/aula/"  class="en-btn-open" style="background:#b88917;">Ir al Aula Virtual</a>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="en-section-head">
-        <h3 class="en-section-title"><i class="fas fa-layer-group" style="color:#b88917;"></i> Administraci&oacute;n Completa del Sistema</h3>
-      </div>
-
-      <div class="en-modules-grid">
-        {% for app in app_list %}
-        <div class="en-app-box en-searchable">
-          <div class="en-app-box-title">
-            <span>{{ app.name }}</span>
-            <span style="font-size:0.74rem; background:#e6f4ef; color:#0f513c; padding:2px 9px; border-radius:99px;">{{ app.models|length }} m&oacute;dulos</span>
-          </div>
-          {% for model in app.models %}
-          <div class="en-model-row en-searchable">
-            {% if model.admin_url %}
-              <a href="{{ model.admin_url }}" class="en-model-name">{{ model.name }}</a>
-            {% else %}
-              <span class="en-model-name">{{ model.name }}</span>
-            {% endif %}
-            <div class="en-model-btns">
-              {% if model.add_url %}
-                <a href="{{ model.add_url }}" class="en-tag-add">+ A&ntilde;adir</a>
-              {% endif %}
-              {% if model.admin_url %}
-                <a href="{{ model.admin_url }}" class="en-tag-edit">Gestionar</a>
-              {% endif %}
-            </div>
-          </div>
-          {% endfor %}
-        </div>
-        {% endfor %}
-      </div>
+      <span class="exec-hero-tag">&#127891; U.E.T. &ldquo;Dr. Enrique Noboa&rdquo; &bull; Matem&aacute;tica BGU</span>
+      <h1>Panel de Control Docente</h1>
+      <p>Accesos directos a tus 10 paralelos, m&oacute;dulos interactivos, cuaderno de sellos y estudiantes. Las opciones t&eacute;cnicas est&aacute;n organizadas en el barrido lateral.</p>
     </div>
-
-    <div class="en-right-col">
-      <div class="en-side-card">
-        <div class="en-cal-header">
-          <div style="font-weight:800; font-size:0.96rem; color:#0b3d2e;">
-            <i class="far fa-calendar-alt" style="color:#156b50; margin-right:5px;"></i> Calendario acad&eacute;mico
-          </div>
-          <div style="display:flex; gap:4px;">
-            <button type="button" class="en-cal-nav" id="enCalPrev">&lt;</button>
-            <button type="button" class="en-cal-nav" id="enCalNext">&gt;</button>
-          </div>
-        </div>
-        <div id="enCalMonthLabel" style="text-align:center; font-weight:800; font-size:0.88rem; color:#156b50; margin-bottom:0.6rem; text-transform:capitalize;"></div>
-        <div class="en-cal-grid" id="enCalGrid"></div>
-      </div>
-
-      <div class="en-side-card">
-        <div style="font-weight:800; font-size:0.96rem; color:#0b3d2e; margin-bottom:0.75rem;">
-          <i class="fas fa-history" style="color:#b88917; margin-right:5px;"></i> Actividad reciente
-        </div>
-        {% get_admin_log 6 as admin_log for_user user %}
-        {% if not admin_log %}
-          <p style="font-size:0.84rem; color:#5a6e66; margin:0;">No hay movimientos recientes registrados.</p>
-        {% else %}
-          {% for entry in admin_log %}
-          <div class="en-log-item">
-            <div class="en-log-badge {% if entry.is_addition %}en-kpi-green{% elif entry.is_change %}en-kpi-blue{% else %}en-kpi-gold{% endif %}">
-              {% if entry.is_addition %}<i class="fas fa-plus"></i>{% elif entry.is_change %}<i class="fas fa-pen"></i>{% else %}<i class="fas fa-trash"></i>{% endif %}
-            </div>
-            <div style="min-width:0; flex:1;">
-              <div style="font-size:0.83rem; font-weight:700; color:#10231c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                {% if entry.is_deletion or not entry.get_admin_url %}
-                  {{ entry.object_repr }}
-                {% else %}
-                  <a href="{{ entry.get_admin_url }}" style="color:#0b3d2e; text-decoration:none;">{{ entry.object_repr }}</a>
-                {% endif %}
-              </div>
-              <div style="font-size:0.74rem; color:#5a6e66;">
-                {% if entry.content_type %}{{ entry.content_type.name|capfirst }}{% endif %} &middot; {{ entry.action_time|timesince }}
-              </div>
-            </div>
-          </div>
-          {% endfor %}
-        {% endif %}
-      </div>
-    </div>
+    <button type="button" class="btn-barrido" id="openDrawerBtn">&#9776; Opciones Avanzadas y Tablas</button>
   </div>
-
-  <div class="en-bottom-motto">
-    &#10022; Formamos bachilleres con pensamiento cr&iacute;tico, rigor matem&aacute;tico y excelencia acad&eacute;mica &middot; U.E. &quot;Dr. Enrique Noboa&quot; &#10022;
+  <div class="sec-title">&#9889; Herramientas de Uso Diario</div>
+  <div class="cards-grid" id="primaryGrid">
+    {% for app in app_list %}
+      {% for model in app.models %}
+        {% if app.app_label == "cursos" %}
+          {% with obj=model.object_name %}
+          {% if obj == "Curso" or obj == "ModuloInteractivo" or obj == "Tarea" or obj == "Estudiante" or obj == "Entrega" or obj == "Calificacion" or obj == "Evaluacion" %}
+          <div class="doc-card" data-obj="{{ obj }}">
+            <div>
+              <div class="card-top">
+                <div class="icon-box js-icon">&#128218;</div>
+                <span class="card-badge js-badge">Gesti&oacute;n</span>
+              </div>
+              <h2>{{ model.name }}</h2>
+              <p class="js-desc">Administrar registros y opciones de {{ model.name|lower }}.</p>
+            </div>
+            <div class="card-actions">
+              {% if model.admin_url %}<a href="{{ model.admin_url }}" class="btn-open">Abrir &rarr;</a>{% endif %}
+              {% if model.add_url %}<a href="{{ model.add_url }}" class="btn-add">+ Nuevo</a>{% endif %}
+            </div>
+          </div>
+          {% endif %}
+          {% endwith %}
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
   </div>
 </div>
-
-<script>
-(function () {
-  const navLinks = Array.from(document.querySelectorAll(".main-header a.nav-link, .main-sidebar a.nav-link"));
-  document.querySelectorAll("[data-sync-link]").forEach(card => {
-    const target = (card.getAttribute("data-sync-link") || "").toLowerCase();
-    const match = navLinks.find(a => (a.textContent || "").toLowerCase().includes(target) && a.getAttribute("href") && a.getAttribute("href") !== "#");
-    if (match) {
-      card.setAttribute("href", match.getAttribute("href"));
-    }
-  });
-
-  const input = document.getElementById("enDashFilter");
-  if (input) {
-    input.addEventListener("input", function () {
-      const q = this.value.toLowerCase().trim();
-      document.querySelectorAll(".en-searchable").forEach(el => {
-        const txt = (el.textContent || "").toLowerCase();
-        el.style.display = (!q || txt.includes(q)) ? "" : "none";
-      });
-    });
-  }
-
-  const meses = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-  const dias = ["Lun","Mar","Mi\u00e9","Jue","Vie","S\u00e1b","Dom"];
-  const hoy = new Date();
-  let vista = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-
-  function renderCal() {
-    const label = document.getElementById("enCalMonthLabel");
-    const grid = document.getElementById("enCalGrid");
-    if (!label || !grid) return;
-
-    const year = vista.getFullYear();
-    const month = vista.getMonth();
-    label.textContent = meses[month] + " " + year;
-
-    let html = dias.map(d => `<div class="en-cal-dow">${d}</div>`).join("");
-    const firstDow = (new Date(year, month, 1).getDay() + 6) % 7;
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const prevDays = new Date(year, month, 0).getDate();
-
-    for (let i = firstDow - 1; i >= 0; i--) {
-      html += `<div class="en-cal-day en-cal-muted">${prevDays - i}</div>`;
-    }
-    for (let d = 1; d <= daysInMonth; d++) {
-      const isToday = (d === hoy.getDate() && month === hoy.getMonth() && year === hoy.getFullYear());
-      html += `<div class="en-cal-day ${isToday ? "en-cal-today" : ""}">${d}</div>`;
-    }
-    grid.innerHTML = html;
-  }
-
-  const prevBtn = document.getElementById("enCalPrev");
-  const nextBtn = document.getElementById("enCalNext");
-  if (prevBtn) prevBtn.addEventListener("click", () => { vista.setMonth(vista.getMonth() - 1); renderCal(); });
-  if (nextBtn) nextBtn.addEventListener("click", () => { vista.setMonth(vista.getMonth() + 1); renderCal(); });
-  renderCal();
-})();
-</script>
-<!-- perf-opt-body -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer-panel" id="drawerPanel" aria-label="Opciones Avanzadas">
+  <div class="drawer-head">
+    <h3>&#9776; Opciones Secundarias</h3>
+    <button type="button" class="drawer-close" id="closeDrawerBtn" title="Cerrar">&times;</button>
+  </div>
+  <div class="drawer-body">
+    <input type="text" class="drawer-search" id="drawerSearch" placeholder="&#128269; Filtrar tabla o configuraci&oacute;n...">
+    {% for app in app_list %}
+    <div class="drawer-group js-dgroup">
+      <div class="drawer-group-title">{{ app.name }}</div>
+      {% for model in app.models %}
+      <div class="drawer-item js-ditem" data-name="{{ model.name|lower }}">
+        {% if model.admin_url %}<a href="{{ model.admin_url }}" class="d-link">{{ model.name }}</a>{% else %}<span class="d-link">{{ model.name }}</span>{% endif %}
+        {% if model.add_url %}<a href="{{ model.add_url }}" class="d-add">+ Agregar</a>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <div class="drawer-group">
+      <div class="drawer-group-title">&#128337; Actividad Reciente</div>
+      {% get_admin_log 6 as admin_log for_user user %}
+      {% if admin_log %}
+      <ul class="log-box">
+        {% for entry in admin_log %}
+        <li><strong>{{ entry.object_repr }}</strong> &mdash; {{ entry.content_type }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p style="font-size:12px;color:#94a3b8;">Sin movimientos recientes.</p>
+      {% endif %}
+    </div>
+  </div>
+</aside>
 <script>
 (function(){
-  if (window.__perfOptInit) return;
-  window.__perfOptInit = true;
-  if (typeof window.filtrarEstudiantesTabla === 'function') {
-    var origFilter = window.filtrarEstudiantesTabla;
-    var timer = null;
-    window.filtrarEstudiantesTabla = function() {
-      var ctx = this, args = arguments;
-      clearTimeout(timer);
-      timer = setTimeout(function() { origFilter.apply(ctx, args); }, 160);
-    };
-  }
-  document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('input[type="text"], input[type="search"], input:not([type])').forEach(function(el) {
-      el.setAttribute('autocorrect', 'off');
-      el.setAttribute('spellcheck', 'false');
+  var meta = {
+    "Curso": { icon: "&#127979;", bg: "#dbeafe", accent: "#2563eb", badge: "10 Paralelos", desc: "Enlaces fijos por curso, WhatsApp, apertura de portales y creación en lote." },
+    "ModuloInteractivo": { icon: "&#129504;", bg: "#ede9fe", accent: "#7c3aed", badge: "Semáforo IA", desc: "Generar evaluaciones IA, activar/bloquear candados y replicar a los 10 cursos." },
+    "Tarea": { icon: "&#128216;", bg: "#dcfce7", accent: "#16a34a", badge: "Cuaderno", desc: "Control de Deberes, Talleres, Materia, sellos esperados y entregas PDF." },
+    "Estudiante": { icon: "&#127891;", bg: "#fef3c7", accent: "#d97706", badge: "Nómina BGU", desc: "Consultar cédulas, paralelos asignados y registro individual de estudiantes." },
+    "Entrega": { icon: "&#128196;", bg: "#e0f2fe", accent: "#0284c7", badge: "Revisiones", desc: "Revisar archivos PDF subidos y calificar entregas acumulativas." },
+    "Calificacion": { icon: "&#128202;", bg: "#fce7f3", accent: "#db2777", badge: "Notas", desc: "Consolidado de calificaciones y promedios por estudiante y paralelo." }
+  };
+  document.querySelectorAll(".doc-card[data-obj]").forEach(function(card){
+    var cfg = meta[card.dataset.obj];
+    if(cfg){
+      card.style.setProperty("--accent", cfg.accent);
+      var ib = card.querySelector(".js-icon"); if(ib){ ib.innerHTML = cfg.icon; ib.style.background = cfg.bg; }
+      var bd = card.querySelector(".js-badge"); if(bd) bd.textContent = cfg.badge;
+      var ds = card.querySelector(".js-desc"); if(ds) ds.textContent = cfg.desc;
+    }
+  });
+  var openBtn = document.getElementById("openDrawerBtn");
+  var closeBtn = document.getElementById("closeDrawerBtn");
+  var panel = document.getElementById("drawerPanel");
+  var back = document.getElementById("drawerBackdrop");
+  function setDrawer(st){ panel.classList.toggle("open", st); back.classList.toggle("open", st); }
+  if(openBtn) openBtn.addEventListener("click", function(){ setDrawer(true); });
+  if(closeBtn) closeBtn.addEventListener("click", function(){ setDrawer(false); });
+  if(back) back.addEventListener("click", function(){ setDrawer(false); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") setDrawer(false); });
+  var srch = document.getElementById("drawerSearch");
+  if(srch) srch.addEventListener("input", function(){
+    var q = srch.value.trim().toLowerCase();
+    document.querySelectorAll(".js-ditem").forEach(function(it){
+      it.style.display = (!q || it.dataset.name.indexOf(q) !== -1) ? "flex" : "none";
     });
   });
 })();
