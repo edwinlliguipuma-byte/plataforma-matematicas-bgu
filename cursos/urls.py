@@ -27,6 +27,7 @@ urlpatterns = [
     path('docente/actualizar-nota-sabana/', api_actualizar_nota_sabana, name='api_actualizar_nota_sabana'),
     path('docente/exportar-xlsm/', exportar_plantilla_xlsm, name='exportar_plantilla_xlsm'),
     path('docente/crear-modulo-ia/', crear_modulo_ia, name='crear_modulo_ia'),
+    path('curso/<int:curso_id>/portal/', views.portal_curso_unico, name='portal_curso_unico'),
     path('modulo/<int:modulo_id>/', ver_modulo_interactivo, name='ver_modulo_interactivo'),
     path('api/estudiante/', api_buscar_estudiante, name='api_buscar_estudiante'),
     path('api/modulo/<int:modulo_id>/calificar/', api_guardar_evaluacion_modulo, name='api_guardar_evaluacion_modulo'),

@@ -582,3 +582,51 @@ class RegistroPizarraAdmin(admin.ModelAdmin):
 
     mostrar_curso.short_description = "Curso BGU"
     mostrar_curso.admin_order_field = "estudiante__curso__nombre"
+
+# === INICIO PORTAL UNICO ADMIN ===
+from django.utils.html import format_html as _fmt_p
+from django.contrib import messages as _msg_p
+from .models import CursoBGU as _CB_P, Tarea as _T_P, ModuloInteractivo as _M_P
+def _curso_portal_btn(self, obj):
+    p, w = f'/curso/{obj.id}/portal/', f'PORTAL UNICO DE MATEMATICA - {obj.nombre} | Ingresa aqui: '
+    jl = f"navigator.clipboard.writeText(location.origin+'{p}');this.innerText='Copiado';setTimeout(()=>this.innerText='Link',1800);"
+    jw = f"navigator.clipboard.writeText('{w}'+location.origin+'{p}');this.innerText='WA Copiado';setTimeout(()=>this.innerText='WhatsApp',2000);"
+    return _fmt_p('<div style="display:flex;gap:5px;flex-wrap:wrap;"><a href="{}" target="_blank" style="background:#1d4ed8;color:#fff;padding:4px 8px;border-radius:6px;font-weight:700;font-size:11px;text-decoration:none;">Abrir Portal</a><button type="button" onclick="{}" style="background:#0f172a;color:#fff;border:none;padding:4px 8px;border-radius:6px;font-weight:700;font-size:11px;cursor:pointer;">Link</button><button type="button" onclick="{}" style="background:#059669;color:#fff;border:none;padding:4px 8px;border-radius:6px;font-weight:700;font-size:11px;cursor:pointer;">WhatsApp</button></div>', p, jl, jw)
+_curso_portal_btn.short_description = 'Enlace Único Fijo (Portal)'
+def _acc_dtm(m, r, q):
+    n = sum(1 for c in q for tp, lb in [('DEBER','Deberes'),('TALLER','Talleres'),('MATERIA','Materia')] if _T_P.objects.get_or_create(curso=c, tipo_tarea=tp, titulo=f'{lb} — {c.nombre}', defaults={'total_sellos_esperados':10,'enviado':True})[1])
+    _msg_p.success(r, f'Listo: se crearon {n} actividades en los cursos seleccionados.')
+_acc_dtm.short_description = '⚡ Crear Deberes, Talleres y Materia en cursos seleccionados'
+CursoBGUAdmin.enlace_portal_unico = _curso_portal_btn
+if 'enlace_portal_unico' not in CursoBGUAdmin.list_display: CursoBGUAdmin.list_display = tuple(CursoBGUAdmin.list_display) + ('enlace_portal_unico',)
+CursoBGUAdmin.actions = list(getattr(CursoBGUAdmin, 'actions', None) or []) + [_acc_dtm]
+def _acc_hm(m, r, q): _msg_p.success(r, f'🟢 {q.update(habilitado=True)} módulo(s) habilitados.')
+_acc_hm.short_description = '🟢 Habilitar módulos seleccionados (Semáforo Verde)'
+def _acc_bm(m, r, q): _msg_p.warning(r, f'🔒 {q.update(habilitado=False)} módulo(s) bloqueados (Próximamente).')
+_acc_bm.short_description = '🔒 Bloquear módulos seleccionados (Próximamente)'
+def _acc_rm(m, r, q):
+    cs, cp = list(_CB_P.objects.all()), 0
+    for x in q:
+        for c in cs:
+            if x.curso_id != c.id and not _M_P.objects.filter(curso=c, titulo=x.titulo).exists():
+                _M_P.objects.create(titulo=x.titulo, asignatura=x.asignatura, institucion=x.institucion, curso=c, especialidad=x.especialidad, paralelo=x.paralelo, destreza_indicadores=x.destreza_indicadores, tiempo_minutos=x.tiempo_minutos, evaluacion_vinculada=x.evaluacion_vinculada, habilitado=x.habilitado, fecha_limite=x.fecha_limite); cp += 1
+    _msg_p.success(r, f'📋 Se replicaron {cp} módulo(s) a los demás cursos.')
+_acc_rm.short_description = '📋 Replicar módulo(s) seleccionados a todos los demás cursos'
+if 'habilitado' not in ModuloInteractivoAdmin.list_display: ModuloInteractivoAdmin.list_display = tuple(ModuloInteractivoAdmin.list_display) + ('habilitado',)
+ModuloInteractivoAdmin.list_editable = tuple(getattr(ModuloInteractivoAdmin, 'list_editable', None) or ()) + ('habilitado',)
+ModuloInteractivoAdmin.actions = list(getattr(ModuloInteractivoAdmin, 'actions', None) or []) + [_acc_hm, _acc_bm, _acc_rm]
+def _acc_ht(m, r, q): _msg_p.success(r, f'🟢 {q.update(enviado=True)} tarea(s) habilitadas en el portal.')
+_acc_ht.short_description = '🟢 Habilitar tareas seleccionadas (Semáforo Verde)'
+def _acc_bt(m, r, q): _msg_p.warning(r, f'🔒 {q.update(enviado=False)} tarea(s) bloqueadas (Próximamente).')
+_acc_bt.short_description = '🔒 Bloquear tareas seleccionadas (Próximamente)'
+def _acc_rt(m, r, q):
+    cs, cp = list(_CB_P.objects.all()), 0
+    for t in q:
+        for c in cs:
+            if t.curso_id != c.id and not _T_P.objects.filter(curso=c, tipo_tarea=t.tipo_tarea, titulo=t.titulo).exists():
+                _T_P.objects.create(titulo=t.titulo, descripcion=t.descripcion, curso=c, fecha_limite=t.fecha_limite, tipo_tarea=t.tipo_tarea, total_sellos_esperados=t.total_sellos_esperados, enviado=t.enviado); cp += 1
+    _msg_p.success(r, f'📋 Se replicaron {cp} tarea(s) a los demás cursos.')
+_acc_rt.short_description = '📋 Replicar tarea(s) seleccionadas a todos los demás cursos'
+if 'enviado' not in TareaAdmin.list_display: TareaAdmin.list_display = tuple(TareaAdmin.list_display) + ('enviado',)
+if 'enviado' not in (getattr(TareaAdmin, 'list_editable', None) or ()): TareaAdmin.list_editable = tuple(getattr(TareaAdmin, 'list_editable', None) or ()) + ('enviado',)
+TareaAdmin.actions = list(getattr(TareaAdmin, 'actions', None) or []) + [_acc_ht, _acc_bt, _acc_rt]

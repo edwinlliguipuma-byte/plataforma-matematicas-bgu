@@ -318,6 +318,10 @@ class ModuloInteractivo(models.Model):
         blank=True,
         verbose_name="Tarea/Deber Vinculado",
     )
+    habilitado = models.BooleanField(
+        default=True,
+        verbose_name="Habilitado (Semáforo Verde = Visible / Desmarcado = Bloqueado)",
+    )
     fecha_creacion = models.DateTimeField(auto_now_add=True)
 
     class Meta:

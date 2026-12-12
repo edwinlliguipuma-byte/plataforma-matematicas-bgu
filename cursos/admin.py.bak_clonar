@@ -1,0 +1,518 @@
+from django import forms
+import json
+import re
+from django.contrib import admin
+from django.urls import reverse
+from django.utils.html import format_html
+from .migracion_modulos import migrar_evaluaciones_sin_sobrescribir
+from .models import (
+    MuestraSelloFirma,
+    CursoBGU,
+    EstudiantePerfil,
+    Tarea,
+    EntregaTarea,
+    Evaluacion,
+    ResultadoEvaluacion,
+    ModuloInteractivo,
+    EsquelaIncumplimiento,
+    RegistroAsistencia,
+    RegistroPizarra,
+)
+
+# === INICIO ETIQUETAS SI/NO ADMIN ===
+try:
+    from django.contrib.admin.templatetags import admin_list as _admin_list_tag
+    from django.utils.safestring import mark_safe as _mark_safe_bool
+
+    def _boolean_icon_si_no(field_val):
+        if field_val is True:
+            return _mark_safe_bool(
+                '<span class="badge-bool-si" style="display:inline-flex;align-items:center;gap:6px;'
+                'font-weight:700;color:#b91c1c;background:#fee2e2;border:1px solid #fca5a5;'
+                'padding:2px 10px;border-radius:999px;font-size:12px;white-space:nowrap;">'
+                'SÍ <span style="display:inline-flex;align-items:center;justify-content:center;'
+                'width:16px;height:16px;border-radius:50%;background:#dc2626;color:#ffffff;'
+                'font-size:11px;line-height:1;">&#10003;</span></span>'
+            )
+        if field_val is False:
+            return _mark_safe_bool(
+                '<span class="badge-bool-no" style="display:inline-flex;align-items:center;gap:6px;'
+                'font-weight:700;color:#15803d;background:#dcfce7;border:1px solid #86efac;'
+                'padding:2px 10px;border-radius:999px;font-size:12px;white-space:nowrap;">'
+                'NO <span style="display:inline-flex;align-items:center;justify-content:center;'
+                'width:16px;height:16px;border-radius:50%;background:#16a34a;color:#ffffff;'
+                'font-size:11px;line-height:1;">&#10005;</span></span>'
+            )
+        return _mark_safe_bool('<span style="color:#64748b;font-weight:600;">&mdash;</span>')
+
+    _admin_list_tag._boolean_icon = _boolean_icon_si_no
+except Exception:
+    pass
+# === FIN ETIQUETAS SI/NO ADMIN ===
+
+
+def _render_caja_enlace(ruta_relativa):
+    return format_html(
+        '<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">'
+        '<input type="text" readonly value="{0}" '
+        'style="width:320px; max-width:100%; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#f8fafc; font-family:monospace; font-size:12px;" '
+        'onfocus="this.select();" />'
+        '<a href="{0}" target="_blank" style="background:#2563eb; color:#fff; padding:6px 12px; border-radius:6px; font-weight:bold; text-decoration:none; font-size:12px;">Abrir vista alumno</a>'
+        '<button type="button" onclick="navigator.clipboard.writeText(window.location.origin + \'{0}\'); this.innerText=\'¡Copiado!\'; setTimeout(()=>this.innerText=\'Copiar link\', 2000);" '
+        'style="background:#16a34a; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:12px;">Copiar link</button>'
+        "</div>",
+        ruta_relativa,
+    )
+
+
+@admin.register(MuestraSelloFirma)
+class MuestraSelloFirmaAdmin(admin.ModelAdmin):
+    list_select_related = True
+    list_display = (
+        "nombre",
+        "vista_previa_sello",
+        "vista_previa_firma",
+        "activo",
+        "fecha_actualizacion",
+    )
+    readonly_fields = ("vista_previa_sello", "vista_previa_firma", "fecha_actualizacion")
+    exclude = ("sello_base64", "sello_mime", "firma_base64", "firma_mime")
+
+    def vista_previa_sello(self, obj):
+        if obj.sello_base64:
+            mime = obj.sello_mime or "image/jpeg"
+            return format_html(
+                '<img src="data:{};base64,{}" style="max-height:90px; border-radius:8px; border:1px solid #cbd5e1;" />',
+                mime,
+                obj.sello_base64,
+            )
+        return "Sin imagen de sello"
+
+    vista_previa_sello.short_description = "Vista Previa del Sello"
+
+    def vista_previa_firma(self, obj):
+        if obj.firma_base64:
+            mime = obj.firma_mime or "image/jpeg"
+            return format_html(
+                '<img src="data:{};base64,{}" style="max-height:90px; border-radius:8px; border:1px solid #cbd5e1;" />',
+                mime,
+                obj.firma_base64,
+            )
+        return "Sin imagen de firma"
+
+    vista_previa_firma.short_description = "Vista Previa de la Firma"
+
+
+@admin.register(CursoBGU)
+class CursoBGUAdmin(admin.ModelAdmin):
+    list_select_related = True
+    list_display = ("id", "nombre")
+    search_fields = ("nombre",)
+
+
+@admin.register(EstudiantePerfil)
+class EstudiantePerfilAdmin(admin.ModelAdmin):
+    list_select_related = True
+    list_display = ("mostrar_nombre", "cedula", "curso", "estado_estudiante", "telefono_representante")
+
+    def estado_estudiante(self, obj):
+        if obj.retirado:
+            return format_html(
+                '<span style="background:#fee2e2;color:#991b1b;padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;">{}</span>',
+                "RETIRADO",
+            )
+        return format_html(
+            '<span style="background:#dcfce7;color:#166534;padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;">{}</span>',
+            "ACTIVO",
+        )
+
+    estado_estudiante.short_description = "Estado"
+    estado_estudiante.admin_order_field = "retirado"
+    search_fields = (
+        "apellidos_nombres",
+        "cedula",
+        "user__first_name",
+        "user__last_name",
+        "user__username",
+    )
+    list_filter = ("curso", "retirado")
+
+    def mostrar_nombre(self, obj):
+        return obj.nombre_completo
+
+    mostrar_nombre.short_description = "Apellidos y Nombres"
+    mostrar_nombre.admin_order_field = "user__last_name"
+
+
+@admin.register(Tarea)
+class TareaAdmin(admin.ModelAdmin):
+    list_select_related = True
+    list_display = ("titulo", "tipo_tarea", "curso", "total_sellos_esperados", "fecha_limite")
+    list_filter = ("tipo_tarea", "curso")
+    search_fields = ("titulo",)
+    readonly_fields = ("enlace_directo",)
+
+    def enlace_directo(self, obj):
+        if not obj or not obj.pk:
+            return "Guarda primero la tarea para generar su enlace."
+        ruta = reverse("subir_tarea", args=[obj.pk])
+        return _render_caja_enlace(ruta)
+
+    enlace_directo.short_description = "Enlace directo para el estudiante"
+
+
+@admin.register(EntregaTarea)
+class EntregaTareaAdmin(admin.ModelAdmin):
+    list_select_related = True
+    list_display = (
+        "mostrar_estudiante",
+        "tarea",
+        "nota_calculada",
+        "estado_materia",
+        "sellos_deberes",
+        "sellos_talleres",
+        "sellos_atrasados",
+        "fecha_envio",
+    )
+    list_filter = ("tarea__tipo_tarea", "estudiante__curso", "tarea")
+    search_fields = (
+        "estudiante__apellidos_nombres",
+        "estudiante__user__last_name",
+        "estudiante__user__first_name",
+        "estudiante__cedula",
+        "tarea__titulo",
+    )
+    readonly_fields = ("fecha_envio",)
+
+    def mostrar_estudiante(self, obj):
+        return obj.estudiante.nombre_completo
+
+    mostrar_estudiante.short_description = "Estudiante"
+
+
+ResultadoEvaluacion._meta.verbose_name = "Evaluación Online"
+ResultadoEvaluacion._meta.verbose_name_plural = "Evaluaciones Online"
+
+
+def _tema_limpio_evaluacion(ev):
+    if not ev:
+        return "-"
+    tit = (ev.titulo or "").strip()
+    tit = re.sub(r"^\[(?:m[oó]dulo\s*ia|eis|evaluaci[oó]n\s*ia)\]\s*", "", tit, flags=re.IGNORECASE).strip()
+    if ev.curso and ev.curso.nombre:
+        sufijo = f" - {ev.curso.nombre}"
+        if tit.endswith(sufijo):
+            tit = tit[: -len(sufijo)].strip()
+    tit = re.sub(r"\s*-\s*(?:1ro|2do|3ro)\s+BGU.*$", "", tit, flags=re.IGNORECASE).strip()
+    return tit or (ev.titulo or "-")
+
+
+class EvaluacionSoloTemaFilter(admin.SimpleListFilter):
+    title = "Evaluación Online (Tema)"
+    parameter_name = "tema"
+
+    def lookups(self, request, model_admin):
+        curso_id = (request.GET.get("estudiante__curso__id__exact") or "").strip()
+        qs = Evaluacion.objects.select_related("curso").all().order_by("titulo")
+        if curso_id.isdigit():
+            qs = qs.filter(curso_id=int(curso_id))
+
+        vistos = set()
+        opciones = []
+        for ev in qs:
+            tema = _tema_limpio_evaluacion(ev)
+            clave = tema.upper()
+            if clave not in vistos:
+                vistos.add(clave)
+                opciones.append((tema, tema))
+        return opciones
+
+    def queryset(self, request, queryset):
+        val = self.value()
+        if not val:
+            return queryset
+        curso_id = (request.GET.get("estudiante__curso__id__exact") or "").strip()
+        qs_ev = Evaluacion.objects.select_related("curso").all()
+        if curso_id.isdigit():
+            qs_ev = qs_ev.filter(curso_id=int(curso_id))
+        ids_match = [ev.id for ev in qs_ev if _tema_limpio_evaluacion(ev).upper() == val.upper()]
+        return queryset.filter(evaluacion_id__in=ids_match)
+
+
+@admin.register(ResultadoEvaluacion)
+class ResultadoEvaluacionAdmin(admin.ModelAdmin):
+    list_display = ("mostrar_estudiante", "mostrar_curso", "mostrar_tema", "nota_obtenida", "fecha_registro", "entregado_atrasado", "justificado_sobre_10")
+    list_editable = ("justificado_sobre_10",)
+    search_fields = (
+        "estudiante__apellidos_nombres",
+        "estudiante__user__last_name",
+        "estudiante__user__first_name",
+        "estudiante__cedula",
+    )
+    list_filter = ("estudiante__curso", EvaluacionSoloTemaFilter)
+    list_select_related = ("estudiante", "estudiante__curso", "estudiante__user", "evaluacion", "evaluacion__curso")
+    list_per_page = 50
+
+    def mostrar_estudiante(self, obj):
+        return obj.estudiante.nombre_completo
+
+    mostrar_estudiante.short_description = "Estudiante"
+    mostrar_estudiante.admin_order_field = "estudiante__apellidos_nombres"
+
+    def mostrar_curso(self, obj):
+        return obj.estudiante.curso.nombre if obj.estudiante and obj.estudiante.curso else "-"
+
+    mostrar_curso.short_description = "Curso BGU"
+    mostrar_curso.admin_order_field = "estudiante__curso__nombre"
+
+    def mostrar_tema(self, obj):
+        return _tema_limpio_evaluacion(obj.evaluacion)
+
+    mostrar_tema.short_description = "Evaluación Online"
+    mostrar_tema.admin_order_field = "evaluacion__titulo"
+
+
+class ModuloInteractivoAdminForm(forms.ModelForm):
+    enlace_externo_github = forms.URLField(
+        required=False,
+        label="Enlace Externo (GitHub Pages / Actividad)",
+        help_text="Pega aquí tu link de GitHub Pages (ej. https://edwinlliguipuma-byte.github.io/...). Si lo llenas, el módulo abrirá ese enlace con los datos automáticos del estudiante.",
+    )
+
+    class Meta:
+        model = ModuloInteractivo
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and self.instance.contenido_json:
+            try:
+                data = json.loads(self.instance.contenido_json)
+                self.fields["enlace_externo_github"].initial = (data.get("enlace_externo") or "").strip()
+            except Exception:
+                pass
+
+
+@admin.register(ModuloInteractivo)
+class ModuloInteractivoAdmin(admin.ModelAdmin):
+    list_select_related = True
+    form = ModuloInteractivoAdminForm
+    list_display = ("titulo", "tipo_columna_sabana", "curso", "especialidad", "paralelo", "fecha_creacion")
+    list_filter = ("curso", "especialidad", "paralelo")
+    search_fields = ("titulo", "asignatura")
+    readonly_fields = ("enlace_modulo", "evaluacion_vinculada")
+
+    def get_fieldsets(self, request, obj=None):
+        fieldsets = list(super().get_fieldsets(request, obj))
+        if fieldsets:
+            titulo_fs, opts_fs = fieldsets[0]
+            campos = list(opts_fs.get("fields", ()))
+            if "enlace_externo_github" not in campos:
+                campos.append("enlace_externo_github")
+                fieldsets[0] = (titulo_fs, {**opts_fs, "fields": tuple(campos)})
+        return fieldsets
+
+    def _eliminar_modulo_y_vinculados(self, objs):
+        from django.db.models import Q
+        eval_ids = set()
+        pares = []
+        mod_ids = []
+        for obj in objs:
+            mod_ids.append(obj.pk)
+            if getattr(obj, "evaluacion_vinculada_id", None):
+                eval_ids.add(obj.evaluacion_vinculada_id)
+            tit = (getattr(obj, "titulo", "") or "").strip()
+            cid = getattr(obj, "curso_id", None)
+            if tit and cid:
+                pares.append((tit, cid))
+        if mod_ids:
+            ModuloInteractivo.objects.filter(pk__in=mod_ids).delete()
+        if eval_ids:
+            Evaluacion.objects.filter(pk__in=eval_ids).delete()
+        for tit, cid in pares:
+            if len(tit) >= 5:
+                Evaluacion.objects.filter(curso_id=cid).filter(Q(titulo=tit) | Q(titulo__endswith=tit)).delete()
+                Tarea.objects.filter(curso_id=cid).filter(Q(titulo=tit) | Q(titulo__endswith=tit)).delete()
+            else:
+                Evaluacion.objects.filter(curso_id=cid, titulo=tit).delete()
+                Tarea.objects.filter(curso_id=cid, titulo=tit).delete()
+
+    def delete_model(self, request, obj):
+        self._eliminar_modulo_y_vinculados([obj])
+
+    def delete_queryset(self, request, queryset):
+        self._eliminar_modulo_y_vinculados(list(queryset))
+
+    def changelist_view(self, request, extra_context=None):
+        try:
+            migrar_evaluaciones_sin_sobrescribir()
+        except Exception:
+            pass
+        return super().changelist_view(request, extra_context=extra_context)
+
+    def tipo_columna_sabana(self, obj):
+        tit = (obj.evaluacion_vinculada.titulo if obj.evaluacion_vinculada else obj.titulo or "").upper()
+        if tit.startswith("[EIS]") or tit.startswith("[MÓDULO IA]") or tit.startswith("[MODULO IA]") or "(EIS)" in tit:
+            return format_html(
+                '<span style="background:#f3e8ff;color:#6b21a8;padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;">{}</span>',
+                "EIS (Trimestral)",
+            )
+        return format_html(
+            '<span style="background:#e0e7ff;color:#1e40af;padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;">{}</span>',
+            "Evaluación Online",
+        )
+
+    tipo_columna_sabana.short_description = "Columna en Sábana"
+
+    def enlace_modulo(self, obj):
+        if not obj or not obj.pk:
+            return "Guarda primero el módulo."
+        ruta = reverse("ver_modulo_interactivo", args=[obj.pk])
+        ruta_eval = ruta + "?ir=evaluacion"
+        return format_html(
+            '<div style="display:flex; flex-direction:column; gap:8px;">'
+            '<div><strong style="font-size:11px;color:#334155;">Link Módulo Completo (Pantalla Principal + Datos Automáticos):</strong>{0}</div>'
+            '<div><strong style="font-size:11px;color:#6b21a8;">Link Directo a Evaluación (1 solo intento):</strong>{1}</div>'
+            "</div>",
+            _render_caja_enlace(ruta),
+            _render_caja_enlace(ruta_eval),
+        )
+
+    enlace_modulo.short_description = "Enlace directo del Módulo Interactivo"
+
+    def save_model(self, request, obj, form, change):
+        url_gh = (form.cleaned_data.get("enlace_externo_github") or "").strip()
+        try:
+            data = json.loads(obj.contenido_json) if obj.contenido_json else {}
+        except Exception:
+            data = {}
+
+        if url_gh:
+            data["es_migrado_externo"] = True
+            data["enlace_externo"] = url_gh
+            if obj.destreza_indicadores and not data.get("instrucciones"):
+                data["instrucciones"] = obj.destreza_indicadores
+        else:
+            data.pop("enlace_externo", None)
+            data["es_migrado_externo"] = False
+
+        obj.contenido_json = json.dumps(data, ensure_ascii=False)
+        super().save_model(request, obj, form, change)
+
+        if obj.evaluacion_vinculada:
+            tit_actual = (obj.evaluacion_vinculada.titulo or "").strip()
+            es_eis = (
+                tit_actual.upper().startswith("[EIS]")
+                or tit_actual.upper().startswith("[MÓDULO IA]")
+                or tit_actual.upper().startswith("[MODULO IA]")
+                or "(EIS)" in tit_actual.upper()
+            )
+            prefijo = "[EIS]" if es_eis else "[Evaluación IA]"
+            obj.evaluacion_vinculada.titulo = f"{prefijo} {obj.titulo}"
+            obj.evaluacion_vinculada.curso = obj.curso
+            if url_gh:
+                obj.evaluacion_vinculada.enlace_externo = url_gh
+                obj.evaluacion_vinculada.save(update_fields=["titulo", "curso", "enlace_externo"])
+            else:
+                obj.evaluacion_vinculada.save(update_fields=["titulo", "curso"])
+        else:
+            ev = Evaluacion.objects.create(
+                titulo=f"[Evaluación IA] {obj.titulo}",
+                curso=obj.curso,
+                enlace_externo=url_gh or None,
+            )
+            obj.evaluacion_vinculada = ev
+            obj.save(update_fields=["evaluacion_vinculada"])
+
+
+@admin.register(EsquelaIncumplimiento)
+class EsquelaIncumplimientoAdmin(admin.ModelAdmin):
+    list_select_related = True
+    list_display = (
+        "mostrar_estudiante",
+        "motivo_principal",
+        "plazo_entrega",
+        "enviada_whatsapp",
+        "fecha_emision",
+    )
+    list_filter = ("enviada_whatsapp", "estudiante__curso")
+
+    def mostrar_estudiante(self, obj):
+        return obj.estudiante.nombre_completo
+
+    mostrar_estudiante.short_description = "Estudiante"
+
+
+@admin.register(RegistroAsistencia)
+class RegistroAsistenciaAdmin(admin.ModelAdmin):
+    list_display = ("mostrar_estudiante", "mostrar_curso", "fecha", "estado_etiqueta")
+    list_filter = ("estudiante__curso", "fecha", "estado")
+    search_fields = (
+        "estudiante__apellidos_nombres",
+        "estudiante__user__last_name",
+        "estudiante__user__first_name",
+        "estudiante__cedula",
+    )
+    list_select_related = ("estudiante", "estudiante__curso", "estudiante__user")
+    ordering = ("-fecha", "estudiante__curso__nombre", "estudiante__apellidos_nombres")
+    list_per_page = 50
+
+    def mostrar_estudiante(self, obj):
+        return obj.estudiante.nombre_completo
+
+    mostrar_estudiante.short_description = "Estudiante"
+    mostrar_estudiante.admin_order_field = "estudiante__apellidos_nombres"
+
+    def mostrar_curso(self, obj):
+        return obj.estudiante.curso.nombre if obj.estudiante and obj.estudiante.curso else "-"
+
+    mostrar_curso.short_description = "Curso BGU"
+    mostrar_curso.admin_order_field = "estudiante__curso__nombre"
+
+    def estado_etiqueta(self, obj):
+        cod = (obj.estado or "").strip().upper()
+        estilos = {
+            "P": ("#dcfce7", "#166534", "Presente (P)"),
+            "A": ("#fef3c7", "#92400e", "Atraso (A)"),
+            "J": ("#dbeafe", "#1e40af", "Justificado (J)"),
+            "F": ("#fee2e2", "#991b1b", "Falta (F)"),
+            "FG": ("#ffe4e6", "#9f1239", "Fuga (FG)"),
+        }
+        bg, fg, label = estilos.get(cod, ("#f1f5f9", "#334155", cod or "-"))
+        return format_html(
+            '<span style="background:{0};color:{1};padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;">{2}</span>',
+            bg,
+            fg,
+            label,
+        )
+
+    estado_etiqueta.short_description = "Asistencia"
+    estado_etiqueta.admin_order_field = "estado"
+
+
+@admin.register(RegistroPizarra)
+class RegistroPizarraAdmin(admin.ModelAdmin):
+    list_display = ("mostrar_estudiante", "mostrar_curso", "fecha", "nota_cuanti")
+    list_editable = ("nota_cuanti",)
+    list_filter = ("estudiante__curso", "fecha")
+    search_fields = (
+        "estudiante__apellidos_nombres",
+        "estudiante__user__last_name",
+        "estudiante__user__first_name",
+        "estudiante__cedula",
+    )
+    list_select_related = ("estudiante", "estudiante__curso", "estudiante__user")
+    ordering = ("-fecha", "estudiante__curso__nombre", "estudiante__apellidos_nombres")
+    list_per_page = 50
+
+    def mostrar_estudiante(self, obj):
+        return obj.estudiante.nombre_completo
+
+    mostrar_estudiante.short_description = "Estudiante"
+    mostrar_estudiante.admin_order_field = "estudiante__apellidos_nombres"
+
+    def mostrar_curso(self, obj):
+        return obj.estudiante.curso.nombre if obj.estudiante and obj.estudiante.curso else "-"
+
+    mostrar_curso.short_description = "Curso BGU"
+    mostrar_curso.admin_order_field = "estudiante__curso__nombre"

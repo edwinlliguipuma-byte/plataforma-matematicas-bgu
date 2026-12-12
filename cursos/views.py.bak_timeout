@@ -1,0 +1,1266 @@
+import json as _json_views_orig
+from django.shortcuts import render as _django_render_views_orig
+
+# === INICIO HELPER NEE VIEWS ===
+from contextlib import contextmanager as _ctx_nee
+try:
+    from cursos.modulo_ia import set_contexto_nee as _set_ctx_nee
+except Exception:
+    def _set_ctx_nee(nivel_nee="REGULAR", nombre_estudiante=""):
+        pass
+
+def _obtener_modelo_modulo_nee():
+    from cursos import models as _m
+    for attr in dir(_m):
+        obj = getattr(_m, attr)
+        if hasattr(obj, "_meta") and any(f.name == "estudiante_nee" for f in obj._meta.fields):
+            return obj
+    return None
+
+def _obtener_modelo_estudiante_nee():
+    from cursos import models as _m
+    if hasattr(_m, "EstudiantePerfil"):
+        return getattr(_m, "EstudiantePerfil")
+    for attr in dir(_m):
+        obj = getattr(_m, attr)
+        if hasattr(obj, "_meta") and "estudiant" in attr.lower() and "registro" not in attr.lower():
+            return obj
+    return None
+
+def _resolver_curso_para_modulo_nee(ModModel, est_obj):
+    est_curso = getattr(est_obj, "curso", None)
+    try:
+        campo_curso = ModModel._meta.get_field("curso")
+    except Exception:
+        return est_curso
+
+    rel_model = getattr(campo_curso, "related_model", None)
+    if rel_model is None:
+        return str(est_curso or "")
+
+    if isinstance(est_curso, rel_model):
+        return est_curso
+
+    txt = str(est_curso or "").strip()
+    if not txt:
+        return None
+    for f in rel_model._meta.fields:
+        if f.get_internal_type() in ("CharField", "TextField"):
+            obj = rel_model.objects.filter(**{f"{f.name}__iexact": txt}).first()
+            if obj:
+                return obj
+            obj = rel_model.objects.filter(**{f"{f.name}__icontains": txt}).first()
+            if obj:
+                return obj
+    return None
+
+def _lista_estudiantes_ordenada_nee():
+    EstModel = _obtener_modelo_estudiante_nee()
+    if not EstModel:
+        return []
+    try:
+        qs = EstModel.objects.all()
+        if any(f.name == "retirado" for f in EstModel._meta.fields):
+            qs = qs.exclude(retirado=True)
+        lista = list(qs)
+        def _clave_orden(e):
+            nom = str(getattr(e, "apellidos_nombres", "") or str(e)).upper()
+            prioridad = 0 if ("CABRERA" in nom or "BORJA" in nom) else 1
+            return (prioridad, str(getattr(e, "curso", "")), nom)
+        return sorted(lista, key=_clave_orden)
+    except Exception:
+        return []
+
+@_ctx_nee
+def _gestor_creacion_unica_nee(request):
+    nivel = (request.POST.get("nivel_nee") or "REGULAR").strip().upper() if request.method == "POST" else "REGULAR"
+    est_id = (request.POST.get("estudiante_nee") or "").strip() if request.method == "POST" else ""
+    EstModel = _obtener_modelo_estudiante_nee()
+    ModModel = _obtener_modelo_modulo_nee()
+
+    est_obj = None
+    if nivel in ("GRADO_2", "GRADO_3") and est_id and EstModel:
+        est_obj = EstModel.objects.filter(id=est_id).first()
+
+    if not est_obj or not ModModel:
+        _set_ctx_nee("REGULAR", "")
+        try:
+            yield
+        finally:
+            _set_ctx_nee("REGULAR", "")
+        return
+
+    curso_destino = _resolver_curso_para_modulo_nee(ModModel, est_obj)
+    _set_ctx_nee(nivel, str(est_obj))
+    orig_create = ModModel.objects.create
+    orig_save = ModModel.save
+    estado = {"creado": None}
+
+    def _create_unico_nee(*args, **kwargs):
+        if estado["creado"] is not None:
+            return estado["creado"]
+        if curso_destino is not None:
+            kwargs.pop("curso_id", None)
+            kwargs["curso"] = curso_destino
+        kwargs["nivel_nee"] = nivel
+        kwargs["estudiante_nee"] = est_obj
+        obj = orig_create(*args, **kwargs)
+        estado["creado"] = obj
+        return obj
+
+    def _save_unico_nee(self, *args, **kwargs):
+        if self.pk is None:
+            if estado["creado"] is not None:
+                self.pk = estado["creado"].pk
+                self.id = estado["creado"].id
+                return
+            if curso_destino is not None:
+                self.curso = curso_destino
+            self.nivel_nee = nivel
+            self.estudiante_nee = est_obj
+            res = orig_save(self, *args, **kwargs)
+            estado["creado"] = self
+            return res
+        return orig_save(self, *args, **kwargs)
+
+    ModModel.objects.create = _create_unico_nee
+    ModModel.save = _save_unico_nee
+    try:
+        yield
+    finally:
+        ModModel.objects.create = orig_create
+        ModModel.save = orig_save
+        _set_ctx_nee("REGULAR", "")
+
+def _filtrar_contexto_portal_nee(context):
+    if not isinstance(context, dict):
+        return context
+    est = None
+    for k, v in context.items():
+        if hasattr(v, "_meta") and "estudiant" in v.__class__.__name__.lower():
+            est = v
+            break
+    if not est:
+        return context
+
+    for k, v in list(context.items()):
+        try:
+            items = list(v)
+        except Exception:
+            continue
+        if items and hasattr(items[0], "estudiante_nee_id"):
+            propios = [m for m in items if getattr(m, "estudiante_nee_id", None) == est.id]
+            regulares = [m for m in items if getattr(m, "estudiante_nee_id", None) is None]
+            if propios:
+                titulos_nee = {
+                    (getattr(m, "titulo", "") or getattr(m, "tema", "")).strip().lower()
+                    for m in propios
+                }
+                regulares_sin_dup = [
+                    m for m in regulares
+                    if (getattr(m, "titulo", "") or getattr(m, "tema", "")).strip().lower() not in titulos_nee
+                ]
+                context[k] = propios + regulares_sin_dup
+            else:
+                context[k] = regulares
+    return context
+# === FIN HELPER NEE VIEWS ===
+
+try:
+    from .modulo_ia import sanitizar_contenido_modulo_ia as _sanitizar_mod_views
+except Exception:
+    _sanitizar_mod_views = None
+
+
+def _normalizar_ctx_modulo(val, profundidad=0):
+    if profundidad > 3 or _sanitizar_mod_views is None:
+        return val
+    if isinstance(val, dict):
+        if any(k in val for k in ('evaluacion', 'tarea_guiada', 'teoria', 'ejercicios')):
+            return _sanitizar_mod_views(val)
+        return {k: _normalizar_ctx_modulo(v, profundidad + 1) for k, v in val.items()}
+    if isinstance(val, str) and '"evaluacion"' in val:
+        try:
+            parsed = _json_views_orig.loads(val)
+            if isinstance(parsed, dict) and 'evaluacion' in parsed:
+                return _json_views_orig.dumps(_sanitizar_mod_views(parsed), ensure_ascii=False)
+        except Exception:
+            pass
+    if hasattr(val, '__dict__'):
+        for attr in ('contenido_json', 'contenido', 'datos', 'datos_json', 'modulo_json'):
+            if hasattr(val, attr):
+                raw = getattr(val, attr)
+                if isinstance(raw, dict) and 'evaluacion' in raw:
+                    try:
+                        setattr(val, attr, _sanitizar_mod_views(raw))
+                    except Exception:
+                        pass
+                elif isinstance(raw, str) and '"evaluacion"' in raw:
+                    try:
+                        parsed = _json_views_orig.loads(raw)
+                        if isinstance(parsed, dict) and 'evaluacion' in parsed:
+                            setattr(val, attr, _json_views_orig.dumps(_sanitizar_mod_views(parsed), ensure_ascii=False))
+                    except Exception:
+                        pass
+    return val
+
+
+def _json_loads_modulo_safe(s, *a, **kw):
+    res = _json_views_orig.loads(s, *a, **kw)
+    if _sanitizar_mod_views and isinstance(res, dict) and any(k in res for k in ('evaluacion', 'tarea_guiada', 'teoria', 'ejercicios')):
+        return _sanitizar_mod_views(res)
+    return res
+
+
+def _json_dumps_modulo_safe(obj, *a, **kw):
+    if _sanitizar_mod_views and isinstance(obj, dict) and any(k in obj for k in ('evaluacion', 'tarea_guiada', 'teoria', 'ejercicios')):
+        obj = _sanitizar_mod_views(obj)
+    return _json_views_orig.dumps(obj, *a, **kw)
+
+
+def _render_modulo_safe(request, template_name, context=None, *a, **kw):
+    if isinstance(context, dict):
+        context = _normalizar_ctx_modulo(context)
+    return _django_render_views_orig(request, template_name, context, *a, **kw)
+
+
+import base64
+import csv
+import json
+import os
+import re
+import unicodedata
+import urllib.request
+from django.contrib.admin.views.decorators import staff_member_required
+from django.http import JsonResponse, HttpResponse
+from django.shortcuts import render, get_object_or_404
+from django.views.decorators.csrf import csrf_exempt
+from .models import (
+    MuestraSelloFirma,
+    CursoBGU,
+    Tarea,
+    EstudiantePerfil,
+    EntregaTarea,
+    Evaluacion,
+    ResultadoEvaluacion,
+)
+
+
+def _nivel_bgu_views(nombre_curso):
+    u = (nombre_curso or "").upper()
+    if any(k in u for k in ("1RO", "1ERO", "PRIMERO")):
+        return "1RO BGU"
+    if any(k in u for k in ("2DO", "SEGUNDO")):
+        return "2DO BGU"
+    if any(k in u for k in ("3RO", "3ERO", "TERCERO")):
+        return "3RO BGU"
+    return u.strip()
+
+
+def _normalizar_curso_bgu_post(request):
+    if getattr(request, 'method', '') != 'POST':
+        return
+    raw = (request.POST.get('curso') or '').strip()
+    if raw not in ('2DO BGU', '3ERO DE BGU', '2DO DE BGU'):
+        return
+    import re as _re
+    pref = '2DO' if raw.startswith('2') else '3RO'
+    esp = (request.POST.get('especialidad') or '').strip().lower()
+    par = _re.sub(r'^paralelo\s+', '', (request.POST.get('paralelo') or '').strip().lower()).strip()
+    cands = [
+        c for c in CursoBGU.objects.all().order_by('id')
+        if (_re.match(r'^(2do|2°|segundo)\b', (c.nombre or '').strip().lower()) if pref == '2DO'
+            else _re.match(r'^(3ro|3ero|3°|tercero)\b', (c.nombre or '').strip().lower()))
+    ]
+    chosen = None
+    for c in cands:
+        cn = c.nombre.lower()
+        par_ok = bool(par and _re.search(r'(?:^|[\s\'"])' + _re.escape(par) + r'(?:$|[\s\'"])', cn))
+        if (esp and esp in cn) and par_ok:
+            chosen = c
+            break
+    if not chosen and esp:
+        for c in cands:
+            if esp in c.nombre.lower():
+                chosen = c
+                break
+    if not chosen and cands:
+        chosen = cands[0]
+    if chosen:
+        mut = request.POST.copy()
+        mut['curso'] = chosen.nombre
+        request.POST = mut
+
+
+def _agregar_cors(response):
+    response['Access-Control-Allow-Origin'] = '*'
+    response['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
+    response['Access-Control-Allow-Headers'] = 'Content-Type'
+    return response
+
+
+def _clave_alfabetica(estudiante):
+    texto = (estudiante.nombre_completo or '').strip().upper()
+    return ''.join(
+        c for c in unicodedata.normalize('NFD', texto)
+        if unicodedata.category(c) != 'Mn'
+    )
+
+
+def _detectar_mime(archivo):
+    content_type = getattr(archivo, 'content_type', '') or ''
+    if content_type.startswith('image/') or content_type == 'application/pdf':
+        return content_type
+    nombre = (archivo.name or '').lower()
+    if nombre.endswith('.pdf'):
+        return 'application/pdf'
+    if nombre.endswith('.png'):
+        return 'image/png'
+    if nombre.endswith('.webp'):
+        return 'image/webp'
+    return 'image/jpeg'
+
+
+def calificar_cuaderno_con_gemini(tarea, archivos):
+    api_key = os.environ.get('GEMINI_API_KEY', '').strip()
+    tipo = (tarea.tipo_tarea or '').lower().strip()
+
+    if not api_key:
+        return {
+            'nota': 8.0 if tipo == 'materia' else 7.0,
+            'estado_materia': 'completo' if tipo == 'materia' else None,
+            'sellos_completos': 0,
+            'sellos_atrasados': 0,
+            'observacion': 'Archivo recibido correctamente (Falta configurar GEMINI_API_KEY en Render para habilitar la revisión automática con IA).'
+        }
+
+    partes = []
+
+    if tipo == 'materia':
+        for f in archivos:
+            f.seek(0)
+            raw_bytes = f.read()
+            f.seek(0)
+            partes.append({
+                'inline_data': {
+                    'mime_type': _detectar_mime(f),
+                    'data': base64.b64encode(raw_bytes).decode('utf-8')
+                }
+            })
+
+        prompt = (
+            f"Eres un docente de Matemática de Bachillerato Técnico en Ecuador revisando el cuaderno de MATERIA.\n"
+            f"Título de la actividad: '{tarea.titulo}'.\n"
+            f"Temas/Instrucciones esperadas: '{tarea.descripcion}'.\n\n"
+            "Analiza todas las páginas (imágenes o PDF) adjuntas siguiendo estas reglas estrictas:\n"
+            "1. Verifica si tiene CARÁTULA al inicio.\n"
+            "2. Evalúa la PRESENTACIÓN (orden, limpieza, caligrafía legible, títulos subrayados).\n"
+            "3. Verifica si la MATERIA está COMPLETA acorde a los temas solicitados.\n"
+            "4. Asigna una NOTA numérica entre 6.00 (mínimo absoluto, incluso si está incompleta o sin carátula) y 10.00 (si tiene carátula, excelente presentación y materia completa). "
+            "Si falta carátula o está incompleta, asigna entre 6.00 y 7.90 según el avance.\n\n"
+            "Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:\n"
+            '{"tiene_caratula": true, "estado_materia": "completo", "nota": 9.5, "observacion": "Explicación breve en español para el estudiante"}'
+        )
+        partes.append({'text': prompt})
+
+    else:
+        muestras = list(MuestraSelloFirma.objects.filter(activo=True))
+        descripciones_muestras = []
+        tiene_imagenes_ref = False
+
+        if muestras:
+            partes.append({
+                'text': "=== PATRÓN OFICIAL DEL DOCENTE (SELLO Y/O FIRMA AUTÉNTICOS) ===\n"
+                        "Observa cuidadosamente las siguientes imágenes de referencia del sello y firma del docente:"
+            })
+            for m in muestras:
+                desc_m = getattr(m, 'descripcion', '') or getattr(m, 'descripcion_visual', '') or ''
+                if desc_m.strip():
+                    descripciones_muestras.append(desc_m.strip())
+                if m.sello_base64:
+                    tiene_imagenes_ref = True
+                    partes.append({'text': f"Muestra de SELLO OFICIAL ({m.nombre}):"})
+                    partes.append({
+                        'inline_data': {
+                            'mime_type': m.sello_mime or 'image/jpeg',
+                            'data': m.sello_base64
+                        }
+                    })
+                if m.firma_base64:
+                    tiene_imagenes_ref = True
+                    partes.append({'text': f"Muestra de FIRMA A MANO DEL DOCENTE ({m.nombre}):"})
+                    partes.append({
+                        'inline_data': {
+                            'mime_type': m.firma_mime or 'image/jpeg',
+                            'data': m.firma_base64
+                        }
+                    })
+
+        partes.append({
+            'text': "=== PÁGINAS DEL CUADERNO DEL ESTUDIANTE A CALIFICAR ==="
+        })
+        for f in archivos:
+            f.seek(0)
+            raw_bytes = f.read()
+            f.seek(0)
+            partes.append({
+                'inline_data': {
+                    'mime_type': _detectar_mime(f),
+                    'data': base64.b64encode(raw_bytes).decode('utf-8')
+                }
+            })
+
+        regla_comparacion = (
+            "IMPORTANTE: Compara visualmente cada sello o firma encontrado en el cuaderno del estudiante contra las IMÁGENES DE REFERENCIA OFICIAL DEL DOCENTE mostradas al inicio. "
+            "Cuenta ÚNICAMENTE los sellos o firmas que coincidan con el patrón del docente e ignora firmas de representantes o marcas ajenas.\n"
+            if tiene_imagenes_ref else
+            "Cuenta los sellos docentes o firmas de revisión hechos por el profesor en las páginas del estudiante.\n"
+        )
+        texto_desc_docente = (
+            f"Descripción adicional del docente sobre su sello/firma: {' | '.join(descripciones_muestras)}\n"
+            if descripciones_muestras else ""
+        )
+
+        prompt = (
+            f"Eres un docente de Matemática de Bachillerato Técnico en Ecuador revisando evidencias de {tipo.upper()}.\n"
+            f"Título de la actividad: '{tarea.titulo}'.\n"
+            f"Total de sellos o firmas esperados en esta actividad: {tarea.total_sellos_esperados}.\n"
+            f"{texto_desc_docente}"
+            f"{regla_comparacion}\n"
+            "Verifica primero si el estudiante incluyó una CARÁTULA o SEPARADOR al inicio de sus deberes/talleres (tiene_caratula: true si hay carátula o separador, false si no hay).\n"
+            "Luego, en cada sello/firma auténtico del docente, verifica: a) numeración del deber/taller al inicio (ej. Deber #1, Taller 2), b) fecha escrita junto al sello/firma, y c) ausencia de una letra 'A' encerrada en un círculo junto al sello/firma (indica atraso).\n"
+            "Clasifica cada sello/firma auténtico en 4 categorías excluyentes:\n"
+            "1. 'sellos_completos' (1.0): tiene numeración al inicio, fecha junto al sello/firma y NO tiene 'A' en círculo.\n"
+            "2. 'sellos_sin_num_fecha' (-20%, 0.8): NO tiene 'A' en círculo, pero falta numeración al inicio o fecha junto al sello/firma.\n"
+            "3. 'sellos_atrasados' (-20%, 0.8): tiene 'A' encerrada en círculo junto al sello/firma, pero sí tiene numeración y fecha.\n"
+            "4. 'sellos_atrasados_sin_num_fecha' (-40%, 0.6): tiene 'A' encerrada en círculo Y además falta numeración o fecha.\n"
+            "No cuentes dos veces el mismo sello en páginas repetidas.\n\n"
+            "Responde ÚNICAMENTE con un JSON válido exacto:\n"
+            '{"tiene_caratula": true, "sellos_completos": 0, "sellos_sin_num_fecha": 0, "sellos_atrasados": 0, "sellos_atrasados_sin_num_fecha": 0, "observacion": "Detalle claro en español"}'
+        )
+        partes.append({'text': prompt})
+
+    payload = {
+        'contents': [{'parts': partes}],
+        'generationConfig': {
+            'temperature': 0.1,
+            'responseMimeType': 'application/json'
+        }
+    }
+
+    try:
+        import os as _os_gem, urllib.error as _uerr_gem
+        _k_clean = (api_key or _os_gem.environ.get("GEMINI_API_KEY", "")).strip()
+        _urls_gem = []
+        try:
+            from .modulo_ia import _gemini_url as _mod_gem_url
+            _u_auto = _mod_gem_url(_k_clean)
+            if _u_auto: _urls_gem.append(_u_auto)
+        except Exception:
+            pass
+        for _m_name in ("models/gemini-2.5-flash", "models/gemini-2.5-flash-lite", "models/gemini-flash-latest", "models/gemini-2.0-flash", "models/gemini-2.5-pro"):
+            _u_cand = f"https://generativelanguage.googleapis.com/v1beta/{_m_name}:generateContent?key={_k_clean}"
+            if _u_cand not in _urls_gem: _urls_gem.append(_u_cand)
+        _raw_payload = _json_dumps_modulo_safe(payload).encode('utf-8')
+        body = None
+        _last_err = None
+        for _u_try in _urls_gem:
+            try:
+                req = urllib.request.Request(_u_try, data=_raw_payload, headers={'Content-Type': 'application/json'}, method='POST')
+                with urllib.request.urlopen(req, timeout=55) as resp:
+                    body = _json_loads_modulo_safe(resp.read().decode('utf-8'))
+                break
+            except _uerr_gem.HTTPError as _he:
+                _det = ''
+                try: _det = _he.read().decode('utf-8', 'ignore')[:140]
+                except Exception: pass
+                _last_err = RuntimeError(f'HTTP {_he.code}: {_det or _he.reason}')
+                if _he.code in (404, 429, 503): continue
+                raise _last_err
+        if body is None:
+            raise (_last_err or RuntimeError('No hubo respuesta de Gemini'))
+            texto_respuesta = body['candidates'][0]['content']['parts'][0]['text'].strip()
+            texto_respuesta = re.sub(r'^```json\s*|\s*```$', '', texto_respuesta).strip()
+            resultado = _json_loads_modulo_safe(texto_respuesta)
+
+            if tipo == 'materia':
+                nota_raw = float(resultado.get('nota', 7.0))
+                nota_final = round(max(6.0, min(10.0, nota_raw)), 2)
+                estado_mat = str(resultado.get('estado_materia', 'completo')).lower()
+                if estado_mat not in ('completo', 'incompleto'):
+                    estado_mat = 'completo' if nota_final >= 8.0 else 'incompleto'
+                tiene_car = "Sí" if resultado.get('tiene_caratula') else "No detectada"
+                obs = f"[Carátula: {tiene_car}] {resultado.get('observacion', '')}".strip()
+                return {
+                    'nota': nota_final,
+                    'estado_materia': estado_mat,
+                    'sellos_completos': 0,
+                    'sellos_atrasados': 0,
+                    'observacion': obs,
+                }
+            else:
+                raw_car = resultado.get('tiene_caratula', False)
+                tiene_caratula = raw_car if isinstance(raw_car, bool) else str(raw_car).strip().lower() in ('true', '1', 'si', 'sí')
+                completos = max(0, int(resultado.get('sellos_completos', 0)))
+                sin_nf = max(0, int(resultado.get('sellos_sin_num_fecha', 0)))
+                atrasados = max(0, int(resultado.get('sellos_atrasados', 0)))
+                atr_sin_nf = max(0, int(resultado.get('sellos_atrasados_sin_num_fecha', 0)))
+                puntaje_total = round(completos * 1.0 + sin_nf * 0.8 + atrasados * 0.8 + atr_sin_nf * 0.6, 2)
+                esperados = max(1, int(tarea.total_sellos_esperados or 10))
+                nota_base = min(10.0, (puntaje_total / esperados) * 10.0)
+                nota_final = round(nota_base * (1.0 if tiene_caratula else 0.95), 2)
+                txt_car = 'Sí' if tiene_caratula else 'No (-5%)'
+                obs = (
+                    f"Puntaje sellos: {puntaje_total:.2f} / {esperados} esperados | Carátula/Separador: {txt_car} | "
+                    f"Completos: {completos} | Sin num/fecha (-20%): {sin_nf} | "
+                    f"Atrasados 'A' (-20%): {atrasados} | Atrasados+sin num/fecha (-40%): {atr_sin_nf}. "
+                    f"{resultado.get('observacion', '')}"
+                ).strip()
+                return {
+                    'nota': nota_final,
+                    'estado_materia': None,
+                    'sellos_completos': completos + sin_nf,
+                    'sellos_atrasados': atrasados + atr_sin_nf,
+                    'observacion': obs,
+                }
+
+    except Exception as e:
+        return {
+            'nota': 6.0 if tipo == 'materia' else 0.0,
+            'estado_materia': 'incompleto' if tipo == 'materia' else None,
+            'sellos_completos': 0,
+            'sellos_atrasados': 0,
+            'observacion': f"Archivo recibido, pero ocurrió un inconveniente al analizar con IA ({str(e)[:120]}). El docente revisará el archivo manualmente.",
+        }
+
+
+@csrf_exempt
+def api_guardar_nota_evaluacion(request):
+    if request.method == 'OPTIONS':
+        return _agregar_cors(JsonResponse({'ok': True}))
+
+    if request.method != 'POST':
+        return _agregar_cors(JsonResponse({'ok': False, 'error': 'Método no permitido'}, status=405))
+
+    try:
+        datos = _json_loads_modulo_safe(request.body.decode('utf-8'))
+        cedula = str(datos.get('cedula', '')).strip()
+        evaluacion_id = datos.get('evaluacion_id')
+        nota = float(str(datos.get('nota', 0)).replace(',', '.'))
+        nota = round(max(0.0, min(10.0, nota)), 2)
+
+        if not cedula or not evaluacion_id:
+            return _agregar_cors(JsonResponse({'ok': False, 'error': 'Faltan datos del estudiante o módulo'}, status=400))
+
+        if cedula == '0912457215':
+            curso_id_param = (request.POST.get('curso_id') or request.GET.get('curso_id') or '').strip()
+            estudiante, _ = _obtener_o_crear_estudiante_prueba(cedula, curso_id_param)
+        else:
+            estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
+
+        evaluacion = Evaluacion.objects.select_related('curso').get(id=evaluacion_id)
+
+        if estudiante.curso_id != evaluacion.curso_id and _nivel_bgu_views(estudiante.curso.nombre) != _nivel_bgu_views(evaluacion.curso.nombre):
+            return _agregar_cors(JsonResponse({
+                'ok': False,
+                'error': f'Acceso denegado: este módulo es de {evaluacion.curso.nombre}, pero estás registrado en {estudiante.curso.nombre}.'
+            }, status=403))
+
+        # BLOQUEO ESTRICTO DE 1 SOLO INTENTO POR CEDULA (SIN IMPORTAR DISPOSITIVO O LUGAR)
+        ya_existe = ResultadoEvaluacion.objects.filter(
+            evaluacion=evaluacion,
+            estudiante=estudiante
+        ).first()
+
+        if ya_existe and cedula != '0912457215':
+            return _agregar_cors(JsonResponse({
+                'ok': False,
+                'ya_registrada': True,
+                'estudiante': estudiante.nombre_completo,
+                'nota': float(ya_existe.nota_obtenida),
+                'error': f'INTENTO BLOQUEADO: {estudiante.nombre_completo} ya rindió esta evaluación y registró una calificación de {ya_existe.nota_obtenida}/10. No se permiten múltiples intentos.'
+            }, status=403))
+
+        if ya_existe:
+            ya_existe.nota_obtenida = nota
+            ya_existe.save(update_fields=['nota_obtenida'])
+        else:
+            ResultadoEvaluacion.objects.create(
+                evaluacion=evaluacion,
+                estudiante=estudiante,
+                nota_obtenida=nota,
+                nota_original=nota,
+            )
+
+        return _agregar_cors(JsonResponse({
+            'ok': True,
+            'estudiante': estudiante.nombre_completo,
+            'nota': nota,
+        }))
+    except EstudiantePerfil.DoesNotExist:
+        return _agregar_cors(JsonResponse({'ok': False, 'error': 'Cédula no encontrada en la plataforma'}, status=404))
+    except Evaluacion.DoesNotExist:
+        return _agregar_cors(JsonResponse({'ok': False, 'error': 'Módulo no encontrado'}, status=404))
+    except Exception as e:
+        return _agregar_cors(JsonResponse({'ok': False, 'error': str(e)}, status=400))
+
+
+def buscar_estudiante_json(request, cedula):
+    cedula_limpia = (cedula or '').strip()
+    evaluacion_id = (request.GET.get('evaluacion_id') or '').strip()
+    try:
+        if cedula_limpia == '0912457215':
+            estudiante, _ = _obtener_o_crear_estudiante_prueba(cedula_limpia)
+        else:
+            estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula_limpia)
+
+        ya_evaluado = False
+        nota_previa = None
+        if evaluacion_id.isdigit() and cedula_limpia != '0912457215':
+            prev = ResultadoEvaluacion.objects.filter(
+                estudiante=estudiante,
+                evaluacion_id=int(evaluacion_id)
+            ).first()
+            if prev:
+                ya_evaluado = True
+                nota_previa = float(prev.nota_obtenida)
+
+        return _agregar_cors(JsonResponse({
+            'encontrado': True,
+            'apellidos_nombres': estudiante.nombre_completo,
+            'cedula': estudiante.cedula,
+            'curso': estudiante.curso.nombre if estudiante.curso else '',
+            'ya_evaluado': ya_evaluado,
+            'nota_obtenida': nota_previa,
+        }))
+    except EstudiantePerfil.DoesNotExist:
+        return _agregar_cors(JsonResponse({'encontrado': False}))
+
+
+def subir_tarea(request, tarea_id):
+    tarea = get_object_or_404(Tarea.objects.select_related('curso'), id=tarea_id)
+    if not getattr(tarea, 'enviado', True):
+        tarea.enviado = True
+        tarea.save(update_fields=['enviado'])
+    tipo = (tarea.tipo_tarea or '').lower().strip()
+    error = None
+    cedula_inicial = (request.POST.get('cedula') or request.GET.get('cedula') or '').strip()
+    tiene_muestra_sello = MuestraSelloFirma.objects.filter(activo=True).exists()
+
+    if request.method == 'POST':
+        _normalizar_curso_bgu_post(request)
+        cedula = cedula_inicial
+        archivos = request.FILES.getlist('archivos_estudiante')
+        if not archivos and request.FILES.get('archivo_estudiante'):
+            archivos = [request.FILES.get('archivo_estudiante')]
+
+        try:
+            estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
+
+            if estudiante.curso_id != tarea.curso_id:
+                error = f"Esta actividad pertenece a {tarea.curso.nombre}, pero tu cédula está registrada en {estudiante.curso.nombre}."
+            elif not archivos:
+                error = "Debes subir al menos una imagen o un archivo PDF de tu cuaderno."
+            else:
+                analisis = calificar_cuaderno_con_gemini(tarea, archivos)
+                nota = analisis['nota']
+                estado_materia = analisis['estado_materia']
+                sellos_completos = analisis['sellos_completos']
+                sellos_atrasados = analisis['sellos_atrasados']
+                observacion_ia = analisis['observacion']
+
+                sellos_deb = sellos_completos if tipo == 'deber' else 0
+                sellos_tall = sellos_completos if tipo == 'taller' else 0
+
+                archivo_principal = archivos[0]
+                archivo_principal.seek(0)
+
+                EntregaTarea.objects.update_or_create(
+                    tarea=tarea,
+                    estudiante=estudiante,
+                    defaults={
+                        'archivo': archivo_principal,
+                        'estado_materia': estado_materia,
+                        'sellos_deberes': sellos_deb,
+                        'sellos_talleres': sellos_tall,
+                        'sellos_atrasados': sellos_atrasados,
+                        'nota_calculada': nota,
+                        'observacion_ia': observacion_ia,
+                    }
+                )
+                return _render_modulo_safe(request, 'cursos/tarea_exitosa.html', {
+                    'tarea': tarea,
+                    'tipo_tarea': tipo,
+                    'estudiante': estudiante,
+                    'nota': nota,
+                    'estado_materia': estado_materia,
+                    'sellos_deberes': sellos_deb,
+                    'sellos_talleres': sellos_tall,
+                    'sellos_atrasados': sellos_atrasados,
+                    'observacion_ia': observacion_ia,
+                    'total_archivos': len(archivos),
+                })
+
+        except EstudiantePerfil.DoesNotExist:
+            error = "La cédula ingresada no está registrada en el sistema."
+
+    return _render_modulo_safe(request, 'cursos/subir_tarea.html', {
+        'tarea': tarea,
+        'tipo_tarea': tipo,
+        'error': error,
+        'todos_cursos_prueba': list(EstudiantePerfil._meta.get_field('curso').related_model.objects.all().order_by('nombre')) if cedula_inicial == '0912457215' else [],
+        'cedula_inicial': cedula_inicial,
+        'tiene_muestra_sello': tiene_muestra_sello,
+    })
+
+
+def ver_evaluacion(request, evaluacion_id):
+    evaluacion = get_object_or_404(Evaluacion.objects.select_related('curso'), id=evaluacion_id)
+    if not getattr(evaluacion, 'enviado', True):
+        evaluacion.enviado = True
+        evaluacion.save(update_fields=['enviado'])
+    enlaces = re.findall(r'https?://[^\s<>"]+', evaluacion.descripcion or '')
+    error = None
+    estudiante = None
+    resultado_guardado = None
+    curso_incorrecto = False
+    modulos_su_curso = []
+
+    cedula = (request.POST.get('cedula') or request.GET.get('cedula') or '').strip()
+    if cedula:
+        try:
+            estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
+            if estudiante.curso_id != evaluacion.curso_id:
+                curso_incorrecto = True
+                modulos_su_curso = Evaluacion.objects.filter(curso=estudiante.curso, enviado=True).order_by('-fecha_creacion')
+            else:
+                resultado_guardado = ResultadoEvaluacion.objects.filter(
+                    evaluacion=evaluacion,
+                    estudiante=estudiante
+                ).first()
+        except EstudiantePerfil.DoesNotExist:
+            error = "La cédula ingresada no está registrada en el sistema. Verifica que no tenga espacios ni guiones."
+
+    return _render_modulo_safe(request, 'cursos/evaluacion.html', {
+        'evaluacion': evaluacion,
+        'enlaces': enlaces,
+        'error': error,
+        'estudiante': estudiante,
+        'resultado_guardado': resultado_guardado,
+        'curso_incorrecto': curso_incorrecto,
+        'modulos_su_curso': modulos_su_curso,
+    })
+
+
+def _obtener_o_crear_estudiante_prueba(cedula_str, curso_id_str=""):
+    CursoModel = EstudiantePerfil._meta.get_field('curso').related_model
+    cursos = list(CursoModel.objects.all().order_by('id'))
+    if not cursos:
+        c2, _ = CursoModel.objects.get_or_create(nombre='2do BGU')
+        c3, _ = CursoModel.objects.get_or_create(nombre='3ero BGU')
+        cursos = [c2, c3]
+    est, _ = EstudiantePerfil.objects.get_or_create(
+        cedula='0912457215',
+        defaults={
+            'apellidos_nombres': 'LLIGUIPUMA EDWIN (PRUEBA DOCENTE)',
+            'curso': cursos[0],
+        }
+    )
+    if str(curso_id_str).isdigit():
+        nuevo = CursoModel.objects.filter(id=int(curso_id_str)).first()
+        if nuevo and est.curso_id != nuevo.id:
+            est.curso = nuevo
+            est.save(update_fields=['curso'])
+    est = EstudiantePerfil.objects.select_related('user', 'curso').get(id=est.id)
+    return est, list(CursoModel.objects.all().order_by('id'))
+
+
+def portal_estudiante(request):
+    error = None
+    estudiante = None
+    modulos_con_nota = []
+    tareas_con_nota = []
+
+    cedula = (request.POST.get('cedula') or request.GET.get('cedula') or '').strip()
+    if cedula:
+        try:
+            todos_cursos_prueba = []
+            if cedula == '0912457215':
+                curso_id_param = (request.POST.get('curso_id') or request.GET.get('curso_id') or '').strip()
+                estudiante, todos_cursos_prueba = _obtener_o_crear_estudiante_prueba(cedula, curso_id_param)
+            else:
+                estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
+            from django.db.models import Q as _Q_vis
+            _eval_hechas = ResultadoEvaluacion.objects.filter(estudiante=estudiante).values_list('evaluacion_id', flat=True)
+            modulos = Evaluacion.objects.filter(curso=estudiante.curso).filter(_Q_vis(enviado=True) | _Q_vis(id__in=_eval_hechas)).order_by('-fecha_creacion')
+            resultados_map = {
+                r.evaluacion_id: r
+                for r in ResultadoEvaluacion.objects.filter(estudiante=estudiante, evaluacion__in=modulos)
+            }
+            for mod in modulos:
+                modulos_con_nota.append({
+                    'modulo': mod,
+                    'resultado': resultados_map.get(mod.id),
+                })
+
+            from django.db.models import Q as _Q_vis2
+            _tareas_hechas = EntregaTarea.objects.filter(estudiante=estudiante).values_list('tarea_id', flat=True)
+            tareas = Tarea.objects.filter(curso=estudiante.curso).filter(_Q_vis2(enviado=True) | _Q_vis2(id__in=_tareas_hechas)).order_by('-fecha_limite')
+            entregas_map = {
+                e.tarea_id: e
+                for e in EntregaTarea.objects.filter(estudiante=estudiante, tarea__in=tareas)
+            }
+            for t in tareas:
+                tareas_con_nota.append({
+                    'tarea': t,
+                    'entrega': entregas_map.get(t.id),
+                })
+        except EstudiantePerfil.DoesNotExist:
+            error = "La cédula ingresada no está registrada en la plataforma."
+
+    return render(request, 'cursos/portal_estudiante.html', _filtrar_contexto_portal_nee(dict({
+        'podio_top5': list(EstudiantePerfil.objects.filter(curso=estudiante.curso, retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE').order_by('-xp_total', 'apellidos_nombres')[:5]) if 'estudiante' in locals() and estudiante and getattr(estudiante, 'curso', None) else [],
+        'error': error,
+        'estudiante': estudiante,
+        'todos_cursos_prueba': locals().get('todos_cursos_prueba', []),
+        'modulos_con_nota': modulos_con_nota,
+        'tareas_con_nota': tareas_con_nota,
+    })))
+
+
+@staff_member_required(login_url='/admin/login/')
+def panel_docente(request):
+    try:
+        EstudiantePerfil.objects.filter(cedula='0912457215', retirado=False).delete()
+        EstudiantePerfil.objects.filter(apellidos_nombres__icontains='PRUEBA DOCENTE', retirado=False).delete()
+    except Exception:
+        pass
+    vista = request.GET.get('vista', 'lecciones').strip()
+    if vista not in ('lecciones', 'tareas'):
+        vista = 'lecciones'
+
+    cursos = CursoBGU.objects.all().order_by('nombre')
+    curso_id = request.GET.get('curso', '').strip()
+    evaluacion_id = request.GET.get('evaluacion', '').strip()
+    tarea_id = request.GET.get('tarea', '').strip()
+    estado_filtro = request.GET.get('estado', 'todos').strip()
+    muestra_activa = MuestraSelloFirma.objects.filter(activo=True).first()
+
+    curso_seleccionado = None
+    if curso_id.isdigit():
+        curso_seleccionado = CursoBGU.objects.filter(id=int(curso_id)).first()
+
+    if vista == 'tareas':
+        if curso_seleccionado:
+            tareas_disponibles = Tarea.objects.select_related('curso').filter(curso=curso_seleccionado).order_by('-fecha_limite')
+        else:
+            tareas_disponibles = Tarea.objects.select_related('curso').all().order_by('-fecha_limite')
+
+        tarea_seleccionada = None
+        if tarea_id.isdigit():
+            tarea_seleccionada = tareas_disponibles.filter(id=int(tarea_id)).first()
+        if not tarea_seleccionada and tareas_disponibles.exists():
+            tarea_seleccionada = tareas_disponibles.first()
+
+        curso_activo = tarea_seleccionada.curso if tarea_seleccionada else curso_seleccionado
+        filas = []
+
+        if curso_activo:
+            estudiantes_qs = EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo, retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE')
+            estudiantes_ordenados = sorted(estudiantes_qs, key=_clave_alfabetica)
+
+            entregas_map = {}
+            if tarea_seleccionada:
+                entregas_map = {
+                    e.estudiante_id: e
+                    for e in EntregaTarea.objects.filter(tarea=tarea_seleccionada)
+                }
+
+            for est in estudiantes_ordenados:
+                ent = entregas_map.get(est.id)
+                nota = ent.nota_calculada if ent else None
+                fecha = ent.fecha_envio if ent else None
+
+                if estado_filtro == 'rendidos' and nota is None:
+                    continue
+                if estado_filtro == 'pendientes' and nota is not None:
+                    continue
+                if estado_filtro == 'aprobados' and (nota is None or nota < 7.0):
+                    continue
+                if estado_filtro == 'refuerzo' and (nota is None or nota >= 7.0):
+                    continue
+
+                completos = 0
+                if ent:
+                    completos = ent.sellos_talleres if tarea_seleccionada.tipo_tarea == 'taller' else ent.sellos_deberes
+
+                filas.append({
+                    'estudiante': est,
+                    'nota': nota,
+                    'fecha': fecha,
+                    'entrega': ent,
+                    'sellos_completos': completos,
+                    'sellos_atrasados': ent.sellos_atrasados if ent else 0,
+                    'observacion_ia': ent.observacion_ia if ent else '',
+                })
+
+        total_nomina = len(filas)
+        notas_validas = [f['nota'] for f in filas if f['nota'] is not None]
+        total_rendidos = len(notas_validas)
+        total_pendientes = total_nomina - total_rendidos
+        promedio = round(sum(notas_validas) / total_rendidos, 2) if total_rendidos > 0 else 0.0
+
+        return _render_modulo_safe(request, 'cursos/panel_docente.html', {
+            'vista': 'tareas',
+            'muestra_activa': muestra_activa,
+            'cursos': cursos,
+            'curso_seleccionado': curso_seleccionado,
+            'curso_activo': curso_activo,
+            'tareas_disponibles': tareas_disponibles,
+            'tarea_seleccionada': tarea_seleccionada,
+            'modulos_disponibles': [],
+            'modulo_seleccionado': None,
+            'curso_id_actual': curso_id,
+            'estado_filtro': estado_filtro,
+            'filas': filas,
+            'total_nomina': total_nomina,
+            'total_rendidos': total_rendidos,
+            'total_pendientes': total_pendientes,
+            'promedio': promedio,
+        })
+
+    if curso_seleccionado:
+        modulos_disponibles = Evaluacion.objects.select_related('curso').filter(
+            curso=curso_seleccionado
+        ).order_by('-fecha_creacion')
+    else:
+        modulos_disponibles = Evaluacion.objects.select_related('curso').all().order_by('-fecha_creacion')
+
+    modulo_seleccionado = None
+    if evaluacion_id.isdigit():
+        modulo_seleccionado = modulos_disponibles.filter(id=int(evaluacion_id)).first()
+    if not modulo_seleccionado and modulos_disponibles.exists():
+        modulo_seleccionado = modulos_disponibles.first()
+
+    curso_activo = modulo_seleccionado.curso if modulo_seleccionado else curso_seleccionado
+
+    filas = []
+    if curso_activo:
+        estudiantes_qs = EstudiantePerfil.objects.select_related('user', 'curso').filter(
+            curso=curso_activo
+        , retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE')
+        estudiantes_ordenados = sorted(estudiantes_qs, key=_clave_alfabetica)
+
+        resultados_map = {}
+        if modulo_seleccionado:
+            resultados_map = {
+                r.estudiante_id: r
+                for r in ResultadoEvaluacion.objects.filter(evaluacion=modulo_seleccionado)
+            }
+
+        for est in estudiantes_ordenados:
+            res = resultados_map.get(est.id)
+            nota = res.nota_obtenida if res else None
+            fecha = res.fecha_registro if res else None
+
+            if estado_filtro == 'rendidos' and nota is None:
+                continue
+            if estado_filtro == 'pendientes' and nota is not None:
+                continue
+            if estado_filtro == 'aprobados' and (nota is None or nota < 7.0):
+                continue
+            if estado_filtro == 'refuerzo' and (nota is None or nota >= 7.0):
+                continue
+
+            filas.append({
+                'estudiante': est,
+                'modulo': modulo_seleccionado,
+                'nota': nota,
+                'fecha': fecha,
+            })
+
+    total_nomina = len(filas)
+    notas_validas = [f['nota'] for f in filas if f['nota'] is not None]
+    total_rendidos = len(notas_validas)
+    total_pendientes = total_nomina - total_rendidos
+    promedio = round(sum(notas_validas) / total_rendidos, 2) if total_rendidos > 0 else 0.0
+
+    return _render_modulo_safe(request, 'cursos/panel_docente.html', {
+        'vista': 'lecciones',
+        'muestra_activa': muestra_activa,
+        'cursos': cursos,
+        'curso_seleccionado': curso_seleccionado,
+        'curso_activo': curso_activo,
+        'modulos_disponibles': modulos_disponibles,
+        'modulo_seleccionado': modulo_seleccionado,
+        'tareas_disponibles': [],
+        'tarea_seleccionada': None,
+        'curso_id_actual': curso_id,
+        'estado_filtro': estado_filtro,
+        'filas': filas,
+        'total_nomina': total_nomina,
+        'total_rendidos': total_rendidos,
+        'total_pendientes': total_pendientes,
+        'promedio': promedio,
+    })
+
+
+@staff_member_required(login_url='/admin/login/')
+def exportar_notas_csv(request):
+    vista = request.GET.get('vista', 'lecciones').strip()
+    evaluacion_id = request.GET.get('evaluacion', '').strip()
+    tarea_id = request.GET.get('tarea', '').strip()
+    curso_id = request.GET.get('curso', '').strip()
+
+    response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
+
+    if vista == 'tareas':
+        tarea = Tarea.objects.select_related('curso').filter(id=int(tarea_id)).first() if tarea_id.isdigit() else None
+        curso_activo = tarea.curso if tarea else (CursoBGU.objects.filter(id=int(curso_id)).first() if curso_id.isdigit() else None)
+
+        nombre_archivo = f"Cuadernos_{curso_activo.nombre}_{tarea.titulo}.csv".replace(' ', '_').replace("'", "") if (curso_activo and tarea) else "Cuadernos_BGU.csv"
+        response['Content-Disposition'] = f'attachment; filename="{nombre_archivo}"'
+
+        writer = csv.writer(response, delimiter=';')
+        writer.writerow(['N°', 'Apellidos y Nombres', 'Cédula', 'Curso', 'Actividad', 'Sellos Completos (1pt)', 'Atrasados A (0.5pt)', 'Calificación (/10)', 'Estado', 'Detalle IA', 'Fecha Registro'])
+
+        if curso_activo:
+            estudiantes = sorted(
+                EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo, retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE'),
+                key=_clave_alfabetica
+            )
+            entregas_map = {e.estudiante_id: e for e in EntregaTarea.objects.filter(tarea=tarea)} if tarea else {}
+
+            for idx, est in enumerate(estudiantes, start=1):
+                ent = entregas_map.get(est.id)
+                if ent:
+                    completos = ent.sellos_talleres if (tarea and tarea.tipo_tarea == 'taller') else ent.sellos_deberes
+                    nota_str = f"{ent.nota_calculada:.2f}".replace('.', ',')
+                    estado_str = "APROBADO" if ent.nota_calculada >= 7.0 else "REFUERZO"
+                    fecha_str = ent.fecha_envio.strftime('%d/%m/%Y %H:%M')
+                    writer.writerow([
+                        idx, est.nombre_completo, est.cedula, est.curso.nombre,
+                        tarea.titulo if tarea else "-", completos, ent.sellos_atrasados,
+                        nota_str, estado_str, ent.observacion_ia or "", fecha_str
+                    ])
+                else:
+                    writer.writerow([
+                        idx, est.nombre_completo, est.cedula, est.curso.nombre,
+                        tarea.titulo if tarea else "-", 0, 0, "0,00", "PENDIENTE", "", "-"
+                    ])
+        return response
+
+    modulo = Evaluacion.objects.select_related('curso').filter(id=int(evaluacion_id)).first() if evaluacion_id.isdigit() else None
+    curso_activo = modulo.curso if modulo else (CursoBGU.objects.filter(id=int(curso_id)).first() if curso_id.isdigit() else Evaluacion.objects.select_related('curso').order_by('-fecha_creacion').first().curso if Evaluacion.objects.exists() else None)
+
+    if modulo:
+        nombre_archivo = f"Calificaciones_{modulo.curso.nombre}_{modulo.titulo}.csv".replace(' ', '_').replace("'", "")
+    elif curso_activo:
+        nombre_archivo = f"Nomina_{curso_activo.nombre}.csv".replace(' ', '_').replace("'", "")
+    else:
+        nombre_archivo = "Calificaciones_BGU.csv"
+
+    response['Content-Disposition'] = f'attachment; filename="{nombre_archivo}"'
+
+    writer = csv.writer(response, delimiter=';')
+    writer.writerow(['N°', 'Apellidos y Nombres', 'Cédula', 'Curso', 'Módulo / Lección', 'Calificación (/10)', 'Estado', 'Fecha y Hora de Registro'])
+
+    if curso_activo:
+        estudiantes = sorted(
+            EstudiantePerfil.objects.select_related('user', 'curso').filter(curso=curso_activo, retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE'),
+            key=_clave_alfabetica
+        )
+        resultados_map = {r.estudiante_id: r for r in ResultadoEvaluacion.objects.filter(evaluacion=modulo)} if modulo else {}
+
+        for idx, est in enumerate(estudiantes, start=1):
+            res = resultados_map.get(est.id)
+            if res:
+                nota_str = f"{res.nota_obtenida:.2f}".replace('.', ',')
+                estado_str = "APROBADO" if res.nota_obtenida >= 7.0 else "REFUERZO"
+                fecha_str = res.fecha_registro.strftime('%d/%m/%Y %H:%M')
+            else:
+                nota_str = "0,00"
+                estado_str = "PENDIENTE" if modulo else "SIN MÓDULO"
+                fecha_str = "-"
+
+            writer.writerow([
+                idx,
+                est.nombre_completo,
+                est.cedula,
+                est.curso.nombre,
+                modulo.titulo if modulo else "Sin módulo asignado",
+                nota_str,
+                estado_str,
+                fecha_str,
+            ])
+
+    return response
+
+# === INICIO ENDPOINT ESQUELA SABANA ===
+def registrar_esquela_sabana(request):
+    from cursos.retirados_helper import aplicar_congelamiento_retirados as _auto_cong; _auto_cong()
+    from django.http import JsonResponse as _JsonResponse, HttpResponse as _HttpResponse
+    from django.utils import timezone as _tz
+    from cursos.models import EstudiantePerfil as _EstPerfil
+
+    modo = (request.GET.get("modo") or "json").strip().lower()
+
+    if modo == "estado":
+        pendientes = {}
+        try:
+            from cursos import models as _m
+            ModeloMod = getattr(_m, "Modulo", None) or getattr(_m, "Evaluacion", None)
+            ModeloRes = getattr(_m, "ResultadoEvaluacion", None)
+            if ModeloMod and ModeloRes:
+                ahora = _tz.now()
+                hoy = _tz.localdate()
+                for mod in ModeloMod.objects.all():
+                    fecha_lim = None
+                    for campo in ("fecha_limite", "fecha_limite_puntual", "fecha_entrega", "fecha_cierre", "fecha_fin"):
+                        val = getattr(mod, campo, None)
+                        if val is not None:
+                            fecha_lim = val
+                            break
+                    if fecha_lim is None:
+                        continue
+                    vencida = (fecha_lim < ahora) if hasattr(fecha_lim, "hour") else (fecha_lim < hoy)
+                    if not vencida:
+                        continue
+                    curso_mod = getattr(mod, "curso", None)
+                    qs_est = _EstPerfil.objects.filter(curso=curso_mod) if curso_mod else _EstPerfil.objects.all()
+                    if hasattr(_EstPerfil, "retirado"):
+                        qs_est = qs_est.filter(retirado=False)
+                    for est in qs_est:
+                        if not ModeloRes.objects.filter(modulo=mod, estudiante=est).exists():
+                            nom = str(getattr(est, "apellidos_nombres", "") or str(est)).strip().upper()
+                            pendientes.setdefault(nom, []).append(str(getattr(mod, "titulo", "Leccion/Evaluacion")))
+        except Exception:
+            pass
+        return _JsonResponse({"ok": True, "vencidas": pendientes})
+
+    nombre = (request.GET.get("nombre") or request.POST.get("nombre") or "").strip()
+    curso_txt = (request.GET.get("curso") or request.POST.get("curso") or "").strip()
+    tipo = (request.GET.get("tipo") or request.POST.get("tipo") or "ASISTENCIA").strip().upper()
+    detalle_extra = (request.GET.get("detalle") or request.POST.get("detalle") or "").strip()
+
+    est = None
+    if nombre:
+        for campo_nom in ("apellidos_nombres", "nombre_completo", "nombres"):
+            if hasattr(_EstPerfil, campo_nom):
+                qs = _EstPerfil.objects.filter(**{f"{campo_nom}__iexact": nombre})
+                if qs.exists():
+                    est = qs.first()
+                    break
+
+    curso_final = str(getattr(est, "curso", "") or curso_txt or "BGU")
+    if tipo == "LECCION":
+        motivo_txt = (
+            f"Incumplimiento / Bajo rendimiento en Lecciones y Evaluaciones ({detalle_extra})"
+            if detalle_extra
+            else "Incumplimiento / Bajo rendimiento en Lecciones y Evaluaciones"
+        )
+    else:
+        motivo_txt = (
+            f"Promedio de Asistencia inferior al 70% ({detalle_extra})"
+            if detalle_extra
+            else "Promedio de Asistencia inferior al 70%"
+        )
+    plazo_txt = "48 horas hábiles"
+
+    if est is not None:
+        try:
+            from cursos import models as _m
+            ModeloEsq = getattr(_m, "EsquelaIncumplimiento", None) or getattr(_m, "Esquela", None)
+            if ModeloEsq is not None:
+                campos_modelo = {f.name for f in ModeloEsq._meta.get_fields()}
+                filtros = {"estudiante": est}
+                defaults = {}
+                if "motivo" in campos_modelo:
+                    filtros["motivo"] = motivo_txt
+                elif "detalle" in campos_modelo:
+                    filtros["detalle"] = motivo_txt
+                elif "tipo" in campos_modelo:
+                    filtros["tipo"] = tipo
+                if "plazo" in campos_modelo:
+                    defaults["plazo"] = plazo_txt
+                if "plazo_regularizacion" in campos_modelo:
+                    defaults["plazo_regularizacion"] = plazo_txt
+                if "notificada_whatsapp" in campos_modelo:
+                    defaults["notificada_whatsapp"] = True
+                ModeloEsq.objects.get_or_create(**filtros, defaults=defaults)
+        except Exception:
+            pass
+
+    fecha_hoy = _tz.localdate().strftime("%d/%m/%Y")
+
+    if modo == "oficial":
+        html_doc = (
+            "<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'>"
+            f"<title>Esquela Oficial - {nombre}</title>"
+            "<style>"
+            "body{font-family:Arial,sans-serif;margin:28px;color:#0f172a;line-height:1.55;}"
+            ".hoja{max-width:720px;margin:0 auto;border:2px solid #0f172a;padding:24px 28px;border-radius:8px;}"
+            ".cab{text-align:center;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:16px;}"
+            ".cab h2{margin:0;font-size:18px;}.cab p{margin:4px 0 0;font-size:13px;font-weight:bold;}"
+            ".dato{margin:6px 0;font-size:14px;}"
+            ".caja{background:#fef2f2;border:1px solid #fecaca;padding:12px 14px;border-radius:6px;margin:14px 0;}"
+            ".firma{margin-top:38px;display:flex;justify-content:space-between;text-align:center;font-size:13px;}"
+            ".linea{border-top:1px solid #0f172a;width:240px;padding-top:4px;}"
+            "@media print{.no-print{display:none;}}"
+            "</style></head><body>"
+            "<div class='no-print' style='text-align:right;margin-bottom:12px;'>"
+            "<button onclick='window.print()' style='padding:8px 16px;background:#0f172a;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;'>Imprimir / Guardar PDF</button>"
+            "</div><div class='hoja'><div class='cab'>"
+            "<h2>UNIDAD EDUCATIVA TÉCNICA &quot;DR. ENRIQUE NOBOA&quot; - LA TRONCAL</h2>"
+            "<p>ESQUELA DE NOTIFICACIÓN AL REPRESENTANTE LEGAL</p></div>"
+            f"<p class='dato'><strong>Fecha de emisión:</strong> {fecha_hoy}</p>"
+            f"<p class='dato'><strong>Estudiante:</strong> {nombre}</p>"
+            f"<p class='dato'><strong>Curso:</strong> {curso_final}</p>"
+            "<p class='dato'><strong>Asignatura:</strong> Matemática</p>"
+            "<p class='dato'><strong>Docente:</strong> MSc. Edwin Lliguipuma</p>"
+            f"<div class='caja'><strong>Motivo de la notificación:</strong><br>{motivo_txt}</div>"
+            "<p class='dato'>Estimado/a Representante Legal, solicitamos su acercamiento o comunicación con el docente de la asignatura para el seguimiento académico de su representado/a.</p>"
+            "<p class='dato'><strong>Horario de atención a padres de familia:</strong> Siempre los días martes de 13:30 a 14:30 p.m.</p>"
+            "<div class='firma'><div class='linea'>MSc. Edwin Lliguipuma<br>Docente de Matemática</div>"
+            "<div class='linea'>Representante Legal<br>Recibí Conforme</div></div>"
+            "</div></body></html>"
+        )
+        return _HttpResponse(html_doc)
+
+    return _JsonResponse({"ok": True, "curso": curso_final, "motivo": motivo_txt})
+# === FIN ENDPOINT ESQUELA SABANA ===
+
+
+# === T3 CSRF & SYNC WRAPPER ===
+from django.views.decorators.csrf import csrf_exempt as _t3_csrf_exempt
+
+if "api_actualizar_nota_sabana" in globals() and not getattr(globals()["api_actualizar_nota_sabana"], "_t3_wrapped", False):
+    _orig_api_actualizar_nota_sabana = globals()["api_actualizar_nota_sabana"]
+
+    @_t3_csrf_exempt
+    def _wrapped_api_actualizar_nota_sabana(request, *args, **kwargs):
+        from django.http import JsonResponse as _T3JsonResp
+        if not getattr(request, "user", None) or not request.user.is_authenticated:
+            return _T3JsonResp({"ok": False, "error": "Sesion expirada"}, status=401)
+        try:
+            import cursos.tercer_trimestre as _t3_mod
+            for _fn_name in ("guardar_nota_manual_t3_desde_request", "procesar_nota_sabana_t3", "guardar_nota_t3"):
+                _fn = getattr(_t3_mod, _fn_name, None)
+                if callable(_fn):
+                    _res = _fn(request)
+                    if isinstance(_res, _T3JsonResp):
+                        return _res
+                    if isinstance(_res, dict):
+                        if not _res.get("es_nuevo_insumo"):
+                            try:
+                                _orig_api_actualizar_nota_sabana(request, *args, **kwargs)
+                            except Exception:
+                                pass
+                        return _T3JsonResp({"ok": True, "nota": _res.get("nota"), "tipo": _res.get("tipo")})
+                    break
+        except Exception:
+            pass
+        return _orig_api_actualizar_nota_sabana(request, *args, **kwargs)
+
+    _wrapped_api_actualizar_nota_sabana._t3_wrapped = True
+    globals()["api_actualizar_nota_sabana"] = _wrapped_api_actualizar_nota_sabana

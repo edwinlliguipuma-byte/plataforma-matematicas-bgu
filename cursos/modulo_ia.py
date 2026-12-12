@@ -2224,6 +2224,21 @@ def ver_modulo_interactivo(request, modulo_id):
     except Exception:
         pass
     modulo = get_object_or_404(ModuloInteractivo, id=modulo_id)
+    # GUARD_SEMAFORO_MODULO
+    is_staff = getattr(request, 'user', None) and request.user.is_authenticated and request.user.is_staff
+    if not getattr(modulo, 'habilitado', True) and not is_staff:
+        p_url = f'/curso/{modulo.curso_id}/portal/' if getattr(modulo, 'curso_id', None) else '/'
+        html_lock = (
+            "<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'></head>"
+            "<body style='font-family:sans-serif;background:#f1f5f9;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px;'>"
+            "<div style='background:#fff;max-width:440px;width:100%;border-radius:16px;padding:26px;text-align:center;border:2px solid #f59e0b;'>"
+            "<div style='font-size:42px;'>🔒</div><h2 style='margin:8px 0;color:#0f172a;'>Módulo Próximamente</h2>"
+            f"<p style='color:#475569;font-size:14px;'>El módulo <strong>{modulo.titulo}</strong> aún no ha sido habilitado por el docente.</p>"
+            f"<a href='{p_url}' style='display:inline-block;margin-top:12px;background:#1d4ed8;color:#fff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:10px;'>Volver al Portal del Curso</a>"
+            "</div></body></html>"
+        )
+        return HttpResponse(html_lock, status=403)
 
     raw_json = modulo.contenido_json
     if isinstance(raw_json, dict):
@@ -2546,7 +2561,7 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
                 "nota_10": nota_10,
                 "entregado_atrasado": esta_atrasado,
                 "xp_ganados": xp_ganados,
-                "mensaje": f"🦉 ¡Evaluación registrada! {aciertos}/{total} aciertos -> Nota final: {nota_10}/10" + (" (Calificado sobre 7.00 por entrega fuera de fecha)." if esta_atrasado else f" (+{xp_ganados} XP Búho)."),
+                "mensaje": f"✅ ¡Evaluación registrada! {aciertos}/{total} aciertos -> Nota final: {nota_10}/10" + (" (Calificado sobre 7.00 por entrega fuera de fecha)." if esta_atrasado else f" (+{xp_ganados} XP Búho)."),
             }
         )
     except Exception as e:

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aula Virtual — {{ curso.nombre }}</title>
+  <style>
+    :root{--navy:#0b132b;--blue:#1d4ed8;--blue2:#2563eb;--sky:#38bdf8;--emerald:#059669;--amber:#d97706;--slate:#475569;--bg:#f1f5f9;--card:#ffffff;--border:#e2e8f0}
+    *{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:#0f172a;padding-bottom:56px;-webkit-font-smoothing:antialiased}
+    .hero{background:radial-gradient(circle at 85% 15%,rgba(56,189,248,.22),transparent 42%),linear-gradient(135deg,#090d16 0%,#172554 55%,#1e3a8a 100%);color:#fff;padding:28px 16px 46px;border-bottom:4px solid var(--sky);position:relative;overflow:hidden}
+    .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+    .inst-pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(147,197,253,.3);backdrop-filter:blur(6px);padding:6px 14px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#bae6fd}
+    .hero h1{margin:12px 0 6px;font-size:clamp(22px,4vw,30px);font-weight:800;letter-spacing:-.02em;line-height:1.2}
+    .hero p{margin:0;font-size:14px;color:#cbd5e1;max-width:680px;line-height:1.5}
+    .panel-id{background:var(--card);border-radius:20px;padding:20px;margin-top:-28px;box-shadow:0 14px 34px rgba(15,23,42,.09);border:1px solid var(--border);position:relative;z-index:2}
+    .id-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .id-input{flex:1 1 240px;padding:12px 16px;border:2px solid #cbd5e1;border-radius:12px;font-size:15px;font-weight:600;color:#0f172a;transition:border-color .15s,box-shadow .15s}
+    .id-input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(29,78,216,.12)}
+    .btn-main{background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;border:none;padding:12px 22px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(29,78,216,.25);transition:transform .12s}
+    .btn-main:hover{transform:translateY(-1px)}
+    .btn-ghost{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:11px 15px;border-radius:12px;font-weight:700;font-size:13px;text-decoration:none;cursor:pointer}
+    .student-card{margin-top:16px;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,#eff6ff 0%,#f8fafc 100%);border:1px solid #bfdbfe;display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:center}
+    @media(max-width:700px){.student-card{grid-template-columns:1fr}}
+    .st-tag{font-size:11px;font-weight:800;color:var(--blue);letter-spacing:.05em;text-transform:uppercase}
+    .st-name{font-size:18px;font-weight:800;color:#0f172a;margin:2px 0}
+    .st-meta{font-size:13px;color:var(--slate)}
+    .kpis{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+    @media(max-width:700px){.kpis{justify-content:flex-start}}
+    .kpi{padding:7px 12px;border-radius:12px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:6px}
+    .kpi-g{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+    .kpi-b{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+    .prog-wrap{grid-column:1/-1;background:#e2e8f0;height:9px;border-radius:999px;overflow:hidden}
+    .prog-fill{height:100%;background:linear-gradient(90deg,#1d4ed8,#10b981);border-radius:999px;transition:width .4s ease}
+    .warn-box{margin-top:14px;padding:12px 16px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;font-weight:600}
+    .toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 6px}
+    .tabs{display:flex;flex-wrap:wrap;gap:6px}
+    .tab{background:#fff;border:1px solid #cbd5e1;color:#334155;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s}
+    .tab.active{background:#0f172a;color:#fff;border-color:#0f172a}
+    .sec-head{margin:24px 0 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px solid #e2e8f0;padding-bottom:8px}
+    .sec-head h2{margin:0;font-size:18px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:8px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+    .card{background:var(--card);border-radius:18px;padding:20px;box-shadow:0 6px 18px rgba(15,23,42,.05);display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--border);border-top:5px solid #3b82f6;transition:transform .15s,box-shadow .15s}
+    .card:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(15,23,42,.08)}
+    .card.state-done{border-top-color:#10b981;background:linear-gradient(180deg,#f0fdf4 0%,#ffffff 38%)}
+    .card.state-locked{border-top-color:#94a3b8;background:#f8fafc;opacity:.82}
+    .card.state-locked:hover{transform:none;box-shadow:0 4px 12px rgba(15,23,42,.04)}
+    .c-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+    .bdg{font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:.02em}
+    .b-open{background:#dbeafe;color:#1d4ed8}.b-done{background:#dcfce7;color:#15803d}.b-prog{background:#fef3c7;color:#b45309}.b-lock{background:#e2e8f0;color:#475569}
+    .c-type{font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;background:#f1f5f9;padding:4px 9px;border-radius:8px}
+    .card h3{margin:4px 0 8px;font-size:16.5px;font-weight:800;line-height:1.35;color:#0f172a}
+    .card.state-locked h3{color:#64748b}
+    .c-meta{font-size:13px;color:var(--slate);line-height:1.5;margin-bottom:14px}
+    .score-panel{background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:10px 12px;margin-bottom:14px}
+    .score-row{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:#0f172a;margin-bottom:6px}
+    .mini-bar{height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+    .mini-fill{height:100%;background:linear-gradient(90deg,#2563eb,#10b981);border-radius:999px}
+    .btn-act{width:100%;justify-content:center;padding:12px 16px;border-radius:12px;font-weight:700;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;gap:8px;border:none;transition:opacity .15s}
+    .btn-act:hover{opacity:.93}
+    .act-open{background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff}
+    .act-done{background:linear-gradient(135deg,#059669,#10b981);color:#fff}
+    .act-lock{background:#e2e8f0;color:#64748b;cursor:not-allowed}
+    .empty{background:#fff;border-radius:16px;padding:24px;text-align:center;color:#64748b;font-size:14px;border:1px dashed #cbd5e1}
+    .footer{margin-top:42px;text-align:center;font-size:12px;color:#64748b}
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <div class="inst-pill">🎓 Unidad Educativa Técnica "Dr. Enrique Noboa" • La Troncal</div>
+      <h1>{{ curso.nombre }}</h1>
+      <p>Entorno Virtual de Aprendizaje de Matemática. Guarda este enlace fijo para acceder a tus módulos interactivos, evaluaciones y entregas de cuaderno durante todo el trimestre.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="panel-id">
+      <form method="get" id="fCed" class="id-row">
+        <input type="text" name="cedula" id="iCed" class="id-input" value="{{ cedula }}" placeholder="Ingresa tu número de cédula (10 dígitos) para cargar tu perfil..." maxlength="15" inputmode="numeric">
+        <button type="submit" class="btn-main">🔍 Consultar mi avance</button>
+        {% if cedula %}<a href="{% url 'portal_curso_unico' curso.id %}" onclick="localStorage.removeItem('p_ced_{{ curso.id }}')" class="btn-ghost">Cambiar cédula</a>{% endif %}
+      </form>
+      {% if estudiante %}
+      <div class="student-card">
+        <div>
+          <div class="st-tag">Estudiante Matriculado</div>
+          <div class="st-name">{{ estudiante.apellidos_nombres }}</div>
+          <div class="st-meta">C.I. <strong>{{ estudiante.cedula }}</strong> • {{ curso.nombre }}</div>
+        </div>
+        <div class="kpis">
+          <span class="kpi kpi-g">✅ Completados: <strong id="kDone">{{ total_completados }}</strong></span>
+          <span class="kpi kpi-b">🟢 Disponibles: <strong id="kOpen">{{ total_disponibles }}</strong></span>
+        </div>
+        <div class="prog-wrap" title="Progreso general del curso"><div class="prog-fill" id="globalBar" style="width:0%"></div></div>
+      </div>
+      {% elif cedula %}
+      <div class="warn-box">⚠️ La cédula <strong>{{ cedula }}</strong> no figura en la nómina de <strong>{{ curso.nombre }}</strong>. Verifica los números o consulta con el docente.</div>
+      {% endif %}
+    </section>
+    <div class="toolbar">
+      <div class="tabs" id="filterTabs">
+        <button type="button" class="tab active" data-filter="all">Todos</button>
+        <button type="button" class="tab" data-filter="open">🟢 Disponibles</button>
+        <button type="button" class="tab" data-filter="done">✅ Completados</button>
+        <button type="button" class="tab" data-filter="locked">🔒 Próximamente</button>
+      </div>
+    </div>
+    <div class="sec-head"><h2>📘 Cuaderno y Sellos (Deberes, Talleres y Materia)</h2></div>
+    {% if tareas_items %}<div class="grid">{% for item in tareas_items %}
+      <article class="card state-{{ item.estado }}" data-state="{{ item.estado }}">
+        <div>
+          <div class="c-top">
+            <span class="bdg {% if item.estado == 'done' %}b-done{% elif item.estado == 'locked' %}b-lock{% elif item.en_progreso %}b-prog{% else %}b-open{% endif %}">{{ item.etiqueta_estado }}</span>
+            <span class="c-type">{{ item.tipo_label }}</span>
+          </div>
+          <h3>{{ item.titulo }}</h3>
+          <div class="c-meta">Meta del trimestre: <strong>{{ item.sellos_esperados }} sellos/firmas</strong>{% if item.fecha_limite %}<br>Fecha límite: {{ item.fecha_limite|date:"d/m/Y H:i" }}{% endif %}</div>
+          {% if estudiante and item.estado != 'locked' %}
+          <div class="score-panel">
+            <div class="score-row"><span>Sellos: {{ item.sellos_actuales }} / {{ item.sellos_esperados }}</span><span>Nota: {{ item.nota_actual }} / 10</span></div>
+            <div class="mini-bar"><div class="mini-fill" data-act="{{ item.sellos_actuales }}" data-esp="{{ item.sellos_esperados }}" style="width:0%"></div></div>
+          </div>
+          {% endif %}
+        </div>
+        <div>
+          {% if item.estado == 'locked' %}<button type="button" class="btn-act act-lock" disabled>🔒 Próximamente</button>
+          {% elif item.estado == 'done' %}<a href="{{ item.url }}" class="btn-act act-done">✅ Completado • Ver / Subir PDF</a>
+          {% else %}<a href="{{ item.url }}" class="btn-act act-open">📤 Subir PDF de {{ item.tipo_label }} →</a>{% endif %}
+        </div>
+      </article>
+    {% endfor %}</div>{% else %}<div class="empty">Aún no hay actividades de cuaderno publicadas para este curso.</div>{% endif %}
+    <div class="sec-head"><h2>🧠 Módulos Interactivos y Evaluaciones</h2></div>
+    {% if modulos_items %}<div class="grid">{% for m in modulos_items %}
+      <article class="card state-{{ m.estado }}" data-state="{{ m.estado }}">
+        <div>
+          <div class="c-top">
+            <span class="bdg {% if m.estado == 'done' %}b-done{% elif m.estado == 'locked' %}b-lock{% else %}b-open{% endif %}">{{ m.etiqueta_estado }}</span>
+            <span class="c-type">⏱ {{ m.tiempo_minutos }} min</span>
+          </div>
+          <h3>{{ m.titulo }}</h3>
+          <div class="c-meta">Asignatura: <strong>{{ m.asignatura }}</strong>{% if m.fecha_limite %}<br>Fecha límite: {{ m.fecha_limite|date:"d/m/Y H:i" }}{% endif %}</div>
+          {% if estudiante and m.ya_evaluado %}
+          <div class="score-panel"><div class="score-row"><span>Calificación obtenida</span><span>{{ m.nota_obtenida }} / 10.00</span></div></div>
+          {% endif %}
+        </div>
+        <div>
+          {% if m.estado == 'locked' %}<button type="button" class="btn-act act-lock" disabled>🔒 Próximamente</button>
+          {% elif m.estado == 'done' %}<a href="{{ m.url }}" class="btn-act act-done">✅ Revisar Módulo</a>
+          {% else %}<a href="{{ m.url }}" class="btn-act act-open">🚀 Iniciar Módulo →</a>{% endif %}
+        </div>
+      </article>
+    {% endfor %}</div>{% else %}<div class="empty">Aún no hay módulos interactivos publicados para este curso.</div>{% endif %}
+    <footer class="footer">Plataforma Académica Digital • Área de Matemática • U.E.T. "Dr. Enrique Noboa"</footer>
+  </main>
+  <script>
+    (function(){
+      var k="p_ced_{{ curso.id }}",i=document.getElementById("iCed"),q=(new URLSearchParams(location.search).get("cedula")||"").trim();
+      if(q){localStorage.setItem(k,q);}else{var s=localStorage.getItem(k);if(s&&i&&!i.value){i.value=s;document.getElementById("fCed").submit();}}
+      var f=document.getElementById("fCed");if(f)f.addEventListener("submit",function(){if(i&&i.value.trim())localStorage.setItem(k,i.value.trim());});
+      document.querySelectorAll(".mini-fill").forEach(function(el){var a=parseFloat(el.dataset.act||0),e=parseFloat(el.dataset.esp||0);if(e>0)el.style.width=Math.min(100,Math.round((a/e)*100))+"%";});
+      var gb=document.getElementById("globalBar");if(gb){var d=parseInt("{{ total_completados|default:0 }}",10),o=parseInt("{{ total_disponibles|default:0 }}",10),tot=d+o;gb.style.width=(tot>0?Math.round((d/tot)*100):0)+"%";}
+      document.querySelectorAll("#filterTabs .tab").forEach(function(btn){btn.addEventListener("click",function(){document.querySelectorAll("#filterTabs .tab").forEach(function(b){b.classList.remove("active");});btn.classList.add("active");var flt=btn.dataset.filter;document.querySelectorAll(".card[data-state]").forEach(function(c){c.style.display=(flt==="all"||c.dataset.state===flt)?"flex":"none";});});});
+    })();
+  </script>
+</body>
+</html>

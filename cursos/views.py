@@ -1695,3 +1695,47 @@ if "api_actualizar_nota_sabana" in globals() and not getattr(globals()["api_actu
 
     _wrapped_api_actualizar_nota_sabana._t3_wrapped = True
     globals()["api_actualizar_nota_sabana"] = _wrapped_api_actualizar_nota_sabana
+
+# === INICIO PORTAL UNICO POR CURSO ===
+def portal_curso_unico(request, curso_id):
+    from django.shortcuts import render, get_object_or_404
+    from django.urls import reverse
+    from .models import CursoBGU, EstudiantePerfil, Tarea, EntregaTarea, ModuloInteractivo, ResultadoEvaluacion
+    curso = get_object_or_404(CursoBGU, id=curso_id)
+    cedula = (request.GET.get('cedula') or '').strip()
+    estudiante = None
+    if cedula:
+        digits = ''.join(c for c in cedula if c.isdigit())
+        qs_est = EstudiantePerfil.objects.filter(curso=curso, retirado=False)
+        estudiante = qs_est.filter(cedula=cedula).first() or next((e for e in qs_est if digits and ''.join(c for c in (e.cedula or '') if c.isdigit()) == digits), None)
+    tc, td, tareas_items = 0, 0, []
+    for t in Tarea.objects.filter(curso=curso).order_by('-enviado', 'id'):
+        hab, esp, act, nota, tiene = bool(getattr(t, 'enviado', False)), int(getattr(t, 'total_sellos_esperados', 0) or 0), 0, '0.00', False
+        if estudiante:
+            ent = EntregaTarea.objects.filter(tarea=t, estudiante=estudiante).first()
+            if ent:
+                tiene = True
+                act = int(getattr(ent, 'sellos_detectados', 0) or getattr(ent, 'sellos_validados', 0) or 0)
+                if act == 0 and getattr(ent, 'nota_calculada', None) is not None and esp > 0: act = round((float(ent.nota_calculada) / 10.0) * esp)
+                nota = f'{float(ent.nota_calculada):.2f}' if getattr(ent, 'nota_calculada', None) is not None else (f'{min(10.0, (act / esp) * 10.0):.2f}' if esp > 0 else '0.00')
+        if not hab and not tiene: estado, etq = 'locked', '🔒 Próximamente'
+        elif esp > 0 and act >= esp: estado, etq, tc = 'done', '✅ Completado', tc + 1
+        else: estado, etq, td = 'open', ('🟡 En progreso' if act > 0 else '🟢 Disponible ahora'), td + 1
+        try: u_t = reverse('subir_tarea', args=[t.id])
+        except Exception: u_t = f'/tarea/{t.id}/subir/'
+        if cedula and estudiante: u_t = f'{u_t}?cedula={estudiante.cedula}'
+        tareas_items.append({'id': t.id, 'titulo': t.titulo, 'tipo_label': t.get_tipo_tarea_display() if hasattr(t, 'get_tipo_tarea_display') else str(t.tipo_tarea), 'sellos_esperados': esp, 'sellos_actuales': act, 'nota_actual': nota, 'fecha_limite': getattr(t, 'fecha_limite', None), 'estado': estado, 'en_progreso': act > 0 and estado != 'done', 'etiqueta_estado': etq, 'url': u_t})
+    modulos_items = []
+    for m in ModuloInteractivo.objects.filter(curso=curso).order_by('-habilitado', '-fecha_creacion'):
+        hab_m, ya_ev, n_obt = bool(getattr(m, 'habilitado', True)), False, '0.00'
+        if estudiante and getattr(m, 'evaluacion_vinculada_id', None):
+            res = ResultadoEvaluacion.objects.filter(estudiante=estudiante, evaluacion_id=m.evaluacion_vinculada_id).first()
+            if res: ya_ev, n_obt = True, f'{float(res.nota_obtenida):.2f}'
+        if not hab_m and not ya_ev: est_m, etq_m = 'locked', '🔒 Próximamente'
+        elif ya_ev: est_m, etq_m, tc = 'done', '✅ Completado', tc + 1
+        else: est_m, etq_m, td = 'open', '🟢 Disponible ahora', td + 1
+        try: u_m = reverse('ver_modulo_interactivo', args=[m.id])
+        except Exception: u_m = f'/modulo/{m.id}/'
+        if cedula and estudiante: u_m = f'{u_m}?cedula={estudiante.cedula}'
+        modulos_items.append({'id': m.id, 'titulo': m.titulo, 'asignatura': getattr(m, 'asignatura', 'Matemática'), 'tiempo_minutos': getattr(m, 'tiempo_minutos', 30), 'fecha_limite': getattr(m, 'fecha_limite', None), 'estado': est_m, 'ya_evaluado': ya_ev, 'nota_obtenida': n_obt, 'etiqueta_estado': etq_m, 'url': u_m})
+    return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas_items, 'modulos_items': modulos_items, 'total_completados': tc, 'total_disponibles': td})
