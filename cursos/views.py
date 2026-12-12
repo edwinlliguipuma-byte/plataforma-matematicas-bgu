@@ -852,29 +852,19 @@ def api_guardar_nota_evaluacion(request):
                 'error': f'Acceso denegado: este módulo es de {evaluacion.curso.nombre}, pero estás registrado en {estudiante.curso.nombre}.'
             }, status=403))
 
-        # BLOQUEO ESTRICTO DE 1 SOLO INTENTO POR CEDULA (SIN IMPORTAR DISPOSITIVO O LUGAR)
+        # ACTUALIZACION PERMITIDA PARA 2DO INTENTO (EL LINK YA ENVIA EL PROMEDIO CALCULADO)
         ya_existe = ResultadoEvaluacion.objects.filter(
             evaluacion=evaluacion,
             estudiante=estudiante
         ).first()
-
-        if ya_existe and cedula != '0912457215':
-            return _agregar_cors(JsonResponse({
-                'ok': False,
-                'ya_registrada': True,
-                'estudiante': estudiante.nombre_completo,
-                'nota': float(ya_existe.nota_obtenida),
-                'error': f'INTENTO BLOQUEADO: {estudiante.nombre_completo} ya rindió esta evaluación y registró una calificación de {ya_existe.nota_obtenida}/10. No se permiten múltiples intentos.'
-            }, status=403))
-
         if ya_existe:
-            _n1 = float(getattr(ya_existe, 'nota_obtenida', 0) or 0)
-            _n2 = float(nota)
-            if getattr(ya_existe, 'pk', None) and _n1 > 0:
-                ya_existe.nota_obtenida = round((_n1 + _n2) / 2.0, 2)
-            else:
-                ya_existe.nota_obtenida = round(_n2, 2)
-            ya_existe.save(update_fields=['nota_obtenida'])
+            ya_existe.nota_obtenida = round(float(nota), 2)
+            update_cols = ['nota_obtenida']
+            if hasattr(ya_existe, 'fecha_registro'):
+                from django.utils import timezone
+                ya_existe.fecha_registro = timezone.now()
+                update_cols.append('fecha_registro')
+            ya_existe.save(update_fields=update_cols)
         else:
             ResultadoEvaluacion.objects.create(
                 evaluacion=evaluacion,
