@@ -180,5 +180,21 @@
       document.querySelectorAll("#filterTabs .tab").forEach(function(btn){btn.addEventListener("click",function(){document.querySelectorAll("#filterTabs .tab").forEach(function(b){b.classList.remove("active");});btn.classList.add("active");var flt=btn.dataset.filter;document.querySelectorAll(".card[data-state]").forEach(function(c){c.style.display=(flt==="all"||c.dataset.state===flt)?"flex":"none";});});});
     })();
   </script>
+<script id='portal-direct-cedula-js'>
+(function(){
+  var ced = '{{ estudiante.cedula|default:"" }}'.trim();
+  if (!ced) {
+    var m = document.body.innerText.match(/\b\d{10}\b/);
+    if (m) ced = m[0];
+  }
+  if (!ced) return;
+  document.querySelectorAll('a[href]').forEach(function(a){
+    var h = a.getAttribute('href') || '';
+    if (h && h.charAt(0) === '/' && h.indexOf('cedula=') === -1 && /evaluacion|modulo|resolver|abrir|visor/i.test(h)) {
+      a.setAttribute('href', h + (h.indexOf('?') === -1 ? '?' : '&') + 'cedula=' + encodeURIComponent(ced));
+    }
+  });
+})();
+</script>
 </body>
 </html>

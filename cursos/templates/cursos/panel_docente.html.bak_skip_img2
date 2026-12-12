@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- perf-opt-head -->
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+<style>
+  html, body, input, select, textarea, button { touch-action: manipulation; }
+  input, select, textarea { transition: none !important; }
+  @media (max-width: 768px) {
+    [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  }
+</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Docente • U.E. "Dr. Enrique Noboa" • Msc. Edwin Lliguipuma</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+  /* Aumentar tamano de nombres y mantener en 2 lineas */
+  table thead th:nth-child(3),
+  table tbody td:nth-child(3) {
+    min-width: 235px !important;
+    max-width: 265px !important;
+  }
+  table tbody td:nth-child(3),
+  table tbody td:nth-child(3) * {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0.01em !important;
+  }
+  table tbody td:nth-child(2) {
+    font-size: 11px !important;
+  }
+  table tbody tr td {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+  }
+  .inp-t3-celda.celda-bloqueada {
+    cursor: not-allowed !important;
+  }
+  .inp-t3-celda.nota-cero {
+    background: rgba(15, 23, 42, 0.42) !important;
+    border-color: rgba(100, 116, 139, 0.24) !important;
+    color: #64748b !important;
+  }
+  .inp-t3-celda.nota-baja {
+    background: rgba(244, 63, 94, 0.20) !important;
+    border-color: rgba(251, 113, 133, 0.60) !important;
+    color: #fda4af !important;
+  }
+  .inp-t3-celda.nota-media {
+    background: rgba(234, 179, 8, 0.18) !important;
+    border-color: rgba(250, 204, 21, 0.58) !important;
+    color: #fde047 !important;
+  }
+  .inp-t3-celda.nota-excelente {
+    background: rgba(16, 185, 129, 0.22) !important;
+    border-color: rgba(52, 211, 153, 0.62) !important;
+    color: #6ee7b7 !important;
+  }
+  @keyframes pulsoCandado {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); box-shadow: 0 0 16px rgba(251, 191, 36, 0.65); }
+  }
+  .pulso-candado {
+    animation: pulsoCandado 0.45s ease-in-out 2;
+  }
+  /* Nombres grandes (casi igual al encabezado APELLIDOS Y NOMBRES) en 2 lineas */
+  table thead th:nth-child(3),
+  table tbody td:nth-child(3) {
+    min-width: 255px !important;
+    max-width: 290px !important;
+  }
+  table tbody td:nth-child(3),
+  table tbody td:nth-child(3) * {
+    font-size: 15.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.18 !important;
+    letter-spacing: 0.01em !important;
+  }
+  table tbody td:nth-child(2) {
+    font-size: 11px !important;
+  }
+  table tbody tr td {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+  }
+        html { font-size: 17px !important; }
+        body { font-size: 1rem !important; }
+        .input-nota-sabana {
+            width: 4.5rem;
+            text-align: center;
+            font-weight: 800;
+            font-size: 1.05rem;
+            border-radius: 0.6rem;
+            padding: 0.35rem 0.25rem;
+            transition: all 0.15s ease;
+        }
+        .input-nota-sabana:focus {
+            outline: none;
+            transform: scale(1.06);
+            box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45);
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] { -moz-appearance: textfield; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+    <div class="w-full max-w-full mx-auto px-3 md:px-6 py-5 flex-1">
+
+        <!-- CABECERA INSTITUCIONAL PANTALLA COMPLETA -->
+        <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 border border-blue-800/60 rounded-2xl p-5 mb-5 shadow-2xl flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs md:text-sm font-extrabold tracking-widest text-amber-400 uppercase">Unidad Educativa Técnica "Dr. Enrique Noboa" • La Troncal</span>
+                    <span class="bg-blue-900/80 text-blue-200 border border-blue-700/60 text-xs font-bold px-3 py-0.5 rounded-full">
+                        Autor: Msc. Edwin Lliguipuma
+                    </span>
+                </div>
+                <h1 class="text-2xl md:text-4xl font-black text-white mt-1.5 tracking-tight">📊 Panel Docente y Control Académico Integral</h1>
+                <p class="text-slate-300 text-sm md:text-base mt-1">Gestión centralizada de módulos con IA (EIS), cuadernos sellados, asistencia ponderada, pizarra, evaluaciones y esquelas.</p>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+                <a href="/docente/crear-modulo-ia/" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">✨ Crear Módulo IA (EIS)</a>
+                <a href="/docente/asistencia-offline/" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📱 Tomar Asistencia</a>
+                <a href="/docente/sabana-asistencia/{% if curso_id_actual %}?curso={{ curso_id_actual }}{% endif %}" class="bg-teal-600 hover:bg-teal-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📋 Sábana Asistencia</a>
+                <a href="/docente/esquelas/" class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📨 Esquelas Padres</a>
+                <a href="/admin/cursos/muestrasellofirma/" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-sm shadow transition">🏅 Sello / Firma</a>
+                <a href="/aula/" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">🎓 Aula Virtual</a>
+                <a href="/admin/" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm border border-slate-700 transition">⚙️ Administración</a>
+            </div>
+        </div>
+
+        <!-- TARJETAS KPI -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Estudiantes Activos</p>
+                    <p class="text-3xl md:text-4xl font-black text-white mt-1">{{ total_estudiantes }}</p>
+                </div>
+                <span class="text-4xl bg-slate-800 p-3 rounded-xl">👨‍🎓</span>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Módulos Interactivos IA (EIS)</p>
+                    <p class="text-3xl md:text-4xl font-black text-blue-400 mt-1">{{ total_modulos }}</p>
+                </div>
+                <span class="text-4xl bg-blue-950/70 p-3 rounded-xl">🤖</span>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Con Actividades Pendientes</p>
+                    <p class="text-3xl md:text-4xl font-black text-red-400 mt-1">{{ total_con_pendientes }}</p>
+                </div>
+                <a href="/docente/esquelas/" class="bg-red-950 hover:bg-red-900 border border-red-700 text-red-200 px-4 py-2.5 rounded-xl text-sm font-bold transition">Ver Esquelas →</a>
+            </div>
+        </div>
+
+        <!-- BARRA DE FILTROS, BUSCADOR INSTANTÁNEO Y ACCIONES -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3 flex-1">
+                <form method="GET" id="formFiltroCurso" class="flex items-center gap-2">
+                    <label class="text-base font-bold text-slate-200">Curso:</label>
+                    <select name="curso_id" onchange="cambiarCursoPanel(this.form)" class="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-base font-bold text-white min-w-[260px]">
+                        <option value="">Todos los Cursos</option>
+                        {% for c in cursos %}
+                        <option value="{{ c.id }}" {% if curso_id_actual == c.id|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                    <span id="estadoCargaCurso" class="hidden text-sm font-bold text-amber-400">⏳ Cargando...</span>
+                </form>
+
+                <input
+                    type="text"
+                    id="filtroRapidoTabla"
+                    oninput="filtrarEstudiantesTabla()"
+                    placeholder="🔍 Buscar rápido por apellido, nombre o cédula..."
+                    class="bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-4 py-2.5 text-base text-white flex-1 min-w-[260px] max-w-lg"
+                >
+            </div>
+
+            <div class="flex flex-wrap gap-2.5 items-center">
+                <span class="text-xs font-bold text-amber-300 bg-amber-950/60 border border-amber-700/60 px-3 py-2 rounded-xl">
+                    ✏️ Clic en EIS o Evaluación Online para editar nota manual
+                </span>
+                <a href="/admin/cursos/tarea/add/" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">+ Nueva Tarea / Cuaderno</a>
+                <button type="button" onclick="abrirModalXlsm()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-sm shadow transition cursor-pointer">
+                    📤 Llenar Plantilla Oficial (.xlsm)
+                </button>
+                <a href="?curso_id={{ curso_id_actual }}&exportar=csv" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">📥 Descargar CSV</a>
+            </div>
+        </div>
+
+        <!-- TABLA PANORÁMICA GRANDE A PANTALLA COMPLETA -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto shadow-2xl">
+            <table id="tablaNotasDocente" class="w-full text-left border-collapse text-base">
+                <thead class="bg-slate-950 text-slate-200 text-xs md:text-sm uppercase border-b border-slate-800 sticky top-0 z-10">
+                    <tr>
+                        <th class="py-3.5 px-3 text-center">#</th>
+                        <th class="py-3.5 px-3">Cédula</th>
+                        <th class="py-3.5 px-3">Apellidos y Nombres</th>
+                        <th class="py-3.5 px-2 text-center">Materia</th>
+                        <th class="py-3.5 px-2 text-center">Deberes</th>
+                        <th class="py-3.5 px-2 text-center">Talleres</th>
+                        <th class="py-3.5 px-2 text-center text-cyan-300 leading-tight">Actuación<br>en Clase</th>
+                        <th class="py-3.5 px-2 text-center text-amber-300 leading-tight">Lección /<br>Pizarra</th>
+                        <th class="py-3.5 px-2 text-center text-purple-300 leading-tight">EIS ✏️<br><span class="text-[10px] font-normal text-purple-400">(Editable)</span></th>
+                        <th class="py-3.5 px-2 text-center text-indigo-300 leading-tight">Evaluación ✏️<br><span class="text-[10px] font-normal text-indigo-400">(Editable)</span></th>
+                        <th class="py-3.5 px-3 text-center">Promedio</th>
+                        <th class="py-3.5 px-3 text-right">Seguimiento</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/80 text-base">
+                    {% for f in filas %}
+                    {% ifchanged f.estudiante.curso.nombre %}
+                    <tr class="fila-curso bg-indigo-950/90 border-y border-indigo-700/80">
+                        <td colspan="12" class="py-2.5 px-4 text-sm md:text-base font-extrabold uppercase tracking-wider text-indigo-200">
+                            📚 CURSO: {{ f.estudiante.curso.nombre }}
+                        </td>
+                    </tr>
+                    {% endifchanged %}
+                    <tr class="fila-estudiante {% if f.retirado %}opacity-65 bg-slate-950/70{% else %}hover:bg-slate-800/60{% endif %} transition-colors" data-busqueda="{{ f.estudiante.cedula }} {{ f.estudiante.nombre_completo|lower }}">
+                        <td class="py-3 px-3 text-center text-slate-400 font-bold">{{ forloop.counter }}</td>
+                        <td class="py-3 px-3 font-mono text-sm md:text-base text-slate-300 whitespace-nowrap">{{ f.estudiante.cedula }}</td>
+                        <td class="py-3 px-3 font-extrabold text-white text-base md:text-lg">
+                            <span>{{ f.estudiante.nombre_completo }}</span>
+                            {% if f.retirado %}
+                            <span class="ml-2 px-2 py-0.5 rounded text-xs font-extrabold uppercase bg-amber-950 text-amber-300 border border-amber-700 inline-block">🔒 Retirado</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-2 text-center font-semibold">{{ f.materia }}</td>
+                        <td class="py-3 px-2 text-center font-semibold">{{ f.deberes }}</td>
+                        <td class="py-3 px-2 text-center font-semibold">{{ f.talleres }}</td>
+                        <td class="py-3 px-2 text-center font-bold text-cyan-200">{{ f.actuacion_clase }}</td>
+                        <td class="py-3 px-2 text-center font-bold text-amber-200">{{ f.leccion_pizarra }}</td>
+                        <td class="py-3 px-2 text-center">
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                max="10"
+                                value="{{ f.eis|stringformat:'g' }}"
+                                data-est-id="{{ f.estudiante.id }}"
+                                data-tipo="EIS"
+                                onchange="guardarNotaManualSabana(this)"
+                                onkeydown="if(event.key==='Enter'){this.blur();}"
+                                title="Calificación EIS (puedes escribir la nota de evaluación en hoja)"
+                                class="input-nota-sabana bg-purple-950/70 border border-purple-700/80 text-purple-100 focus:border-amber-400"
+                            >
+                        </td>
+                        <td class="py-3 px-2 text-center">
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                max="10"
+                                value="{{ f.evaluaciones|stringformat:'g' }}"
+                                data-est-id="{{ f.estudiante.id }}"
+                                data-tipo="EVALUACION"
+                                onchange="guardarNotaManualSabana(this)"
+                                onkeydown="if(event.key==='Enter'){this.blur();}"
+                                title="Calificación Evaluación Online (puedes escribir la nota de evaluación en hoja)"
+                                class="input-nota-sabana bg-indigo-950/70 border border-indigo-700/80 text-indigo-100 focus:border-amber-400"
+                            >
+                        </td>
+                        <td class="py-3 px-3 text-center">
+                            <span id="prom-est-{{ f.estudiante.id }}" class="px-3 py-1 rounded-full text-sm md:text-base font-black {% if f.retirado %}bg-slate-800 text-slate-300 border border-slate-600{% elif f.promedio >= 7 %}bg-emerald-950 text-emerald-300 border border-emerald-600{% else %}bg-red-950 text-red-300 border border-red-600{% endif %}">
+                                {{ f.promedio }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-right whitespace-nowrap">
+                            {% if f.retirado %}
+                            <span class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-950/80 text-amber-300 border border-amber-700/70 inline-block">🔒 Retirado</span>
+                            {% elif f.pendientes > 0 %}
+                            <a href="{% url 'imprimir_esquela' f.estudiante.id %}" target="_blank" class="bg-red-600 hover:bg-red-500 text-white text-sm font-bold px-3 py-1.5 rounded-lg inline-block">
+                                📄 Esquela ({{ f.pendientes }})
+                            </a>
+                            {% else %}
+                            <span class="text-sm text-emerald-400 font-bold">✓ Al día</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓN FLOTANTE DE GUARDADO -->
+    <div id="toastGuardadoNota" class="fixed bottom-5 right-5 z-50 hidden bg-emerald-600 text-white font-extrabold px-5 py-3 rounded-2xl shadow-2xl border border-emerald-400 text-base">
+        ✅ Nota guardada correctamente
+    </div>
+
+    <!-- MODAL PARA LLENAR PLANTILLA OFICIAL .XLSM -->
+    <div id="modalPlantillaXlsm" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                <h2 class="text-xl font-black text-white">📤 Llenar Plantilla Oficial (.xlsm)</h2>
+                <button type="button" onclick="cerrarModalXlsm()" class="text-slate-400 hover:text-white text-2xl font-bold cursor-pointer">&times;</button>
+            </div>
+
+            <p class="text-sm text-slate-300 mb-4 leading-relaxed">
+                Selecciona el archivo <strong>.xlsm</strong> de tu curso. El sistema escribirá <strong>únicamente los 7 insumos</strong> (columnas <strong>F</strong> a <strong>L</strong>: Materia, Deberes, Talleres, Act-Clase, Lecc-Pizarra, EIS y Evaluación Online) y te devolverá el mismo archivo con todas sus macros, logos y fórmulas intactos.
+            </p>
+
+            <form action="{% url 'exportar_plantilla_xlsm' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                {% csrf_token %}
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-400 mb-1">1. Selecciona tu archivo Excel (.xlsm)</label>
+                    <input
+                        type="file"
+                        name="archivo_xlsm"
+                        accept=".xlsm,.xlsx"
+                        required
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-slate-950 hover:file:bg-amber-400"
+                    >
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-400 mb-1">2. Curso en Plataforma</label>
+                        <select name="curso_id" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                            <option value="">✨ Detectar automáticamente</option>
+                            {% for c in cursos %}
+                            <option value="{{ c.id }}" {% if curso_id_actual == c.id|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-400 mb-1">3. Pestaña del Excel</label>
+                        <select name="trimestre" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                            <option value="3er. Trim." selected>3er. Trim.</option>
+                            <option value="2do. Trim.">2do. Trim.</option>
+                            <option value="1er. Trim.">1er. Trim.</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-2 text-sm text-slate-300 cursor-pointer pt-1">
+                    <input type="checkbox" name="omitir_sin_notas" value="1" checked class="rounded border-slate-600 bg-slate-950 text-amber-500">
+                    <span>Proteger retirados: no escribir ceros en estudiantes sin notas (0,0)</span>
+                </label>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+                    <button type="button" onclick="cerrarModalXlsm()" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow cursor-pointer">
+                        ⚡ Generar y Descargar .xlsm
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PIE DE PÁGINA INSTITUCIONAL -->
+    <footer class="border-t border-slate-800/80 bg-slate-900/60 py-4 px-6 text-center text-sm text-slate-400">
+        Plataforma Académica BGU Técnico • Creada por <strong class="text-slate-200">Msc. Edwin Lliguipuma</strong> — <strong class="text-amber-400">Unidad Educativa "Dr. Enrique Noboa"</strong>
+    </footer>
+
+    <script>
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        function mostrarToastNota(mensaje, esError = false) {
+            const toast = document.getElementById('toastGuardadoNota');
+            toast.textContent = mensaje;
+            toast.className = esError
+                ? 'fixed bottom-5 right-5 z-50 bg-red-600 text-white font-extrabold px-5 py-3 rounded-2xl shadow-2xl border border-red-400 text-base'
+                : 'fixed bottom-5 right-5 z-50 bg-emerald-600 text-white font-extrabold px-5 py-3 rounded-2xl shadow-2xl border border-emerald-400 text-base';
+            toast.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        async function guardarNotaManualSabana(inputEl) {
+            const estId = inputEl.getAttribute('data-est-id');
+            const tipo = inputEl.getAttribute('data-tipo');
+            let val = parseFloat(String(inputEl.value).replace(',', '.'));
+            if (isNaN(val)) val = 0;
+            val = Math.max(0, Math.min(10, Math.round(val * 100) / 100));
+            inputEl.value = val;
+
+            inputEl.style.borderColor = '#facc15';
+            try {
+                const resp = await fetch('/docente/actualizar-nota-sabana/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        estudiante_id: estId,
+                        tipo: tipo,
+                        nota: val
+                    })
+                });
+                const data = await resp.json();
+                if (data.ok) {
+                    inputEl.style.borderColor = '#10b981';
+                    const badgeProm = document.getElementById('prom-est-' + estId);
+                    if (badgeProm && data.promedio !== undefined) {
+                        badgeProm.textContent = data.promedio;
+                        if (data.promedio >= 7) {
+                            badgeProm.className = 'px-3 py-1 rounded-full text-sm md:text-base font-black bg-emerald-950 text-emerald-300 border border-emerald-600';
+                        } else {
+                            badgeProm.className = 'px-3 py-1 rounded-full text-sm md:text-base font-black bg-red-950 text-red-300 border border-red-600';
+                        }
+                    }
+                    mostrarToastNota('✅ Nota ' + tipo + ' guardada: ' + data.nota + '/10');
+                } else {
+                    inputEl.style.borderColor = '#ef4444';
+                    mostrarToastNota('❌ Error: ' + (data.error || 'No se pudo guardar'), true);
+                }
+            } catch (e) {
+                inputEl.style.borderColor = '#ef4444';
+                mostrarToastNota('❌ Error de conexión al guardar nota', true);
+            }
+        }
+
+        function cambiarCursoPanel(form) {
+            const badge = document.getElementById('estadoCargaCurso');
+            if (badge) badge.classList.remove('hidden');
+            form.submit();
+        }
+
+        function filtrarEstudiantesTabla() {
+            const q = (document.getElementById('filtroRapidoTabla').value || '').trim().toLowerCase();
+            const filas = document.querySelectorAll('#tablaNotasDocente tbody tr.fila-estudiante');
+            filas.forEach(tr => {
+                const texto = tr.getAttribute('data-busqueda') || '';
+                tr.style.display = (!q || texto.includes(q)) ? '' : 'none';
+            });
+        }
+
+        function abrirModalXlsm() {
+            const modal = document.getElementById('modalPlantillaXlsm');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function cerrarModalXlsm() {
+            const modal = document.getElementById('modalPlantillaXlsm');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    </script>
+<!-- === INICIO COLUMNA ESQUELA EN SABANA TRIMESTRAL === -->
+<style id="estilo-esquela-sabana">
+  .col-esquela-sabana {
+    text-align: center !important;
+    white-space: nowrap !important;
+    min-width: 175px;
+    padding: 6px 8px !important;
+  }
+  .badge-esq-activa {
+    display: inline-block;
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+  }
+  .badge-esq-ok {
+    display: inline-block;
+    background: #dcfce7;
+    color: #15803d;
+    border: 1px solid #86efac;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .acciones-esq-sabana {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+    margin-top: 2px;
+  }
+  .btn-esq-wa {
+    background: #16a34a;
+    color: #ffffff !important;
+    border: none;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn-esq-pdf {
+    background: #1e293b;
+    color: #ffffff !important;
+    border: none;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+</style>
+<script>
+function enviarEsquelaDesdeSabana(nombre, tipo, detalle) {
+  const selCurso = document.querySelector("select");
+  const cursoTxt = selCurso && selCurso.selectedIndex >= 0
+    ? selCurso.options[selCurso.selectedIndex].text.trim()
+    : "";
+
+  fetch(`/docente/esquela-sabana/?nombre=${encodeURIComponent(nombre)}&curso=${encodeURIComponent(cursoTxt)}&tipo=${encodeURIComponent(tipo)}&detalle=${encodeURIComponent(detalle)}&modo=json`)
+    .catch(() => {});
+
+  const motivoLinea = tipo === "LECCION"
+    ? `presenta *INCUMPLIMIENTO / BAJO RENDIMIENTO EN LECCIONES Y EVALUACIONES* (${detalle})`
+    : `registra un *PROMEDIO DE ASISTENCIA INFERIOR AL 70%* (${detalle})`;
+
+  const msg = `UNIDAD EDUCATIVA T\u00c9CNICA "DR. ENRIQUE NOBOA" - LA TRONCAL\n` +
+    `ESQUELA DE NOTIFICACI\u00d3N AL REPRESENTANTE LEGAL\n\n` +
+    `Estimado/a Representante Legal de *${nombre}*${cursoTxt ? " (" + cursoTxt + ")" : ""}:\n` +
+    `Le comunicamos que su representado/a ${motivoLinea} en la asignatura de *Matem\u00e1tica*.\n` +
+    `Docente: *MSc. Edwin Lliguipuma*\n\n` +
+    `Solicitamos su acercamiento o comunicaci\u00f3n con la instituci\u00f3n para el seguimiento acad\u00e9mico correspondiente.\n` +
+    `Horario de atenci\u00f3n a padres de familia: siempre los d\u00edas martes de 13:30 a 14:30 p.m.\n\n` +
+    `Atentamente, MSc. Edwin Lliguipuma - Docente de Matem\u00e1tica.`;
+
+  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, "_blank");
+}
+
+function abrirEsquelaOficialSabana(nombre, tipo, detalle) {
+  const selCurso = document.querySelector("select");
+  const cursoTxt = selCurso && selCurso.selectedIndex >= 0
+    ? selCurso.options[selCurso.selectedIndex].text.trim()
+    : "";
+  const url = `/docente/esquela-sabana/?nombre=${encodeURIComponent(nombre)}&curso=${encodeURIComponent(cursoTxt)}&tipo=${encodeURIComponent(tipo)}&detalle=${encodeURIComponent(detalle)}&modo=oficial`;
+  window.open(url, "_blank");
+}
+
+document.addEventListener("DOMContentLoaded", async function () {
+  let vencidasPorEst = {};
+  try {
+    const resp = await fetch("/docente/esquela-sabana/?modo=estado");
+    if (resp.ok) {
+      const data = await resp.json();
+      vencidasPorEst = data.vencidas || {};
+    }
+  } catch (e) {}
+
+  const tablas = document.querySelectorAll("table");
+  tablas.forEach(function (tabla) {
+    const theadRow = tabla.querySelector("thead tr");
+    const tbodyRows = tabla.querySelectorAll("tbody tr");
+    if (!theadRow || tbodyRows.length === 0) return;
+
+    const headerTxt = theadRow.innerText.toUpperCase();
+    const bodyTxt = tabla.querySelector("tbody").innerText;
+
+    const esTablaAsistencia = headerTxt.includes("ASISTENCIA") || /\d+[,.]\d+\s*%/.test(bodyTxt);
+    const esTablaLecciones = headerTxt.includes("LECCI") || headerTxt.includes("EVALUACI") || (!esTablaAsistencia && headerTxt.includes("PROM"));
+
+    if (!esTablaAsistencia && !esTablaLecciones) return;
+    if (theadRow.querySelector(".th-esquela-sabana")) return;
+
+    const th = document.createElement("th");
+    th.className = "th-esquela-sabana col-esquela-sabana";
+    th.textContent = "ESQUELA AL REPRESENTANTE";
+    theadRow.appendChild(th);
+
+    tbodyRows.forEach(function (tr) {
+      const tds = Array.from(tr.querySelectorAll("td"));
+      if (tds.length < 2) return;
+
+      let nombreEst = "";
+      for (let i = 0; i < Math.min(tds.length, 3); i++) {
+        const t = tds[i].innerText.trim();
+        if (t.length > 5 && /[A-ZÁÉÍÓÚÑ]{3,}/i.test(t)) {
+          nombreEst = t;
+          break;
+        }
+      }
+      if (!nombreEst) return;
+
+      const tdEsq = document.createElement("td");
+      tdEsq.className = "col-esquela-sabana";
+
+      let activarEsquela = false;
+      const tipoEsq = esTablaAsistencia ? "ASISTENCIA" : "LECCION";
+      let detalleEsq = "";
+
+      if (esTablaAsistencia) {
+        const celPct = tds.slice().reverse().find(c => /\d+[,.]\d+\s*%/.test(c.innerText));
+        if (celPct) {
+          const numStr = celPct.innerText.replace("%", "").replace(",", ".").trim();
+          const valPct = parseFloat(numStr);
+          if (!isNaN(valPct)) {
+            if (valPct < 70.0) {
+              activarEsquela = true;
+              detalleEsq = `Asistencia: ${celPct.innerText.trim()}`;
+              celPct.style.color = "#dc2626";
+              celPct.style.fontWeight = "800";
+            } else {
+              celPct.style.color = "#15803d";
+              celPct.style.fontWeight = "700";
+            }
+          }
+        }
+      } else if (esTablaLecciones) {
+        const listaVencidas = vencidasPorEst[nombreEst.toUpperCase()] || [];
+        const celdasNotas = tds.slice(2);
+        let promVal = null;
+        let tieneCero = false;
+
+        celdasNotas.forEach(function (c, idx) {
+          const txtC = c.innerText.trim();
+          const numC = parseFloat(txtC.replace(",", "."));
+          if (!isNaN(numC)) {
+            if (numC === 0) tieneCero = true;
+            if (idx === celdasNotas.length - 1) promVal = numC;
+          }
+        });
+
+        if (listaVencidas.length > 0) {
+          activarEsquela = true;
+          detalleEsq = `Evaluación vencida sin rendir: ${listaVencidas.join(", ")}`;
+        } else if (promVal !== null && promVal < 7.0 && tieneCero) {
+          activarEsquela = true;
+          detalleEsq = `Promedio Lecciones: ${promVal.toFixed(2)}`;
+        }
+      }
+
+      if (activarEsquela) {
+        const nomEsc = nombreEst.replace(/'/g, "\\'");
+        const detEsc = detalleEsq.replace(/'/g, "\\'");
+        tdEsq.innerHTML =
+          `<div class="badge-esq-activa">&#128680; Esquela Activa</div>` +
+          `<div class="acciones-esq-sabana">` +
+          `<button type="button" class="btn-esq-wa" onclick="enviarEsquelaDesdeSabana('${nomEsc}', '${tipoEsq}', '${detEsc}')">&#128241; WhatsApp</button>` +
+          `<button type="button" class="btn-esq-pdf" onclick="abrirEsquelaOficialSabana('${nomEsc}', '${tipoEsq}', '${detEsc}')">&#128424; Esquela</button>` +
+          `</div>`;
+      } else {
+        tdEsq.innerHTML = `<span class="badge-esq-ok">&#10003; Al día</span>`;
+      }
+
+      tr.appendChild(tdEsq);
+    });
+  });
+});
+</script>
+<!-- === FIN COLUMNA ESQUELA EN SABANA TRIMESTRAL === -->
+
+<!-- === INICIO BLOQUE T3 COMPACTO OFFLINE === -->
+{{ notas_manuales_t3_json|json_script:"notas-manuales-t3-data" }}
+<style>
+  .col-t3-compacta { display: table-cell; }
+  body.modo-t12 .col-t3-compacta { display: none !important; }
+  .inp-t3-celda {
+    width: 54px;
+    text-align: center;
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 8px;
+    padding: 4px 2px;
+    font-weight: 700;
+    font-size: 13px;
+    transition: all 0.15s ease;
+  }
+  .inp-t3-celda:focus {
+    outline: none;
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+    background: #0f172a !important;
+    color: #ffffff !important;
+  }
+  .inp-t3-celda.pendiente-offline {
+    border-color: #f59e0b !important;
+    background: rgba(245, 158, 11, 0.18) !important;
+  }
+  .inp-t3-celda.guardado-ok {
+    border-color: #22c55e !important;
+  }
+  .badge-cuali-t3 {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+  }
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const OFFLINE_KEY = "sabana_t3_offline_queue_v1";
+  const CACHE_VALS_KEY = "sabana_t3_cache_vals_v1";
+  const TIPOS_7 = ["MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL"];
+
+  let serverManualMap = {};
+  try {
+    const elJson = document.getElementById("notas-manuales-t3-data");
+    if (elJson && elJson.textContent) {
+      serverManualMap = JSON.parse(elJson.textContent) || {};
+    }
+  } catch (e) {}
+
+  // 1. Barra superior de control Tercer Trimestre + Estado Offline
+  const btnXlsm = Array.from(document.querySelectorAll("button, a")).find(el => el.textContent && el.textContent.includes(".xlsm"));
+  if (btnXlsm && btnXlsm.parentElement && !document.getElementById("barra-control-t3")) {
+    const barra = document.createElement("div");
+    barra.id = "barra-control-t3";
+    barra.className = "w-full flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-slate-700/80 rounded-xl px-4 py-2.5 mb-3 text-xs text-slate-200";
+    barra.innerHTML = `
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-extrabold text-cyan-300 uppercase tracking-wider">Periodo:</span>
+        <select id="selector-trimestre-sabana" class="bg-slate-950 border border-slate-600 rounded-lg px-2.5 py-1.5 font-bold text-white">
+          <option value="3" selected>3er Trimestre (Vista Compacta 70% / 15% / 15%)</option>
+          <option value="1">1er Trimestre (Solo 7 insumos)</option>
+          <option value="2">2do Trimestre (Solo 7 insumos)</option>
+        </select>
+        <span class="text-slate-400 hidden md:inline">| Todos los insumos son editables (funciona sin internet)</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="estado-red-sabana" class="px-3 py-1 rounded-full font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60">
+          &#128994; Conectado
+        </span>
+        <button type="button" id="btn-sincronizar-offline" style="display:none;" class="px-3 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 hover:bg-amber-400">
+          Sincronizar ahora
+        </button>
+      </div>
+    `;
+    btnXlsm.parentElement.parentElement.insertBefore(barra, btnXlsm.parentElement);
+
+    const selTrim = document.getElementById("selector-trimestre-sabana");
+    selTrim.addEventListener("change", function () {
+      const esT3 = selTrim.value === "3";
+      document.body.classList.toggle("modo-t12", !esT3);
+      const selModal = document.querySelector('select[name="trimestre"]');
+      if (selModal) {
+        const opt = Array.from(selModal.options).find(o => o.value.includes(selTrim.value));
+        if (opt) selModal.value = opt.value;
+      }
+    });
+  }
+
+  // 2. Transformar tabla del panel para Tercer Trimestre (sin columnas intermedias 70% / 15%)
+  const tabla = document.querySelector("table");
+  if (!tabla) return;
+  const theadRow = tabla.querySelector("thead tr");
+  // Ocultar/eliminar filas de estudiantes retirados y renumerar correlativamente por curso
+  let numCorr = 0;
+  Array.from(tabla.querySelectorAll("tbody tr")).forEach(tr => {
+    const txtUpper = (tr.textContent || "").toUpperCase();
+    if (txtUpper.includes("RETIRADO") && tr.children.length >= 4) {
+      tr.remove();
+      return;
+    }
+    if (tr.children.length >= 10) {
+      numCorr += 1;
+      tr.children[0].textContent = String(numCorr);
+    } else {
+      numCorr = 0;
+    }
+  });
+  const tbodyRows = Array.from(tabla.querySelectorAll("tbody tr"));
+  if (!theadRow || tbodyRows.length === 0) return;
+
+  const ths = Array.from(theadRow.children);
+  const idxProm = ths.findIndex(th => th.textContent.toUpperCase().includes("PROMEDIO"));
+  if (idxProm !== -1 && !theadRow.querySelector(".th-proyecto-t3")) {
+    ths[idxProm].innerHTML = 'Prom. Form.<br><span class="text-[10px] text-slate-400">(100%)</span>';
+
+    const thProy = document.createElement("th");
+    thProy.className = "py-3.5 px-2 text-center text-amber-300 leading-tight col-t3-compacta th-proyecto-t3";
+    thProy.innerHTML = 'Proy. Int. &#9998;<br><span class="text-[10px] font-normal text-amber-400">(Manual)</span>';
+
+    const thExam = document.createElement("th");
+    thExam.className = "py-3.5 px-2 text-center text-rose-300 leading-tight col-t3-compacta th-examen-t3";
+    thExam.innerHTML = 'Examen &#9998;<br><span class="text-[10px] font-normal text-rose-400">(Manual)</span>';
+
+    const thTotal = document.createElement("th");
+    thTotal.className = "py-3.5 px-3 text-center text-emerald-300 leading-tight col-t3-compacta th-total-t3";
+    thTotal.innerHTML = 'Prom. Trim.<br><span class="text-[10px] font-normal text-emerald-400">(100%)</span>';
+
+    const thEquiv = document.createElement("th");
+    thEquiv.className = "py-3.5 px-2 text-center text-sky-300 leading-tight col-t3-compacta th-equiv-t3";
+    thEquiv.innerHTML = 'Equiv.<br><span class="text-[10px] font-normal text-sky-400">Cuali.</span>';
+
+    const refNext = ths[idxProm].nextElementSibling;
+    theadRow.insertBefore(thProy, refNext);
+    theadRow.insertBefore(thExam, refNext);
+    theadRow.insertBefore(thTotal, refNext);
+    theadRow.insertBefore(thEquiv, refNext);
+  }
+
+  function parseNum(v) {
+    const n = parseFloat(String(v || "0").replace(",", "."));
+    return isNaN(n) ? 0 : Math.max(0, Math.min(10, Math.round(n * 100) / 100));
+  }
+
+  function getEquiv(n) {
+    if (n >= 9.0) return { txt: "DAR", cls: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" };
+    if (n >= 7.0) return { txt: "AAR", cls: "bg-sky-500/20 text-sky-300 border border-sky-500/40" };
+    if (n > 4.0) return { txt: "PAAR", cls: "bg-amber-500/20 text-amber-300 border border-amber-500/40" };
+    return { txt: "NAAR", cls: "bg-rose-500/20 text-rose-300 border border-rose-500/40" };
+  }
+
+  function colorearCeldaNota(inp) {
+    if (!inp) return;
+    const raw = String(inp.value || "").trim();
+    inp.classList.remove("nota-cero", "nota-baja", "nota-media", "nota-excelente");
+    if (raw === "") return;
+    const v = parseNum(raw);
+    if (v <= 0) {
+      inp.classList.add("nota-cero");
+    } else if (v < 7.0) {
+      inp.classList.add("nota-baja");
+    } else if (v < 9.0) {
+      inp.classList.add("nota-media");
+    } else {
+      inp.classList.add("nota-excelente");
+    }
+  }
+
+  function recalcularFilaT3(tr) {
+    tr.querySelectorAll(".inp-t3-celda").forEach(colorearCeldaNota);
+    const notas7 = TIPOS_7.map(t => {
+      const inp = tr.querySelector(`input[data-tipo="${t}"]`);
+      return inp ? parseNum(inp.value) : 0;
+    });
+    const prom7 = Math.round((notas7.reduce((a, b) => a + b, 0) / 7) * 100) / 100;
+    const inpProy = tr.querySelector('input[data-tipo="PROYECTO"]');
+    const inpExam = tr.querySelector('input[data-tipo="EXAMEN"]');
+    const proy = inpProy ? parseNum(inpProy.value) : 0;
+    const exam = inpExam ? parseNum(inpExam.value) : 0;
+
+    // 70% de los primeros 7 insumos + 15% proyecto + 15% examen = 100%
+    const aporte70 = Math.round(prom7 * 0.70 * 100) / 100;
+    const aporteProy = Math.round(proy * 0.15 * 100) / 100;
+    const aporteExam = Math.round(exam * 0.15 * 100) / 100;
+    const total100 = Math.round((aporte70 + aporteProy + aporteExam) * 100) / 100;
+
+    const tdPromForm = tr.querySelector(".celda-prom-form");
+    if (tdPromForm) tdPromForm.textContent = prom7.toFixed(2).replace(".", ",");
+
+    const tdTotal = tr.querySelector(".celda-prom-trim-100");
+    if (tdTotal) {
+      tdTotal.innerHTML = `<span class="px-2.5 py-1 rounded-full font-extrabold text-xs ${total100 >= 7 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'}">${total100.toFixed(2).replace(".", ",")}</span>`;
+    }
+
+    const tdEq = tr.querySelector(".celda-equiv-t3");
+    if (tdEq) {
+      const eq = getEquiv(total100);
+      tdEq.innerHTML = `<span class="badge-cuali-t3 ${eq.cls}">${eq.txt}</span>`;
+    }
+  }
+
+  let cacheLocal = {};
+  let pendingQueue = {};
+  try { cacheLocal = JSON.parse(localStorage.getItem(CACHE_VALS_KEY) || "{}"); } catch (e) {}
+  try { pendingQueue = JSON.parse(localStorage.getItem(OFFLINE_KEY) || "{}"); } catch (e) {}
+
+  tbodyRows.forEach(tr => {
+    const tds = Array.from(tr.children);
+    const inpExist = tr.querySelector("input[data-est-id]");
+    const estId = tr.getAttribute("data-est-row") || (inpExist ? inpExist.getAttribute("data-est-id") : null);
+    if (!estId || tds.length < 11) return;
+
+    const srvEst = serverManualMap[String(estId)] || {};
+
+    TIPOS_7.forEach((tipo, idx) => {
+      const td = tds[3 + idx];
+      if (!td) return;
+      let inp = td.querySelector("input");
+      let valInicial = inp ? parseNum(inp.value) : parseNum(td.textContent);
+      if (srvEst[tipo] !== undefined) {
+        valInicial = parseNum(srvEst[tipo]);
+      }
+      const cacheKey = `${estId}_${tipo}`;
+      if (pendingQueue[cacheKey] !== undefined && cacheLocal[cacheKey] !== undefined) {
+        valInicial = parseNum(cacheLocal[cacheKey]);
+      }
+      if (!inp) {
+        td.innerHTML = `<input type="text" inputmode="decimal" class="inp-t3-celda" data-est-id="${estId}" data-tipo="${tipo}" value="${valInicial}">`;
+        inp = td.querySelector("input");
+      } else {
+        inp.setAttribute("type", "text");
+        inp.setAttribute("inputmode", "decimal");
+        inp.setAttribute("data-tipo", tipo);
+        inp.classList.add("inp-t3-celda");
+        inp.value = valInicial;
+      }
+    });
+
+    const tdProm = tds[10];
+    tdProm.classList.add("celda-prom-form", "font-bold", "text-slate-200");
+
+    if (!tr.querySelector(".celda-prom-trim-100")) {
+      let proyInit = srvEst["PROYECTO"] !== undefined ? parseNum(srvEst["PROYECTO"]) : 0;
+      if (pendingQueue[`${estId}_PROYECTO`] !== undefined && cacheLocal[`${estId}_PROYECTO`] !== undefined) {
+        proyInit = parseNum(cacheLocal[`${estId}_PROYECTO`]);
+      }
+      let examInit = srvEst["EXAMEN"] !== undefined ? parseNum(srvEst["EXAMEN"]) : 0;
+      if (pendingQueue[`${estId}_EXAMEN`] !== undefined && cacheLocal[`${estId}_EXAMEN`] !== undefined) {
+        examInit = parseNum(cacheLocal[`${estId}_EXAMEN`]);
+      }
+
+      const tdProy = document.createElement("td");
+      tdProy.className = "py-2 px-2 text-center col-t3-compacta";
+      tdProy.innerHTML = `<input type="text" inputmode="decimal" class="inp-t3-celda" data-est-id="${estId}" data-tipo="PROYECTO" value="${proyInit}">`;
+
+      const tdExam = document.createElement("td");
+      tdExam.className = "py-2 px-2 text-center col-t3-compacta";
+      tdExam.innerHTML = `<input type="text" inputmode="decimal" class="inp-t3-celda" data-est-id="${estId}" data-tipo="EXAMEN" value="${examInit}">`;
+
+      const tdTotal = document.createElement("td");
+      tdTotal.className = "py-2 px-2 text-center col-t3-compacta celda-prom-trim-100";
+
+      const tdEquiv = document.createElement("td");
+      tdEquiv.className = "py-2 px-2 text-center col-t3-compacta celda-equiv-t3";
+
+      const refNext = tdProm.nextElementSibling;
+      tr.insertBefore(tdProy, refNext);
+      tr.insertBefore(tdExam, refNext);
+      tr.insertBefore(tdTotal, refNext);
+      tr.insertBefore(tdEquiv, refNext);
+    }
+
+    recalcularFilaT3(tr);
+  });
+
+  function getQueue() {
+    try { return JSON.parse(localStorage.getItem(OFFLINE_KEY) || "{}"); } catch (e) { return {}; }
+  }
+  function saveQueue(q) {
+    try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(q)); } catch (e) {}
+    actualizarBadgeRed();
+  }
+  function actualizarBadgeRed() {
+    const badge = document.getElementById("estado-red-sabana");
+    const btnSync = document.getElementById("btn-sincronizar-offline");
+    if (!badge) return;
+    const pendientes = Object.keys(getQueue()).length;
+    if (!navigator.onLine) {
+      badge.className = "px-3 py-1 rounded-full font-bold bg-amber-950 text-amber-300 border border-amber-600";
+      badge.innerHTML = `&#128992; Sin internet (${pendientes} notas guardadas localmente)`;
+      if (btnSync) btnSync.style.display = "none";
+    } else if (pendientes > 0) {
+      badge.className = "px-3 py-1 rounded-full font-bold bg-amber-950 text-amber-300 border border-amber-600";
+      badge.innerHTML = `&#128993; ${pendientes} notas pendientes de subir`;
+      if (btnSync) btnSync.style.display = "inline-block";
+    } else {
+      badge.className = "px-3 py-1 rounded-full font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60";
+      badge.innerHTML = "&#128994; Conectado y sincronizado";
+      if (btnSync) btnSync.style.display = "none";
+    }
+  }
+
+  function getCsrf() {
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    if (m && m[1]) return m[1];
+    const inpCsrf = document.querySelector('input[name="csrfmiddlewaretoken"]');
+    return inpCsrf ? inpCsrf.value : "";
+  }
+
+  async function enviarNotaServidor(estId, tipo, nota, inputEl) {
+    const key = `${estId}_${tipo}`;
+    try {
+      cacheLocal[key] = nota;
+      localStorage.setItem(CACHE_VALS_KEY, JSON.stringify(cacheLocal));
+    } catch (e) {}
+
+    if (!navigator.onLine) {
+      const q = getQueue();
+      q[key] = { estudiante_id: estId, tipo: tipo, nota: nota };
+      saveQueue(q);
+      if (inputEl) inputEl.classList.add("pendiente-offline");
+      return;
+    }
+
+    try {
+      const resp = await fetch("/docente/actualizar-nota-sabana/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCsrf(),
+        },
+        body: JSON.stringify({ estudiante_id: estId, tipo: tipo, nota: nota }),
+      });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const data = await resp.json();
+      if (data && (data.ok || data.status === "ok" || data.success || data.nota !== undefined)) {
+        const q2 = getQueue();
+        delete q2[key];
+        saveQueue(q2);
+        if (inputEl) {
+          inputEl.classList.remove("pendiente-offline");
+          inputEl.classList.add("guardado-ok");
+        }
+      } else {
+        throw new Error("Respuesta no confirmada");
+      }
+    } catch (err) {
+      const q = getQueue();
+      q[key] = { estudiante_id: estId, tipo: tipo, nota: nota };
+      saveQueue(q);
+      if (inputEl) inputEl.classList.add("pendiente-offline");
+    }
+  }
+
+  async function sincronizarColaOffline(esManual) {
+    const esClicManual = esManual === true;
+    const btnSync = document.getElementById("btn-sincronizar-offline");
+    if (!navigator.onLine) {
+      if (esClicManual) alert("No hay conexion a internet. Las notas siguen seguras en este navegador.");
+      return;
+    }
+    const q = getQueue();
+    const keys = Object.keys(q);
+    if (keys.length === 0) {
+      document.querySelectorAll(".inp-t3-celda.pendiente-offline").forEach(el => el.classList.remove("pendiente-offline"));
+      actualizarBadgeRed();
+      return;
+    }
+    if (btnSync) {
+      btnSync.disabled = true;
+      btnSync.textContent = "Sincronizando...";
+    }
+    let fallidos = 0;
+    for (const k of keys) {
+      const item = q[k];
+      if (!item || !item.estudiante_id || !item.tipo) {
+        const qClean = getQueue();
+        delete qClean[k];
+        saveQueue(qClean);
+        continue;
+      }
+      const inp = document.querySelector(`input[data-est-id="${item.estudiante_id}"][data-tipo="${item.tipo}"]`);
+      await enviarNotaServidor(item.estudiante_id, item.tipo, item.nota, inp);
+      if (getQueue()[k]) fallidos += 1;
+    }
+    if (btnSync) {
+      btnSync.disabled = false;
+      btnSync.textContent = "Sincronizar ahora";
+    }
+    if (fallidos === 0) {
+      try { localStorage.removeItem(CACHE_VALS_KEY); } catch (e) {}
+      document.querySelectorAll(".inp-t3-celda.pendiente-offline").forEach(el => el.classList.remove("pendiente-offline"));
+    } else if (esClicManual) {
+      alert("No se pudo confirmar la subida. Recarga la pagina con Ctrl+F5 e intenta de nuevo.");
+    }
+    actualizarBadgeRed();
+  }
+
+  const getFilasEstudiantes = () =>
+    Array.from(tabla.querySelectorAll("tbody tr")).filter(r => r.querySelector(".inp-t3-celda"));
+
+  const getCeldasVisiblesFila = (tr) =>
+    Array.from(tr.querySelectorAll(".inp-t3-celda")).filter(el => el.offsetParent !== null);
+
+  function moverFocoCelda(inpActual, dir) {
+    const tr = inpActual.closest("tr");
+    if (!tr) return;
+    const filas = getFilasEstudiantes();
+    const rowIdx = filas.indexOf(tr);
+    if (rowIdx === -1) return;
+
+    const celdasFila = getCeldasVisiblesFila(tr);
+    const colIdx = celdasFila.indexOf(inpActual);
+    let destino = null;
+
+    if (dir === "right") {
+      if (colIdx !== -1 && colIdx + 1 < celdasFila.length) {
+        destino = celdasFila[colIdx + 1];
+      } else if (rowIdx + 1 < filas.length) {
+        const sigCeldas = getCeldasVisiblesFila(filas[rowIdx + 1]);
+        if (sigCeldas.length > 0) destino = sigCeldas[0];
+      }
+    } else if (dir === "left") {
+      if (colIdx > 0) {
+        destino = celdasFila[colIdx - 1];
+      } else if (rowIdx > 0) {
+        const prevCeldas = getCeldasVisiblesFila(filas[rowIdx - 1]);
+        if (prevCeldas.length > 0) destino = prevCeldas[prevCeldas.length - 1];
+      }
+    } else if (dir === "down") {
+      if (rowIdx + 1 < filas.length) {
+        const tipo = inpActual.getAttribute("data-tipo");
+        destino = filas[rowIdx + 1].querySelector(`input[data-tipo="${tipo}"]`);
+      }
+    } else if (dir === "up") {
+      if (rowIdx > 0) {
+        const tipo = inpActual.getAttribute("data-tipo");
+        destino = filas[rowIdx - 1].querySelector(`input[data-tipo="${tipo}"]`);
+      }
+    }
+
+    if (destino) {
+      const valActual = parseNum(inpActual.value);
+      const valPrevio = parseNum(inpActual.dataset.valInicialFocus ?? inpActual.value);
+      if (valActual !== valPrevio) {
+        inpActual.dispatchEvent(new Event("change"));
+      } else if (String(inpActual.value).trim() === "") {
+        inpActual.value = String(valPrevio);
+      }
+      destino.focus();
+    }
+  }
+
+  document.querySelectorAll(".inp-t3-celda").forEach(inp => {
+    inp.onchange = null;
+    inp.addEventListener("focus", function () {
+      if (inp.readOnly) return;
+      inp.dataset.valInicialFocus = String(parseNum(inp.value));
+      if (String(inp.value).trim() === "0" || String(inp.value).trim() === "0.0") {
+        inp.value = "";
+      } else {
+        setTimeout(() => inp.select(), 0);
+      }
+    });
+    inp.addEventListener("blur", function () {
+      const valPrevio = parseNum(inp.dataset.valInicialFocus ?? "0");
+      if (String(inp.value).trim() === "") {
+        inp.value = String(valPrevio);
+        const tr = inp.closest("tr");
+        if (tr) recalcularFilaT3(tr);
+        return;
+      }
+      const valNuevo = parseNum(inp.value);
+      if (valNuevo !== valPrevio) {
+        inp.dispatchEvent(new Event("change"));
+      }
+    });
+    inp.addEventListener("input", function () {
+      const tr = inp.closest("tr");
+      if (tr) recalcularFilaT3(tr);
+    });
+    inp.addEventListener("change", function () {
+      const val = parseNum(inp.value);
+      inp.value = val;
+      const valPrevio = parseNum(inp.dataset.valInicialFocus ?? val);
+      inp.dataset.valInicialFocus = String(val);
+      const tr = inp.closest("tr");
+      if (tr) recalcularFilaT3(tr);
+      if (val !== valPrevio) {
+        enviarNotaServidor(inp.getAttribute("data-est-id"), inp.getAttribute("data-tipo"), val, inp);
+      }
+    });
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === "ArrowDown") {
+        e.preventDefault();
+        moverFocoCelda(inp, "down");
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        moverFocoCelda(inp, "up");
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        moverFocoCelda(inp, "right");
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        moverFocoCelda(inp, "left");
+      }
+    });
+  });
+
+  window.addEventListener("online", sincronizarColaOffline);
+  window.addEventListener("offline", actualizarBadgeRed);
+  const btnSync = document.getElementById("btn-sincronizar-offline");
+  if (btnSync) btnSync.addEventListener("click", function () { sincronizarColaOffline(true); });
+
+
+  // 4. Candado de seguridad para evitar edicion accidental de notas
+  let edicionManualActiva = false;
+  const badgeCandado = Array.from(document.querySelectorAll("span, div, button, a")).find(
+    el => el.children.length === 0 && el.textContent && el.textContent.includes("Clic en EIS o Evaluaci")
+  );
+
+  function aplicarEstadoCandado(activa) {
+    edicionManualActiva = !!activa;
+    document.querySelectorAll(".inp-t3-celda").forEach(cel => {
+      cel.readOnly = !edicionManualActiva;
+      cel.tabIndex = edicionManualActiva ? 0 : -1;
+      cel.classList.toggle("celda-bloqueada", !edicionManualActiva);
+    });
+    if (badgeCandado) {
+      badgeCandado.id = "btn-toggle-edicion-manual";
+      badgeCandado.setAttribute("role", "button");
+      badgeCandado.setAttribute("tabindex", "0");
+      badgeCandado.style.cursor = "pointer";
+      badgeCandado.style.userSelect = "none";
+      badgeCandado.style.transition = "all 0.2s ease";
+      if (edicionManualActiva) {
+        badgeCandado.innerHTML = "&#128275; Edici&oacute;n manual ACTIVA (Clic aqu&iacute; para bloquear)";
+        badgeCandado.style.background = "rgba(16, 185, 129, 0.22)";
+        badgeCandado.style.color = "#6ee7b7";
+        badgeCandado.style.border = "1px solid #10b981";
+        badgeCandado.style.boxShadow = "0 0 12px rgba(16, 185, 129, 0.25)";
+      } else {
+        badgeCandado.innerHTML = "&#128274; Edici&oacute;n bloqueada (Clic aqu&iacute; para subir notas manuales)";
+        badgeCandado.style.background = "rgba(120, 53, 15, 0.45)";
+        badgeCandado.style.color = "#fcd34d";
+        badgeCandado.style.border = "1px solid rgba(245, 158, 11, 0.55)";
+        badgeCandado.style.boxShadow = "none";
+      }
+    }
+  }
+
+  if (badgeCandado && !badgeCandado.dataset.candadoListo) {
+    badgeCandado.dataset.candadoListo = "1";
+    badgeCandado.addEventListener("click", function () {
+      aplicarEstadoCandado(!edicionManualActiva);
+    });
+    badgeCandado.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        aplicarEstadoCandado(!edicionManualActiva);
+      }
+    });
+  }
+
+  document.querySelectorAll(".inp-t3-celda").forEach(cel => {
+    cel.addEventListener("mousedown", function (e) {
+      if (!edicionManualActiva) {
+        e.preventDefault();
+        if (badgeCandado) {
+          badgeCandado.classList.remove("pulso-candado");
+          void badgeCandado.offsetWidth;
+          badgeCandado.classList.add("pulso-candado");
+        }
+      }
+    });
+  });
+
+  aplicarEstadoCandado(false);
+
+  actualizarBadgeRed();
+  sincronizarColaOffline();
+});
+</script>
+<!-- === FIN BLOQUE T3 COMPACTO OFFLINE === -->
+
+
+<!-- === ACCESO DIRECTO A DESGLOSE POR INSUMO Y CURSO === -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (document.getElementById("btn-abrir-desglose-insumos")) return;
+  const selCurso = document.querySelector('select[name*="curso"], select[id*="curso"]');
+  function getUrlDesglose(insumoKey) {
+    const cid = selCurso && selCurso.value ? encodeURIComponent(selCurso.value) : "";
+    return "/docente/desglose-insumos/?curso=" + cid + "&insumo=" + (insumoKey || "EVALUACION");
+  }
+
+  const btnCsv = Array.from(document.querySelectorAll("a, button")).find(el =>
+    /descargar\s*csv/i.test(el.textContent || "")
+  );
+  if (btnCsv && btnCsv.parentElement) {
+    const btnDesglose = document.createElement("a");
+    btnDesglose.id = "btn-abrir-desglose-insumos";
+    btnDesglose.href = getUrlDesglose("EVALUACION");
+    btnDesglose.innerHTML = "&#128202; Desglose por Insumo";
+    btnDesglose.title = "Ver columnas por actividad/modulo, editar notas pendientes y exportar por curso";
+    btnDesglose.style.cssText = "display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:10px;background:#0284c7;color:#ffffff;font-weight:700;font-size:13.5px;text-decoration:none;border:1px solid #38bdf8;margin-left:8px;cursor:pointer;";
+    btnDesglose.addEventListener("click", function () {
+      this.href = getUrlDesglose("EVALUACION");
+    });
+    btnCsv.parentElement.appendChild(btnDesglose);
+  }
+
+  const mapHeaders = [
+    { re: /MATERIA/i, key: "MATERIA" },
+    { re: /DEBER/i, key: "DEBERES" },
+    { re: /TALLER/i, key: "TALLERES" },
+    { re: /ACTUACI/i, key: "ACTUACION" },
+    { re: /LECCI|PIZARRA/i, key: "LECCION" },
+    { re: /EVALUACI/i, key: "EVALUACION" }
+  ];
+  document.querySelectorAll("table thead th").forEach(th => {
+    const txt = (th.textContent || "").trim();
+    const match = mapHeaders.find(m => m.re.test(txt));
+    if (match) {
+      th.style.cursor = "pointer";
+      th.title = "Clic para abrir el desglose en columnas de " + txt + " (editar o exportar)";
+      th.addEventListener("click", function () {
+        window.location.href = getUrlDesglose(match.key);
+      });
+    }
+  });
+});
+</script>
+
+<!-- perf-opt-body -->
+<script>
+(function(){
+  if (window.__perfOptInit) return;
+  window.__perfOptInit = true;
+  if (typeof window.filtrarEstudiantesTabla === 'function') {
+    var origFilter = window.filtrarEstudiantesTabla;
+    var timer = null;
+    window.filtrarEstudiantesTabla = function() {
+      var ctx = this, args = arguments;
+      clearTimeout(timer);
+      timer = setTimeout(function() { origFilter.apply(ctx, args); }, 160);
+    };
+  }
+  document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('input[type="text"], input[type="search"], input:not([type])').forEach(function(el) {
+      el.setAttribute('autocorrect', 'off');
+      el.setAttribute('spellcheck', 'false');
+    });
+  });
+})();
+</script>
+</body>
+</html>

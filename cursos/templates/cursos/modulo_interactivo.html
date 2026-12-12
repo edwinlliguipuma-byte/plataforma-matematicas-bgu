@@ -1990,5 +1990,35 @@ function renderizarEvaluacion() {
   });
 })();
 </script>
+<!-- AUTO_SKIP_VERIFICATION_START -->
+<style id='auto-skip-style'>body.auto-jumping { opacity: 0 !important; pointer-events: none !important; }</style>
+<script>
+(function(){
+  var inp = document.querySelector('input[name*="cedula"], input[id*="cedula"], input[type="text"]');
+  var ced = inp ? (inp.value || '').trim() : '';
+  var extLink = Array.from(document.querySelectorAll('a[href^="http"]')).find(function(a){
+    return a.href.indexOf(window.location.host) === -1 && a.href.indexOf('github.io') !== -1;
+  }) || Array.from(document.querySelectorAll('a[href^="http"]')).find(function(a){
+    return a.href.indexOf(window.location.host) === -1 && !/google|whatsapp|facebook|youtube|render\.com/.test(a.href);
+  });
+  if (ced && extLink && extLink.href) {
+    document.body.classList.add('auto-jumping');
+    window.location.replace(extLink.href);
+    return;
+  }
+  var obs = new MutationObserver(function(){
+    var lk = Array.from(document.querySelectorAll('a[href^="http"]')).find(function(a){
+      return a.href.indexOf(window.location.host) === -1 && !/google|whatsapp|facebook|youtube|render\.com/.test(a.href);
+    });
+    if (lk && lk.href && lk.offsetParent !== null) {
+      obs.disconnect();
+      document.body.classList.add('auto-jumping');
+      window.location.replace(lk.href);
+    }
+  });
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true });
+})();
+</script>
+<!-- AUTO_SKIP_VERIFICATION_END -->
 </body>
 </html>

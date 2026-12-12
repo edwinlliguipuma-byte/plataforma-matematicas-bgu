@@ -1330,5 +1330,21 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 })();
 </script>
+<script id='portal-direct-cedula-js'>
+(function(){
+  var ced = '{{ estudiante.cedula|default:"" }}'.trim();
+  if (!ced) {
+    var m = document.body.innerText.match(/\b\d{10}\b/);
+    if (m) ced = m[0];
+  }
+  if (!ced) return;
+  document.querySelectorAll('a[href]').forEach(function(a){
+    var h = a.getAttribute('href') || '';
+    if (h && h.charAt(0) === '/' && h.indexOf('cedula=') === -1 && /evaluacion|modulo|resolver|abrir|visor/i.test(h)) {
+      a.setAttribute('href', h + (h.indexOf('?') === -1 ? '?' : '&') + 'cedula=' + encodeURIComponent(ced));
+    }
+  });
+})();
+</script>
 </body>
 </html>
