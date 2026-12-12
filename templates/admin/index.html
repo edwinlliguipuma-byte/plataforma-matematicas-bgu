@@ -115,7 +115,16 @@
 </aside>
 <script>
 (function(){
-  var navLinks = Array.from(document.querySelectorAll(".main-header a[href], nav a[href]"));
+  var navLinks = Array.from(document.querySelectorAll(".b-name, .main-header a[href], nav a[href]"));
+  function findExactHref(keywords, fallback){
+    for (var j = 0; j < keywords.length; j++){
+      for (var i = 0; i < navLinks.length; i++){
+        var t = navLinks[i].textContent.trim().toLowerCase();
+        if (t.indexOf(keywords[j]) !== -1) return navLinks[i].getAttribute("href");
+      }
+    }
+    return fallback;
+  }
   function findNavHref(keywords, fallback){
     for (var i = 0; i < navLinks.length; i++){
       var t = navLinks[i].textContent.trim().toLowerCase();
@@ -129,10 +138,10 @@
   var flagship = document.getElementById("flagshipPanelLink");
   if (flagship && panelHref) flagship.setAttribute("href", panelHref);
   var cards = [
-    { title: "Mis 10 Cursos BGU", tag: "Enlaces Fijos", desc: "Abrir portales de estudiantes y copiar enlaces directos para WhatsApp.", href: "/admin/cursos/curso/", bg: "#eff6ff", fg: "#2563eb", svg: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M22 10v6M2 10l10-5 10 5-10 5z\"/><path d=\"M6 12v5c3 3 9 3 12 0v-5\"/></svg>" },
+    { title: "Mis 10 Cursos BGU", tag: "Enlaces Fijos", desc: "Abrir portales de estudiantes y copiar enlaces directos para WhatsApp.", href: findExactHref(["cursos bgu", "curso"], "/admin/cursos/cursobgu/"), bg: "#eff6ff", fg: "#2563eb", svg: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M22 10v6M2 10l10-5 10 5-10 5z\"/><path d=\"M6 12v5c3 3 9 3 12 0v-5\"/></svg>" },
     { title: "Crear Módulo IA", tag: "Generador", desc: "Crear nuevas clases y evaluaciones interactivas asistidas por IA.", href: findNavHref(["crear módulo", "crear modulo"], "/admin/cursos/modulointeractivo/add/"), bg: "#f5f3ff", fg: "#7c3aed", svg: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z\"/></svg>" },
-    { title: "Módulos Interactivos IA", tag: "Semáforo", desc: "Activar o poner candado (Próximamente) y replicar a los 10 paralelos.", href: "/admin/cursos/modulointeractivo/", bg: "#fdf2f8", fg: "#db2777", svg: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/></svg>" },
-    { title: "Sello y Firma", tag: "Cuaderno", desc: "Gestionar muestras de sello, firma, deberes y talleres del trimestre.", href: "/admin/cursos/muestrasellofirma/", bg: "#fffbeb", fg: "#d97706", svg: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z\"/></svg>" },
+    { title: "Módulos Interactivos IA", tag: "Semáforo", desc: "Activar o poner candado (Próximamente) y replicar a los 10 paralelos.", href: findExactHref(["m\u00f3dulos interactivos", "modulos interactivos"], "/admin/cursos/modulointeractivo/"), bg: "#fdf2f8", fg: "#db2777", svg: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/></svg>" },
+    { title: "Sello y Firma", tag: "Cuaderno", desc: "Gestionar muestras de sello, firma, deberes y talleres del trimestre.", href: findExactHref(["muestras de sello", "sello y firma"], "/admin/cursos/muestrasellofirma/"), bg: "#fffbeb", fg: "#d97706", svg: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z\"/></svg>" },
     { title: "Asistencia", tag: "Control Diario", desc: "Registro diario de asistencia y sincronización offline por curso.", href: findNavHref(["asistencia"], "/admin/cursos/registroasistencia/"), bg: "#ecfdf5", fg: "#059669", svg: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M9 11l3 3L22 4\"/><path d=\"M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11\"/></svg>" },
     { title: "Aula Virtual", tag: "Vista Alumno", desc: "Comprobar cómo visualizan los estudiantes sus módulos y notas.", href: findNavHref(["aula virtual"], "/estudiante/"), bg: "#f0f9ff", fg: "#0284c7", svg: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><line x1=\"8\" y1=\"21\" x2=\"16\" y2=\"21\"/><line x1=\"12\" y1=\"17\" x2=\"12\" y2=\"21\"/></svg>" }
   ];
