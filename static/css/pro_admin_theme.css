@@ -1,0 +1,14 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+:root { --pro-navy: #0f172a; --pro-indigo: #1e3a8a; --pro-blue: #2563eb; --pro-emerald: #059669; --pro-bg: #f1f5f9; --pro-border: #e2e8f0; }
+body, .wrapper, .content-wrapper { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important; background-color: var(--pro-bg) !important; color: #0f172a !important; }
+h1, h2, h3, h4, .brand-text { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important; letter-spacing: -0.02em; }
+.main-sidebar, .brand-link { background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%) !important; border-right: 1px solid rgba(255,255,255,0.08) !important; }
+.nav-sidebar .nav-link.active, .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active { background: #2563eb !important; color: #ffffff !important; border-radius: 10px !important; box-shadow: 0 4px 12px rgba(37,99,235,0.35) !important; }
+.main-header.navbar { background: #ffffff !important; border-bottom: 1px solid var(--pro-border) !important; box-shadow: 0 1px 8px rgba(15,23,42,0.04) !important; }
+.main-header .nav-link { color: #334155 !important; font-weight: 600 !important; font-size: 13px !important; }
+.main-header .nav-link:hover { color: #2563eb !important; }
+.btn-success, .addlink { background: #059669 !important; border-color: #059669 !important; color: #ffffff !important; border-radius: 8px !important; font-weight: 600 !important; }
+.btn-warning, .changelink { background: #eef2ff !important; border: 1px solid #c7d2fe !important; color: #3730a3 !important; border-radius: 8px !important; font-weight: 600 !important; }
+.btn-warning:hover, .changelink:hover { background: #e0e7ff !important; color: #1e1b4b !important; }
+.btn-primary, input[type='submit'].default { background: #2563eb !important; border-color: #2563eb !important; border-radius: 8px !important; font-weight: 600 !important; }
+.card { border-radius: 14px !important; border: 1px solid var(--pro-border) !important; box-shadow: 0 4px 16px rgba(15,23,42,0.04) !important; }

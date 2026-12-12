@@ -45,7 +45,7 @@ ROOT_URLCONF = 'core_matematicas.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates', ],
+        'DIRS': [os.path.join(BASE_DIR, 'templates'), ],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -118,6 +118,8 @@ SESSION_SAVE_EVERY_REQUEST = True
 
 # --- CONFIGURACIÓN VISUAL DE JAZZMIN (DISEÑO EJECUTIVO PANTALLA COMPLETA) ---
 JAZZMIN_SETTINGS = {
+    'custom_css': 'css/pro_admin_theme.css',
+    'show_ui_builder': False,
     "site_title": "U.E. Dr. Enrique Noboa • Msc. Edwin Lliguipuma",
     "site_header": "U.E. Dr. Enrique Noboa",
     "site_brand": "U.E. Dr. Enrique Noboa",
@@ -227,3 +229,5 @@ JAZZMIN_UI_TWEAKS = {
 if 'default' in DATABASES:
     DATABASES['default']['CONN_MAX_AGE'] = 60
     DATABASES['default']['CONN_HEALTH_CHECKS'] = True
+
+STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
