@@ -868,7 +868,12 @@ def api_guardar_nota_evaluacion(request):
             }, status=403))
 
         if ya_existe:
-            ya_existe.nota_obtenida = nota
+            _n1 = float(getattr(ya_existe, 'nota_obtenida', 0) or 0)
+            _n2 = float(nota)
+            if getattr(ya_existe, 'pk', None) and _n1 > 0:
+                ya_existe.nota_obtenida = round((_n1 + _n2) / 2.0, 2)
+            else:
+                ya_existe.nota_obtenida = round(_n2, 2)
             ya_existe.save(update_fields=['nota_obtenida'])
         else:
             ResultadoEvaluacion.objects.create(
