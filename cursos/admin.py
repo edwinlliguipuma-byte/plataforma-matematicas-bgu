@@ -630,3 +630,14 @@ _acc_rt.short_description = '📋 Replicar tarea(s) seleccionadas a todos los de
 if 'enviado' not in TareaAdmin.list_display: TareaAdmin.list_display = tuple(TareaAdmin.list_display) + ('enviado',)
 if 'enviado' not in (getattr(TareaAdmin, 'list_editable', None) or ()): TareaAdmin.list_editable = tuple(getattr(TareaAdmin, 'list_editable', None) or ()) + ('enviado',)
 TareaAdmin.actions = list(getattr(TareaAdmin, 'actions', None) or []) + [_acc_ht, _acc_bt, _acc_rt]
+def _acc_bm_all(m, r, q):
+    tits = list(q.values_list('titulo', flat=True).distinct())
+    n = _M_P.objects.filter(titulo__in=tits).update(habilitado=False)
+    _msg_p.warning(r, f'\U0001f512 Bloqueado en TODOS los cursos ({n} registros).')
+_acc_bm_all.short_description = '\U0001f512 Bloquear en TODOS los 10 cursos (mismo t\u00edtulo)'
+def _acc_hm_all(m, r, q):
+    tits = list(q.values_list('titulo', flat=True).distinct())
+    n = _M_P.objects.filter(titulo__in=tits).update(habilitado=True)
+    _msg_p.success(r, f'\U0001f7e2 Habilitado en TODOS los cursos ({n} registros).')
+_acc_hm_all.short_description = '\U0001f7e2 Habilitar en TODOS los 10 cursos (mismo t\u00edtulo)'
+ModuloInteractivoAdmin.actions = list(getattr(ModuloInteractivoAdmin, 'actions', None) or []) + [_acc_bm_all, _acc_hm_all]

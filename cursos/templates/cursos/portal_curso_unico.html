@@ -83,7 +83,7 @@
       <div class="student-card">
         <div>
           <div class="st-tag">Estudiante Matriculado</div>
-          <div class="st-name">{{ estudiante.apellidos_nombres }}</div>
+          <div class="st-name">{{ nombre_estudiante|default:estudiante }}</div>
           <div class="st-meta">C.I. <strong>{{ estudiante.cedula }}</strong> • {{ curso.nombre }}</div>
         </div>
         <div class="kpis">
