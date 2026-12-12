@@ -593,5 +593,113 @@ document.addEventListener("DOMContentLoaded", async function () {
   });
 })();
 </script>
+<!-- FAST_GITHUB_MODE_START -->
+<style>
+  .fg-banner { background: linear-gradient(135deg, #064e3b 0%, #047857 100%); border: 1px solid #34d399; border-radius: 14px; padding: 14px 18px; margin: 14px 0 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; color: #ecfdf5; box-shadow: 0 8px 22px rgba(4, 120, 87, 0.25); }
+  .fg-banner strong { font-size: 14px; display: block; color: #ffffff; }
+  .fg-banner span { font-size: 12px; color: #a7f3d0; }
+  .fg-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  .fg-pill-btn { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); color: #ffffff !important; border-radius: 9px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none !important; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s ease; }
+  .fg-pill-btn:hover { background: rgba(255,255,255,0.24); }
+  .fg-status { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 8px; display: none; }
+  .fg-status.ok { display: inline-block; background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.4); }
+  .fg-status.warn { display: inline-block; background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(251,191,36,0.4); }
+  .fg-fast-submit { background: linear-gradient(135deg, #059669, #10b981) !important; border-color: #34d399 !important; box-shadow: 0 10px 24px rgba(16, 185, 129, 0.35) !important; }
+</style>
+<script>
+(function(){
+  var inputs = Array.from(document.querySelectorAll('input[type="url"], input[type="text"]'));
+  var ghInput = inputs.find(function(el){
+    var ph = (el.placeholder || '').toLowerCase();
+    var nm = (el.name || '').toLowerCase();
+    return ph.indexOf('github') !== -1 || nm.indexOf('github') !== -1 || nm.indexOf('url') !== -1 || nm.indexOf('enlace') !== -1;
+  });
+  if (!ghInput) return;
+  var form = ghInput.closest('form');
+  var ghBox = ghInput.closest('div[style], section, .card, div');
+  var titleInput = inputs.find(function(el){
+    if (el === ghInput) return false;
+    var nm = (el.name || '').toLowerCase();
+    var ph = (el.placeholder || '').toLowerCase();
+    return nm.indexOf('tema') !== -1 || nm.indexOf('titulo') !== -1 || nm.indexOf('nombre') !== -1 || ph.indexOf('tema') !== -1;
+  });
+  var submitBtn = form ? form.querySelector('button[type="submit"], input[type="submit"]') : null;
+  var origSubmitHtml = submitBtn ? submitBtn.innerHTML : '';
+  var topBanner = document.createElement('div');
+  topBanner.className = 'fg-banner';
+  topBanner.innerHTML = '<div><strong>&#9889; Modo Publicación Rápida con GitHub Pages Activo</strong><span>Pega tu enlace de GitHub, elige Columna L o K y publica en 1 segundo sin esperar IA.</span></div><button type="button" class="fg-pill-btn" id="fgFocusLinkBtn">&#128279; Pegar Link Ahora</button>';
+  if (form) form.insertBefore(topBanner, form.firstChild);
+  var tools = document.createElement('div');
+  tools.className = 'fg-tools';
+  tools.innerHTML = '<span class="fg-status" id="fgUrlStatus"></span><a href="#" target="_blank" class="fg-pill-btn" id="fgPreviewBtn" style="display:none;">&#128065;&#65039; Probar Link en Pestaña Nueva</a><button type="button" class="fg-pill-btn" id="fgClearBtn" style="display:none;">&#10005; Limpiar</button>';
+  ghInput.parentElement.appendChild(tools);
+  var stEl = document.getElementById('fgUrlStatus');
+  var prevBtn = document.getElementById('fgPreviewBtn');
+  var clrBtn = document.getElementById('fgClearBtn');
+  var focusBtn = document.getElementById('fgFocusLinkBtn');
+  if (focusBtn) focusBtn.addEventListener('click', function(){ ghInput.focus(); ghInput.scrollIntoView({behavior:'smooth', block:'center'}); });
+  var aiOnlyFields = [];
+  if (form) {
+    Array.from(form.querySelectorAll('textarea, select, input')).forEach(function(el){
+      var nm = (el.name || '').toLowerCase();
+      if (nm.indexOf('prompt') !== -1 || nm.indexOf('instruccion') !== -1 || nm.indexOf('dificultad') !== -1 || nm.indexOf('cantidad') !== -1 || nm.indexOf('num_preguntas') !== -1) {
+        var wrap = el.closest('div');
+        if (wrap && wrap !== ghBox) aiOnlyFields.push(wrap);
+      }
+    });
+  }
+  function slugToTitle(urlStr){
+    try {
+      var u = new URL(urlStr);
+      var parts = u.pathname.split('/').filter(Boolean);
+      var last = parts.length ? parts[parts.length - 1] : u.hostname.split('.')[0];
+      last = last.replace(/\.html?$/i, '').replace(/[-_]+/g, ' ').trim();
+      if (!last || last.toLowerCase() === 'index') return '';
+      return last.replace(/\b\w/g, function(ch){ return ch.toUpperCase(); });
+    } catch(e) { return ''; }
+  }
+  function syncFastMode(){
+    var val = (ghInput.value || '').trim();
+    var isHttp = /^https?:\/\//i.test(val);
+    if (val.length > 0) {
+      clrBtn.style.display = 'inline-flex';
+      if (isHttp) {
+        stEl.className = 'fg-status ok';
+        stEl.textContent = '✓ Link listo: se publicará al instante sin espera de IA';
+        prevBtn.href = val;
+        prevBtn.style.display = 'inline-flex';
+        if (titleInput && !titleInput.value.trim()) {
+          var guessed = slugToTitle(val);
+          if (guessed) titleInput.value = guessed;
+        }
+        if (submitBtn) {
+          submitBtn.classList.add('fg-fast-submit');
+          if (submitBtn.tagName === 'BUTTON') submitBtn.innerHTML = '&#9889; Publicar Módulo Instantáneo (GitHub Pages)';
+        }
+        aiOnlyFields.forEach(function(w){ w.style.display = 'none'; });
+      } else {
+        stEl.className = 'fg-status warn';
+        stEl.textContent = '⚠️ El enlace debe empezar con https://';
+        prevBtn.style.display = 'none';
+      }
+    } else {
+      stEl.className = 'fg-status';
+      stEl.style.display = 'none';
+      prevBtn.style.display = 'none';
+      clrBtn.style.display = 'none';
+      if (submitBtn) {
+        submitBtn.classList.remove('fg-fast-submit');
+        if (submitBtn.tagName === 'BUTTON' && origSubmitHtml) submitBtn.innerHTML = origSubmitHtml;
+      }
+      aiOnlyFields.forEach(function(w){ w.style.display = ''; });
+    }
+  }
+  ghInput.addEventListener('input', syncFastMode);
+  ghInput.addEventListener('paste', function(){ setTimeout(syncFastMode, 30); });
+  if (clrBtn) clrBtn.addEventListener('click', function(){ ghInput.value = ''; syncFastMode(); ghInput.focus(); });
+  syncFastMode();
+})();
+</script>
+<!-- FAST_GITHUB_MODE_END -->
 </body>
 </html>
