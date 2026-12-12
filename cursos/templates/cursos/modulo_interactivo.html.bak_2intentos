@@ -1,0 +1,1975 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- perf-opt-head -->
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+<style>
+  html, body, input, select, textarea, button { touch-action: manipulation; }
+  input, select, textarea { transition: none !important; }
+  @media (max-width: 768px) {
+    [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  }
+</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ modulo.titulo }} • U.E. Dr. Enrique Noboa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']],
+      processEscapes: true,
+      processEnvironments: true
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  html { font-size: 17px; }
+  @media (min-width: 1024px) {
+    html { font-size: 18px; }
+  }
+  mjx-container {
+    font-size: 1.18em !important;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    vertical-align: middle;
+  }
+  mjx-container[display="true"] {
+    display: block !important;
+    margin: 0.75rem 0 !important;
+    padding: 0.45rem 0.25rem;
+    font-size: 1.32em !important;
+  }
+  @media (max-width: 640px) {
+    mjx-container { font-size: 1.1em !important; }
+    mjx-container[display="true"] { font-size: 1.18em !important; }
+  }
+</style>
+    <style>
+        @media print { .no-print { display: none !important; } }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen pb-16">
+
+    <header class="bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 text-white py-8 px-4 shadow-xl">
+        <div class="max-w-7xl mx-auto text-center">
+            <p class="text-xs md:text-sm font-bold tracking-widest text-amber-400 uppercase">{{ modulo.institucion }}</p>
+            <h1 class="text-2xl md:text-4xl font-black tracking-tight mt-2 uppercase">MÓDULO DE {{ modulo.asignatura }}</h1>
+            <p class="text-blue-200 text-sm md:text-base mt-1 font-medium">Bachillerato Técnico • {{ modulo.titulo }} ({{ modulo.curso.nombre }})</p>
+
+            <div class="flex flex-wrap justify-center gap-3 mt-5 text-xs md:text-sm">
+                <span class="bg-white/10 border border-white/15 px-4 py-1.5 rounded-full">📚 Asignatura: <strong>{{ modulo.asignatura }}</strong></span>
+                <span class="bg-white/10 border border-white/15 px-4 py-1.5 rounded-full">⏱️ Tiempo Evaluación: <strong>{{ modulo.tiempo_minutos }} Minutos</strong></span>
+                <span class="bg-white/10 border border-white/15 px-4 py-1.5 rounded-full">📊 Valoración: <strong>10 Puntos (20 Preguntas • 0.5 pts c/u)</strong></span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
+        <div class="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 text-xs md:text-sm font-bold">
+            <button onclick="irPaso(1)" id="tab-1" class="py-3.5 px-3 border-b-4 border-blue-600 text-blue-700 flex items-center justify-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs">1</span> Materia y Ejercicios
+            </button>
+            <button onclick="irPaso(2)" id="tab-2" class="py-3.5 px-3 border-b-4 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs">2</span> Tarea Guiada (6 Ej.)
+            </button>
+            <button onclick="irPaso(3)" id="tab-3" class="py-3.5 px-3 border-b-4 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs">3</span> Deber en Casa (10 Ej.)
+            </button>
+            <button onclick="irPaso(4)" id="tab-4" class="py-3.5 px-3 border-b-4 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs">4</span> Evaluación (20 Preg.)
+            </button>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 mt-8 space-y-8">
+
+  <!-- AVISO DE PLAZO PUNTUAL (SOBRE 10 VS SOBRE 7) -->
+  {% if esta_atrasado %}
+  <div class="rounded-2xl bg-amber-950/90 border-2 border-amber-400 p-4 text-amber-100 shadow-lg flex items-center gap-3">
+    <span class="text-2xl">&#9200;</span>
+    <div class="text-sm">
+      <strong class="text-amber-300 uppercase">Plazo puntual vencido ({{ fecha_limite_str }}):</strong>
+      Puedes rendir esta evaluaci&oacute;n ahora mismo, pero el sistema la calificar&aacute; autom&aacute;ticamente <strong>sobre 7.00 puntos</strong>.
+    </div>
+  </div>
+  {% elif fecha_limite_str %}
+  <div class="rounded-2xl bg-emerald-950/80 border border-emerald-500/50 p-3.5 text-emerald-100 shadow flex items-center gap-3">
+    <span class="text-xl">&#9989;</span>
+    <div class="text-xs sm:text-sm">
+      Entrega puntual activa hasta <strong class="text-emerald-300">{{ fecha_limite_str }}</strong> &mdash; Evaluaci&oacute;n calificada <strong>sobre 10.00 puntos</strong> + Bonificaci&oacute;n XP.
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ASISTENTE ACADEMICO BGU -->
+  
+  <!-- MAPA COMPLETO DEL MODULO IA: JUEGOS, DEBER (10) Y EVALUACION (10) -->
+  
+
+            <!-- PASO 1: MATERIA ESENCIAL Y EJERCICIOS RESUELTOS -->
+    <div id="seccion-1" class="space-y-8">
+      <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white rounded-3xl p-6 md:p-9 shadow-xl border border-blue-800/60">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <span class="bg-amber-400/20 text-amber-300 border border-amber-400/40 text-xs md:text-sm font-extrabold px-3.5 py-1 rounded-full uppercase tracking-wider">
+            Materia Esencial • BGU Matemática
+          </span>
+          <span class="text-blue-200 text-sm md:text-base font-semibold">{{ contenido.subtitulo|default:modulo.titulo }}</span>
+        </div>
+        <h2 class="text-2xl md:text-4xl font-black tracking-tight text-white mb-5">{{ modulo.titulo }}</h2>
+        {% if contenido.formula_principal or contenido.notacion_general %}
+        <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-5 md:p-6">
+          <p class="text-xs md:text-sm font-extrabold uppercase tracking-widest text-amber-300 mb-2">Fórmula / Principio Fundamental</p>
+          <div class="text-lg md:text-2xl font-bold text-white overflow-x-auto">
+            {{ contenido.formula_principal|default:contenido.notacion_general }}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <section class="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
+        <div class="border-b border-slate-200 pb-4">
+          <h3 class="text-xl md:text-2xl font-black text-slate-900">1. Materia Esencial y Reglas Clave</h3>
+          <p class="text-slate-600 text-base md:text-lg mt-1">Fundamentos teóricos, propiedades algebraicas y manejo de exponentes negativos, fraccionarios y radicales.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
+          {% if contenido.materia_esencial %}
+            {% for m in contenido.materia_esencial %}
+            <article class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-5 md:p-6 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-3 mb-3">
+                  <span class="w-8 h-8 rounded-xl bg-blue-700 text-white font-black text-sm md:text-base flex items-center justify-center shrink-0">{{ forloop.counter }}</span>
+                  <h4 class="text-lg md:text-xl font-extrabold text-slate-900 leading-snug">{{ m.titulo }}</h4>
+                </div>
+                {% if m.regla_latex %}
+                <div class="bg-white border border-blue-200 rounded-xl px-4 py-3 my-3 text-base md:text-lg font-bold text-blue-950 overflow-x-auto">
+                  {{ m.regla_latex }}
+                </div>
+                {% endif %}
+                <p class="text-slate-700 text-base md:text-lg leading-relaxed">{{ m.explicacion }}</p>
+              </div>
+              {% if m.nota_clave %}
+              <div class="mt-4 bg-amber-50 border-l-4 border-amber-500 rounded-r-xl px-4 py-2.5 text-sm md:text-base text-amber-950 font-medium">
+                <strong>Importante:</strong> {{ m.nota_clave }}
+              </div>
+              {% endif %}
+            </article>
+            {% endfor %}
+          {% else %}
+            {% for p in contenido.anatomia_pasos %}
+            <article class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-5 md:p-6">
+              <p class="text-sm font-black text-blue-700 uppercase">{{ p.titulo|default:"Regla clave" }}</p>
+              <p class="text-lg font-bold text-slate-900 mt-2">{{ p.expresion }}</p>
+              <p class="text-base text-slate-700 mt-1">{{ p.detalle }}</p>
+            </article>
+            {% endfor %}
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
+        <div class="border-b border-slate-200 pb-4">
+          <h3 class="text-xl md:text-2xl font-black text-slate-900">2. Ejercicios Resueltos Paso a Paso</h3>
+          <p class="text-slate-600 text-base md:text-lg mt-1">Procedimiento detallado paso a paso desde ejercicios básicos hasta polinomios con exponentes negativos y fraccionarios.</p>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {% if contenido.ejercicios_resueltos %}
+            {% for ej in contenido.ejercicios_resueltos %}
+            <article class="bg-white border-2 border-slate-200 rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-full bg-blue-600 text-white font-black text-sm flex items-center justify-center shrink-0">{{ forloop.counter }}</span>
+                    <h4 class="text-base md:text-lg font-extrabold leading-tight">{{ ej.titulo }}</h4>
+                  </div>
+                  <span class="text-xs font-extrabold uppercase px-3 py-1 rounded-full bg-white/15 text-amber-300 shrink-0">{{ ej.nivel }}</span>
+                </div>
+                <div class="p-5 md:p-6 space-y-4">
+                  <div class="bg-blue-50/80 border-l-4 border-blue-700 rounded-r-xl p-4">
+                    <span class="block text-xs font-black uppercase tracking-wider text-blue-800 mb-1">Enunciado</span>
+                    <div class="text-lg md:text-xl font-bold text-slate-900 overflow-x-auto">{{ ej.enunciado }}</div>
+                  </div>
+                  <div class="space-y-2.5">
+                    <span class="block text-xs font-black uppercase tracking-wider text-slate-500">Resolución paso a paso</span>
+                    <ol class="space-y-2.5">
+                      {% for paso in ej.pasos %}
+                      <li class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-base md:text-lg text-slate-800 leading-relaxed overflow-x-auto">
+                        {{ paso }}
+                      </li>
+                      {% endfor %}
+                    </ol>
+                  </div>
+                </div>
+              </div>
+              <div class="px-5 md:px-6 pb-5 md:pb-6">
+                <div class="bg-emerald-50 border-2 border-emerald-500 rounded-xl px-4 py-3">
+                  <span class="block text-xs font-black uppercase tracking-wider text-emerald-800 mb-1">Resultado Final</span>
+                  <div class="text-lg md:text-xl font-black text-emerald-950 overflow-x-auto">{{ ej.resultado_final }}</div>
+                </div>
+              </div>
+            </article>
+            {% endfor %}
+          {% else %}
+            {% for t in contenido.tarjetas_infografia %}
+            <article class="bg-white border-2 border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+              <div class="bg-slate-900 text-white px-5 py-4 font-extrabold text-lg">{{ forloop.counter }}. {{ t.titulo }}</div>
+              <div class="p-5 space-y-3">
+                <p class="text-base text-slate-700">{{ t.explicacion }}</p>
+                <div class="bg-blue-50 border-l-4 border-blue-700 p-4 rounded-r-xl font-bold text-lg text-slate-900">{{ t.ejemplo_enunciado }}</div>
+                <div class="space-y-2">
+                  {% for paso in t.ejemplo_pasos %}
+                  <p class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-base text-slate-800">{{ paso }}</p>
+                  {% endfor %}
+                </div>
+                <div class="bg-emerald-50 border-2 border-emerald-500 rounded-xl px-4 py-3 font-black text-lg text-emerald-950">Resultado: {{ t.ejemplo_resultado }}</div>
+              </div>
+            </article>
+            {% endfor %}
+          {% endif %}
+        </div>
+      </section>
+
+      <div class="text-center pt-2">
+        <button type="button" onclick="irPaso(2)" class="w-full sm:w-auto bg-blue-700 hover:bg-blue-600 text-white font-extrabold text-base md:text-lg px-8 py-4 rounded-2xl shadow-lg transition">
+          Continuar a Práctica Guiada &rarr;
+        </button>
+      </div>
+    </div>
+
+
+        <div id="seccion-2" class="hidden space-y-5">
+            <div class="bg-amber-50 border border-amber-300 rounded-2xl p-5">
+                <h2 class="text-lg font-extrabold text-amber-900">🧠 Tarea Guiada de Entrenamiento (6 Ejercicios)</h2>
+                <p class="text-sm text-amber-800 mt-1">Resuelve estos 6 ejercicios interactivos. Al calificar verás la solución detallada de cada uno para asegurar que dominas el tema.</p>
+            </div>
+
+            <div id="contenedor-guiada" class="space-y-4"></div>
+
+            <div class="flex flex-wrap gap-4 justify-between items-center pt-2">
+                <button onclick="calificarTareaGuiada()" class="bg-amber-600 hover:bg-amber-500 text-white font-extrabold px-6 py-3.5 rounded-xl shadow">
+                    ✓ Comprobar Tarea Guiada
+                </button>
+                <button onclick="irPaso(3)" class="bg-blue-700 hover:bg-blue-600 text-white font-extrabold px-6 py-3.5 rounded-xl shadow">
+                    Continuar al Paso 3: Deber en Casa (10 Ej.) →
+                </button>
+            </div>
+        </div>
+
+        <!-- PASO 3: DEBER EN CASA -->
+        <div id="seccion-3" class="hidden space-y-5">
+            <div class="bg-emerald-50 border border-emerald-300 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-extrabold text-emerald-900">📝 Deber para la Casa (10 Ejercicios)</h2>
+                    <p class="text-sm text-emerald-800">Copia y resuelve estos 10 ejercicios en tu cuaderno como respaldo de tu aprendizaje.</p>
+                </div>
+                <div class="flex gap-2 no-print">
+                    <button onclick="window.print()" class="bg-white border-2 border-blue-800 text-blue-900 font-extrabold px-4 py-2.5 rounded-xl text-xs hover:bg-blue-50">
+                        🖨️ IMPRIMIR LISTA DEL DEBER
+                    </button>
+                    {% if modulo.tarea_deber_vinculada %}
+                    <a href="{% url 'subir_tarea' modulo.tarea_deber_vinculada.id %}" target="_blank" class="bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs">
+                        📸 Subir Foto del Cuaderno Sellado
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-900 text-white text-xs uppercase">
+                        <tr>
+                            <th class="py-3.5 px-4 w-14">#</th>
+                            <th class="py-3.5 px-4 w-36">Tema</th>
+                            <th class="py-3.5 px-4">Enunciado del Ejercicio</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 text-sm">
+                        {% for d in contenido.deber_casa %}
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-3.5 px-4 font-extrabold text-slate-900">{{ d.numero }}</td>
+                            <td class="py-4 px-3 md:px-5 align-top"><span class="bg-blue-50 text-blue-800 text-xs md:text-sm font-extrabold px-3 py-1 rounded-full whitespace-nowrap border border-blue-200 px-3 py-1 rounded-full text-xs font-bold">{{ d.tema }}</span></td>
+                            <td class="py-4 px-3 md:px-5 text-slate-900 font-semibold text-base md:text-xl leading-relaxed overflow-x-auto">{{ d.enunciado }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <button onclick="irPaso(4)" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-black py-4 rounded-2xl text-base shadow-lg no-print">
+                🚀 PASO 4: COMENZAR EVALUACIÓN CALIFICADA (20 EJERCICIOS • {{ modulo.tiempo_minutos }}:00) →
+            </button>
+        </div>
+
+        <!-- PASO 4: EVALUACIÓN CALIFICADA -->
+        <div id="seccion-4" class="hidden space-y-5">
+      <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm no-print">
+            <h2 class="text-lg font-extrabold text-slate-900 border-b-2 border-blue-600 inline-block pb-1 mb-4">1. Datos Informativos del Estudiante</h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Cédula del Estudiante *</label>
+                    <input type="text" id="est-cedula" value="{{ cedula_inicial }}" onblur="buscarPorCedula()" placeholder="Ej: 0350043238" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:border-blue-600 focus:outline-none">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Apellidos y Nombres *</label>
+                    <input type="text" id="est-nombre" value="{% if estudiante_inicial %}{{ estudiante_inicial.nombre_completo }}{% endif %}" placeholder="Escribe tu cédula para autocompletar" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-slate-50">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Asignatura</label>
+                    <input type="text" readonly value="{{ modulo.asignatura }}" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-100 font-semibold text-slate-700">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Figura Profesional (Especialidad Técnico) *</label>
+                    <select id="est-especialidad" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+                        <option value="Informática" {% if modulo.especialidad == "Informática" %}selected{% endif %}>Informática</option>
+                        <option value="Contabilidad" {% if modulo.especialidad == "Contabilidad" %}selected{% endif %}>Contabilidad</option>
+                        <option value="Ventas" {% if modulo.especialidad == "Ventas" %}selected{% endif %}>Ventas</option>
+                        <option value="Agropecuaria" {% if modulo.especialidad == "Agropecuaria" %}selected{% endif %}>Agropecuaria</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Curso *</label>
+                    <input type="text" id="est-curso" value="{{ modulo.curso.nombre }}" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-slate-50">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Paralelo *</label>
+                    <select id="est-paralelo" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+                        <option value="A" {% if modulo.paralelo == "A" %}selected{% endif %}>Paralelo A</option>
+                        <option value="B" {% if modulo.paralelo == "B" %}selected{% endif %}>Paralelo B</option>
+                        <option value="C" {% if modulo.paralelo == "C" %}selected{% endif %}>Paralelo C</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+            <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-lg">
+                <div>
+                    <h2 class="text-lg font-extrabold">🎯 Evaluación Calificada (10 Preguntas • Sobre 10 Puntos)</h2>
+                    <p class="text-xs text-slate-300">Haz la evaluaci&oacute;n con honestidad.</p>
+                </div>
+                <div class="bg-red-600 px-5 py-2.5 rounded-xl font-mono text-xl font-black" id="reloj-eval">
+                    {{ modulo.tiempo_minutos }}:00
+                </div>
+            </div>
+
+            <div id="resultado-eval-banner" class="hidden bg-emerald-950 border-2 border-emerald-500 text-emerald-100 rounded-2xl p-6 text-center space-y-2"></div>
+
+            <div id="contenedor-eval" class="space-y-4"></div>
+
+            <button id="btn-enviar-eval" onclick="enviarEvaluacionFinal()" class="w-full bg-blue-700 hover:bg-blue-600 text-white font-black py-4 rounded-2xl text-lg shadow-xl">
+                ✅ Finalizar y Registrar Calificación Oficial
+            </button>
+        </div>
+
+    </main>
+
+    <script>
+        const DATOS_MODULO = {{ contenido_json_str|safe }};
+        const MODULO_ID = {{ modulo.id }};
+        const TIEMPO_SEGUNDOS_TOTAL = {{ modulo.tiempo_minutos }} * 60;
+        let segundosRestantes = TIEMPO_SEGUNDOS_TOTAL;
+        let intervaloReloj = null;
+        let preguntasMezcladas = [];
+        let evaluacionEnviada = false;
+
+        function mezclarArray(arr) {
+            const copia = [...arr];
+            for (let i = copia.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copia[i], copia[j]] = [copia[j], copia[i]];
+            }
+            return copia;
+        }
+
+        function irPaso(num) {
+      for (let i = 1; i <= 4; i++) {
+        const sec = document.getElementById(`seccion-${i}`);
+        if (sec) sec.classList.toggle("hidden", i !== num);
+        const tab = document.getElementById(`tab-${i}`);
+        if (tab) {
+          if (i === num) {
+            tab.classList.add("border-blue-600", "text-blue-700");
+            tab.classList.remove("border-transparent", "text-slate-500", "text-slate-600");
+          } else {
+            tab.classList.remove("border-blue-600", "text-blue-700");
+            tab.classList.add("border-transparent", "text-slate-600");
+          }
+        }
+      }
+      if (num === 4 && typeof intervaloReloj !== "undefined" && !intervaloReloj && typeof evaluacionEnviada !== "undefined" && !evaluacionEnviada && typeof iniciarReloj === "function") {
+        iniciarReloj();
+      }
+      if (typeof window.renderAllMath === "function" && sec) { window.renderAllMath(sec); }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+        function renderizarTareaGuiada() {
+            const cont = document.getElementById("contenedor-guiada");
+            cont.innerHTML = DATOS_MODULO.tarea_guiada.map((q, idx) => `
+                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                    <span class="bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full uppercase">${q.numero}. ${q.categoria}</span>
+                    <p class="font-bold text-slate-900 mt-3 mb-4">${q.pregunta}</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        ${q.opciones.map((op, opIdx) => `
+                            <label class="flex items-center gap-3 border border-slate-200 hover:border-blue-500 rounded-xl p-3 cursor-pointer">
+                                <input type="radio" name="guiada_${idx}" value="${opIdx}" class="w-4 h-4 text-blue-600">
+                                <span class="text-sm font-medium">${op}</span>
+                            </label>
+                        `).join("")}
+                    </div>
+                    <div id="feedback_guiada_${idx}" class="hidden mt-3 p-3 rounded-xl text-xs font-semibold"></div>
+                </div>
+            `).join("");
+        }
+
+        function calificarTareaGuiada() {
+            DATOS_MODULO.tarea_guiada.forEach((q, idx) => {
+                const sel = document.querySelector(`input[name="guiada_${idx}"]:checked`);
+                const fb = document.getElementById(`feedback_guiada_${idx}`);
+                fb.classList.remove("hidden", "bg-emerald-50", "text-emerald-800", "bg-red-50", "text-red-800");
+                if (sel && parseInt(sel.value) === q.indice_correcto) {
+                    fb.classList.add("bg-emerald-50", "text-emerald-800");
+                    fb.innerHTML = `✅ ¡Correcto! ${q.explicacion}`;
+                } else {
+                    fb.classList.add("bg-red-50", "text-red-800");
+                    fb.innerHTML = `❌ Respuesta correcta: <strong>${q.opciones[q.indice_correcto]}</strong>. ${q.explicacion}`;
+                }
+            });
+            if (window.MathJax) MathJax.typesetPromise();
+        }
+
+        function obtenerIndiceCorrectoPregunta(q, ops) {
+  if (!q || !Array.isArray(ops) || !ops.length) return 0;
+  const raw = (q.indice_correcto !== undefined && q.indice_correcto !== null && q.indice_correcto !== "")
+    ? q.indice_correcto
+    : ((q.respuesta_correcta !== undefined && q.respuesta_correcta !== null && q.respuesta_correcta !== "")
+      ? q.respuesta_correcta
+      : q.correcta);
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    const n = Math.trunc(raw);
+    if (n >= 0 && n < ops.length) return n;
+    if (n >= 1 && n <= ops.length) return n - 1;
+  }
+  if (typeof raw === "string") {
+    const s = raw.trim();
+    if (/^\d+$/.test(s)) {
+      const n = parseInt(s, 10);
+      if (n >= 0 && n < ops.length) return n;
+      if (n >= 1 && n <= ops.length) return n - 1;
+    }
+    const letras = { A: 0, B: 1, C: 2, D: 3, E: 4 };
+    const up = s.replace(/[\)\.\:]/g, "").trim().toUpperCase();
+    if (Object.prototype.hasOwnProperty.call(letras, up) && letras[up] < ops.length) {
+      return letras[up];
+    }
+    const norm = (v) => String(v || "").replace(/\$/g, "").replace(/\s+/g, "").toLowerCase();
+    const target = norm(s);
+    const idxTxt = ops.findIndex((o) => norm(typeof o === "object" ? (o.txt || o.texto) : o) === target);
+    if (idxTxt >= 0) return idxTxt;
+  }
+  return 0;
+}
+function renderizarEvaluacion() {
+  const listaBase = Array.isArray(DATOS_MODULO.evaluacion_20) && DATOS_MODULO.evaluacion_20.length
+    ? DATOS_MODULO.evaluacion_20
+    : (Array.isArray(DATOS_MODULO.evaluacion) ? DATOS_MODULO.evaluacion : []);
+  preguntasMezcladas = mezclarArray(listaBase).map((q) => {
+    const rawOps = Array.isArray(q.opciones) ? q.opciones : [];
+    const idxCorr = obtenerIndiceCorrectoPregunta(q, rawOps);
+    const opcionesConFlag = rawOps.map((op, i) => {
+      if (op && typeof op === "object") {
+        const txt = op.txt !== undefined ? op.txt : (op.texto !== undefined ? op.texto : String(op));
+        const flag = (typeof op.esCorrecta === "boolean") ? op.esCorrecta : (i === idxCorr);
+        return { txt, esCorrecta: flag };
+      }
+      return { txt: String(op), esCorrecta: i === idxCorr };
+    });
+    return { pregunta: q.pregunta || q.enunciado || "", opciones: mezclarArray(opcionesConFlag) };
+  });
+
+            const cont = document.getElementById("contenedor-eval");
+            cont.innerHTML = preguntasMezcladas.map((q, idx) => `
+                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                    <p class="font-bold text-slate-900 mb-3"><span class="text-blue-700 font-black">${idx + 1}.</span> ${q.pregunta}</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        ${q.opciones.map((op, opIdx) => `
+                            <label class="flex items-center gap-3 border border-slate-200 hover:border-blue-500 rounded-xl p-3 cursor-pointer">
+                                <input type="radio" name="eval_${idx}" value="${opIdx}" data-es-correcta="${op.esCorrecta ? 'true' : 'false'}" class="w-4 h-4 text-blue-600">
+                                <span class="text-sm font-medium">${op.txt}</span>
+                            </label>
+                        `).join("")}
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function iniciarReloj() {
+            intervaloReloj = setInterval(() => {
+                segundosRestantes--;
+                const m = String(Math.floor(segundosRestantes / 60)).padStart(2, "0");
+                const s = String(segundosRestantes % 60).padStart(2, "0");
+                document.getElementById("reloj-eval").innerText = `${m}:${s}`;
+                if (segundosRestantes <= 0) {
+                    clearInterval(intervaloReloj);
+                    enviarEvaluacionFinal(true);
+                }
+            }, 1000);
+        }
+
+        async function enviarEvaluacionFinal(porTiempo = false) {
+            if (evaluacionEnviada) return;
+            const cedula = document.getElementById("est-cedula").value.trim();
+            if (!cedula) {
+                alert("⚠️ Por favor ingresa tu Número de Cédula en la sección 1 antes de enviar la evaluación.");
+                return;
+            }
+            if (!porTiempo && !confirm("¿Estás seguro de finalizar y enviar tu evaluación?")) return;
+
+            evaluacionEnviada = true;
+            if (intervaloReloj) clearInterval(intervaloReloj);
+
+            let aciertos = 0;
+            preguntasMezcladas.forEach((q, idx) => {
+                const sel = document.querySelector(`input[name="eval_${idx}"]:checked`);
+                if (sel && q.opciones[parseInt(sel.value)].esCorrecta) {
+                    aciertos++;
+                }
+            });
+
+            const btn = document.getElementById("btn-enviar-eval");
+            btn.disabled = true;
+            btn.innerText = "⏳ Guardando calificación oficial...";
+
+            const resp = await fetch(`/api/modulo/${MODULO_ID}/calificar/`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}" },
+                body: JSON.stringify({ cedula, aciertos, total: preguntasMezcladas.length })
+            });
+            const data = await resp.json();
+            const banner = document.getElementById("resultado-eval-banner");
+            banner.classList.remove("hidden");
+            if (data.ok) {
+                banner.innerHTML = `<p class="text-2xl font-black">🎓 ${data.mensaje}</p><p class="text-sm text-emerald-300">Tu calificación ya quedó registrada en el sistema del docente.</p>`;
+                btn.innerText = "✓ Calificación Registrada";
+            } else {
+                evaluacionEnviada = false;
+                btn.disabled = false;
+                btn.innerText = "✅ Finalizar y Registrar Calificación Oficial";
+                banner.classList.add("bg-red-950", "border-red-500");
+                banner.innerHTML = `<p class="font-bold">⚠️ ${data.mensaje}</p>`;
+            }
+        }
+
+        async function buscarPorCedula() {
+            const ced = document.getElementById("est-cedula").value.trim();
+            if (ced.length < 8) return;
+            const resp = await fetch(`/api/estudiante/?cedula=${encodeURIComponent(ced)}`);
+            const data = await resp.json();
+            if (data.encontrado) {
+                (() => {
+            const rawN = (data.nombre || "").toString().trim();
+            const cleanN = rawN.replace(new RegExp("^" + ced.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[-\u2013:|]\\s*"), "").trim();
+            const elN = document.getElementById("est-nombre");
+            if (cleanN && cleanN !== ced) {
+              elN.value = cleanN;
+      if (elN && /^\d{6,15}$/.test((elN.value || "").trim())) { elN.value = ""; }
+            } else {
+              elN.value = "";
+              elN.readOnly = false;
+              elN.removeAttribute("readonly");
+            }
+          })();
+                document.getElementById("est-curso").value = data.curso;
+                document.getElementById("est-especialidad").value = data.especialidad;
+                document.getElementById("est-paralelo").value = data.paralelo;
+            }
+        }
+
+        renderizarTareaGuiada();
+        renderizarEvaluacion();
+        if (document.getElementById("est-cedula").value) buscarPorCedula();
+    </script>
+<!-- KATEX_MATH_RENDERER_START -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+<style>
+  /* Nitidez tipografica profesional en toda la vista del modulo */
+  body, main, section, article, .card, [class*="card"], [class*="ejercicio"], [class*="deber"], [class*="pregunta"] {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Evitar desbordamiento entre tarjetas en grid o flex */
+  .grid > div, [class*="grid"] > div {
+    min-width: 0 !important;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+  }
+
+  /* Tamano de letra ligeramente aumentado, nitido y comodo de leer */
+  main [class*="ejercicio"],
+  main [class*="deber"],
+  main [class*="pregunta"],
+  main [class*="paso"],
+  main .space-y-4 > div,
+  main .space-y-6 > div,
+  #tab-ejercicios > div,
+  #tab-deber > div,
+  #tab-evaluacion > div,
+  [data-tab-content] .bg-white,
+  [data-section] .bg-white {
+    padding: 0.85rem 1.1rem !important;
+    margin-bottom: 0.7rem !important;
+    border-radius: 0.65rem !important;
+    font-size: 0.98rem !important;
+    line-height: 1.52 !important;
+  }
+
+  main h3, main h4,
+  [data-tab-content] h3, [data-tab-content] h4 {
+    font-size: 1.06rem !important;
+    line-height: 1.38 !important;
+    margin-bottom: 0.38rem !important;
+  }
+
+  main p, main li, main label,
+  [data-tab-content] p, [data-tab-content] li, [data-tab-content] label {
+    font-size: 0.97rem !important;
+    line-height: 1.52 !important;
+  }
+
+  /* KaTeX nitido, proporcionado y con salto de linea seguro */
+  .katex,
+  .katex .katex-html,
+  .katex-display > .katex {
+    color: #050811 !important;
+    opacity: 1 !important;
+    font-size: 1.12em !important;
+    font-weight: 600 !important;
+    white-space: nowrap;
+    margin-left: 0.24em !important;
+    margin-right: 0.24em !important;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+  .katex-display .katex {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+  .katex {
+    font-size: 1.04em !important;
+    color: inherit !important;
+    line-height: 1.44 !important;
+  }
+  .katex .base {
+    display: inline !important;
+    white-space: normal !important;
+  }
+  .katex .mord.text {
+    white-space: normal !important;
+  }
+  .katex-display {
+    margin: 0.42em 0 !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-width: 100% !important;
+  }
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script>
+  (function() {
+    function repararDelimitadoresTexto(txt) {
+      if (!txt || typeof txt !== "string") return txt;
+      let s = txt;
+      s = s.replace(/\\int\s*egral/gi, "integral");
+      s = s.replace(/(?<![A-Za-z\\])rac\{/g, "\\frac{");
+      s = s.replace(/(?<![A-Za-z\\])frac\{/g, "\\frac{");
+      s = s.replace(/(?<![A-Za-z\\])int(?![A-Za-z])/g, "\\int");
+      s = s.replace(/(?<![A-Za-z\\])quad(?![A-Za-z])/g, "\\quad");
+      s = s.replace(/(?<![A-Za-z\\])neq(?![A-Za-z])/g, "\\neq");
+      const countDollar = (s.match(/\$/g) || []).length;
+      if (countDollar % 2 === 1) {
+        const trimmed = s.trim();
+        if (trimmed.endsWith("$") && !trimmed.startsWith("$")) {
+          const idx = trimmed.indexOf(":");
+          if (idx !== -1 && idx < 45) {
+            s = trimmed.slice(0, idx + 1) + " $" + trimmed.slice(idx + 1).trim();
+          } else {
+            s = "$" + trimmed;
+          }
+        } else if (trimmed.startsWith("$") && !trimmed.endsWith("$")) {
+          s = trimmed + "$";
+        }
+      }
+      if (s.indexOf("$") === -1 && /\\(frac|int|sqrt|sum|lim|neq|quad)/.test(s)) {
+        const sinCmds = s.replace(/\\[a-zA-Z]+/g, "");
+        if (!/[a-zA-Z\u00e1\u00e9\u00ed\u00f3\u00fa\u00c1\u00c9\u00cd\u00d3\u00da\u00f1\u00d1]{5,}/.test(sinCmds)) {
+          s = "$" + s.trim() + "$";
+        }
+      }
+      return s;
+    }
+
+    function renderizarContenedorSeguro(root) {
+      const target = root || document.body;
+      if (!target) return;
+      const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT, null);
+      const textNodes = [];
+      let node;
+      while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        if (!parent) continue;
+        if (parent.closest("script, style, textarea, input, select, .katex, mjx-container")) continue;
+        if (node.nodeValue && (node.nodeValue.indexOf("$") !== -1 || /\\(frac|int|sqrt|neq|quad)/.test(node.nodeValue))) {
+          textNodes.push(node);
+        }
+      }
+      for (let i = 0; i < textNodes.length; i++) {
+        const tn = textNodes[i];
+        const fixed = repararDelimitadoresTexto(tn.nodeValue);
+        if (fixed !== tn.nodeValue) {
+          tn.nodeValue = fixed;
+        }
+        if (window.katex && fixed.indexOf("$") !== -1) {
+          const parts = fixed.split(/(\${1,2}[^$]+?\${1,2})/g);
+          if (parts.length > 1) {
+            const frag = document.createDocumentFragment();
+            for (let j = 0; j < parts.length; j++) {
+              const part = parts[j];
+              if (!part) continue;
+              if ((part.startsWith("$$") && part.endsWith("$$") && part.length > 4) ||
+                  (part.startsWith("$") && part.endsWith("$") && part.length > 2)) {
+                const isDisplay = part.startsWith("$$");
+                const tex = isDisplay ? part.slice(2, -2) : part.slice(1, -1);
+                const span = document.createElement("span");
+                try {
+                  window.katex.render(tex, span, {
+                    displayMode: isDisplay,
+                    throwOnError: false,
+                    errorColor: "inherit",
+                    strict: false
+                  });
+                  frag.appendChild(span);
+                } catch (e) {
+                  frag.appendChild(document.createTextNode(tex));
+                }
+              } else {
+                frag.appendChild(document.createTextNode(part));
+              }
+            }
+            if (tn.parentNode) {
+              tn.parentNode.replaceChild(frag, tn);
+            }
+          }
+        }
+      }
+    }
+
+    window.renderAllMath = renderizarContenedorSeguro;
+
+    function iniciarRenderSeguro() {
+      renderizarContenedorSeguro(document.body);
+      const elCed = document.getElementById("est-cedula");
+      const elNom = document.getElementById("est-nombre");
+      if (elCed && elNom) {
+        const cVal = (elCed.value || "").trim();
+        const nVal = (elNom.value || "").trim();
+        if (nVal && (nVal === cVal || /^\d{6,15}$/.test(nVal))) {
+          elNom.value = "";
+        }
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function() { setTimeout(iniciarRenderSeguro, 60); });
+    } else {
+      setTimeout(iniciarRenderSeguro, 60);
+    }
+  })();
+  </script>
+  <!-- KATEX_MATH_RENDERER_END -->
+<!-- INICIO_PORTADA_Y_UNICO_INTENTO -->
+<div id="pantallaPrincipalModulo" class="fixed inset-0 z-50 bg-slate-950/98 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden my-auto">
+        <div class="bg-gradient-to-r from-blue-950 via-slate-900 to-indigo-950 border-b border-slate-800 p-6 md:p-8">
+            <p class="text-xs font-extrabold tracking-widest text-amber-400 uppercase">
+                {{ modulo.institucion }}
+            </p>
+            <h1 class="text-2xl md:text-3xl font-black text-white mt-2 leading-tight">
+                {{ modulo.titulo }}
+            </h1>
+            <p class="text-xs text-slate-300 mt-2">
+                Nivel: <strong class="text-amber-300">{{ modulo_nivel_bgu|default:modulo.curso.nombre }} (Todos los paralelos)</strong> &bull;
+                Asignatura: <strong class="text-white">{{ modulo.asignatura }}</strong>
+            </p>
+        </div>
+
+        <div class="p-6 md:p-8 space-y-5">
+            <div class="bg-slate-950 border border-blue-800/60 rounded-2xl p-5">
+                <label for="portadaInputCedula" class="block text-xs font-extrabold uppercase tracking-wider text-blue-400 mb-2">
+                    1. Digita tu Número de Cédula para llenar automáticamente tus datos
+                </label>
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <input
+                        type="text"
+                        id="portadaInputCedula"
+                        inputmode="text"
+                        maxlength="15" autocapitalize="characters"
+                        value="{{ cedula_inicial }}"
+                        placeholder="Ej: 0302950100"
+                        autofocus
+                        oninput="portadaManejarCedula(this.value)"
+                        onkeydown="if(event.key==='Enter'){ event.preventDefault(); portadaVerificarCedula(true); }"
+                        class="flex-1 bg-slate-900 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-4 py-3 text-lg font-mono font-bold tracking-widest text-white"
+                    >
+                    <button
+                        type="button"
+                        onclick="portadaVerificarCedula(true)"
+                        class="bg-blue-600 hover:bg-blue-500 text-white font-extrabold px-5 py-3 rounded-xl text-sm transition cursor-pointer shrink-0"
+                    >
+                        Ingresar
+                    </button>
+                </div>
+                <p id="portadaMsgCedula" class="text-xs text-slate-400 mt-2">
+                    Ingresa los 10 dígitos de tu cédula sin guiones.
+                </p>
+            </div>
+
+            <div id="portadaPreviewEstudiante" class="hidden bg-emerald-950/40 border border-emerald-700/60 rounded-2xl p-4 space-y-2">
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">
+                    Estudiante Verificado &bull; Datos Listos
+                </p>
+                <p id="portadaNombreEst" class="text-base font-black text-white">-</p>
+                <p id="portadaCursoEst" class="text-xs text-amber-300 font-bold">-</p>
+                <p id="portadaEstadoEval" class="text-xs font-bold text-slate-200"></p>
+                <button
+                    type="button"
+                    onclick="entrarAlModuloConDatos()"
+                    class="w-full mt-2 bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-500 hover:to-blue-500 text-white font-black py-3.5 px-5 rounded-xl text-sm shadow-lg cursor-pointer transition"
+                >
+                    Continuar al Módulo con Datos Llenados &rarr;
+                </button>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800 flex justify-between items-center text-xs">
+                <a href="/aula/" class="text-slate-400 hover:text-white font-bold transition">
+                    &larr; Volver al Aula Virtual
+                </a>
+                <span class="text-slate-500">Evaluación: 1 solo intento</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    const NOMINA_MODULO = {{ estudiantes_nomina_json|default:"{}"|safe }};
+    const MODULO_ID_ACTUAL = "{{ modulo.id }}";
+    const MODULO_CURSO_ID = Number("{{ modulo_curso_id|default:'0' }}");
+    const MODULO_CURSO_NOMBRE = "{{ modulo_curso_nombre|default:''|escapejs }}"; const MODULO_NIVEL_BGU = "{{ modulo_nivel_bgu|default:''|escapejs }}";
+    const ASIGNATURA_MODULO = "{{ modulo.asignatura|escapejs }}";
+    const IR_DIRECTO_EVAL = {{ ir_evaluacion|yesno:"true,false" }};
+    let estudianteActivo = null;
+
+    function normTxt(s) {
+        return (s || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    }
+
+    function seleccionarOpcionEnSelect(sel, textoBuscado) {
+        if (!sel || !textoBuscado) return;
+        const objetivo = normTxt(textoBuscado);
+        for (let i = 0; i < sel.options.length; i++) {
+            const optTxt = normTxt(sel.options[i].text);
+            const optVal = normTxt(sel.options[i].value);
+            if (optTxt.includes(objetivo) || optVal.includes(objetivo) || objetivo.includes(optTxt) && optTxt.length > 2) {
+                sel.selectedIndex = i;
+                sel.dispatchEvent(new Event("change", { bubbles: true }));
+                return;
+            }
+        }
+    }
+
+    function extraerNivelCurso(cursoNombre) {
+        const up = (cursoNombre || "").toUpperCase();
+        if (up.includes("1RO")) return "1RO BGU";
+        if (up.includes("2DO")) return "2DO BGU";
+        if (up.includes("3RO")) return "3RO BGU";
+        return cursoNombre || "";
+    }
+
+    function autocompletarFormularioDatos(datos) {
+        const nivelCurso = extraerNivelCurso(datos.curso);
+        const paraleloTexto = datos.paralelo ? ("Paralelo " + datos.paralelo) : "";
+
+        const todosCampos = Array.from(document.querySelectorAll("input, select"));
+        todosCampos.forEach(el => {
+            if (el.closest("#pantallaPrincipalModulo")) return;
+            const idName = normTxt((el.id || "") + " " + (el.name || "") + " " + (el.placeholder || ""));
+            let labelTxt = "";
+            if (el.id) {
+                const lbl = document.querySelector('label[for="' + el.id + '"]');
+                if (lbl) labelTxt = normTxt(lbl.innerText);
+            }
+            if (!labelTxt && el.parentElement) {
+                const lblParent = el.parentElement.querySelector("label");
+                if (lblParent) labelTxt = normTxt(lblParent.innerText);
+            }
+            const clave = idName + " " + labelTxt;
+
+            if (clave.includes("cedula")) {
+                el.value = datos.cedula;
+                el.readOnly = true;
+                el.dispatchEvent(new Event("input", { bubbles: true }));
+                el.dispatchEvent(new Event("change", { bubbles: true }));
+            } else if (clave.includes("apellido") || clave.includes("nombre") || clave.includes("estudiante")) {
+                if (el.tagName === "INPUT") {
+                    const rawNom = (datos.nombre || "").toString().trim();
+          const cedVal = (datos.cedula || "").toString().trim();
+          const cleanNom = cedVal ? rawNom.replace(new RegExp("^" + cedVal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[-\u2013:|]\\s*"), "").trim() : rawNom;
+          el.value = (cleanNom && cleanNom !== cedVal) ? cleanNom : "";
+          if (!el.value) { el.readOnly = false; el.removeAttribute("readonly"); }
+                    el.readOnly = true;
+                    el.dispatchEvent(new Event("input", { bubbles: true }));
+                    el.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+            } else if (clave.includes("asignatura") || clave.includes("materia")) {
+                if (el.tagName === "INPUT") {
+                    el.value = ASIGNATURA_MODULO;
+                    el.readOnly = true;
+                } else if (el.tagName === "SELECT") {
+                    seleccionarOpcionEnSelect(el, ASIGNATURA_MODULO);
+                }
+            } else if (clave.includes("figura") || clave.includes("especialidad")) {
+                if (el.tagName === "SELECT") {
+                    seleccionarOpcionEnSelect(el, datos.especialidad);
+                    el.style.pointerEvents = "none";
+                } else {
+                    el.value = datos.especialidad;
+                    el.readOnly = true;
+                }
+            } else if (clave.includes("paralelo")) {
+                if (el.tagName === "SELECT") {
+                    seleccionarOpcionEnSelect(el, paraleloTexto || datos.paralelo);
+                    el.style.pointerEvents = "none";
+                } else {
+                    el.value = paraleloTexto || datos.paralelo;
+                    el.readOnly = true;
+                }
+            } else if (clave.includes("curso")) {
+                if (el.tagName === "SELECT") {
+                    seleccionarOpcionEnSelect(el, nivelCurso);
+                    el.style.pointerEvents = "none";
+                } else {
+                    el.value = nivelCurso;
+                    el.readOnly = true;
+                }
+            }
+        });
+    }
+
+    function aplicarBloqueoEvaluacionSiYaRindio(datos) {
+        const localKey = "eval_completada_" + MODULO_ID_ACTUAL + "_" + datos.cedula;
+        const notaLocal = localStorage.getItem(localKey);
+        const yaRindio = Boolean(datos.ya_evaluado) || Boolean(notaLocal);
+        const notaFinal = datos.nota_obtenida || notaLocal || "";
+
+        if (!yaRindio) return;
+
+        // Buscar la pestana/contenedor de Evaluacion (Tab 4) sin tocar Infografia, Tarea Guiada ni Deber en Casa
+        const candidatos = Array.from(document.querySelectorAll("section, div[id*='eval' i], div[id*='tab' i], div[class*='tab' i]"));
+        let panelEval = document.getElementById("tab-evaluacion")
+            || document.getElementById("sec-evaluacion")
+            || document.getElementById("panel-evaluacion")
+            || document.getElementById("tab4")
+            || document.getElementById("step-4");
+
+        if (!panelEval) {
+            panelEval = candidatos.find(el => {
+                if (el.closest("#pantallaPrincipalModulo")) return false;
+                const txt = normTxt(el.innerText);
+                return txt.includes("evaluacion") && (txt.includes("enviar evaluacion") || txt.includes("finalizar evaluacion") || txt.includes("calificar evaluacion") || el.querySelectorAll("input[type='radio']").length >= 3);
+            });
+        }
+
+        if (panelEval) {
+            panelEval.innerHTML = `
+                <div class="bg-slate-900 border-2 border-amber-500/80 rounded-3xl p-6 md:p-8 text-center space-y-4 my-4 shadow-2xl">
+                    <div class="inline-block px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-black uppercase tracking-wider">
+                        Evaluación Completada &bull; 1 Solo Intento Permitido
+                    </div>
+                    <h2 class="text-2xl font-black text-white">
+                        ${datos.nombre}
+                    </h2>
+                    <p class="text-xs font-mono text-slate-400">
+                        Cédula: ${datos.cedula} &bull; ${datos.curso}
+                    </p>
+                    <div class="max-w-sm mx-auto bg-slate-950 border border-emerald-600/70 rounded-2xl p-5">
+                        <p class="text-xs uppercase font-bold text-slate-400">Calificación Oficial Registrada</p>
+                        <p class="text-4xl font-black text-emerald-400 mt-1">
+                            ${notaFinal ? (notaFinal + " / 10") : "Registrada"}
+                        </p>
+                    </div>
+                    <p class="text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
+                        Ya realizaste esta evaluación y tu nota está guardada en la plataforma.
+                        Puedes seguir revisando libremente <strong>1. Materia y Ejercicios</strong>,
+                        <strong>2. Tarea Guiada</strong> y <strong>3. Deber en Casa</strong> cuando desees.
+                    </p>
+                </div>
+            `;
+        }
+    }
+
+    function abrirPestanaEvaluacion() {
+        const botonesTab = Array.from(document.querySelectorAll("button, a"));
+        const btnEval = botonesTab.find(b => {
+            if (b.closest("#pantallaPrincipalModulo")) return false;
+            const t = normTxt(b.innerText);
+            return t.includes("4") && t.includes("evaluacion");
+        });
+        if (btnEval) {
+            btnEval.click();
+        }
+    }
+
+    window.entrarAlModuloConDatos = function() {
+        if (!estudianteActivo) return;
+        autocompletarFormularioDatos(estudianteActivo);
+        aplicarBloqueoEvaluacionSiYaRindio(estudianteActivo);
+
+        const portada = document.getElementById("pantallaPrincipalModulo");
+        if (portada) portada.classList.add("hidden");
+
+        if (IR_DIRECTO_EVAL) {
+            setTimeout(abrirPestanaEvaluacion, 150);
+        }
+    };
+
+    window.portadaManejarCedula = function(val) {
+        const limpio = (val || "").replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+        const inp = document.getElementById("portadaInputCedula");
+        if (inp && inp.value !== limpio) inp.value = limpio;
+
+        if (limpio.length === 10) {
+            window.portadaVerificarCedula(false);
+        } else {
+            estudianteActivo = null;
+            const prev = document.getElementById("portadaPreviewEstudiante");
+            if (prev) prev.classList.add("hidden");
+            const msg = document.getElementById("portadaMsgCedula");
+            if (msg) {
+                msg.className = "text-xs text-slate-400 mt-2";
+                msg.innerText = "Ingresa los 10 dígitos de tu cédula sin guiones.";
+            }
+        }
+    };
+
+    window.portadaVerificarCedula = function(entrarDirecto) {
+        const ced = (document.getElementById("portadaInputCedula").value || "").trim();
+        const msg = document.getElementById("portadaMsgCedula");
+        const prev = document.getElementById("portadaPreviewEstudiante");
+
+        if (ced.length < 8) {
+            msg.className = "text-xs text-amber-400 font-bold mt-2";
+            msg.innerText = "Digita un número de cédula válido.";
+            return;
+        }
+
+        const info = NOMINA_MODULO[ced];
+        if (!info) {
+            prev.classList.add("hidden");
+            msg.className = "text-xs text-red-400 font-bold mt-2";
+            msg.innerText = "Cédula no encontrada en la nómina. Verifica los 10 dígitos.";
+            return;
+        }
+
+                if (MODULO_NIVEL_BGU && extraerNivelCurso(info.curso) !== MODULO_NIVEL_BGU) {
+            prev.classList.add("hidden");
+            msg.className = "text-xs text-red-400 font-bold mt-2";
+            msg.innerText = "Acceso denegado: " + info.nombre + " pertenece a " + info.curso + ", pero este módulo es exclusivamente para " + (MODULO_NIVEL_BGU || MODULO_CURSO_NOMBRE) + ".";
+            return;
+        }
+
+        estudianteActivo = Object.assign({ cedula: ced }, info);
+        document.getElementById("portadaNombreEst").innerText = info.nombre;
+        document.getElementById("portadaCursoEst").innerText = info.curso + " • " + info.especialidad + " (Paralelo " + info.paralelo + ")";
+
+        const localKey = "eval_completada_" + MODULO_ID_ACTUAL + "_" + ced;
+        const notaLocal = localStorage.getItem(localKey);
+        const estadoEl = document.getElementById("portadaEstadoEval");
+        if (info.ya_evaluado || notaLocal) {
+            const nf = info.nota_obtenida || notaLocal || "";
+            estadoEl.className = "text-xs font-bold text-amber-300";
+            estadoEl.innerText = "Estado Evaluación: Ya completada (" + (nf ? nf + "/10" : "Registrada") + "). Puedes revisar materia y tareas.";
+        } else {
+            estadoEl.className = "text-xs font-bold text-emerald-300";
+            estadoEl.innerText = "Estado Evaluación: Disponible (1 solo intento).";
+        }
+
+        msg.className = "text-xs text-emerald-400 font-bold mt-2";
+        msg.innerText = "Cédula verificada correctamente.";
+        prev.classList.remove("hidden");
+
+        if (entrarDirecto) {
+            window.entrarAlModuloConDatos();
+        }
+    };
+
+    // Interceptar cualquier envio de nota de evaluacion para guardar bloqueo inmediato en el navegador
+    const origFetch = window.fetch;
+    window.fetch = function(url, opts) {
+        const resPromise = origFetch.apply(this, arguments);
+        try {
+            const urlStr = (typeof url === "string") ? url : (url && url.url ? url.url : "");
+            if (urlStr.includes("nota") || urlStr.includes("evaluacion") || urlStr.includes("guardar")) {
+                resPromise.then(r => r.clone().json()).then(data => {
+                    if (data && (data.ok || data.ya_evaluado) && estudianteActivo) {
+                        const notaG = data.nota_obtenida || data.nota || "";
+                        localStorage.setItem("eval_completada_" + MODULO_ID_ACTUAL + "_" + estudianteActivo.cedula, String(notaG || "1"));
+                        estudianteActivo.ya_evaluado = true;
+                        if (notaG) estudianteActivo.nota_obtenida = String(notaG);
+                        setTimeout(() => aplicarBloqueoEvaluacionSiYaRindio(estudianteActivo), 1200);
+                    }
+                }).catch(() => {});
+            }
+        } catch (e) {}
+        return resPromise;
+    };
+
+    window.addEventListener("DOMContentLoaded", function() {
+        const inicial = (document.getElementById("portadaInputCedula").value || "").trim();
+        if (inicial.length >= 8 && NOMINA_MODULO[inicial]) {
+            window.portadaVerificarCedula(false);
+            setTimeout(() => window.entrarAlModuloConDatos(), 600);
+        }
+    });
+})();
+</script>
+<!-- FIN_PORTADA_Y_UNICO_INTENTO -->
+
+
+<!-- SISTEMA ANTI-TRAMPA BGU -->
+<style>
+  .at-no-copy { -webkit-user-select:none!important; -moz-user-select:none!important; user-select:none!important; }
+  #barraAntiTrampa { position:sticky; top:8px; z-index:9990; }
+</style>
+<div id="modalCierreAntiTrampa" class="hidden fixed inset-0 z-[9999] bg-slate-950/95 flex items-center justify-center p-4">
+  <div class="max-w-md w-full bg-slate-900 border-2 border-red-500 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+    <div class="inline-block px-3 py-1 rounded-full bg-red-500/20 border border-red-400 text-red-200 text-xs font-black uppercase">&#128680; Sistema Anti-Trampa Activado</div>
+    <h3 class="text-xl font-black text-white">Evaluaci&oacute;n Cerrada Autom&aacute;ticamente</h3>
+    <p id="motivoCierreAT" class="text-sm text-red-200 font-semibold"></p>
+    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
+      <p class="text-xs text-slate-400 uppercase font-bold">Calificaci&oacute;n hasta donde avanzaste</p>
+      <p id="notaCierreAT" class="text-3xl font-black text-amber-400 mt-1">Registrando...</p>
+      <p id="detalleCierreAT" class="text-xs text-slate-300 mt-1"></p>
+    </div>
+    <button type="button" onclick="document.getElementById('modalCierreAntiTrampa').classList.add('hidden')" class="w-full bg-red-600 hover:bg-red-500 text-white font-black py-3 rounded-xl text-sm cursor-pointer">Entendido &bull; Ver Resultado</button>
+  </div>
+</div>
+<script>
+(function(){
+  if(window.__AT_BGU__) return; window.__AT_BGU__=true;
+  let segs=30*60, timer=null, activa=false, cerrada=false, mezclada=false;
+
+  function evalVisible(){
+    if(cerrada) return false;
+    const els=document.querySelectorAll('#seccionEvaluacion,#paso4,#bloqueEvaluacion,#contenedorEvaluacion,#formEvaluacion,[data-paso="4"],[id*="eval" i]');
+    for(const el of els){
+      if(!el || /modalCierre|barraAntiTrampa|bloqueada|cerrada/i.test(el.id||'')) continue;
+      const st=getComputedStyle(el);
+      if(st.display!=='none' && st.visibility!=='hidden' && el.offsetHeight>80){
+        if(el.querySelectorAll('input[type="radio"],input[type="checkbox"],select,textarea').length>=2) return true;
+      }
+    }
+    if(location.pathname.includes('evaluacion')){
+      const b=document.querySelector('form button[type="submit"]');
+      if(b && !b.disabled && document.querySelectorAll('form input[type="radio"]').length>=2) return true;
+    }
+    return false;
+  }
+
+  function mezclarOpciones(){
+    if(mezclada) return; mezclada=true;
+    const g={};
+    document.querySelectorAll('input[type="radio"]').forEach(r=>{ if(r.name){ (g[r.name]=g[r.name]||[]).push(r); }});
+    Object.values(g).forEach(arr=>{
+      if(arr.length<2) return;
+      const items=arr.map(r=>r.closest('label')||r.parentElement).filter(Boolean);
+      const p=items[0]&&items[0].parentElement;
+      if(!p || !items.every(x=>x.parentElement===p)) return;
+      for(let i=items.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); p.appendChild(items[j]); items.splice(j,1); }
+    });
+  }
+
+  function iniciar(){
+    if(activa||cerrada) return; activa=true;
+    document.body.classList.add('at-no-copy');
+    mezclarOpciones();
+    if(!document.getElementById('barraAntiTrampa')){
+      const b=document.createElement('div'); b.id='barraAntiTrampa';
+      b.className='max-w-3xl mx-auto mb-3 bg-red-950/95 border border-red-500 text-red-100 px-4 py-2.5 rounded-2xl shadow-lg flex items-center justify-between gap-3 text-xs';
+      b.innerHTML='<div class="font-bold">&#128737;&#65039; Examen Vigilado (30 min): Si cambias de pesta&ntilde;a, sales de la pantalla o copias texto, se cerrar&aacute; y calificar&aacute; hasta donde llegaste.</div><div id="relojAT" class="font-mono font-black text-sm bg-slate-950 text-amber-300 px-3 py-1 rounded-xl border border-amber-500/40 shrink-0">30:00</div>';
+      document.body.insertBefore(b, document.body.firstChild);
+    }
+    timer=setInterval(()=>{
+      if(!activa||cerrada) return;
+      segs--;
+      const r=document.getElementById('relojAT');
+      if(r){
+        r.innerText=String(Math.max(0,Math.floor(segs/60))).padStart(2,'0')+':'+String(Math.max(0,segs%60)).padStart(2,'0');
+        if(segs<=60) r.classList.add('text-red-400','animate-pulse');
+      }
+      if(segs<=0) cerrarPorTrampa('Se agotó el tiempo límite de 30 minutos.');
+    },1000);
+  }
+
+  function detener(){
+    activa=false; document.body.classList.remove('at-no-copy');
+    if(timer){ clearInterval(timer); timer=null; }
+    const b=document.getElementById('barraAntiTrampa'); if(b) b.remove();
+  }
+
+  function cerrarPorTrampa(motivo){
+    if(cerrada) return; cerrada=true; detener();
+    window.__FORCE_PARTIAL_SUBMIT__=true;
+    const pregs=new Set(), resp=new Set();
+    document.querySelectorAll('input[type="radio"]').forEach(r=>{ if(r.name){ pregs.add(r.name); if(r.checked) resp.add(r.name); }});
+    const origA=window.alert, origC=window.confirm;
+    window.alert=function(){}; window.confirm=function(){ return true; };
+
+    let ok=false;
+    try{
+      for(const fn of ['calificarEvaluacion','finalizarEvaluacion','enviarEvaluacion','procesarEvaluacion','evaluarCuestionario']){
+        if(typeof window[fn]==='function'){ window[fn](true); ok=true; break; }
+      }
+      if(!ok){
+        const btn=Array.from(document.querySelectorAll('button')).find(b=>!b.disabled && b.offsetParent!==null && /calificar|finalizar evaluaci|enviar evaluaci|terminar evaluaci/i.test(b.innerText||''));
+        if(btn){ btn.click(); ok=true; }
+      }
+      if(!ok){
+        const f=document.querySelector('form[method="post" i]');
+        if(f){ f.submit(); ok=true; }
+      }
+    }catch(e){}
+    setTimeout(()=>{
+      window.alert=origA; window.confirm=origC;
+      document.querySelectorAll('input[type="radio"],input[type="checkbox"],select,textarea').forEach(el=>{ el.disabled=true; });
+      document.getElementById('motivoCierreAT').innerText=motivo;
+      document.getElementById('detalleCierreAT').innerText=pregs.size>0 ? `Respondiste ${resp.size} de ${pregs.size} preguntas antes del cierre.` : 'Se calificó tu avance hasta el cierre.';
+      let nota='Registrada';
+      const nEl=document.querySelector('#notaObtenida,#calificacionFinal,#notaFinalCerrada,[id*="nota" i]');
+      if(nEl && /[0-9]/.test(nEl.innerText||'')) nota=nEl.innerText.trim();
+      document.getElementById('notaCierreAT').innerText=nota;
+      document.getElementById('modalCierreAntiTrampa').classList.remove('hidden');
+    },450);
+  }
+
+  setInterval(()=>{ if(!cerrada){ evalVisible() ? iniciar() : detener(); } },700);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden && activa && !cerrada) cerrarPorTrampa('Cierre automático: cambiaste de pestaña o saliste de la pantalla durante la evaluación.'); });
+  window.addEventListener('blur',()=>{ if(activa && !cerrada) setTimeout(()=>{ if((document.hidden || !document.hasFocus()) && activa && !cerrada) cerrarPorTrampa('Cierre automático: se detectó cambio de ventana o pantalla dividida.'); },350); });
+  ['copy','cut','contextmenu'].forEach(ev=>document.addEventListener(ev,e=>{ if(activa && !cerrada){ e.preventDefault(); cerrarPorTrampa('Cierre automático: intentaste copiar texto o abrir menú contextual.'); } },true));
+  document.addEventListener('keydown',e=>{
+    if(!activa||cerrada) return;
+    const k=(e.key||'').toLowerCase();
+    if(e.key==='F12' || ((e.ctrlKey||e.metaKey)&&['c','x','u','s','p'].includes(k)) || ((e.ctrlKey||e.metaKey)&&e.shiftKey&&['i','j','c'].includes(k))){
+      e.preventDefault(); cerrarPorTrampa('Cierre automático: atajo de teclado no permitido en evaluación.');
+    }
+  },true);
+})();
+</script>
+
+
+<script>
+(function() {
+  window.setMensajeBuho = function() {};
+    window.buhoHablarTip = function() {};
+    window.iniciarRetoRelampago = function() {};
+    window.iniciarParejasBuho = function() {};
+    window.toggleVerTodoModulo = function() {};
+</script>
+
+
+<script>
+(function() {
+  let viendoTodo = false;
+
+  window.toggleVerTodoModulo = function() {
+    viendoTodo = !viendoTodo;
+    const paneles = document.querySelectorAll('[data-tab-content]');
+    const btn = document.getElementById('btn-ver-todo-modulo');
+    if (viendoTodo) {
+      paneles.forEach(p => p.classList.remove('hidden'));
+      decorarDeberPorDificultad();
+      if (btn) btn.innerHTML = '&#128209; Volver a Vista por Pesta&ntilde;as';
+    } else {
+      if (typeof window.irPaso === 'function') window.irPaso(1);
+      if (btn) btn.innerHTML = '&#128065; Mostrar Todo Junto (Juegos + Deber 10 + Evaluaci&oacute;n 10)';
+    }
+  };
+
+  window.decorarDeberPorDificultad = function() {
+    const deberList = (typeof DATOS_MODULO !== 'undefined' && Array.isArray(DATOS_MODULO.tarea_guiada)) ? DATOS_MODULO.tarea_guiada : [];
+    const cont = document.querySelector('#tab-deber > div') || document.getElementById('contenedor-deber') || document.querySelector('#paso-3 > div');
+    if (!cont || !deberList.length) return;
+    const cards = cont.children;
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i];
+      if (card.querySelector('.badge-dificultad-deber')) continue;
+      const item = deberList[i] || {};
+      const dif = item.dificultad || (i < 3 ? 'B\u00e1sico' : (i < 7 ? 'Intermedio' : 'Avanzado'));
+      let colorCls = 'bg-emerald-500/20 text-emerald-700 border-emerald-500/50';
+      let icon = '&#128994;';
+      if (dif.toLowerCase().includes('inter')) {
+        colorCls = 'bg-amber-500/20 text-amber-700 border-amber-500/50';
+        icon = '&#128993;';
+      } else if (dif.toLowerCase().includes('avan')) {
+        colorCls = 'bg-rose-500/20 text-rose-700 border-rose-500/50';
+        icon = '&#128308;';
+      }
+      const header = document.createElement('div');
+      header.className = 'badge-dificultad-deber flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-200';
+      const pista = (item.pista_buho || item.explicacion || 'Revisa el paso a paso en la infograf\u00eda.').replace(/"/g, '&quot;');
+      header.innerHTML = `<span class="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${colorCls}">${icon} Deber #${i + 1} &bull; Nivel ${dif}</span><button type="button" onclick="this.parentElement.nextElementSibling.classList.toggle('hidden')" class="text-xs font-bold text-indigo-700 hover:text-amber-600 underline">&#129417; Pista del B&uacute;ho</button>`;
+      const pistaBox = document.createElement('p');
+      pistaBox.className = 'hidden mb-2 text-xs text-slate-800 bg-amber-50 p-2.5 rounded-lg border border-amber-300';
+      pistaBox.textContent = pista;
+      card.insertBefore(pistaBox, card.firstChild);
+      card.insertBefore(header, card.firstChild);
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', function() {
+    if (typeof window.iniciarRetoRelampago === 'function') {
+      window.iniciarRetoRelampago();
+    }
+    setTimeout(window.decorarDeberPorDificultad, 180);
+  });
+
+  if (typeof window.irPaso === 'function') {
+    const prevIrPaso = window.irPaso;
+    window.irPaso = function(num) {
+      prevIrPaso(num);
+      if (num === 3) {
+        setTimeout(window.decorarDeberPorDificultad, 80);
+      }
+    };
+  }
+})();
+</script>
+
+
+<script>
+(function vigilanciaHonestidadBuho() {
+  let cierreEjecutado = false;
+
+  function evaluacionEnCurso() {
+    const btnEnviar = document.getElementById('btn-enviar-eval');
+    if (btnEnviar && btnEnviar.disabled) return false;
+    const p4 = document.getElementById('paso-4') || document.getElementById('tab-evaluacion');
+    if (!p4) return false;
+    return !p4.classList.contains('hidden') && p4.offsetParent !== null;
+  }
+
+  function ejecutarCierreAutomatico() {
+    if (cierreEjecutado || !evaluacionEnCurso()) return;
+    cierreEjecutado = true;
+    if (typeof window.enviarEvaluacionFinal === 'function') {
+      window.enviarEvaluacionFinal(true);
+    }
+    setTimeout(() => {
+      const p4 = document.getElementById('paso-4') || document.getElementById('tab-evaluacion');
+      if (p4) {
+        p4.querySelectorAll('input, button, select, textarea').forEach(el => {
+          el.disabled = true;
+        });
+      }
+    }, 350);
+  }
+
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) {
+      ejecutarCierreAutomatico();
+    }
+  });
+
+  window.addEventListener('blur', function() {
+    ejecutarCierreAutomatico();
+  });
+})();
+</script>
+
+<!-- INICIO PARCHE TIPOGRAFIA KATEX -->
+<style>
+  .resultado-final, [class*="resultado"] {
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+    overflow-x: auto !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    line-height: 1.65 !important;
+    color: #090d16 !important;
+    font-weight: 600 !important;
+  }
+  .pregunta-texto, .enunciado, [class*="pregunta"], [class*="ejercicio"] p, [class*="ejercicio"] h4, [class*="ejercicio"] strong,
+  #tarea-guiada p, #tarea-guiada label, #evaluacion p, #evaluacion label {
+    color: #090d16 !important;
+    opacity: 1 !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.005em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+  label.opcion, .opcion-item, .opcion-card, [class*="opcion"] {
+    color: #090d16 !important;
+    opacity: 1 !important;
+    font-weight: 600 !important;
+    font-size: 1.05rem !important;
+  }
+  .katex {
+    color: #050811 !important;
+    opacity: 1 !important;
+    font-size: 1.12em !important;
+    font-weight: 600 !important;
+    white-space: nowrap;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+  .katex .mord, .katex .mbin, .katex .mrel, .katex .mopen, .katex .mclose, .katex .mpunct, .katex .minner {
+    color: #050811 !important;
+    opacity: 1 !important;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 6px 0;
+    max-width: 100%;
+  }
+  input.nombre-editable-activo {
+    background-color: #ffffff !important;
+    color: #090d16 !important;
+    font-weight: 600 !important;
+    cursor: text !important;
+    pointer-events: auto !important;
+    opacity: 1 !important;
+    border: 1.5px solid #93c5fd !important;
+  }
+  input.nombre-editable-activo:focus {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
+    outline: none !important;
+  }
+  input.nombre-incompleto-alerta {
+    border-color: #dc2626 !important;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
+  }
+  .ayuda-apellidos-nombres {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.8rem;
+    color: #1d4ed8;
+    font-weight: 600;
+  }
+  .banner-eval-bloqueada {
+    background: linear-gradient(135deg, #fef2f2 0%, #fff1f2 100%);
+    border: 2px solid #dc2626;
+    border-radius: 14px;
+    padding: 24px;
+    margin: 18px 0;
+    color: #7f1d1d;
+    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.12);
+  }
+  .banner-eval-bloqueada h3 {
+    margin: 0 0 8px 0;
+    color: #991b1b;
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+  .banner-eval-bloqueada p {
+    margin: 6px 0;
+    color: #7f1d1d !important;
+    font-weight: 600 !important;
+  }
+</style>
+<script>
+(function() {
+  function leerGrupoLlaves(s, idx) {
+    if (idx >= s.length || s[idx] !== '{') return idx;
+    let depth = 1, i = idx + 1;
+    while (i < s.length && depth > 0) {
+      if (s[i] === '{') depth++;
+      else if (s[i] === '}') depth--;
+      i++;
+    }
+    return i;
+  }
+
+  function envolverMatSuelta(txt) {
+    return txt.replace(/(?<![$\\A-Za-z0-9_])((?:[a-zA-Z]_(?:\{[^{}]+\}|[a-zA-Z0-9]+)|\\(?:frac|sqrt|mathbb)[^{]*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}(?:\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})?)(?:\s*(?:=|<=|>=|<|>|\\le|\\ge|\\neq|\+|-|\*|\/|\\cdot)\s*(?:[a-zA-Z0-9_\^\{\}\\\(\)\[\]\+\-\*/\.,]+))*)/g, function(m) {
+      let clean = m.trim();
+      let trail = '';
+      while (clean.length > 1 && /[.,;:]$/.test(clean)) {
+        trail = clean.slice(-1) + trail;
+        clean = clean.slice(0, -1);
+      }
+      return '$' + clean + '$' + trail;
+    });
+  }
+
+  window.limpiarTextoMatematico = function(texto) {
+    if (typeof texto !== 'string' || !texto) return texto;
+    let s = texto;
+    s = s.replace(/\\u2022/g, '\u2022');
+    s = s.replace(/10\s*Preguntas\s*(?:\u2022|\.)?\s*1\s*pt\s*c\/u/gi, '20 Preguntas \u2022 0.5 pts c/u');
+    s = s.replace(/\(10\s*Preg\.?\)/gi, '(20 Preg.)');
+    s = s.replace(/\x09ext\{/g, '\\text{');
+    s = s.replace(/\x09imes/g, '\\times');
+    s = s.replace(/\x0crac\{/g, '\\frac{');
+    s = s.replace(/(?:^|(?<=\s))ext\{/g, '\\text{');
+    s = s.replace(/^xt\{/g, '\\text{');
+    s = s.replace(/\\\(/g, '$').replace(/\\\)/g, '$');
+    s = s.replace(/\\\[/g, '$$').replace(/\\\]/g, '$$');
+
+    const partes = s.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g);
+    for (let idx = 0; idx < partes.length; idx++) {
+      if (idx % 2 === 1) continue;
+      let txt = partes[idx].replace(/\\;/g, ' ');
+      while (txt.indexOf('\\text{') !== -1) {
+        const pos = txt.indexOf('\\text{');
+        const fin = leerGrupoLlaves(txt, pos + 5);
+        const inner = fin > pos + 6 ? txt.slice(pos + 6, fin - 1) : txt.slice(pos + 6);
+        txt = txt.slice(0, pos) + inner + txt.slice(fin);
+      }
+      txt = txt.replace(/UNDEFINED\.\s*UNDEFINED/gi, 'SUCESI\u00d3N REAL \u2022 PR\u00c1CTICA');
+      txt = txt.replace(/\bUNDEFINED\b/gi, 'SUCESI\u00d3N REAL');
+      partes[idx] = envolverMatSuelta(txt);
+    }
+
+    const partesEsp = partes.join('').split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g);
+    for (let idx = 0; idx < partesEsp.length; idx += 2) {
+      let t = partesEsp[idx].replace(/\\;/g, ' ');
+      if (idx > 0 && t && /^[A-Za-z\u00c1\u00c9\u00cd\u00d3\u00da\u00e1\u00e9\u00ed\u00f3\u00fa\u00d1\u00f10-9\(]/.test(t)) {
+        t = ' ' + t;
+      }
+      if (idx + 1 < partesEsp.length && t && /[A-Za-z\u00c1\u00c9\u00cd\u00d3\u00da\u00e1\u00e9\u00ed\u00f3\u00fa\u00d1\u00f10-9\)\]]$/.test(t)) {
+        t = t + ' ';
+      }
+      partesEsp[idx] = t;
+    }
+    return partesEsp.join('').replace(/[ \t]{2,}/g, ' ').trim();
+  };
+
+  function limpiarNodoDOM(root) {
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const nodos = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      if (n.parentElement && ['SCRIPT', 'STYLE', 'TEXTAREA'].indexOf(n.parentElement.tagName) === -1) {
+        nodos.push(n);
+      }
+    }
+    nodos.forEach(function(tn) {
+      const orig = tn.nodeValue;
+      const nuevo = window.limpiarTextoMatematico(orig);
+      if (nuevo !== orig) tn.nodeValue = nuevo;
+    });
+    if (typeof window.renderMathInElement === 'function') {
+      window.renderMathInElement(root, {
+        delimiters: [
+          {left: '$$', right: '$$', display: true},
+          {left: '$', right: '$', display: false}
+        ],
+        throwOnError: false
+      });
+    }
+  }
+
+  function esNombreCompletoValido(val, cedula) {
+    const limpio = (val || '').trim().replace(/\s+/g, ' ');
+    if (!limpio) return false;
+    if (cedula && limpio === cedula.trim()) return false;
+    if (/\d/.test(limpio)) return false;
+    if (/^(none|null|undefined|sin nombre|n\/a)$/i.test(limpio)) return false;
+    if (!/^[A-Za-z\u00c1\u00c9\u00cd\u00d3\u00da\u00dc\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00d1\u00f1'\-\s]+$/.test(limpio)) return false;
+    const palabras = limpio.split(' ').filter(Boolean);
+    if (palabras.length < 2) return false;
+    const palabrasConLetras = palabras.filter(function(p) {
+      return /[A-Za-z\u00c1\u00c9\u00cd\u00d3\u00da\u00dc\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00d1\u00f1]{2,}/.test(p);
+    });
+    return palabrasConLetras.length >= 2;
+  }
+
+  function esValorBasuraAuto(val, cedula) {
+    const v = (val || '').trim();
+    if (!v) return true;
+    if (cedula && v === cedula.trim()) return true;
+    if (/^\d+$/.test(v)) return true;
+    if (/^(none|null|undefined|sin nombre|n\/a)$/i.test(v)) return true;
+    return false;
+  }
+
+  function buscarInputPorLabel(regex) {
+    const labels = document.querySelectorAll('label');
+    for (let i = 0; i < labels.length; i++) {
+      const lbl = labels[i];
+      if (regex.test(lbl.textContent || '')) {
+        const forId = lbl.getAttribute('for');
+        if (forId) {
+          const el = document.getElementById(forId);
+          if (el && el.tagName === 'INPUT') return el;
+        }
+        if (lbl.parentElement) {
+          const inp = lbl.parentElement.querySelector('input');
+          if (inp) return inp;
+        }
+      }
+    }
+    return null;
+  }
+
+  function obtenerClaveBloqueoEval() {
+    const pathKey = window.location.pathname.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const inpCed = buscarInputPorLabel(/c[e\u00e9]dula/i) || document.querySelector('input[name*="cedula" i], input[id*="cedula" i]');
+    const ced = inpCed && inpCed.value ? inpCed.value.trim() : 'anon';
+    return 'eval_concluida_' + pathKey + '_' + ced;
+  }
+
+  function bloquearSoloEvaluacion(motivo, notaTexto) {
+    const clave = obtenerClaveBloqueoEval();
+    const infoPrev = localStorage.getItem(clave);
+    let datos = { motivo: motivo || 'Evaluaci\u00f3n concluida.', nota: notaTexto || '' };
+    if (infoPrev) {
+      try {
+        const parsed = JSON.parse(infoPrev);
+        if (parsed && typeof parsed === 'object') {
+          if (!motivo && parsed.motivo) datos.motivo = parsed.motivo;
+          if (!notaTexto && parsed.nota) datos.nota = parsed.nota;
+        }
+      } catch (e) {}
+    }
+    localStorage.setItem(clave, JSON.stringify(datos));
+    window.__evaluacionConcluida = true;
+
+    const contEval = document.querySelector('#tab-evaluacion, #seccion-evaluacion, #evaluacion, [data-tab="evaluacion"], [id*="evaluacion"]');
+    if (!contEval) return;
+
+    const inputs = contEval.querySelectorAll('input, select, textarea, button');
+    inputs.forEach(function(el) {
+      el.disabled = true;
+      el.setAttribute('disabled', 'disabled');
+    });
+
+    if (!contEval.querySelector('.banner-eval-bloqueada')) {
+      const banner = document.createElement('div');
+      banner.className = 'banner-eval-bloqueada';
+      banner.innerHTML =
+        '<h3>Evaluaci\u00f3n Concluida y Bloqueada</h3>' +
+        '<p>' + datos.motivo + '</p>' +
+        (datos.nota ? '<p><strong>Calificaci\u00f3n registrada (sobre 10): ' + datos.nota + '</strong></p>' : '') +
+        '<p>Ya no puedes volver a rendir esta evaluaci\u00f3n, pero puedes seguir revisando libremente la Materia, Ejemplos, Tarea Guiada y Deber.</p>';
+      contEval.insertBefore(banner, contEval.firstChild);
+    }
+  }
+
+  function activarVigilanciaEvaluacion() {
+    if (window.__vigilanciaEvalInstalada) return;
+    window.__vigilanciaEvalInstalada = true;
+    let cierreEnCurso = false;
+
+    function evaluacionEstaActiva() {
+      if (window.__evaluacionConcluida) return false;
+      const contEval = document.querySelector('#tab-evaluacion, #seccion-evaluacion, #evaluacion, [data-tab="evaluacion"], [id*="evaluacion"]');
+      if (!contEval) return false;
+      return contEval.offsetParent !== null;
+    }
+
+    function calcularNotaParcialSobre10(contEval) {
+      const radiosMarcados = contEval.querySelectorAll('input[type="radio"]:checked');
+      if (!radiosMarcados.length) return '0.00 / 10 (0 preguntas respondidas)';
+      let aciertos = 0;
+      let detectables = 0;
+      radiosMarcados.forEach(function(r) {
+        const val = (r.value || '').trim();
+        const corr = r.getAttribute('data-correcta') || (r.closest('[data-correcta]') ? r.closest('[data-correcta]').getAttribute('data-correcta') : null);
+        if (corr !== null) {
+          detectables++;
+          if (val === String(corr).trim() || r.getAttribute('data-es-correcta') === 'true') aciertos++;
+        }
+      });
+      if (detectables > 0) {
+        const pts = (aciertos * 0.5).toFixed(2);
+        return pts + ' / 10 (' + aciertos + ' aciertos de ' + radiosMarcados.length + ' respondidas)';
+      }
+      return radiosMarcados.length + ' de 20 preguntas respondidas (0.5 pts c/u)';
+    }
+
+    function dispararCierrePorInfraccion(razon) {
+      if (cierreEnCurso || !evaluacionEstaActiva()) return;
+      cierreEnCurso = true;
+      const contEval = document.querySelector('#tab-evaluacion, #seccion-evaluacion, #evaluacion, [data-tab="evaluacion"], [id*="evaluacion"]');
+      const resumenNota = contEval ? calcularNotaParcialSobre10(contEval) : '';
+      const msg = 'Examen cerrado autom\u00e1ticamente por actividad no permitida (' + razon + '). Se calific\u00f3 hasta donde llegaste.';
+
+      bloquearSoloEvaluacion(msg, resumenNota);
+
+      const form = contEval ? (contEval.querySelector('form') || contEval.closest('form')) : null;
+      if (form) {
+        let hiddenFlag = form.querySelector('input[name="cerrado_por_infraccion"]');
+        if (!hiddenFlag) {
+          hiddenFlag = document.createElement('input');
+          hiddenFlag.type = 'hidden';
+          hiddenFlag.name = 'cerrado_por_infraccion';
+          form.appendChild(hiddenFlag);
+        }
+        hiddenFlag.value = razon;
+        try {
+          const fd = new FormData(form);
+          fetch(form.action || window.location.href, {
+            method: (form.method || 'POST').toUpperCase(),
+            body: fd,
+            credentials: 'same-origin'
+          }).catch(function() {});
+        } catch (e) {}
+      }
+      alert(msg + (resumenNota ? '\nResultado: ' + resumenNota : ''));
+    }
+
+    document.addEventListener('visibilitychange', function() {
+      if (document.hidden && evaluacionEstaActiva()) {
+        dispararCierrePorInfraccion('cambio de pesta\u00f1a o minimizaci\u00f3n');
+      }
+    });
+
+    window.addEventListener('blur', function() {
+      setTimeout(function() {
+        if (!document.hasFocus() && evaluacionEstaActiva()) {
+          dispararCierrePorInfraccion('salida de la ventana del examen');
+        }
+      }, 200);
+    });
+
+    ['copy', 'cut', 'contextmenu'].forEach(function(ev) {
+      document.addEventListener(ev, function(e) {
+        if (evaluacionEstaActiva()) {
+          e.preventDefault();
+          dispararCierrePorInfraccion('intento de copiar o men\u00fa contextual');
+        }
+      }, true);
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (!evaluacionEstaActiva()) return;
+      const key = (e.key || '').toLowerCase();
+      if (
+        e.key === 'F12' ||
+        e.key === 'PrintScreen' ||
+        ((e.ctrlKey || e.metaKey) && (key === 'c' || key === 'u' || key === 's' || key === 'p')) ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && (key === 'i' || key === 'j' || key === 'c'))
+      ) {
+        e.preventDefault();
+        dispararCierrePorInfraccion('atajo de teclado prohibido durante el examen');
+      }
+    }, true);
+  }
+
+  function configurarCampoApellidosNombres() {
+    let inputCedula = buscarInputPorLabel(/c[e\u00e9]dula/i);
+    if (!inputCedula) {
+      inputCedula = document.querySelector('input[name*="cedula" i], input[id*="cedula" i]');
+    }
+
+    let inputNombre = buscarInputPorLabel(/apellidos|nombres/i);
+    if (!inputNombre) {
+      const cands = document.querySelectorAll('input[name*="apellido" i], input[name*="nombre" i], input[id*="apellido" i], input[id*="nombre" i]');
+      for (let i = 0; i < cands.length; i++) {
+        const sig = ((cands[i].name || '') + ' ' + (cands[i].id || '')).toLowerCase();
+        if (!/cedula|asignatura|curso|paralelo|especialidad|figura|modulo/.test(sig)) {
+          inputNombre = cands[i];
+          break;
+        }
+      }
+    }
+    if (!inputNombre) return;
+
+    function habilitarYLimpiar() {
+      const ced = inputCedula ? (inputCedula.value || '').trim() : '';
+      inputNombre.removeAttribute('readonly');
+      inputNombre.removeAttribute('disabled');
+      inputNombre.readOnly = false;
+      inputNombre.disabled = false;
+      inputNombre.required = true;
+      inputNombre.classList.add('nombre-editable-activo');
+      inputNombre.placeholder = 'OBLIGATORIO: Apellidos y Nombres (Ej: P\u00e9rez L\u00f3pez Juan Carlos)';
+
+      if (inputNombre.parentElement && !inputNombre.parentElement.querySelector('.ayuda-apellidos-nombres')) {
+        const nota = document.createElement('small');
+        nota.className = 'ayuda-apellidos-nombres';
+        nota.textContent = '* Obligatorio escribir primero tus APELLIDOS y luego tus NOMBRES.';
+        inputNombre.parentElement.appendChild(nota);
+      }
+
+      if (!esNombreCompletoValido(inputNombre.value, ced)) {
+        const guardado = ced ? localStorage.getItem('est_nombre_real_' + ced) : '';
+        if (guardado && esNombreCompletoValido(guardado, ced)) {
+          inputNombre.value = guardado;
+        } else if (esValorBasuraAuto(inputNombre.value, ced)) {
+          inputNombre.value = '';
+        }
+      }
+    }
+
+    habilitarYLimpiar();
+
+    const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    if (desc && desc.set && !inputNombre._protegidoNombre) {
+      inputNombre._protegidoNombre = true;
+      Object.defineProperty(inputNombre, 'value', {
+        get: function() { return desc.get.call(this); },
+        set: function(nuevoVal) {
+          const ced = inputCedula ? (inputCedula.value || '').trim() : '';
+          const strVal = String(nuevoVal || '');
+          if (esValorBasuraAuto(strVal, ced)) {
+            const guardado = ced ? localStorage.getItem('est_nombre_real_' + ced) : '';
+            desc.set.call(this, (guardado && esNombreCompletoValido(guardado, ced)) ? guardado : '');
+          } else {
+            desc.set.call(this, strVal);
+          }
+          this.readOnly = false;
+          this.disabled = false;
+          this.removeAttribute('readonly');
+          this.removeAttribute('disabled');
+        }
+      });
+    }
+
+    inputNombre.addEventListener('input', function() {
+      const ced = inputCedula ? (inputCedula.value || '').trim() : '';
+      const val = (inputNombre.value || '').trim().replace(/\s+/g, ' ');
+      if (esNombreCompletoValido(val, ced)) {
+        inputNombre.classList.remove('nombre-incompleto-alerta');
+        if (ced) localStorage.setItem('est_nombre_real_' + ced, val);
+      }
+    });
+
+    if (inputCedula) {
+      ['change', 'blur', 'input'].forEach(function(ev) {
+        inputCedula.addEventListener(ev, function() {
+          setTimeout(function() {
+            habilitarYLimpiar();
+            if (localStorage.getItem(obtenerClaveBloqueoEval())) {
+              bloquearSoloEvaluacion();
+            }
+          }, 150);
+        });
+      });
+    }
+
+    function validarAntesDeEnviar(e) {
+      if (inputNombre.offsetParent === null) return true;
+      const ced = inputCedula ? (inputCedula.value || '').trim() : '';
+      const val = (inputNombre.value || '').trim().replace(/\s+/g, ' ');
+      if (!esNombreCompletoValido(val, ced)) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        inputNombre.classList.add('nombre-incompleto-alerta');
+        alert('Por favor, escribe OBLIGATORIAMENTE primero tus APELLIDOS y luego tus NOMBRES completos (por ejemplo: P\u00e9rez Garc\u00eda Juan Carlos).');
+        inputNombre.focus();
+        return false;
+      }
+      inputNombre.value = val;
+      if (ced) localStorage.setItem('est_nombre_real_' + ced, val);
+      return true;
+    }
+
+    const form = inputNombre.closest('form');
+    if (form && !form._validacionNombreActiva) {
+      form._validacionNombreActiva = true;
+      form.addEventListener('submit', function(e) {
+        if (!validarAntesDeEnviar(e)) return;
+        const contEval = document.querySelector('#tab-evaluacion, #seccion-evaluacion, #evaluacion, [data-tab="evaluacion"], [id*="evaluacion"]');
+        if (contEval && (contEval.contains(form) || form === contEval.querySelector('form'))) {
+          bloquearSoloEvaluacion('Ya entregaste esta evaluaci\u00f3n.');
+        }
+      }, true);
+    }
+
+    if (!document._validacionBotonNombreActiva) {
+      document._validacionBotonNombreActiva = true;
+      document.addEventListener('click', function(e) {
+        const btn = e.target && e.target.closest ? e.target.closest('button, input[type="submit"]') : null;
+        if (!btn) return;
+        const txtBtn = (btn.textContent || btn.value || '').trim();
+        if (/^(enviar|finalizar|entregar|guardar\s+y\s+enviar)/i.test(txtBtn) || btn.type === 'submit') {
+          if (!validarAntesDeEnviar(e)) return;
+          const contEval = document.querySelector('#tab-evaluacion, #seccion-evaluacion, #evaluacion, [data-tab="evaluacion"], [id*="evaluacion"]');
+          if (contEval && contEval.contains(btn)) {
+            setTimeout(function() {
+              bloquearSoloEvaluacion('Ya entregaste esta evaluaci\u00f3n.');
+            }, 300);
+          }
+        }
+      }, true);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    limpiarNodoDOM(document.body);
+    configurarCampoApellidosNombres();
+    activarVigilanciaEvaluacion();
+    if (localStorage.getItem(obtenerClaveBloqueoEval())) {
+      bloquearSoloEvaluacion();
+    }
+    let timer = null;
+    const obs = new MutationObserver(function() {
+      clearTimeout(timer);
+      timer = setTimeout(function() {
+        obs.disconnect();
+        limpiarNodoDOM(document.body);
+        configurarCampoApellidosNombres();
+        if (localStorage.getItem(obtenerClaveBloqueoEval())) {
+          bloquearSoloEvaluacion();
+        }
+        obs.observe(document.body, {childList: true, subtree: true});
+      }, 80);
+    });
+    obs.observe(document.body, {childList: true, subtree: true});
+  });
+})();
+</script>
+<!-- FIN PARCHE TIPOGRAFIA KATEX -->
+
+<!-- perf-opt-body -->
+<script>
+(function(){
+  if (window.__perfOptInit) return;
+  window.__perfOptInit = true;
+  if (typeof window.filtrarEstudiantesTabla === 'function') {
+    var origFilter = window.filtrarEstudiantesTabla;
+    var timer = null;
+    window.filtrarEstudiantesTabla = function() {
+      var ctx = this, args = arguments;
+      clearTimeout(timer);
+      timer = setTimeout(function() { origFilter.apply(ctx, args); }, 160);
+    };
+  }
+  document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('input[type="text"], input[type="search"], input:not([type])').forEach(function(el) {
+      el.setAttribute('autocorrect', 'off');
+      el.setAttribute('spellcheck', 'false');
+    });
+  });
+})();
+</script>
+</body>
+</html>

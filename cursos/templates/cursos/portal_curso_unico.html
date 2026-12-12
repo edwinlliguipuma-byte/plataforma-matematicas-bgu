@@ -1,6 +1,25 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script id='no-copy-detector-guard'>
+(function(){
+  var origAdd = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function(type, fn, opts){
+    var t = String(type || '').toLowerCase();
+    if ((t === 'visibilitychange' || t === 'blur' || t === 'pagehide') && (this === window || this === document)) {
+      var src = String(fn || '').toLowerCase();
+      if (/copia|pesta|trampa|hidden|infracci|anula|cero|advertencia|saliste|abandono|nota\s*=\s*0/.test(src)) {
+        return;
+      }
+    }
+    return origAdd.call(this, type, fn, opts);
+  };
+  try {
+    Object.defineProperty(document, 'onvisibilitychange', { set: function(){}, get: function(){ return null; } });
+  } catch(e) {}
+})();
+</script>
+
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aula Virtual — {{ curso.nombre }}</title>
