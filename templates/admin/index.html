@@ -8,9 +8,12 @@
   .exec-hero { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #fff; border-radius: 18px; padding: 26px 30px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18); margin-bottom: 24px; }
   .exec-hero-tag { display: inline-block; background: rgba(255,255,255,0.14); color: #bfdbfe; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; margin-bottom: 8px; }
   .exec-hero h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; color: #ffffff !important; }
-  .exec-hero p { margin: 0; color: #cbd5e1; font-size: 14px; max-width: 620px; }
-  .btn-barrido { background: #ffffff; color: #0f172a; border: none; border-radius: 12px; padding: 13px 20px; font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; box-shadow: 0 6px 16px rgba(0,0,0,0.2); transition: transform 0.18s ease, background 0.18s ease; }
+  .exec-hero p { margin: 0; color: #cbd5e1; font-size: 14px; max-width: 600px; }
+  .hero-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn-barrido { background: #ffffff; color: #0f172a; border: none; border-radius: 12px; padding: 13px 18px; font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 6px 16px rgba(0,0,0,0.2); transition: transform 0.18s ease, background 0.18s ease; }
   .btn-barrido:hover { transform: translateY(-2px); background: #f1f5f9; }
+  .btn-est-view { background: rgba(255,255,255,0.14); color: #ffffff !important; border: 1px solid rgba(255,255,255,0.28); border-radius: 12px; padding: 13px 16px; font-size: 13px; font-weight: 700; text-decoration: none !important; display: inline-flex; align-items: center; gap: 8px; transition: background 0.18s ease; }
+  .btn-est-view:hover { background: rgba(255,255,255,0.24); }
   .sec-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: #64748b; margin: 0 0 14px 4px; display: flex; align-items: center; gap: 8px; }
   .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; }
   .doc-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; position: relative; overflow: hidden; }
@@ -26,7 +29,6 @@
   .btn-open:hover { background: #1e3a8a; }
   .btn-add { background: #f1f5f9; color: #0f172a !important; text-decoration: none !important; padding: 10px 13px; border-radius: 10px; font-size: 13px; font-weight: 700; border: 1px solid #e2e8f0; transition: background 0.15s ease; }
   .btn-add:hover { background: #e2e8f0; }
-  /* Barrido Lateral Deslizable (Drawer) */
   .drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 9998; }
   .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
   .drawer-panel { position: fixed; top: 0; right: 0; width: 390px; max-width: 92vw; height: 100vh; background: #ffffff; box-shadow: -12px 0 36px rgba(15, 23, 42, 0.25); transform: translateX(102%); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); z-index: 9999; display: flex; flex-direction: column; }
@@ -52,9 +54,12 @@
     <div>
       <span class="exec-hero-tag">&#127891; U.E.T. &ldquo;Dr. Enrique Noboa&rdquo; &bull; Matem&aacute;tica BGU</span>
       <h1>Panel de Control Docente</h1>
-      <p>Accesos directos a tus 10 paralelos, m&oacute;dulos interactivos, cuaderno de sellos y estudiantes. Las opciones t&eacute;cnicas est&aacute;n organizadas en el barrido lateral.</p>
+      <p>Accesos directos a tus 10 paralelos, m&oacute;dulos interactivos, cuaderno de sellos y estudiantes. Las opciones t&eacute;cnicas est&aacute;n en el barrido lateral.</p>
     </div>
-    <button type="button" class="btn-barrido" id="openDrawerBtn">&#9776; Opciones Avanzadas y Tablas</button>
+    <div class="hero-btns">
+      <a href="/estudiante/" target="_blank" class="btn-est-view">&#128104;&#8205;&#127891; Vista Estudiante</a>
+      <button type="button" class="btn-barrido" id="openDrawerBtn">&#9776; Opciones Avanzadas</button>
+    </div>
   </div>
   <div class="sec-title">&#9889; Herramientas de Uso Diario</div>
   <div class="cards-grid" id="primaryGrid">

@@ -1,8 +1,11 @@
+from cursos import views as _cursos_views
 from django.contrib import admin
 from django.urls import path, include
 from django.views.generic import RedirectView
 
 urlpatterns = [
+    path('estudiante/', _cursos_views.portal_estudiante, name='portal_estudiante_directo'),
+    path('', RedirectView.as_view(url='/admin/', permanent=False), name='home_docente_root'),
     # Redirige la página principal raíz (http://127.0.0.1:8000/) directamente al panel de administración
     path('', RedirectView.as_view(url='/admin/', permanent=False)),
     

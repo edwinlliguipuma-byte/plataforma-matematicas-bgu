@@ -1249,6 +1249,9 @@ def portal_estudiante(request):
         except EstudiantePerfil.DoesNotExist:
             error = "La cédula ingresada no está registrada en la plataforma."
 
+    if estudiante and getattr(estudiante, 'curso_id', None):
+        from django.shortcuts import redirect
+        return redirect(f'/curso/{estudiante.curso_id}/portal/?cedula={estudiante.cedula}')
     return render(request, 'cursos/portal_estudiante.html', _filtrar_contexto_portal_nee(dict({
         'podio_top5': list(EstudiantePerfil.objects.filter(curso=estudiante.curso, retirado=False).exclude(cedula='0912457215').exclude(apellidos_nombres__icontains='PRUEBA DOCENTE').order_by('-xp_total', 'apellidos_nombres')[:5]) if 'estudiante' in locals() and estudiante and getattr(estudiante, 'curso', None) else [],
         'error': error,
