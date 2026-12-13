@@ -1724,11 +1724,16 @@ def _calcular_7_insumos_portal(estudiante, curso):
         t_fields = [f.name for f in Tarea._meta.get_fields()]
         t_qs = Tarea.objects.filter(curso=curso) if "curso" in t_fields and curso else Tarea.objects.all()
         for t in t_qs:
+            is_pub = True
+            if hasattr(t, "enviado") and not getattr(t, "enviado", False):
+                is_pub = False
             if hasattr(t, "habilitada") and not getattr(t, "habilitada", True):
-                continue
+                is_pub = False
             tipo = str(getattr(t, "tipo_tarea", "") or "").strip().upper()
             tit = str(getattr(t, "titulo", "") or "").strip().upper()
             ent = EntregaTarea.objects.filter(tarea=t, estudiante=estudiante).first()
+            if not is_pub and ent is None:
+                continue
             nota_t = None
             if ent is not None:
                 nota_t = _num(ent, ("nota_calculada", "nota", "calificacion", "puntaje"))
@@ -1947,17 +1952,33 @@ def _enriquecer_portal_pro(curso, estudiante, tareas_items, modulos_items, prom_
         pass
     atrasados = 0
     for it in (tareas_items or []):
-        info = _analizar_plazo_item_portal(t_map.get(it.get("id")))
-        it.update(info)
-        if info["esta_atrasado"] and it.get("estado") != "done":
-            atrasados += 1
+        if it.get("estado") == "locked":
+            it.update({
+                "plazo_texto": "\U0001f512 Actividad restringida (a\u00fan no habilitada por el docente)",
+                "regla_texto": "\U0001f4cc Cuando se habilite, entregas fuera de fecha se califican sobre 7.00",
+                "plazo_nivel": "neutral",
+                "esta_atrasado": False,
+            })
+        else:
+            info = _analizar_plazo_item_portal(t_map.get(it.get("id")))
+            it.update(info)
+            if info["esta_atrasado"] and it.get("estado") != "done":
+                atrasados += 1
     for md in (modulos_items or []):
-        m_obj = m_id_map.get(md.get("id")) or m_tit_map.get(str(md.get("titulo", "")).strip())
-        ev_obj = ev_map.get(getattr(m_obj, "evaluacion_vinculada_id", None)) if m_obj else None
-        info = _analizar_plazo_item_portal(m_obj, ev_obj)
-        md.update(info)
-        if info["esta_atrasado"] and md.get("estado") != "done":
-            atrasados += 1
+        if md.get("estado") == "locked":
+            md.update({
+                "plazo_texto": "\U0001f512 M\u00f3dulo restringido (a\u00fan no habilitado por el docente)",
+                "regla_texto": "\U0001f4cc Cuando se habilite, entregas fuera de fecha se califican sobre 7.00",
+                "plazo_nivel": "neutral",
+                "esta_atrasado": False,
+            })
+        else:
+            m_obj = m_id_map.get(md.get("id")) or m_tit_map.get(str(md.get("titulo", "")).strip())
+            ev_obj = ev_map.get(getattr(m_obj, "evaluacion_vinculada_id", None)) if m_obj else None
+            info = _analizar_plazo_item_portal(m_obj, ev_obj)
+            md.update(info)
+            if info["esta_atrasado"] and md.get("estado") != "done":
+                atrasados += 1
     try:
         p_val = float(str(prom_str).replace(",", "."))
     except Exception:

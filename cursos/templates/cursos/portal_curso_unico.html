@@ -212,7 +212,8 @@
             <span class="c-type">{{ item.tipo_label }}</span>
           </div>
           <h3>{{ item.titulo }}</h3>
-          <div class="c-meta">Meta del trimestre: <strong>{{ item.sellos_esperados }} sellos/firmas</strong>{% if item.fecha_limite %}<br>Fecha límite: {{ item.fecha_limite|date:"d/m/Y H:i" }}{% endif %}</div>
+          <div class="c-meta">Meta del trimestre: <strong>{{ item.sellos_esperados }} sellos/firmas</strong> &bull; <strong>MATEM&Aacute;TICA</strong></div>
+<div class="plazo-box {{ item.plazo_nivel|default:'neutral' }}"><span class="plazo-main">{{ item.plazo_texto }}</span><span class="plazo-rule">{{ item.regla_texto }}</span></div>
           {% if estudiante and item.estado != 'locked' %}
           <div class="score-panel">
             <div class="score-row"><span>Sellos: {{ item.sellos_actuales }} / {{ item.sellos_esperados }}</span><span>Nota: {{ item.nota_actual }} / 10</span></div>
