@@ -641,3 +641,79 @@ def _acc_hm_all(m, r, q):
     _msg_p.success(r, f'\U0001f7e2 Habilitado en TODOS los cursos ({n} registros).')
 _acc_hm_all.short_description = '\U0001f7e2 Habilitar en TODOS los 10 cursos (mismo t\u00edtulo)'
 ModuloInteractivoAdmin.actions = list(getattr(ModuloInteractivoAdmin, 'actions', None) or []) + [_acc_bm_all, _acc_hm_all]
+# === PORTAL_LOCK_TOGGLE_ADMIN_V1 ===
+def _render_badge_toggle_portal(url, activo):
+    from django.utils.html import format_html
+    if activo:
+        return format_html(
+            '<a href="{}" title="Clic para bloquear con candado (Proximamente)" '
+            'style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:5px 11px;'
+            'border-radius:10px;background:#dcfce7;border:1.5px solid #16a34a;color:#14532d;'
+            'font-weight:800;font-size:11.5px;text-decoration:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.08);">'
+            '<span>&#128994; HABILITADO</span>'
+            '<span style="font-size:9.5px;font-weight:600;color:#15803d;">Clic para poner candado</span>'
+            '</a>',
+            url,
+        )
+    return format_html(
+        '<a href="{}" title="Clic para habilitar ahora en el portal del estudiante" '
+        'style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:5px 11px;'
+        'border-radius:10px;background:#fef3c7;border:1.5px solid #d97706;color:#78350f;'
+        'font-weight:800;font-size:11.5px;text-decoration:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.08);">'
+        '<span>&#128274; CON CANDADO</span>'
+        '<span style="font-size:9.5px;font-weight:600;color:#b45309;">Proximamente &bull; Clic activar</span>'
+        '</a>',
+        url,
+    )
+def _instalar_toggle_portal_admin(admin_cls, model_cls, field_name, url_name, label_tipo):
+    from django.urls import path, reverse
+    from django.shortcuts import get_object_or_404, redirect
+    from django.contrib import messages
+    from django.http import HttpResponseForbidden
+    orig_get_urls = admin_cls.get_urls
+    def get_urls_custom(self):
+        def toggle_view(request, obj_id):
+            if not (request.user.is_active and request.user.is_staff):
+                return HttpResponseForbidden("Acceso restringido")
+            obj = get_object_or_404(model_cls, pk=obj_id)
+            nuevo = not bool(getattr(obj, field_name, False))
+            setattr(obj, field_name, nuevo)
+            upd = [field_name]
+            if field_name == "habilitado" and hasattr(obj, "enviado"):
+                obj.enviado = nuevo
+                upd.append("enviado")
+            obj.save(update_fields=upd)
+            tit = getattr(obj, "titulo", str(obj))
+            cur = getattr(obj, "curso", "")
+            if nuevo:
+                messages.success(request, f"\U0001f7e2 {label_tipo} '{tit}' ({cur}) HABILITADO en el portal del estudiante.")
+            else:
+                messages.warning(request, f"\U0001f512 {label_tipo} '{tit}' ({cur}) puesto CON CANDADO (Proximamente).")
+            ref = request.META.get("HTTP_REFERER")
+            if ref and "/toggle-portal/" not in ref:
+                return redirect(ref)
+            return redirect(reverse(f"admin:{model_cls._meta.app_label}_{model_cls._meta.model_name}_changelist"))
+        custom = [
+            path("<int:obj_id>/toggle-portal/", self.admin_site.admin_view(toggle_view), name=url_name),
+        ]
+        return custom + orig_get_urls(self)
+    def estado_portal_btn(self, obj):
+        url = reverse(f"admin:{url_name}", args=[obj.pk])
+        return _render_badge_toggle_portal(url, bool(getattr(obj, field_name, False)))
+    estado_portal_btn.short_description = "ESTADO EN PORTAL (1 CLIC)"
+    admin_cls.get_urls = get_urls_custom
+    admin_cls.estado_portal_btn = estado_portal_btn
+    ld = [c for c in getattr(admin_cls, "list_display", ()) if c not in (field_name, "estado_portal_btn")]
+    if field_name == "habilitado" and "enviado" in ld:
+        ld = [c for c in ld if c != "enviado"]
+    pos = 1 if len(ld) >= 1 else 0
+    ld.insert(pos, "estado_portal_btn")
+    admin_cls.list_display = tuple(ld)
+    le = [c for c in getattr(admin_cls, "list_editable", ()) if c in ld]
+    admin_cls.list_editable = tuple(le)
+    lf = list(getattr(admin_cls, "list_filter", ()) or ())
+    if field_name not in lf:
+        lf.insert(0, field_name)
+    admin_cls.list_filter = tuple(lf)
+_instalar_toggle_portal_admin(TareaAdmin, Tarea, "enviado", "cursos_tarea_toggle_portal", "Tarea / Cuaderno")
+_instalar_toggle_portal_admin(ModuloInteractivoAdmin, ModuloInteractivo, "habilitado", "cursos_modulointegrativo_toggle_portal", "Modulo Interactivo")
