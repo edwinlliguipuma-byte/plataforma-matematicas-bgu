@@ -1866,12 +1866,31 @@ def _analizar_plazo_item_portal(obj, ev_obj=None):
             continue
         for fn in ("fecha_limite", "fecha_entrega", "fecha_cierre", "plazo_entrega", "fecha_fin", "fecha_vencimiento", "limite_entrega", "fecha_maxima"):
             val = getattr(src, fn, None)
-            if val is not None:
+            if val not in (None, ""):
                 dt_lim = val
                 break
         if dt_lim is not None:
             break
-    if dt_lim is None:
+    if isinstance(dt_lim, str):
+        s_dt = dt_lim.strip()
+        parsed_dt = None
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M", "%Y-%m-%d", "%d/%m/%Y %H:%M", "%d/%m/%Y"):
+            try:
+                parsed_dt = _dt.datetime.strptime(s_dt[:19], fmt)
+                if "%H" not in fmt:
+                    parsed_dt = parsed_dt.replace(hour=23, minute=59)
+                break
+            except Exception:
+                pass
+        if parsed_dt is None:
+            return {
+                "plazo_texto": f"\U0001f4c5 Plazo: {s_dt}",
+                "regla_texto": "\u2139\ufe0f Entregas fuera de fecha se califican sobre 7.00",
+                "plazo_nivel": "neutral",
+                "esta_atrasado": False,
+            }
+        dt_lim = parsed_dt
+    if not isinstance(dt_lim, (_dt.date, _dt.datetime)):
         return {
             "plazo_texto": "\U0001f4c5 Plazo activo en plataforma (seg\u00fan cronograma)",
             "regla_texto": "\u2139\ufe0f Entregas fuera de fecha se califican sobre 7.00",
@@ -1913,6 +1932,7 @@ def _analizar_plazo_item_portal(obj, ev_obj=None):
         "esta_atrasado": False,
     }
 def _enriquecer_portal_pro(curso, estudiante, tareas_items, modulos_items, prom_str):
+    from .models import Tarea, ModuloInteractivo
     t_map = {t.id: t for t in Tarea.objects.filter(curso=curso)}
     m_list = list(ModuloInteractivo.objects.filter(curso=curso))
     m_id_map = {m.id: m for m in m_list}
@@ -2000,4 +2020,5 @@ def portal_curso_unico(request, curso_id):
         if cedula and estudiante: u_m = f'{u_m}?cedula={estudiante.cedula}'
         modulos_items.append({'id': m.id, 'titulo': m.titulo, 'asignatura': getattr(m, 'asignatura', 'Matemática'), 'tiempo_minutos': getattr(m, 'tiempo_minutos', 30), 'fecha_limite': getattr(m, 'fecha_limite', None), 'estado': est_m, 'ya_evaluado': ya_ev, 'nota_obtenida': n_obt, 'etiqueta_estado': etq_m, 'url': u_m})
     insumos_7, promedio_general_7, nivel_general_7 = _calcular_7_insumos_portal(estudiante, curso)
+    motivacion_portal, total_atrasados_portal = _enriquecer_portal_pro(curso, estudiante, tareas_items, modulos_items, promedio_general_7)
     return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas_items, 'modulos_items': modulos_items, 'total_completados': tc, 'total_disponibles': td, 'insumos_7': insumos_7, 'promedio_general_7': promedio_general_7, 'nivel_general_7': nivel_general_7, 'motivacion_portal': motivacion_portal, 'total_atrasados_portal': total_atrasados_portal})
