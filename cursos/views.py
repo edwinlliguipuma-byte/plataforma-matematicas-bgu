@@ -2230,7 +2230,8 @@ def portal_curso_unico(request, curso_id):
             'tiene_entrega': tiene,
             'estado': estado,
             'etiqueta': etq,
-            'url_subir': reverse('subir_tarea', args=[t.id]) + (f'?cedula={cedula}' if cedula else ''),
+            'url': reverse('subir_tarea', args=[t.id]) + (f'?cedula={cedula}' if cedula else ''),
+        'url_subir': reverse('subir_tarea', args=[t.id]) + (f'?cedula={cedula}' if cedula else ''),
         })
     modulos_items = []
     for m in ModuloInteractivo.objects.filter(curso=curso).order_by('-habilitado', '-fecha_creacion'):
@@ -2260,7 +2261,8 @@ def portal_curso_unico(request, curso_id):
             'nota_obtenida': n_obt,
             'estado': est_m,
             'etiqueta': etq_m,
-            'url_abrir': reverse('ver_modulo_interactivo', args=[m.id]) + (f'?cedula={cedula}' if cedula else ''),
+            'url': reverse('ver_modulo_interactivo', args=[m.id]) + (f'?cedula={cedula}' if cedula else ''),
+        'url_abrir': reverse('ver_modulo_interactivo', args=[m.id]) + (f'?cedula={cedula}' if cedula else ''),
         })
     insumos_7, promedio_general_7, nivel_general_7 = _calcular_7_insumos_portal(estudiante, curso)
     motivacion_portal, total_atrasados_portal = _enriquecer_portal_pro(curso, estudiante, tareas_items, modulos_items, promedio_general_7)
