@@ -1793,7 +1793,7 @@ def _calcular_7_insumos_portal(estudiante, curso):
                 if rp_c.exists():
                     rp_qs = rp_c
             for rp in rp_qs:
-                vp = _num(rp, ("nota", "calificacion", "puntaje", "valor", "nota_obtenida"))
+                vp = _num(rp, ("nota_cuanti", "nota", "calificacion", "puntaje", "valor", "nota_obtenida"))
                 if vp is not None:
                     b_piz.append(vp)
     except Exception:
@@ -1834,7 +1834,7 @@ def _calcular_7_insumos_portal(estudiante, curso):
         ("2. Deberes", "&#128221;", b_deb, "act.", len(b_deb)),
         ("3. Talleres", "&#128736;", b_tal, "act.", len(b_tal)),
         ("4. Actuación", "&#128197;", b_asi, "clases", cnt_reg_asi),
-        ("5. Lección/Piz.", "&#129489;&#8205;&#127979;", b_piz, "reg.", len(b_piz)),
+        ("5. Lecc./Piz.", "&#129489;&#8205;&#127979;", b_piz, "reg.", len(b_piz)),
         ("6. EIS", "&#129513;", b_eis, "reg.", len(b_eis)),
         ("7. Evaluación", "&#128187;", b_eva, "eval.", len(b_eva)),
     ]
