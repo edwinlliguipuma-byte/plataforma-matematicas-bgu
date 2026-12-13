@@ -833,7 +833,13 @@ def api_guardar_nota_evaluacion(request):
         cedula = str(datos.get('cedula', '')).strip()
         evaluacion_id = datos.get('evaluacion_id')
         nota = float(str(datos.get('nota', 0)).replace(',', '.'))
-        nota = round(max(0.0, min(10.0, nota)), 2)
+        nota_orig_val = round(max(0.0, min(10.0, nota)), 2)
+        _mod_api = ModuloInteractivo.objects.filter(evaluacion_vinculada=evaluacion).first()
+        _acc_api = _estado_acceso_portal(_mod_api or evaluacion, evaluacion)
+        if not _acc_api["puede_entregar"]:
+            return _agregar_cors(JsonResponse({"ok": False, "error": f"Plazo cerrado el {_acc_api['fl_str']} (0.00). Solicita al docente habilitar sobre 7.00."}, status=403))
+        _es_rehab_api = (_acc_api["modo"] == "open_rehab7")
+        nota = min(7.0, nota_orig_val) if _es_rehab_api else nota_orig_val
 
         if not cedula or not evaluacion_id:
             return _agregar_cors(JsonResponse({'ok': False, 'error': 'Faltan datos del estudiante o módulo'}, status=400))
@@ -860,6 +866,12 @@ def api_guardar_nota_evaluacion(request):
         if ya_existe:
             ya_existe.nota_obtenida = round(float(nota), 2)
             update_cols = ['nota_obtenida']
+            if _es_rehab_api and hasattr(ya_existe, 'entregado_atrasado'):
+                ya_existe.entregado_atrasado = True
+                update_cols.append('entregado_atrasado')
+            if hasattr(ya_existe, 'nota_original'):
+                ya_existe.nota_original = nota_orig_val
+                update_cols.append('nota_original')
             if hasattr(ya_existe, 'fecha_registro'):
                 from django.utils import timezone
                 ya_existe.fecha_registro = timezone.now()
@@ -870,7 +882,8 @@ def api_guardar_nota_evaluacion(request):
                 evaluacion=evaluacion,
                 estudiante=estudiante,
                 nota_obtenida=nota,
-                nota_original=nota,
+                nota_original=nota_orig_val,
+                entregado_atrasado=_es_rehab_api,
             )
 
         return _agregar_cors(JsonResponse({
@@ -947,9 +960,8 @@ def buscar_estudiante_json(request, cedula):
 
 def subir_tarea(request, tarea_id):
     tarea = get_object_or_404(Tarea.objects.select_related('curso'), id=tarea_id)
-    if not getattr(tarea, 'enviado', True):
-        tarea.enviado = True
-        tarea.save(update_fields=['enviado'])
+    _acc_tarea = _estado_acceso_portal(tarea)
+    tarea.descripcion = _limpiar_tag_rehab7(getattr(tarea, 'descripcion', ''))
     tipo = (tarea.tipo_tarea or '').lower().strip()
     error = None
     cedula_inicial = (request.POST.get('cedula') or request.GET.get('cedula') or '').strip()
@@ -965,8 +977,12 @@ def subir_tarea(request, tarea_id):
         try:
             estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
 
-            if estudiante.curso_id != tarea.curso_id:
-                error = f"Esta actividad pertenece a {tarea.curso.nombre}, pero tu cédula está registrada en {estudiante.curso.nombre}."
+            if not _acc_tarea["publicado"]:
+                error = "\U0001f512 Esta actividad a\u00fan est\u00e1 restringida (Pr\u00f3ximamente) por el docente."
+            elif _acc_tarea["modo"] == "locked_expired":
+                error = f"\U0001f512 El plazo de entrega venci\u00f3 el {_acc_tarea['fl_str']} y se cerr\u00f3 autom\u00e1ticamente con 0.00. Solicita al docente habilitar entrega atrasada sobre 7.00."
+            elif estudiante.curso_id != tarea.curso_id:
+                error = f"Esta actividad pertenece a {tarea.curso.nombre}, pero tu c\u00e9dula est\u00e1 registrada en {estudiante.curso.nombre}."
             elif not archivos:
                 error = "Debes subir al menos una imagen o un archivo PDF de tu cuaderno."
             else:
@@ -1080,6 +1096,9 @@ def subir_tarea(request, tarea_id):
                         _s_atr_safe = _tot_atr_in
                         _resumen_ids = ', '.join(f"#{k} ({v['factor']:.1f}{(' ' + v['tag']) if v['tag'] else ''})" for k, v in sorted(_items_init.items()))
                         _obs_safe = f"Acumulado: {len(_items_init)}/{_esp_tot} | Ítems validados: {_resumen_ids} | {_obs_safe}"
+                if _acc_tarea["modo"] == "open_rehab7":
+                    _nota_safe = min(7.0, round(float(_nota_safe), 2))
+                    nota = min(7.0, round(float(nota), 2))
                 if _ent_existente is not None:
                     _ent_existente.archivo = archivo_principal
                     _ent_existente.archivos_adicionales = _json_save.dumps(_rutas_acum) if _rutas_acum else ''
@@ -1142,9 +1161,9 @@ def subir_tarea(request, tarea_id):
 
 def ver_evaluacion(request, evaluacion_id):
     evaluacion = get_object_or_404(Evaluacion.objects.select_related('curso'), id=evaluacion_id)
-    if not getattr(evaluacion, 'enviado', True):
-        evaluacion.enviado = True
-        evaluacion.save(update_fields=['enviado'])
+    _mod_vinc = ModuloInteractivo.objects.filter(evaluacion_vinculada=evaluacion).first()
+    _acc_ev = _estado_acceso_portal(_mod_vinc or evaluacion, evaluacion)
+    evaluacion.descripcion = _limpiar_tag_rehab7(getattr(evaluacion, 'descripcion', ''))
     enlaces = re.findall(r'https?://[^\s<>"]+', evaluacion.descripcion or '')
     error = None
     estudiante = None
@@ -1167,8 +1186,14 @@ def ver_evaluacion(request, evaluacion_id):
         except EstudiantePerfil.DoesNotExist:
             error = "La cédula ingresada no está registrada en el sistema. Verifica que no tenga espacios ni guiones."
 
+    if resultado_guardado is None and error is None:
+        if not _acc_ev["publicado"]:
+            error = "\U0001f512 Este m\u00f3dulo/evaluaci\u00f3n a\u00fan est\u00e1 restringido (Pr\u00f3ximamente) por el docente."
+        elif _acc_ev["modo"] == "locked_expired":
+            error = f"\U0001f512 El plazo venci\u00f3 el {_acc_ev['fl_str']} y se cerr\u00f3 autom\u00e1ticamente con 0.00. Solicita al docente habilitar sobre 7.00."
     return _render_modulo_safe(request, 'cursos/evaluacion.html', {
         'evaluacion': evaluacion,
+        'acceso_plazo': _acc_ev,
         'enlaces': enlaces,
         'error': error,
         'estudiante': estudiante,
@@ -1724,27 +1749,24 @@ def _calcular_7_insumos_portal(estudiante, curso):
         t_fields = [f.name for f in Tarea._meta.get_fields()]
         t_qs = Tarea.objects.filter(curso=curso) if "curso" in t_fields and curso else Tarea.objects.all()
         for t in t_qs:
-            is_pub = True
-            if hasattr(t, "enviado") and not getattr(t, "enviado", False):
-                is_pub = False
-            if hasattr(t, "habilitada") and not getattr(t, "habilitada", True):
-                is_pub = False
+            acc_t = _estado_acceso_portal(t)
             tipo = str(getattr(t, "tipo_tarea", "") or "").strip().upper()
             tit = str(getattr(t, "titulo", "") or "").strip().upper()
             ent = EntregaTarea.objects.filter(tarea=t, estudiante=estudiante).first()
-            if not is_pub and ent is None:
+            if not acc_t["publicado"] and ent is None:
                 continue
-            nota_t = None
             if ent is not None:
                 nota_t = _num(ent, ("nota_calculada", "nota", "calificacion", "puntaje"))
                 if nota_t is None:
-                    esp = float(getattr(t, "sellos_esperados", 0) or 0)
+                    esp = float(getattr(t, "total_sellos_esperados", 0) or 0)
                     sd = float(getattr(ent, "sellos_deberes", 0) or 0)
                     st = float(getattr(ent, "sellos_talleres", 0) or 0)
                     sa = float(getattr(ent, "sellos_atrasados", 0) or 0)
-                    so = float(getattr(ent, "sellos_obtenidos", 0) or getattr(ent, "sellos", 0) or 0)
+                    so = float(getattr(ent, "sellos_detectados", 0) or getattr(ent, "sellos_validados", 0) or 0)
                     pts = (sd + st) * 1.0 + sa * 0.8 if (sd + st + sa) > 0 else so
                     nota_t = min(10.0, round((pts / esp) * 10.0, 2)) if esp > 0 else 0.0
+                if acc_t["rehab7"]:
+                    nota_t = min(7.0, float(nota_t))
             else:
                 nota_t = 0.0
             if "EIS" in tipo or "EIS" in tit or "PROYECTO" in tipo:
@@ -1828,6 +1850,18 @@ def _calcular_7_insumos_portal(estudiante, curso):
         v_eval_m = manual_map["EVAL"]
         if v_eval_m > 0 and not b_eva:
             b_eva = [v_eval_m]
+        try:
+            ev_done_ids = set(ev_qs.values_list('evaluacion_id', flat=True))
+            for m_c in ModuloInteractivo.objects.filter(curso=curso):
+                ev_v = getattr(m_c, 'evaluacion_vinculada', None)
+                if ev_v is None or ev_v.id in ev_done_ids:
+                    continue
+                acc_m = _estado_acceso_portal(m_c, ev_v)
+                if acc_m['modo'] == 'locked_expired':
+                    b_eva.append(0.0)
+                    ev_done_ids.add(ev_v.id)
+        except Exception:
+            pass
     if "MATERIA" in manual_map and not b_mat:
         b_mat = [manual_map["MATERIA"]]
     if "DEBERES" in manual_map and not b_deb:
@@ -1862,6 +1896,104 @@ def _calcular_7_insumos_portal(estudiante, curso):
     niv_g = "ok" if prom >= 7.0 else ("warn" if prom >= 5.0 else "low") if activos else "sin-dato"
     return insumos, f"{prom:.2f}", niv_g
 
+# === AUTO_DEADLINE_LOCK_REHAB7_V1 ===
+_REHAB7_TAG = "<!--REHAB7-->"
+def _limpiar_tag_rehab7(txt):
+    return str(txt or "").replace(_REHAB7_TAG, "").strip()
+def _es_rehab7_obj(obj):
+    if obj is None:
+        return False
+    if _REHAB7_TAG in str(getattr(obj, "descripcion", "") or ""):
+        return True
+    ev = getattr(obj, "evaluacion_vinculada", None)
+    if ev is not None and _REHAB7_TAG in str(getattr(ev, "descripcion", "") or ""):
+        return True
+    return False
+def _set_rehab7_obj(obj, activar):
+    if obj is None:
+        return
+    if hasattr(obj, "descripcion"):
+        base = _limpiar_tag_rehab7(getattr(obj, "descripcion", ""))
+        obj.descripcion = (base + (" " + _REHAB7_TAG if activar else "")).strip()
+        try:
+            obj.save(update_fields=["descripcion"])
+        except Exception:
+            obj.save()
+    ev = getattr(obj, "evaluacion_vinculada", None)
+    if ev is not None and hasattr(ev, "descripcion"):
+        base_ev = _limpiar_tag_rehab7(getattr(ev, "descripcion", ""))
+        ev.descripcion = (base_ev + (" " + _REHAB7_TAG if activar else "")).strip()
+        try:
+            ev.save(update_fields=["descripcion"])
+        except Exception:
+            ev.save()
+def _parse_fl_portal(obj, ev_obj=None):
+    from datetime import datetime, time as dt_time
+    from django.utils import timezone
+    fl = getattr(obj, "fecha_limite", None)
+    if fl is None and ev_obj is not None:
+        fl = getattr(ev_obj, "fecha_limite", None)
+    if fl is None:
+        return None
+    if isinstance(fl, str):
+        s_fl = fl.strip()
+        parsed = None
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M", "%d/%m/%Y %H:%M", "%Y-%m-%d", "%d/%m/%Y"):
+            try:
+                parsed = datetime.strptime(s_fl[:19], fmt)
+                break
+            except Exception:
+                continue
+        if parsed is None:
+            return None
+        fl = parsed
+    if not isinstance(fl, datetime):
+        fl = datetime.combine(fl, dt_time(23, 59, 59))
+    if timezone.is_naive(fl):
+        fl = timezone.make_aware(fl, timezone.get_current_timezone())
+    return fl
+def _estado_acceso_portal(obj, ev_obj=None):
+    from django.utils import timezone
+    now = timezone.now()
+    pub = True
+    if obj is not None:
+        if hasattr(obj, "enviado") and not getattr(obj, "enviado", False):
+            pub = False
+        if hasattr(obj, "habilitado") and not getattr(obj, "habilitado", True):
+            pub = False
+    if ev_obj is not None and hasattr(ev_obj, "enviado") and not getattr(ev_obj, "enviado", False):
+        if obj is None:
+            pub = False
+    fl = _parse_fl_portal(obj, ev_obj)
+    vencida = bool(fl is not None and now > fl)
+    rehab7 = _es_rehab7_obj(obj) or _es_rehab7_obj(ev_obj)
+    fl_str = timezone.localtime(fl).strftime("%d/%m/%Y %H:%M") if fl is not None else "Sin fecha limite"
+    if not pub:
+        modo = "locked_unpublished"
+        puede = False
+        nota_max = 10.0
+    elif vencida and not rehab7:
+        modo = "locked_expired"
+        puede = False
+        nota_max = 0.0
+    elif vencida and rehab7:
+        modo = "open_rehab7"
+        puede = True
+        nota_max = 7.0
+    else:
+        modo = "open_ontime"
+        puede = True
+        nota_max = 10.0
+    return {
+        "publicado": pub,
+        "vencida": vencida,
+        "rehab7": rehab7,
+        "fl": fl,
+        "fl_str": fl_str,
+        "modo": modo,
+        "puede_entregar": puede,
+        "nota_maxima": nota_max,
+    }
 def _analizar_plazo_item_portal(obj, ev_obj=None):
     from django.utils import timezone
     import datetime as _dt
@@ -1952,32 +2084,81 @@ def _enriquecer_portal_pro(curso, estudiante, tareas_items, modulos_items, prom_
         pass
     atrasados = 0
     for it in (tareas_items or []):
-        if it.get("estado") == "locked":
+        t_obj = t_map.get(it.get("id"))
+        acc = _estado_acceso_portal(t_obj)
+        if it.get("estado") == "done":
+            it.update({
+                "plazo_texto": f"\u2705 Entregado (L\u00edmite: {acc['fl_str']})",
+                "regla_texto": "\U0001f4cc Calificado sobre 7.00 (entrega rehabilitada)" if acc["rehab7"] else "\u2705 Calificado sobre 10.00",
+                "plazo_nivel": "ok",
+                "esta_atrasado": False,
+            })
+        elif acc["modo"] == "locked_unpublished":
             it.update({
                 "plazo_texto": "\U0001f512 Actividad restringida (a\u00fan no habilitada por el docente)",
-                "regla_texto": "\U0001f4cc Cuando se habilite, entregas fuera de fecha se califican sobre 7.00",
+                "regla_texto": "\U0001f4cc Al vencer la fecha l\u00edmite se cierra con 0.00 (rehabilitaci\u00f3n sobre 7.00)",
                 "plazo_nivel": "neutral",
                 "esta_atrasado": False,
             })
+        elif acc["modo"] == "locked_expired":
+            it.update({
+                "plazo_texto": f"\u23f0 Plazo vencido ({acc['fl_str']}) \u2022 Nota autom\u00e1tica: 0.00",
+                "regla_texto": "\U0001f512 Cerrado con candado. Pide habilitaci\u00f3n al docente para hacer sobre 7.00",
+                "plazo_nivel": "danger",
+                "esta_atrasado": True,
+            })
+            atrasados += 1
+        elif acc["modo"] == "open_rehab7":
+            it.update({
+                "plazo_texto": f"\U0001f7e1 Rehabilitado por el docente (venci\u00f3 {acc['fl_str']})",
+                "regla_texto": "\U0001f4cc Entrega atrasada habilitada: calificaci\u00f3n m\u00e1xima sobre 7.00",
+                "plazo_nivel": "warn",
+                "esta_atrasado": True,
+            })
+            atrasados += 1
         else:
-            info = _analizar_plazo_item_portal(t_map.get(it.get("id")))
+            info = _analizar_plazo_item_portal(t_obj)
             it.update(info)
-            if info["esta_atrasado"] and it.get("estado") != "done":
+            if info["esta_atrasado"]:
                 atrasados += 1
     for md in (modulos_items or []):
-        if md.get("estado") == "locked":
+        m_obj = m_id_map.get(md.get("id")) or m_tit_map.get(str(md.get("titulo", "")).strip())
+        ev_obj = ev_map.get(getattr(m_obj, "evaluacion_vinculada_id", None)) if m_obj else None
+        acc = _estado_acceso_portal(m_obj, ev_obj)
+        if md.get("estado") == "done":
+            md.update({
+                "plazo_texto": f"\u2705 Evaluado (L\u00edmite: {acc['fl_str']})",
+                "regla_texto": "\U0001f4cc Calificado sobre 7.00 (rehabilitado)" if acc["rehab7"] else "\u2705 Calificado sobre 10.00",
+                "plazo_nivel": "ok",
+                "esta_atrasado": False,
+            })
+        elif acc["modo"] == "locked_unpublished":
             md.update({
                 "plazo_texto": "\U0001f512 M\u00f3dulo restringido (a\u00fan no habilitado por el docente)",
-                "regla_texto": "\U0001f4cc Cuando se habilite, entregas fuera de fecha se califican sobre 7.00",
+                "regla_texto": "\U0001f4cc Al vencer la fecha l\u00edmite se cierra con 0.00 (rehabilitaci\u00f3n sobre 7.00)",
                 "plazo_nivel": "neutral",
                 "esta_atrasado": False,
             })
+        elif acc["modo"] == "locked_expired":
+            md.update({
+                "plazo_texto": f"\u23f0 Plazo vencido ({acc['fl_str']}) \u2022 Nota autom\u00e1tica: 0.00",
+                "regla_texto": "\U0001f512 Cerrado con candado. Pide habilitaci\u00f3n al docente para hacer sobre 7.00",
+                "plazo_nivel": "danger",
+                "esta_atrasado": True,
+            })
+            atrasados += 1
+        elif acc["modo"] == "open_rehab7":
+            md.update({
+                "plazo_texto": f"\U0001f7e1 Rehabilitado por el docente (venci\u00f3 {acc['fl_str']})",
+                "regla_texto": "\U0001f4cc Entrega atrasada habilitada: calificaci\u00f3n m\u00e1xima sobre 7.00",
+                "plazo_nivel": "warn",
+                "esta_atrasado": True,
+            })
+            atrasados += 1
         else:
-            m_obj = m_id_map.get(md.get("id")) or m_tit_map.get(str(md.get("titulo", "")).strip())
-            ev_obj = ev_map.get(getattr(m_obj, "evaluacion_vinculada_id", None)) if m_obj else None
             info = _analizar_plazo_item_portal(m_obj, ev_obj)
             md.update(info)
-            if info["esta_atrasado"] and md.get("estado") != "done":
+            if info["esta_atrasado"]:
                 atrasados += 1
     try:
         p_val = float(str(prom_str).replace(",", "."))
@@ -2012,34 +2193,75 @@ def portal_curso_unico(request, curso_id):
         estudiante = qs_est.filter(cedula=cedula).first() or next((e for e in qs_est if digits and ''.join(c for c in (e.cedula or '') if c.isdigit()) == digits), None)
     tc, td, tareas_items = 0, 0, []
     for t in Tarea.objects.filter(curso=curso).order_by('-enviado', 'id'):
-        hab, esp, act, nota, tiene = bool(getattr(t, 'enviado', False)), int(getattr(t, 'total_sellos_esperados', 0) or 0), 0, '0.00', False
+        acc_t = _estado_acceso_portal(t)
+        hab, esp, act, nota, tiene = acc_t["publicado"], int(getattr(t, 'total_sellos_esperados', 0) or 0), 0, '0.00', False
         if estudiante:
             ent = EntregaTarea.objects.filter(tarea=t, estudiante=estudiante).first()
             if ent:
                 tiene = True
                 act = int(getattr(ent, 'sellos_detectados', 0) or getattr(ent, 'sellos_validados', 0) or 0)
-                if act == 0 and getattr(ent, 'nota_calculada', None) is not None and esp > 0: act = round((float(ent.nota_calculada) / 10.0) * esp)
-                nota = f'{float(ent.nota_calculada):.2f}' if getattr(ent, 'nota_calculada', None) is not None else (f'{min(10.0, (act / esp) * 10.0):.2f}' if esp > 0 else '0.00')
-        if not hab and not tiene: estado, etq = 'locked', '🔒 Próximamente'
-        elif esp > 0 and act >= esp: estado, etq, tc = 'done', '✅ Completado', tc + 1
-        else: estado, etq, td = 'open', ('🟡 En progreso' if act > 0 else '🟢 Disponible ahora'), td + 1
-        try: u_t = reverse('subir_tarea', args=[t.id])
-        except Exception: u_t = f'/tarea/{t.id}/subir/'
-        if cedula and estudiante: u_t = f'{u_t}?cedula={estudiante.cedula}'
-        tareas_items.append({'id': t.id, 'titulo': t.titulo, 'tipo_label': t.get_tipo_tarea_display() if hasattr(t, 'get_tipo_tarea_display') else str(t.tipo_tarea), 'sellos_esperados': esp, 'sellos_actuales': act, 'nota_actual': nota, 'fecha_limite': getattr(t, 'fecha_limite', None), 'estado': estado, 'en_progreso': act > 0 and estado != 'done', 'etiqueta_estado': etq, 'url': u_t})
+                if act == 0 and getattr(ent, 'nota_calculada', None) is not None and esp > 0:
+                    act = round((float(ent.nota_calculada) / 10.0) * esp)
+                n_val = float(ent.nota_calculada) if getattr(ent, 'nota_calculada', None) is not None else 0.0
+                if acc_t["rehab7"]:
+                    n_val = min(7.0, n_val)
+                nota = f'{n_val:.2f}'
+        if tiene:
+            estado, etq, tc = 'done', '\u2705 Completado', tc + 1
+        elif acc_t["modo"] == "locked_unpublished":
+            estado, etq = 'locked', '\U0001f512 Pr\u00f3ximamente'
+        elif acc_t["modo"] == "locked_expired":
+            estado, etq, nota = 'locked', '\U0001f512 Plazo vencido (0.00)', '0.00'
+        elif acc_t["modo"] == "open_rehab7":
+            estado, etq, td = 'open', '\U0001f7e1 Rehabilitado (Sobre 7.00)', td + 1
+        elif esp > 0 and act >= esp:
+            estado, etq, tc = 'done', '\u2705 Completado', tc + 1
+        else:
+            estado, etq, td = 'open', ('\U0001f7e1 En progreso' if act > 0 else '\U0001f7e2 Disponible ahora'), td + 1
+        tareas_items.append({
+            'id': t.id,
+            'titulo': t.titulo,
+            'descripcion': _limpiar_tag_rehab7(getattr(t, 'descripcion', '')),
+            'tipo_label': t.get_tipo_tarea_display() if hasattr(t, 'get_tipo_tarea_display') else str(t.tipo_tarea),
+            'habilitada': acc_t["puede_entregar"],
+            'sellos_esperados': esp,
+            'sellos_actuales': act,
+            'nota': nota,
+            'tiene_entrega': tiene,
+            'estado': estado,
+            'etiqueta': etq,
+            'url_subir': reverse('subir_tarea', args=[t.id]) + (f'?cedula={cedula}' if cedula else ''),
+        })
     modulos_items = []
     for m in ModuloInteractivo.objects.filter(curso=curso).order_by('-habilitado', '-fecha_creacion'):
-        hab_m, ya_ev, n_obt = bool(getattr(m, 'habilitado', True)), False, '0.00'
+        ev_v = getattr(m, 'evaluacion_vinculada', None)
+        acc_m = _estado_acceso_portal(m, ev_v)
+        hab_m, ya_ev, n_obt = acc_m["publicado"], False, '0.00'
         if estudiante and getattr(m, 'evaluacion_vinculada_id', None):
             res = ResultadoEvaluacion.objects.filter(estudiante=estudiante, evaluacion_id=m.evaluacion_vinculada_id).first()
-            if res: ya_ev, n_obt = True, f'{float(res.nota_obtenida):.2f}'
-        if not hab_m and not ya_ev: est_m, etq_m = 'locked', '🔒 Próximamente'
-        elif ya_ev: est_m, etq_m, tc = 'done', '✅ Completado', tc + 1
-        else: est_m, etq_m, td = 'open', '🟢 Disponible ahora', td + 1
-        try: u_m = reverse('ver_modulo_interactivo', args=[m.id])
-        except Exception: u_m = f'/modulo/{m.id}/'
-        if cedula and estudiante: u_m = f'{u_m}?cedula={estudiante.cedula}'
-        modulos_items.append({'id': m.id, 'titulo': m.titulo, 'asignatura': getattr(m, 'asignatura', 'Matemática'), 'tiempo_minutos': getattr(m, 'tiempo_minutos', 30), 'fecha_limite': getattr(m, 'fecha_limite', None), 'estado': est_m, 'ya_evaluado': ya_ev, 'nota_obtenida': n_obt, 'etiqueta_estado': etq_m, 'url': u_m})
+            if res:
+                ya_ev, n_obt = True, f'{float(res.nota_obtenida):.2f}'
+        if ya_ev:
+            est_m, etq_m = 'done', '\u2705 Evaluado'
+        elif acc_m["modo"] == "locked_unpublished":
+            est_m, etq_m = 'locked', '\U0001f512 Pr\u00f3ximamente'
+        elif acc_m["modo"] == "locked_expired":
+            est_m, etq_m, n_obt = 'locked', '\U0001f512 Plazo vencido (0.00)', '0.00'
+        elif acc_m["modo"] == "open_rehab7":
+            est_m, etq_m = 'open', '\U0001f7e1 Rehabilitado (Sobre 7.00)'
+        else:
+            est_m, etq_m = 'open', '\U0001f7e2 Disponible ahora'
+        modulos_items.append({
+            'id': m.id,
+            'titulo': m.titulo,
+            'asignatura': getattr(m, 'asignatura', 'Matem\u00e1tica'),
+            'habilitado': acc_m["puede_entregar"],
+            'ya_evaluado': ya_ev,
+            'nota_obtenida': n_obt,
+            'estado': est_m,
+            'etiqueta': etq_m,
+            'url_abrir': reverse('ver_modulo_interactivo', args=[m.id]) + (f'?cedula={cedula}' if cedula else ''),
+        })
     insumos_7, promedio_general_7, nivel_general_7 = _calcular_7_insumos_portal(estudiante, curso)
     motivacion_portal, total_atrasados_portal = _enriquecer_portal_pro(curso, estudiante, tareas_items, modulos_items, promedio_general_7)
     return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas_items, 'modulos_items': modulos_items, 'total_completados': tc, 'total_disponibles': td, 'insumos_7': insumos_7, 'promedio_general_7': promedio_general_7, 'nivel_general_7': nivel_general_7, 'motivacion_portal': motivacion_portal, 'total_atrasados_portal': total_atrasados_portal})

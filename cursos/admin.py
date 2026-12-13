@@ -642,21 +642,44 @@ def _acc_hm_all(m, r, q):
 _acc_hm_all.short_description = '\U0001f7e2 Habilitar en TODOS los 10 cursos (mismo t\u00edtulo)'
 ModuloInteractivoAdmin.actions = list(getattr(ModuloInteractivoAdmin, 'actions', None) or []) + [_acc_bm_all, _acc_hm_all]
 # === PORTAL_LOCK_TOGGLE_ADMIN_V1 ===
-def _render_badge_toggle_portal(url, activo):
+def _render_badge_toggle_portal_v2(url, acc):
     from django.utils.html import format_html
-    if activo:
+    modo = acc["modo"]
+    if modo == "locked_expired":
         return format_html(
-            '<a href="{}" title="Clic para bloquear con candado (Proximamente)" '
+            '<a href="{}" title="Plazo vencido ({}). Clic para habilitar entrega atrasada sobre 7.00" '
+            'style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:5px 11px;'
+            'border-radius:10px;background:#fee2e2;border:1.5px solid #dc2626;color:#7f1d1d;'
+            'font-weight:800;font-size:11.5px;text-decoration:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.08);">'
+            '<span>&#9200; VENCIDO (0.00)</span>'
+            '<span style="font-size:9.5px;font-weight:700;color:#b91c1c;">Clic habilitar sobre 7</span>'
+            '</a>',
+            url, acc["fl_str"],
+        )
+    if modo == "open_rehab7":
+        return format_html(
+            '<a href="{}" title="Rehabilitado con tope 7.00. Clic para volver a cerrar con 0.00" '
+            'style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:5px 11px;'
+            'border-radius:10px;background:#ffedd5;border:1.5px solid #ea580c;color:#7c2d12;'
+            'font-weight:800;font-size:11.5px;text-decoration:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.08);">'
+            '<span>&#128993; HABILITADO SOBRE 7</span>'
+            '<span style="font-size:9.5px;font-weight:700;color:#c2410c;">Tope 7.00 &bull; Clic cerrar</span>'
+            '</a>',
+            url,
+        )
+    if modo == "open_ontime":
+        return format_html(
+            '<a href="{}" title="Habilitado sobre 10.00. Clic para poner candado" '
             'style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:5px 11px;'
             'border-radius:10px;background:#dcfce7;border:1.5px solid #16a34a;color:#14532d;'
             'font-weight:800;font-size:11.5px;text-decoration:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.08);">'
             '<span>&#128994; HABILITADO</span>'
-            '<span style="font-size:9.5px;font-weight:600;color:#15803d;">Clic para poner candado</span>'
+            '<span style="font-size:9.5px;font-weight:600;color:#15803d;">Sobre 10 &bull; Clic candado</span>'
             '</a>',
             url,
         )
     return format_html(
-        '<a href="{}" title="Clic para habilitar ahora en el portal del estudiante" '
+        '<a href="{}" title="Restringido (Proximamente). Clic para habilitar en el portal" '
         'style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:5px 11px;'
         'border-radius:10px;background:#fef3c7;border:1.5px solid #d97706;color:#78350f;'
         'font-weight:800;font-size:11.5px;text-decoration:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.08);">'
@@ -670,25 +693,41 @@ def _instalar_toggle_portal_admin(admin_cls, model_cls, field_name, url_name, la
     from django.shortcuts import get_object_or_404, redirect
     from django.contrib import messages
     from django.http import HttpResponseForbidden
+    from cursos.views import _estado_acceso_portal, _set_rehab7_obj
     orig_get_urls = admin_cls.get_urls
     def get_urls_custom(self):
         def toggle_view(request, obj_id):
             if not (request.user.is_active and request.user.is_staff):
                 return HttpResponseForbidden("Acceso restringido")
             obj = get_object_or_404(model_cls, pk=obj_id)
-            nuevo = not bool(getattr(obj, field_name, False))
-            setattr(obj, field_name, nuevo)
-            upd = [field_name]
-            if field_name == "habilitado" and hasattr(obj, "enviado"):
-                obj.enviado = nuevo
-                upd.append("enviado")
-            obj.save(update_fields=upd)
+            ev_v = getattr(obj, "evaluacion_vinculada", None)
+            acc = _estado_acceso_portal(obj, ev_v)
             tit = getattr(obj, "titulo", str(obj))
             cur = getattr(obj, "curso", "")
-            if nuevo:
-                messages.success(request, f"\U0001f7e2 {label_tipo} '{tit}' ({cur}) HABILITADO en el portal del estudiante.")
+            if acc["modo"] == "locked_expired":
+                setattr(obj, field_name, True)
+                upd = [field_name]
+                if field_name == "habilitado" and hasattr(obj, "enviado"):
+                    obj.enviado = True
+                    upd.append("enviado")
+                obj.save(update_fields=upd)
+                _set_rehab7_obj(obj, True)
+                messages.warning(request, f"\U0001f7e1 {label_tipo} '{tit}' ({cur}) REHABILITADO SOBRE 7.00 para entregas atrasadas.")
+            elif acc["modo"] == "open_rehab7":
+                _set_rehab7_obj(obj, False)
+                messages.error(request, f"\u23f0 {label_tipo} '{tit}' ({cur}) CERRADO nuevamente por vencimiento (0.00).")
             else:
-                messages.warning(request, f"\U0001f512 {label_tipo} '{tit}' ({cur}) puesto CON CANDADO (Proximamente).")
+                nuevo = not bool(getattr(obj, field_name, False))
+                setattr(obj, field_name, nuevo)
+                upd = [field_name]
+                if field_name == "habilitado" and hasattr(obj, "enviado"):
+                    obj.enviado = nuevo
+                    upd.append("enviado")
+                obj.save(update_fields=upd)
+                if nuevo:
+                    messages.success(request, f"\U0001f7e2 {label_tipo} '{tit}' ({cur}) HABILITADO sobre 10.00 en el portal.")
+                else:
+                    messages.warning(request, f"\U0001f512 {label_tipo} '{tit}' ({cur}) puesto CON CANDADO (Proximamente).")
             ref = request.META.get("HTTP_REFERER")
             if ref and "/toggle-portal/" not in ref:
                 return redirect(ref)
@@ -699,7 +738,9 @@ def _instalar_toggle_portal_admin(admin_cls, model_cls, field_name, url_name, la
         return custom + orig_get_urls(self)
     def estado_portal_btn(self, obj):
         url = reverse(f"admin:{url_name}", args=[obj.pk])
-        return _render_badge_toggle_portal(url, bool(getattr(obj, field_name, False)))
+        ev_v = getattr(obj, "evaluacion_vinculada", None)
+        acc = _estado_acceso_portal(obj, ev_v)
+        return _render_badge_toggle_portal_v2(url, acc)
     estado_portal_btn.short_description = "ESTADO EN PORTAL (1 CLIC)"
     admin_cls.get_urls = get_urls_custom
     admin_cls.estado_portal_btn = estado_portal_btn
