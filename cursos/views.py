@@ -1695,9 +1695,18 @@ if "api_actualizar_nota_sabana" in globals() and not getattr(globals()["api_actu
     globals()["api_actualizar_nota_sabana"] = _wrapped_api_actualizar_nota_sabana
 
 # === INICIO PORTAL UNICO POR CURSO ===
+
 def _calcular_7_insumos_portal(estudiante, curso):
     if not estudiante:
-        return [], "0.00", "mid"
+        return [], "0.00", "sin-dato"
+    try:
+        from cursos.models import RegistroAsistencia as _RegAsist
+    except Exception:
+        _RegAsist = globals().get("RegistroAsistencia")
+    try:
+        from cursos.models import RegistroPizarra as _RegPiz
+    except Exception:
+        _RegPiz = globals().get("RegistroPizarra")
     def _avg(lst):
         return round(sum(lst) / float(len(lst)), 2) if lst else None
     def _num(obj, names):
@@ -1743,18 +1752,46 @@ def _calcular_7_insumos_portal(estudiante, curso):
                 b_tal.append(nota_t)
     except Exception:
         pass
-    if not b_eis:
-        v_eis = _num(estudiante, ("nota_eis", "eis", "promedio_eis", "modulo_eis"))
-        if v_eis is not None:
-            b_eis.append(v_eis)
+    b_asi = []
+    cnt_reg_asi = 0
+    try:
+        if _RegAsist is not None:
+            ra_fields = [f.name for f in _RegAsist._meta.get_fields()]
+            ra_qs = _RegAsist.objects.filter(estudiante=estudiante)
+            if "curso" in ra_fields and curso:
+                ra_c = ra_qs.filter(curso=curso)
+                if ra_c.exists():
+                    ra_qs = ra_c
+            cnt_p = cnt_f = cnt_a = cnt_j = cnt_fg = 0
+            for ra in ra_qs:
+                est_s = str(getattr(ra, "estado", None) or getattr(ra, "tipo", None) or getattr(ra, "asistencia", "")).strip().upper()
+                if est_s in ("P", "PRESENTE", "ASISTE", "ASISTIO"):
+                    cnt_p += 1
+                elif est_s in ("J", "JUSTIFICADO", "JUSTIFICADA"):
+                    cnt_j += 1
+                elif est_s in ("A", "ATRASO", "ATRASADO", "TARDANZA"):
+                    cnt_a += 1
+                elif est_s in ("F", "FALTA", "INASISTENCIA", "AUSENTE"):
+                    cnt_f += 1
+                elif est_s in ("FG", "FUGA"):
+                    cnt_fg += 1
+            marcadas = cnt_p + cnt_f + cnt_a + cnt_j + cnt_fg
+            if marcadas > 0:
+                cnt_reg_asi = marcadas
+                asistidas = (cnt_p * 1.0) + (cnt_j * 0.9) + (cnt_a * 0.7)
+                nota_asi = round((asistidas / float(marcadas)) * 10.0, 2)
+                b_asi.append(nota_asi)
+    except Exception:
+        pass
     b_piz = []
     try:
-        rp_cls = globals().get("RegistroPizarra")
-        if rp_cls is not None:
-            rp_fields = [f.name for f in rp_cls._meta.get_fields()]
-            rp_qs = rp_cls.objects.filter(estudiante=estudiante)
+        if _RegPiz is not None:
+            rp_fields = [f.name for f in _RegPiz._meta.get_fields()]
+            rp_qs = _RegPiz.objects.filter(estudiante=estudiante)
             if "curso" in rp_fields and curso:
-                rp_qs = rp_qs.filter(curso=curso)
+                rp_c = rp_qs.filter(curso=curso)
+                if rp_c.exists():
+                    rp_qs = rp_c
             for rp in rp_qs:
                 vp = _num(rp, ("nota", "calificacion", "puntaje", "valor", "nota_obtenida"))
                 if vp is not None:
@@ -1762,67 +1799,62 @@ def _calcular_7_insumos_portal(estudiante, curso):
     except Exception:
         pass
     b_eva = []
+    manual_map = {}
     try:
         ev_qs = ResultadoEvaluacion.objects.filter(estudiante=estudiante)
-        ev_fields = [f.name for f in Evaluacion._meta.get_fields()] if "Evaluacion" in globals() else []
-        if "curso" in ev_fields and curso:
-            ev_c = ev_qs.filter(evaluacion__curso=curso)
-            if ev_c.exists():
-                ev_qs = ev_c
         for r in ev_qs:
+            ev_obj = getattr(r, "evaluacion", None)
+            tit_ev = str(getattr(ev_obj, "titulo", "") or "").strip()
             ve = _num(r, ("nota_obtenida", "nota", "calificacion"))
-            if ve is not None:
+            if ve is None:
+                continue
+            if tit_ev.startswith("[Nota Manual T3]"):
+                t_key = tit_ev.replace("[Nota Manual T3]", "", 1).strip().upper()
+                manual_map[t_key] = round(ve, 2)
+            else:
                 b_eva.append(ve)
     except Exception:
         pass
-    b_asi = []
-    try:
-        ra_cls = globals().get("RegistroAsistencia")
-        if ra_cls is not None:
-            ra_fields = [f.name for f in ra_cls._meta.get_fields()]
-            ra_qs = ra_cls.objects.filter(estudiante=estudiante)
-            if "curso" in ra_fields and curso:
-                ra_qs = ra_qs.filter(curso=curso)
-            for ra in ra_qs:
-                va = _num(ra, ("nota", "calificacion", "puntaje"))
-                if va is None:
-                    est_s = str(getattr(ra, "estado", None) or getattr(ra, "tipo", None) or getattr(ra, "asistencia", "")).strip().upper()
-                    if est_s in ("P", "PRESENTE", "ASISTE", "ASISTIO", "J", "JUSTIFICADO", "JUSTIFICADA"):
-                        va = 10.0
-                    elif est_s in ("A", "ATRASO", "ATRASADO", "TARDANZA"):
-                        va = 8.0
-                    elif est_s in ("F", "FALTA", "INASISTENCIA", "AUSENTE"):
-                        va = 0.0
-                if va is not None:
-                    b_asi.append(va)
-    except Exception:
-        pass
+    if "EIS" in manual_map:
+        v_eis_m = manual_map["EIS"]
+        if v_eis_m > 0 or not b_eis:
+            b_eis = [v_eis_m]
+    if "EVAL" in manual_map:
+        v_eval_m = manual_map["EVAL"]
+        if v_eval_m > 0 and not b_eva:
+            b_eva = [v_eval_m]
+    if "MATERIA" in manual_map and not b_mat:
+        b_mat = [manual_map["MATERIA"]]
+    if "DEBERES" in manual_map and not b_deb:
+        b_deb = [manual_map["DEBERES"]]
+    if "TALLERES" in manual_map and not b_tal:
+        b_tal = [manual_map["TALLERES"]]
     raw_items = [
-        ("1. Materia", "&#128216;", b_mat, "act."),
-        ("2. Deberes", "&#128221;", b_deb, "act."),
-        ("3. Talleres", "&#128736;", b_tal, "act."),
-        ("4. Pizarra", "&#129489;&#8205;&#127979;", b_piz, "reg."),
-        ("5. Eval. Online", "&#128187;", b_eva, "eval."),
-        ("6. Asistencia", "&#128197;", b_asi, "días"),
-        ("7. Módulo EIS", "&#129513;", b_eis, "reg."),
+        ("1. Materia", "&#128216;", b_mat, "act.", len(b_mat)),
+        ("2. Deberes", "&#128221;", b_deb, "act.", len(b_deb)),
+        ("3. Talleres", "&#128736;", b_tal, "act.", len(b_tal)),
+        ("4. Actuación", "&#128197;", b_asi, "clases", cnt_reg_asi),
+        ("5. Lección/Piz.", "&#129489;&#8205;&#127979;", b_piz, "reg.", len(b_piz)),
+        ("6. EIS", "&#129513;", b_eis, "reg.", len(b_eis)),
+        ("7. Evaluación", "&#128187;", b_eva, "eval.", len(b_eva)),
     ]
     insumos = []
     activos = []
-    for nom, ico, arr, suf in raw_items:
+    for nom, ico, arr, suf, cnt_d in raw_items:
         av = _avg(arr)
         tiene = av is not None
         if tiene:
             activos.append(av)
             niv = "ok" if av >= 7.0 else ("warn" if av >= 5.0 else "low")
             nota_s = f"{av:.2f}"
-            det_s = f"{len(arr)} {suf}"
+            det_s = f"{cnt_d} {suf}" if cnt_d > 0 else "Sábana"
         else:
-            niv = "empty"
+            niv = "sin-dato"
             nota_s = "--"
             det_s = "Sin reg."
         insumos.append({"nombre": nom, "icono": ico, "nota": nota_s, "detalle": det_s, "tiene_datos": tiene, "nivel": niv})
     prom = round(sum(activos) / float(len(activos)), 2) if activos else 0.0
-    niv_g = "ok" if prom >= 7.0 else ("warn" if prom >= 5.0 else "low")
+    niv_g = "ok" if prom >= 7.0 else ("warn" if prom >= 5.0 else "low") if activos else "sin-dato"
     return insumos, f"{prom:.2f}", niv_g
 
 def portal_curso_unico(request, curso_id):

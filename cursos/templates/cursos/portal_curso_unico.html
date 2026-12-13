@@ -113,20 +113,21 @@
       </div>
       <!-- LIBRETA_7_INSUMOS_START -->
 <style>
-.ins7-box{margin-top:14px;padding:14px;border-radius:14px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.22)}
+.ins7-box{margin-top:14px;padding:14px;border-radius:14px;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.25)}
 .ins7-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .ins7-title{font-size:.92rem;font-weight:800;letter-spacing:.02em;color:#f8fafc;display:flex;align-items:center;gap:6px}
 .ins7-avg{padding:5px 12px;border-radius:999px;font-size:.86rem;font-weight:800}
-.ins7-avg.ok{background:rgba(16,185,129,.2);color:#6ee7b7;border:1px solid rgba(16,185,129,.45)}
-.ins7-avg.warn{background:rgba(245,158,11,.2);color:#fcd34d;border:1px solid rgba(245,158,11,.45)}
-.ins7-avg.low{background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+.ins7-avg.ok{background:rgba(16,185,129,.22);color:#6ee7b7;border:1px solid rgba(16,185,129,.45)}
+.ins7-avg.warn{background:rgba(245,158,11,.22);color:#fcd34d;border:1px solid rgba(245,158,11,.45)}
+.ins7-avg.low{background:rgba(239,68,68,.22);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+.ins7-avg.sin-dato{background:rgba(148,163,184,.18);color:#cbd5e1;border:1px solid rgba(148,163,184,.35)}
 .ins7-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:8px}
-.ins7-card{padding:10px 8px;border-radius:11px;background:rgba(30,41,59,.78);border:1px solid rgba(148,163,184,.18);text-align:center}
+.ins7-card{padding:10px 8px;border-radius:11px;background:#1e293b;border:1px solid rgba(148,163,184,.22);text-align:center}
 .ins7-nom{font-size:.74rem;font-weight:700;color:#cbd5e1;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ins7-val{font-size:1.18rem;font-weight:900;line-height:1.15}
-.ins7-val.ok{color:#34d399}.ins7-val.warn{color:#fbbf24}.ins7-val.low{color:#f87171}.ins7-val.empty{color:#94a3b8}
+.ins7-val{font-size:1.22rem;font-weight:900;line-height:1.15;background:transparent !important;padding:2px 0;border:none !important}
+.ins7-val.ok{color:#34d399}.ins7-val.warn{color:#fbbf24}.ins7-val.low{color:#f87171}.ins7-val.sin-dato{color:#94a3b8}
 .ins7-det{font-size:.69rem;color:#94a3b8;margin-top:3px}
-.ins7-note{margin-top:8px;font-size:.72rem;color:#94a3b8}
+.ins7-note{margin-top:8px;font-size:.72rem;color:#cbd5e1}
 </style>
 {% if insumos_7 %}
 <div class="ins7-box">
@@ -143,7 +144,7 @@
     </div>
     {% endfor %}
   </div>
-  <div class="ins7-note">Se promedia autom&aacute;ticamente cada insumo conforme se registran actividades, sellos, asistencias y evaluaciones.</div>
+  <div class="ins7-note">Sincronizado en tiempo real con la S&aacute;bana docente (Materia, Deberes, Talleres, Actuaci&oacute;n, Lecci&oacute;n/Pizarra, EIS y Evaluaci&oacute;n).</div>
 </div>
 {% endif %}
 <!-- LIBRETA_7_INSUMOS_END -->
