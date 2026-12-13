@@ -1695,6 +1695,136 @@ if "api_actualizar_nota_sabana" in globals() and not getattr(globals()["api_actu
     globals()["api_actualizar_nota_sabana"] = _wrapped_api_actualizar_nota_sabana
 
 # === INICIO PORTAL UNICO POR CURSO ===
+def _calcular_7_insumos_portal(estudiante, curso):
+    if not estudiante:
+        return [], "0.00", "mid"
+    def _avg(lst):
+        return round(sum(lst) / float(len(lst)), 2) if lst else None
+    def _num(obj, names):
+        for nm in names:
+            if hasattr(obj, nm):
+                val = getattr(obj, nm, None)
+                if val is not None and not isinstance(val, bool):
+                    try:
+                        return float(val)
+                    except Exception:
+                        pass
+        return None
+    b_mat, b_deb, b_tal, b_eis = [], [], [], []
+    try:
+        t_fields = [f.name for f in Tarea._meta.get_fields()]
+        t_qs = Tarea.objects.filter(curso=curso) if "curso" in t_fields and curso else Tarea.objects.all()
+        for t in t_qs:
+            if hasattr(t, "habilitada") and not getattr(t, "habilitada", True):
+                continue
+            tipo = str(getattr(t, "tipo_tarea", "") or "").strip().upper()
+            tit = str(getattr(t, "titulo", "") or "").strip().upper()
+            ent = EntregaTarea.objects.filter(tarea=t, estudiante=estudiante).first()
+            nota_t = None
+            if ent is not None:
+                nota_t = _num(ent, ("nota_calculada", "nota", "calificacion", "puntaje"))
+                if nota_t is None:
+                    esp = float(getattr(t, "sellos_esperados", 0) or 0)
+                    sd = float(getattr(ent, "sellos_deberes", 0) or 0)
+                    st = float(getattr(ent, "sellos_talleres", 0) or 0)
+                    sa = float(getattr(ent, "sellos_atrasados", 0) or 0)
+                    so = float(getattr(ent, "sellos_obtenidos", 0) or getattr(ent, "sellos", 0) or 0)
+                    pts = (sd + st) * 1.0 + sa * 0.8 if (sd + st + sa) > 0 else so
+                    nota_t = min(10.0, round((pts / esp) * 10.0, 2)) if esp > 0 else 0.0
+            else:
+                nota_t = 0.0
+            if "EIS" in tipo or "EIS" in tit or "PROYECTO" in tipo:
+                b_eis.append(nota_t)
+            elif "MATERIA" in tipo:
+                b_mat.append(nota_t)
+            elif "DEBER" in tipo:
+                b_deb.append(nota_t)
+            elif "TALLER" in tipo or "LECCION" in tipo:
+                b_tal.append(nota_t)
+    except Exception:
+        pass
+    if not b_eis:
+        v_eis = _num(estudiante, ("nota_eis", "eis", "promedio_eis", "modulo_eis"))
+        if v_eis is not None:
+            b_eis.append(v_eis)
+    b_piz = []
+    try:
+        rp_cls = globals().get("RegistroPizarra")
+        if rp_cls is not None:
+            rp_fields = [f.name for f in rp_cls._meta.get_fields()]
+            rp_qs = rp_cls.objects.filter(estudiante=estudiante)
+            if "curso" in rp_fields and curso:
+                rp_qs = rp_qs.filter(curso=curso)
+            for rp in rp_qs:
+                vp = _num(rp, ("nota", "calificacion", "puntaje", "valor", "nota_obtenida"))
+                if vp is not None:
+                    b_piz.append(vp)
+    except Exception:
+        pass
+    b_eva = []
+    try:
+        ev_qs = ResultadoEvaluacion.objects.filter(estudiante=estudiante)
+        ev_fields = [f.name for f in Evaluacion._meta.get_fields()] if "Evaluacion" in globals() else []
+        if "curso" in ev_fields and curso:
+            ev_c = ev_qs.filter(evaluacion__curso=curso)
+            if ev_c.exists():
+                ev_qs = ev_c
+        for r in ev_qs:
+            ve = _num(r, ("nota_obtenida", "nota", "calificacion"))
+            if ve is not None:
+                b_eva.append(ve)
+    except Exception:
+        pass
+    b_asi = []
+    try:
+        ra_cls = globals().get("RegistroAsistencia")
+        if ra_cls is not None:
+            ra_fields = [f.name for f in ra_cls._meta.get_fields()]
+            ra_qs = ra_cls.objects.filter(estudiante=estudiante)
+            if "curso" in ra_fields and curso:
+                ra_qs = ra_qs.filter(curso=curso)
+            for ra in ra_qs:
+                va = _num(ra, ("nota", "calificacion", "puntaje"))
+                if va is None:
+                    est_s = str(getattr(ra, "estado", None) or getattr(ra, "tipo", None) or getattr(ra, "asistencia", "")).strip().upper()
+                    if est_s in ("P", "PRESENTE", "ASISTE", "ASISTIO", "J", "JUSTIFICADO", "JUSTIFICADA"):
+                        va = 10.0
+                    elif est_s in ("A", "ATRASO", "ATRASADO", "TARDANZA"):
+                        va = 8.0
+                    elif est_s in ("F", "FALTA", "INASISTENCIA", "AUSENTE"):
+                        va = 0.0
+                if va is not None:
+                    b_asi.append(va)
+    except Exception:
+        pass
+    raw_items = [
+        ("1. Materia", "&#128216;", b_mat, "act."),
+        ("2. Deberes", "&#128221;", b_deb, "act."),
+        ("3. Talleres", "&#128736;", b_tal, "act."),
+        ("4. Pizarra", "&#129489;&#8205;&#127979;", b_piz, "reg."),
+        ("5. Eval. Online", "&#128187;", b_eva, "eval."),
+        ("6. Asistencia", "&#128197;", b_asi, "días"),
+        ("7. Módulo EIS", "&#129513;", b_eis, "reg."),
+    ]
+    insumos = []
+    activos = []
+    for nom, ico, arr, suf in raw_items:
+        av = _avg(arr)
+        tiene = av is not None
+        if tiene:
+            activos.append(av)
+            niv = "ok" if av >= 7.0 else ("warn" if av >= 5.0 else "low")
+            nota_s = f"{av:.2f}"
+            det_s = f"{len(arr)} {suf}"
+        else:
+            niv = "empty"
+            nota_s = "--"
+            det_s = "Sin reg."
+        insumos.append({"nombre": nom, "icono": ico, "nota": nota_s, "detalle": det_s, "tiene_datos": tiene, "nivel": niv})
+    prom = round(sum(activos) / float(len(activos)), 2) if activos else 0.0
+    niv_g = "ok" if prom >= 7.0 else ("warn" if prom >= 5.0 else "low")
+    return insumos, f"{prom:.2f}", niv_g
+
 def portal_curso_unico(request, curso_id):
     from django.shortcuts import render, get_object_or_404
     from django.urls import reverse
@@ -1736,4 +1866,5 @@ def portal_curso_unico(request, curso_id):
         except Exception: u_m = f'/modulo/{m.id}/'
         if cedula and estudiante: u_m = f'{u_m}?cedula={estudiante.cedula}'
         modulos_items.append({'id': m.id, 'titulo': m.titulo, 'asignatura': getattr(m, 'asignatura', 'Matemática'), 'tiempo_minutos': getattr(m, 'tiempo_minutos', 30), 'fecha_limite': getattr(m, 'fecha_limite', None), 'estado': est_m, 'ya_evaluado': ya_ev, 'nota_obtenida': n_obt, 'etiqueta_estado': etq_m, 'url': u_m})
-    return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas_items, 'modulos_items': modulos_items, 'total_completados': tc, 'total_disponibles': td})
+    insumos_7, promedio_general_7, nivel_general_7 = _calcular_7_insumos_portal(estudiante, curso)
+    return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas_items, 'modulos_items': modulos_items, 'total_completados': tc, 'total_disponibles': td, 'insumos_7': insumos_7, 'promedio_general_7': promedio_general_7, 'nivel_general_7': nivel_general_7})

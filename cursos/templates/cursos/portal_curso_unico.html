@@ -111,7 +111,43 @@
         </div>
         <div class="prog-wrap" title="Progreso general del curso"><div class="prog-fill" id="globalBar" style="width:0%"></div></div>
       </div>
-      {% elif cedula %}
+      <!-- LIBRETA_7_INSUMOS_START -->
+<style>
+.ins7-box{margin-top:14px;padding:14px;border-radius:14px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.22)}
+.ins7-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.ins7-title{font-size:.92rem;font-weight:800;letter-spacing:.02em;color:#f8fafc;display:flex;align-items:center;gap:6px}
+.ins7-avg{padding:5px 12px;border-radius:999px;font-size:.86rem;font-weight:800}
+.ins7-avg.ok{background:rgba(16,185,129,.2);color:#6ee7b7;border:1px solid rgba(16,185,129,.45)}
+.ins7-avg.warn{background:rgba(245,158,11,.2);color:#fcd34d;border:1px solid rgba(245,158,11,.45)}
+.ins7-avg.low{background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+.ins7-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:8px}
+.ins7-card{padding:10px 8px;border-radius:11px;background:rgba(30,41,59,.78);border:1px solid rgba(148,163,184,.18);text-align:center}
+.ins7-nom{font-size:.74rem;font-weight:700;color:#cbd5e1;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ins7-val{font-size:1.18rem;font-weight:900;line-height:1.15}
+.ins7-val.ok{color:#34d399}.ins7-val.warn{color:#fbbf24}.ins7-val.low{color:#f87171}.ins7-val.empty{color:#94a3b8}
+.ins7-det{font-size:.69rem;color:#94a3b8;margin-top:3px}
+.ins7-note{margin-top:8px;font-size:.72rem;color:#94a3b8}
+</style>
+{% if insumos_7 %}
+<div class="ins7-box">
+  <div class="ins7-top">
+    <div class="ins7-title">&#128202; Libreta en Tiempo Real (7 Insumos)</div>
+    <div class="ins7-avg {{ nivel_general_7 }}">Promedio General: {{ promedio_general_7 }} / 10.00</div>
+  </div>
+  <div class="ins7-grid">
+    {% for ins in insumos_7 %}
+    <div class="ins7-card">
+      <div class="ins7-nom">{{ ins.icono|safe }} {{ ins.nombre }}</div>
+      <div class="ins7-val {{ ins.nivel }}">{{ ins.nota }}</div>
+      <div class="ins7-det">{{ ins.detalle }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="ins7-note">Se promedia autom&aacute;ticamente cada insumo conforme se registran actividades, sellos, asistencias y evaluaciones.</div>
+</div>
+{% endif %}
+<!-- LIBRETA_7_INSUMOS_END -->
+{% elif cedula %}
       <div class="warn-box">⚠️ La cédula <strong>{{ cedula }}</strong> no figura en la nómina de <strong>{{ curso.nombre }}</strong>. Verifica los números o consulta con el docente.</div>
       {% endif %}
     </section>
