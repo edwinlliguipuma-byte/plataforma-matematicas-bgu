@@ -85,12 +85,16 @@
 </head>
 <body>
   <header class="hero">
-    <div class="wrap">
-      <div class="inst-pill">🎓 Unidad Educativa Técnica "Dr. Enrique Noboa" • La Troncal</div>
-      <h1>{{ curso.nombre }}</h1>
-      <p>Entorno Virtual de Aprendizaje de Matemática. Guarda este enlace fijo para acceder a tus módulos interactivos, evaluaciones y entregas de cuaderno durante todo el trimestre.</p>
+  <div class="wrap">
+    <div class="inst-pill">&#127891; Unidad Educativa T&eacute;cnica "Dr. Enrique Noboa" &bull; La Troncal</div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 6px;">
+      <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;font-weight:900;font-size:.86rem;letter-spacing:.04em;box-shadow:0 4px 14px rgba(245,158,11,.35);">&#128208; ASIGNATURA: MATEM&Aacute;TICA</span>
+      <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.38);color:#f8fafc;font-weight:700;font-size:.84rem;">&#128104;&#8205;&#127979; Creado por Docente: <strong style="color:#38bdf8;">MSc. Edwin Lliguipuma</strong></span>
     </div>
-  </header>
+    <h1>{{ curso.nombre }}</h1>
+    <p>Entorno Virtual de Aprendizaje de <strong>MATEM&Aacute;TICA</strong>. Revisa tus actividades en tiempo real, cumple las fechas l&iacute;mite de cada m&oacute;dulo y alcanza tu meta acad&eacute;mica.</p>
+  </div>
+</header>
   <main class="wrap">
     <section class="panel-id">
       <form method="get" id="fCed" class="id-row">
@@ -113,28 +117,64 @@
       </div>
       <!-- LIBRETA_7_INSUMOS_START -->
 <style>
-.ins7-box{margin-top:14px;padding:14px;border-radius:14px;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.25)}
+.ins7-box{margin-top:14px;padding:16px;border-radius:16px;background:linear-gradient(160deg,#0f172a 0%,#1e293b 100%);border:1px solid rgba(148,163,184,.28);box-shadow:0 10px 25px rgba(15,23,42,.22)}
 .ins7-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-.ins7-title{font-size:.92rem;font-weight:800;letter-spacing:.02em;color:#f8fafc;display:flex;align-items:center;gap:6px}
-.ins7-avg{padding:5px 12px;border-radius:999px;font-size:.86rem;font-weight:800}
+.ins7-title{font-size:.96rem;font-weight:900;letter-spacing:.03em;color:#f8fafc;display:flex;align-items:center;gap:7px}
+.ins7-avg{padding:6px 14px;border-radius:999px;font-size:.88rem;font-weight:900}
 .ins7-avg.ok{background:rgba(16,185,129,.22);color:#6ee7b7;border:1px solid rgba(16,185,129,.45)}
 .ins7-avg.warn{background:rgba(245,158,11,.22);color:#fcd34d;border:1px solid rgba(245,158,11,.45)}
 .ins7-avg.low{background:rgba(239,68,68,.22);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
 .ins7-avg.sin-dato{background:rgba(148,163,184,.18);color:#cbd5e1;border:1px solid rgba(148,163,184,.35)}
+.mot-banner{padding:11px 14px;border-radius:12px;margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.mot-banner.ok{background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);color:#ecfdf5}
+.mot-banner.warn{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);color:#fffbeb}
+.mot-banner.info{background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.35);color:#f0f9ff}
+.mot-tit{font-size:.88rem;font-weight:800;margin-bottom:2px}
+.mot-msg{font-size:.77rem;opacity:.92}
+.mot-pill{padding:5px 11px;border-radius:999px;font-size:.74rem;font-weight:800;white-space:nowrap}
+.mot-pill.late{background:rgba(239,68,68,.25);color:#fecaca;border:1px solid rgba(239,68,68,.45)}
+.mot-pill.clean{background:rgba(16,185,129,.22);color:#a7f3d0;border:1px solid rgba(16,185,129,.4)}
+.meta-track{position:relative;height:8px;border-radius:999px;background:rgba(148,163,184,.22);margin-bottom:12px;overflow:visible}
+.meta-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#10b981);transition:width .5s ease}
+.meta-mark{position:absolute;left:70%;top:-4px;width:2px;height:16px;background:#fbbf24}
 .ins7-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:8px}
-.ins7-card{padding:10px 8px;border-radius:11px;background:#1e293b;border:1px solid rgba(148,163,184,.22);text-align:center}
+.ins7-card{padding:10px 8px;border-radius:11px;background:rgba(30,41,59,.92);border:1px solid rgba(148,163,184,.24);text-align:center}
 .ins7-nom{font-size:.74rem;font-weight:700;color:#cbd5e1;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ins7-val{font-size:1.22rem;font-weight:900;line-height:1.15;background:transparent !important;padding:2px 0;border:none !important}
 .ins7-val.ok{color:#34d399}.ins7-val.warn{color:#fbbf24}.ins7-val.low{color:#f87171}.ins7-val.sin-dato{color:#94a3b8}
 .ins7-det{font-size:.69rem;color:#94a3b8;margin-top:3px}
-.ins7-note{margin-top:8px;font-size:.72rem;color:#cbd5e1}
+.ins7-note{margin-top:9px;font-size:.73rem;color:#cbd5e1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+.plazo-box{margin:8px 0 12px;padding:8px 10px;border-radius:10px;font-size:.76rem;line-height:1.38;border:1px solid transparent}
+.plazo-box.ontime{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+.plazo-box.urgent{background:#fffbeb;border-color:#fde68a;color:#92400e}
+.plazo-box.late{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+.plazo-box.neutral{background:#f1f5f9;border-color:#cbd5e1;color:#334155}
+.plazo-main{font-weight:800;display:block}
+.plazo-rule{font-weight:600;font-size:.72rem;opacity:.92;display:block;margin-top:2px}
 </style>
 {% if insumos_7 %}
 <div class="ins7-box">
   <div class="ins7-top">
-    <div class="ins7-title">&#128202; Libreta en Tiempo Real (7 Insumos)</div>
+    <div class="ins7-title">&#9889; ACTIVIDADES en Tiempo Real (7 Insumos) &bull; MATEM&Aacute;TICA</div>
     <div class="ins7-avg {{ nivel_general_7 }}">Promedio General: {{ promedio_general_7 }} / 10.00</div>
   </div>
+  {% if motivacion_portal %}
+  <div class="mot-banner {{ motivacion_portal.nivel }}">
+    <div>
+      <div class="mot-tit">{{ motivacion_portal.titulo }}</div>
+      <div class="mot-msg">{{ motivacion_portal.mensaje }}</div>
+    </div>
+    {% if total_atrasados_portal > 0 %}
+    <div class="mot-pill late">&#9888;&#65039; {{ total_atrasados_portal }} atrasado(s) (sobre 7.00)</div>
+    {% else %}
+    <div class="mot-pill clean">&#9989; Sin atrasos pendientes</div>
+    {% endif %}
+  </div>
+  <div class="meta-track" title="Meta m&iacute;nima de aprobaci&oacute;n: 7.00 / 10.00">
+    <div class="meta-fill" style="width:{{ motivacion_portal.pct }}%;"></div>
+    <div class="meta-mark"></div>
+  </div>
+  {% endif %}
   <div class="ins7-grid">
     {% for ins in insumos_7 %}
     <div class="ins7-card">
@@ -144,7 +184,10 @@
     </div>
     {% endfor %}
   </div>
-  <div class="ins7-note">Sincronizado en tiempo real con la S&aacute;bana docente (Materia, Deberes, Talleres, Actuaci&oacute;n, Lecci&oacute;n/Pizarra, EIS y Evaluaci&oacute;n).</div>
+  <div class="ins7-note">
+    <span>Sincronizado con la S&aacute;bana de <strong>MATEM&Aacute;TICA</strong> &bull; Docente: <strong>MSc. Edwin Lliguipuma</strong></span>
+    <span>&#128204; Regla: Entregas atrasadas se califican sobre <strong>7.00</strong></span>
+  </div>
 </div>
 {% endif %}
 <!-- LIBRETA_7_INSUMOS_END -->
@@ -193,7 +236,8 @@
             <span class="c-type">⏱ {{ m.tiempo_minutos }} min</span>
           </div>
           <h3>{{ m.titulo }}</h3>
-          <div class="c-meta">Asignatura: <strong>{{ m.asignatura }}</strong>{% if m.fecha_limite %}<br>Fecha límite: {{ m.fecha_limite|date:"d/m/Y H:i" }}{% endif %}</div>
+          <div class="c-meta">Asignatura: <strong>MATEM&Aacute;TICA</strong> &bull; Docente: <strong>MSc. Edwin Lliguipuma</strong></div>
+<div class="plazo-box {{ m.plazo_nivel|default:'neutral' }}"><span class="plazo-main">{{ m.plazo_texto }}</span><span class="plazo-rule">{{ m.regla_texto }}</span></div>
           {% if estudiante and m.ya_evaluado %}
           <div class="score-panel"><div class="score-row"><span>Calificación obtenida</span><span>{{ m.nota_obtenida }} / 10.00</span></div></div>
           {% endif %}
@@ -205,7 +249,7 @@
         </div>
       </article>
     {% endfor %}</div>{% else %}<div class="empty">Aún no hay módulos interactivos publicados para este curso.</div>{% endif %}
-    <footer class="footer">Plataforma Académica Digital • Área de Matemática • U.E.T. "Dr. Enrique Noboa"</footer>
+    <footer class="footer">Plataforma Acad&eacute;mica Digital &bull; Asignatura: <strong>MATEM&Aacute;TICA</strong> &bull; Creado por Docente: <strong>MSc. Edwin Lliguipuma</strong> &bull; U.E.T. "Dr. Enrique Noboa" &bull; La Troncal</footer>
   </main>
   <script>
     (function(){

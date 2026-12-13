@@ -1857,6 +1857,107 @@ def _calcular_7_insumos_portal(estudiante, curso):
     niv_g = "ok" if prom >= 7.0 else ("warn" if prom >= 5.0 else "low") if activos else "sin-dato"
     return insumos, f"{prom:.2f}", niv_g
 
+def _analizar_plazo_item_portal(obj, ev_obj=None):
+    from django.utils import timezone
+    import datetime as _dt
+    dt_lim = None
+    for src in (obj, ev_obj):
+        if src is None:
+            continue
+        for fn in ("fecha_limite", "fecha_entrega", "fecha_cierre", "plazo_entrega", "fecha_fin", "fecha_vencimiento", "limite_entrega", "fecha_maxima"):
+            val = getattr(src, fn, None)
+            if val is not None:
+                dt_lim = val
+                break
+        if dt_lim is not None:
+            break
+    if dt_lim is None:
+        return {
+            "plazo_texto": "\U0001f4c5 Plazo activo en plataforma (seg\u00fan cronograma)",
+            "regla_texto": "\u2139\ufe0f Entregas fuera de fecha se califican sobre 7.00",
+            "plazo_nivel": "neutral",
+            "esta_atrasado": False,
+        }
+    ahora = timezone.localtime(timezone.now())
+    if isinstance(dt_lim, _dt.date) and not isinstance(dt_lim, _dt.datetime):
+        dt_lim = timezone.make_aware(_dt.datetime.combine(dt_lim, _dt.time(23, 59)), timezone.get_current_timezone())
+    elif timezone.is_naive(dt_lim):
+        dt_lim = timezone.make_aware(dt_lim, timezone.get_current_timezone())
+    else:
+        dt_lim = timezone.localtime(dt_lim)
+    dias_sem = ["Lunes", "Martes", "Mi\u00e9rcoles", "Jueves", "Viernes", "S\u00e1bado", "Domingo"]
+    meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+    f_str = f"{dias_sem[dt_lim.weekday()]} {dt_lim.day:02d}/{meses[dt_lim.month - 1]}/{dt_lim.year} \u2022 {dt_lim.strftime('%H:%M')}"
+    if ahora > dt_lim:
+        return {
+            "plazo_texto": f"\u23f0 Plazo vencido: {f_str}",
+            "regla_texto": "\u26a0\ufe0f M\u00f3dulo/actividad atrasada: se califica sobre 7.00",
+            "plazo_nivel": "late",
+            "esta_atrasado": True,
+        }
+    delta = dt_lim - ahora
+    if delta.days == 0:
+        hrs = max(1, delta.seconds // 3600)
+        p_txt = f"\u23f3 \u00a1Vence HOY {dt_lim.strftime('%H:%M')}! (quedan {hrs} h)"
+        niv = "urgent"
+    elif delta.days == 1:
+        p_txt = f"\u23f3 Vence MA\u00d1ANA: {f_str}"
+        niv = "urgent"
+    else:
+        p_txt = f"\U0001f4c5 Subir hasta: {f_str} (quedan {delta.days} d\u00edas)"
+        niv = "urgent" if delta.days <= 2 else "ontime"
+    return {
+        "plazo_texto": p_txt,
+        "regla_texto": "\u2705 A tiempo: sobre 10.00 (atrasados se califican sobre 7.00)",
+        "plazo_nivel": niv,
+        "esta_atrasado": False,
+    }
+def _enriquecer_portal_pro(curso, estudiante, tareas_items, modulos_items, prom_str):
+    t_map = {t.id: t for t in Tarea.objects.filter(curso=curso)}
+    m_list = list(ModuloInteractivo.objects.filter(curso=curso))
+    m_id_map = {m.id: m for m in m_list}
+    m_tit_map = {str(getattr(m, "titulo", "")).strip(): m for m in m_list}
+    ev_ids = [getattr(m, "evaluacion_vinculada_id", None) for m in m_list if getattr(m, "evaluacion_vinculada_id", None)]
+    ev_map = {}
+    try:
+        from .models import Evaluacion as _EvCls
+        if ev_ids:
+            ev_map = {e.id: e for e in _EvCls.objects.filter(id__in=ev_ids)}
+    except Exception:
+        pass
+    atrasados = 0
+    for it in (tareas_items or []):
+        info = _analizar_plazo_item_portal(t_map.get(it.get("id")))
+        it.update(info)
+        if info["esta_atrasado"] and it.get("estado") != "done":
+            atrasados += 1
+    for md in (modulos_items or []):
+        m_obj = m_id_map.get(md.get("id")) or m_tit_map.get(str(md.get("titulo", "")).strip())
+        ev_obj = ev_map.get(getattr(m_obj, "evaluacion_vinculada_id", None)) if m_obj else None
+        info = _analizar_plazo_item_portal(m_obj, ev_obj)
+        md.update(info)
+        if info["esta_atrasado"] and md.get("estado") != "done":
+            atrasados += 1
+    try:
+        p_val = float(str(prom_str).replace(",", "."))
+    except Exception:
+        p_val = 0.0
+    pct_meta = max(0, min(100, int(round((p_val / 10.0) * 100))))
+    nom_est = ""
+    if estudiante:
+        partes = str(getattr(estudiante, "apellidos_nombres", "") or "").split()
+        nom_est = partes[2].title() if len(partes) >= 3 else (partes[0].title() if partes else "")
+    saludo = f"\u00a1Hola, {nom_est}! " if nom_est else ""
+    if p_val >= 9.0:
+        mot = {"titulo": f"\U0001f3c6 {saludo}Excelencia Acad\u00e9mica en Matem\u00e1tica", "mensaje": "Lideras tu rendimiento trimestral. Mant\u00e9n tus entregas al d\u00eda para asegurar el 10/10.", "nivel": "ok", "pct": pct_meta}
+    elif p_val >= 7.0:
+        mot = {"titulo": f"\U0001f680 {saludo}Vas en zona de aprobaci\u00f3n", "mensaje": "Tu promedio supera la meta m\u00ednima (7.00). Cumple las fechas l\u00edmite de cada m\u00f3dulo para subir tu nota.", "nivel": "ok", "pct": pct_meta}
+    elif p_val > 0.0:
+        mot = {"titulo": f"\u26a1 {saludo}\u00a1A\u00fan est\u00e1s a tiempo de subir tu promedio!", "mensaje": "Revisa tus actividades y m\u00f3dulos pendientes abajo. Entr\u00e9galos antes del vencimiento para evitar calificaci\u00f3n sobre 7.00.", "nivel": "warn", "pct": pct_meta}
+    else:
+        mot = {"titulo": f"\U0001f44b {saludo}Bienvenido/a a tu Centro de Actividades de Matem\u00e1tica", "mensaje": "Consulta tu c\u00e9dula para ver tus notas en tiempo real y las fechas l\u00edmite de cada m\u00f3dulo.", "nivel": "info", "pct": 0}
+    return mot, atrasados
+
 def portal_curso_unico(request, curso_id):
     from django.shortcuts import render, get_object_or_404
     from django.urls import reverse
@@ -1899,4 +2000,4 @@ def portal_curso_unico(request, curso_id):
         if cedula and estudiante: u_m = f'{u_m}?cedula={estudiante.cedula}'
         modulos_items.append({'id': m.id, 'titulo': m.titulo, 'asignatura': getattr(m, 'asignatura', 'Matemática'), 'tiempo_minutos': getattr(m, 'tiempo_minutos', 30), 'fecha_limite': getattr(m, 'fecha_limite', None), 'estado': est_m, 'ya_evaluado': ya_ev, 'nota_obtenida': n_obt, 'etiqueta_estado': etq_m, 'url': u_m})
     insumos_7, promedio_general_7, nivel_general_7 = _calcular_7_insumos_portal(estudiante, curso)
-    return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas_items, 'modulos_items': modulos_items, 'total_completados': tc, 'total_disponibles': td, 'insumos_7': insumos_7, 'promedio_general_7': promedio_general_7, 'nivel_general_7': nivel_general_7})
+    return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas_items, 'modulos_items': modulos_items, 'total_completados': tc, 'total_disponibles': td, 'insumos_7': insumos_7, 'promedio_general_7': promedio_general_7, 'nivel_general_7': nivel_general_7, 'motivacion_portal': motivacion_portal, 'total_atrasados_portal': total_atrasados_portal})
