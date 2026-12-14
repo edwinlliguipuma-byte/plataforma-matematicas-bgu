@@ -6,6 +6,7 @@ import openpyxl
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db import transaction
+from django.db.models import Count
 from django.shortcuts import redirect, render
 from .models import CursoBGU, EstudiantePerfil, PromedioTrimestralMatematica
 
@@ -13,14 +14,14 @@ from .models import CursoBGU, EstudiantePerfil, PromedioTrimestralMatematica
 CURSOS_CANONICOS_BGU = [
     'SEGUNDO BACH. CONTABILIDAD "A"',
     'SEGUNDO BACH. CONTABILIDAD "B"',
-    'SEGUNDO BACH. INFORM?TICA "A"',
-    'SEGUNDO BACH. INFORM?TICA "B"',
-    'SEGUNDO BACH. INFORM?TICA "C"',
+    'SEGUNDO BACH. INFORM\u00c1TICA "A"',
+    'SEGUNDO BACH. INFORM\u00c1TICA "B"',
+    'SEGUNDO BACH. INFORM\u00c1TICA "C"',
     'TERCERO BACH. CONTABILIDAD "A"',
     'TERCERO BACH. CONTABILIDAD "B"',
-    'TERCERO BACH. INFORM?TICA "A"',
-    'TERCERO BACH. INFORM?TICA "B"',
-    'TERCERO BACH. INFORM?TICA "C"',
+    'TERCERO BACH. INFORM\u00c1TICA "A"',
+    'TERCERO BACH. INFORM\u00c1TICA "B"',
+    'TERCERO BACH. INFORM\u00c1TICA "C"',
 ]
 
 
@@ -29,7 +30,7 @@ def _normalizar_texto(txt):
         return ""
     s = unicodedata.normalize("NFD", str(txt).strip().upper())
     s = "".join(c for c in s if unicodedata.category(c) != "Mn")
-    s = re.sub(r'["\'??.,-]', " ", s)
+    s = re.sub(r'[\"'.,-]', " ", s)
     s = re.sub(r"\s+", " ", s).strip()
     return s
 
@@ -48,7 +49,7 @@ def _a_decimal(val):
         return None
     if isinstance(val, str):
         v = val.strip().replace(",", ".")
-        if not v or v in ("-", "?", "N/A", "#N/A", "#VALUE!", "#REF!"):
+        if not v or v in ("-", "N/A", "#N/A", "#VALUE!", "#REF!"):
             return None
         val = v
     try:
@@ -100,11 +101,11 @@ def _leer_excel_consolidado(archivo_subido):
     anio_excel = str(hoja_obj["J5"].value or "2026-2027").strip()
 
     if asignatura_excel and "MATEMAT" not in _normalizar_texto(asignatura_excel):
-        raise ValueError(f"Este m?dulo acepta ?nicamente Matem?tica (el archivo indica: {asignatura_excel}).")
+        raise ValueError(f"Este m\u00f3dulo acepta \u00fanicamente Matem\u00e1tica (el archivo indica: {asignatura_excel}).")
 
     if curso_excel and not _es_tercero_informatica_c(curso_excel):
         raise ValueError(
-            f"Por ahora solo est? habilitado TERCERO BACH. INFORM?TICA 'C'. El archivo corresponde a: {curso_excel}."
+            f"Por ahora solo est\u00e1 habilitado TERCERO BACH. INFORM\u00c1TICA 'C'. El archivo corresponde a: {curso_excel}."
         )
 
     filas = []
@@ -118,14 +119,14 @@ def _leer_excel_consolidado(archivo_subido):
             continue
 
         orden += 1
-        t1 = _a_decimal(hoja_obj.cell(r, 6).value)   # Col F: I TRIM
-        t2 = _a_decimal(hoja_obj.cell(r, 7).value)   # Col G: II TRIM
-        t3 = _a_decimal(hoja_obj.cell(r, 8).value)   # Col H: III TRIM
-        pf = _a_decimal(hoja_obj.cell(r, 9).value)   # Col I: PROM. FINAL (100%)
+        t1 = _a_decimal(hoja_obj.cell(r, 6).value)
+        t2 = _a_decimal(hoja_obj.cell(r, 7).value)
+        t3 = _a_decimal(hoja_obj.cell(r, 8).value)
+        pf = _a_decimal(hoja_obj.cell(r, 9).value)
         cuali = str(hoja_obj.cell(r, 10).value or "").strip()
         obs = str(hoja_obj.cell(r, 11).value or "").strip()
-        sup = _a_decimal(hoja_obj.cell(r, 12).value)  # Col L: SUPLETORIO
-        pa = _a_decimal(hoja_obj.cell(r, 13).value)   # Col M: PROM. FINAL ANUAL
+        sup = _a_decimal(hoja_obj.cell(r, 12).value)
+        pa = _a_decimal(hoja_obj.cell(r, 13).value)
         obs_a = str(hoja_obj.cell(r, 14).value or "").strip()
 
         if pf is None and t1 is not None and t2 is not None and t3 is not None:
@@ -157,7 +158,7 @@ def _leer_excel_consolidado(archivo_subido):
         raise ValueError("No se encontraron estudiantes en la hoja 'Consolidado - Supletorio'.")
 
     return {
-        "curso_excel": curso_excel or 'TERCERO BACH. INFORM?TICA "C"',
+        "curso_excel": curso_excel or 'TERCERO BACH. INFORM\u00c1TICA "C"',
         "asignatura": asignatura_excel or "MATEMATICA",
         "anio_lectivo": anio_excel or "2026-2027",
         "filas": filas,
@@ -169,16 +170,21 @@ def vista_promedios_trimestrales(request):
     cursos_db = list(CursoBGU.objects.all().order_by("nombre"))
     curso_piloto = next((c for c in cursos_db if _es_tercero_informatica_c(c.nombre)), None)
 
+    conteos = dict(
+        PromedioTrimestralMatematica.objects.values("curso_id")
+        .annotate(total=Count("id"))
+        .values_list("curso_id", "total")
+    )
+
     tarjetas_cursos = []
     if cursos_db:
         for c in cursos_db:
             habilitado = bool(curso_piloto and c.id == curso_piloto.id)
-            total_reg = PromedioTrimestralMatematica.objects.filter(curso=c).count() if habilitado else 0
             tarjetas_cursos.append({
                 "id": c.id,
                 "nombre": c.nombre,
                 "habilitado": habilitado,
-                "total_registros": total_reg,
+                "total_registros": conteos.get(c.id, 0) if habilitado else 0,
             })
     else:
         for nom in CURSOS_CANONICOS_BGU:
@@ -196,11 +202,15 @@ def vista_promedios_trimestrales(request):
             return redirect("vista_promedios_trimestrales")
 
         if curso_piloto is None:
-            curso_piloto, _ = CursoBGU.objects.get_or_create(nombre='TERCERO BACH. INFORM?TICA "C"')
+            curso_piloto, _ = CursoBGU.objects.get_or_create(nombre='TERCERO BACH. INFORM\u00c1TICA "C"')
 
         try:
             datos = _leer_excel_consolidado(archivo)
-            estudiantes_curso = list(EstudiantePerfil.objects.filter(curso=curso_piloto))
+            estudiantes_curso = list(
+                EstudiantePerfil.objects.filter(curso=curso_piloto).only(
+                    "id", "apellidos_nombres", "cedula", "user_id"
+                )
+            )
             mapa_est = {_normalizar_texto(e.nombre_completo): e for e in estudiantes_curso}
 
             vinculados = 0
@@ -242,7 +252,7 @@ def vista_promedios_trimestrales(request):
             messages.success(
                 request,
                 f"Matriz cargada correctamente para {curso_piloto.nombre}: "
-                f"{len(datos['filas'])} estudiantes procesados ({vinculados} vinculados directamente al Panel del Estudiante)."
+                f"{len(datos['filas'])} estudiantes procesados ({vinculados} vinculados al Panel del Estudiante)."
             )
         except Exception as exc:
             messages.error(request, f"No se pudo procesar el archivo: {exc}")

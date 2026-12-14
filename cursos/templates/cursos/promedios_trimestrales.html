@@ -3,232 +3,767 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Promedios Trimestrales Matem?tica ? U.E.T. Dr. Enrique Noboa</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <title>Promedios Trimestrales Matem&aacute;tica &bull; U.E.T. Dr. Enrique Noboa</title>
   <style>
-    body { font-family: "Inter", sans-serif; }
-    h1, h2, h3 { font-family: "Plus Jakarta Sans", sans-serif; }
+    :root {
+      --bg-main: #060b16;
+      --bg-card: #0f172a;
+      --bg-card-soft: #131d33;
+      --bg-input: #09101f;
+      --border: #1e293b;
+      --border-light: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #22d3ee;
+      --sky: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: radial-gradient(circle at top center, #0c1930 0%, var(--bg-main) 55%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.45;
+    }
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 18px 40px;
+      flex: 1;
+    }
+    /* CABECERA */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #0c2742 55%, #0f172a 100%);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 20px;
+      padding: 22px 26px;
+      margin-bottom: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .hero-kicker-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .kicker-inst {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .kicker-doc {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #bae6fd;
+      background: rgba(14, 116, 144, 0.45);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      padding: 3px 11px;
+      border-radius: 999px;
+    }
+    .hero-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+    .hero-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(59, 130, 246, 0.25));
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--cyan);
+      flex-shrink: 0;
+    }
+    .hero-sub {
+      color: #cbd5e1;
+      font-size: 13.5px;
+      margin-top: 6px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-dark {
+      background: #1e293b;
+      color: #f1f5f9;
+      border-color: #334155;
+    }
+    .btn-dark:hover { background: #293548; }
+    .btn-blue {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+    }
+    .btn-blue:hover { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+
+    /* ALERTAS */
+    .alert {
+      padding: 13px 18px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid;
+    }
+    .alert-ok {
+      background: rgba(6, 78, 59, 0.65);
+      border-color: #10b981;
+      color: #a7f3d0;
+    }
+    .alert-err {
+      background: rgba(127, 29, 29, 0.75);
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+    .alert-warn {
+      background: rgba(120, 53, 15, 0.65);
+      border-color: #f59e0b;
+      color: #fde68a;
+    }
+    .hidden { display: none !important; }
+
+    /* GRID DE 10 CURSOS */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+    .section-note {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--cyan);
+    }
+    .courses-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .course-card {
+      border-radius: 16px;
+      padding: 14px 16px;
+      text-align: left;
+      transition: all 0.18s ease;
+    }
+    .course-active {
+      background: linear-gradient(145deg, #0c2b3d, #0f172a);
+      border: 2px solid var(--cyan);
+      box-shadow: 0 10px 26px rgba(34, 211, 238, 0.16);
+    }
+    .course-locked {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      opacity: 0.68;
+      cursor: pointer;
+    }
+    .course-locked:hover {
+      opacity: 0.92;
+      border-color: var(--border-light);
+    }
+    .course-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .pill-active {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+    .dot-live {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+    .pill-lock {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #94a3b8;
+      border: 1px solid #334155;
+    }
+    .course-count {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+    .course-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .course-locked .course-name { color: #cbd5e1; }
+    .course-meta {
+      font-size: 11.5px;
+      color: #a5f3fc;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+    .course-locked .course-meta { color: var(--text-dim); }
+
+    /* PANEL DE CARGA */
+    .upload-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+    }
+    .badge-selected {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      background: rgba(8, 145, 178, 0.2);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .upload-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .upload-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      max-width: 600px;
+    }
+    .upload-last {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #6ee7b7;
+      margin-top: 8px;
+      background: rgba(6, 78, 59, 0.35);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+    .upload-form {
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--cyan);
+      color: #06101f;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .file-label:hover { background: #67e8f9; }
+    .file-input-hidden { display: none; }
+    .file-name-text {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      max-width: 230px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .btn-submit {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.3);
+    }
+    .btn-submit:hover { background: linear-gradient(135deg, #34d399, #10b981); }
+
+    /* TARJETAS KPI */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent, var(--cyan));
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--accent, #ffffff);
+      margin: 4px 0 2px;
+      letter-spacing: -0.02em;
+    }
+    .kpi-foot {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+    .kpi-foot.ok { color: var(--emerald); }
+
+    /* TABLA */
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38);
+    }
+    .table-toolbar {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .table-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .search-box {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+    }
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      border-radius: 11px;
+      padding: 9px 14px 9px 36px;
+      color: #ffffff;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--cyan); }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    thead {
+      background: #080f1e;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      padding: 13px 14px;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.75);
+      font-size: 14px;
+    }
+    tbody tr:hover { background: rgba(30, 41, 59, 0.45); }
+    .tc { text-align: center; }
+    .num-col { color: var(--text-muted); font-weight: 700; width: 48px; }
+    .name-col { font-weight: 700; color: #ffffff; letter-spacing: 0.01em; }
+    .badge-link-ok {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: rgba(6, 78, 59, 0.65);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+    .badge-link-warn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: rgba(120, 53, 15, 0.65);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+    .grade-pill {
+      display: inline-block;
+      min-width: 56px;
+      padding: 4px 11px;
+      border-radius: 9px;
+      font-weight: 800;
+      font-size: 13.5px;
+    }
+    .g-t1 { background: rgba(8, 145, 178, 0.22); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.4); }
+    .g-t2 { background: rgba(2, 132, 199, 0.22); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .g-t3 { background: rgba(217, 119, 6, 0.22); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.4); }
+    .g-pf { background: rgba(5, 150, 105, 0.25); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.5); border-radius: 999px; }
+    .g-low { background: rgba(190, 18, 60, 0.25); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.45); }
+    .dash-empty { color: var(--text-dim); font-weight: 700; font-size: 15px; }
+    .status-pill {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      white-space: nowrap;
+    }
+    .status-ok {
+      background: rgba(6, 78, 59, 0.65);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .status-sup {
+      background: rgba(120, 53, 15, 0.65);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    .empty-row {
+      padding: 42px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.75);
+      padding: 16px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    footer strong { color: #e2e8f0; }
+    footer span { color: var(--amber); font-weight: 700; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
-  <div class="max-w-7xl w-full mx-auto px-4 md:px-6 py-6 flex-1">
+<body>
+  <div class="container">
 
     <!-- CABECERA -->
-    <div class="bg-gradient-to-r from-slate-900 via-cyan-950 to-slate-900 border border-cyan-800/60 rounded-2xl p-5 mb-6 shadow-2xl flex flex-wrap items-center justify-between gap-4">
+    <div class="hero">
       <div>
-        <div class="flex flex-wrap items-center gap-2 mb-1">
-          <span class="text-xs font-extrabold uppercase tracking-widest text-amber-400">U.E.T. "Dr. Enrique Noboa" ? Matem?tica BGU</span>
-          <span class="bg-cyan-900/80 text-cyan-200 border border-cyan-700/60 text-xs font-bold px-3 py-0.5 rounded-full">
-            Msc. Edwin Lliguipuma
-          </span>
+        <div class="hero-kicker-row">
+          <span class="kicker-inst">U.E.T. &ldquo;Dr. Enrique Noboa&rdquo; &bull; Matem&aacute;tica BGU</span>
+          <span class="kicker-doc">Msc. Edwin Lliguipuma</span>
         </div>
-        <h1 class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">?? Promedios Trimestrales y Final ? Matem?tica</h1>
-        <p class="text-slate-300 text-sm mt-1">Consolidado oficial por curso para alimentar directamente el Panel del Estudiante (I, II, III Trimestre y Promedio Final).</p>
+        <h1 class="hero-title">
+          <span class="hero-icon-box">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          </span>
+          <span>Promedios Trimestrales y Final &mdash; Matem&aacute;tica</span>
+        </h1>
+        <p class="hero-sub">Consolidado oficial por curso para alimentar directamente el Panel del Estudiante (I, II, III Trimestre y Promedio Final).</p>
       </div>
-      <div class="flex flex-wrap gap-2.5">
-        <a href="/admin/" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm border border-slate-700 transition">? Volver al Inicio</a>
-        <a href="/docente/" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">?? Panel Docente</a>
+      <div class="hero-actions">
+        <a href="/admin/" class="btn btn-dark">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          <span>Volver al Inicio</span>
+        </a>
+        <a href="/docente/" class="btn btn-blue">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 17v-5"/><path d="M12 17V7"/><path d="M16 17v-3"/></svg>
+          <span>Panel Docente</span>
+        </a>
       </div>
     </div>
 
     {% if messages %}
-    <div class="space-y-2 mb-5">
       {% for message in messages %}
-      <div class="px-4 py-3 rounded-xl text-sm font-bold border {% if message.tags == 'error' %}bg-red-950/90 border-red-600 text-red-200{% else %}bg-emerald-950/90 border-emerald-600 text-emerald-200{% endif %}">
-        {{ message }}
+      <div class="alert {% if message.tags == 'error' %}alert-err{% else %}alert-ok{% endif %}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        <span>{{ message }}</span>
       </div>
       {% endfor %}
-    </div>
     {% endif %}
 
-    <!-- LOS 10 CURSOS BGU (SOLO 3RO BT INFORMATICA C HABILITADO EN ESTA FASE) -->
-    <div class="mb-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-400">Selecci?n de Curso BGU (Fase Piloto: 3ro BT Inform?tica "C")</h2>
-        <span class="text-xs text-cyan-300 font-semibold">Los dem?s paralelos se habilitar?n tras validar este curso</span>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        {% for c in tarjetas_cursos %}
-          {% if c.habilitado %}
-          <div class="bg-gradient-to-br from-cyan-950 to-slate-900 border-2 border-cyan-400 rounded-2xl p-4 shadow-lg shadow-cyan-950/40 relative">
-            <div class="flex items-center justify-between mb-2">
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">? ACTIVO</span>
-              <span class="text-xs font-bold text-cyan-300">{{ c.total_registros }} est.</span>
-            </div>
-            <p class="text-sm font-extrabold text-white leading-snug">{{ c.nombre }}</p>
-            <p class="text-[11px] text-cyan-200/80 mt-1.5 font-semibold">Matem?tica ? Listo para cargar</p>
-          </div>
-          {% else %}
-          <button type="button" onclick="mostrarAvisoBloqueado('{{ c.nombre|escapejs }}')" class="text-left bg-slate-900/60 border border-slate-800 hover:border-slate-700 rounded-2xl p-4 opacity-60 hover:opacity-80 transition cursor-pointer">
-            <div class="flex items-center justify-between mb-2">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700">?? En espera</span>
-            </div>
-            <p class="text-sm font-bold text-slate-300 leading-snug">{{ c.nombre }}</p>
-            <p class="text-[11px] text-slate-500 mt-1.5">Pr?ximamente</p>
-          </button>
-          {% endif %}
-        {% endfor %}
-      </div>
+    <!-- SELECCION DE LOS 10 CURSOS -->
+    <div class="section-head">
+      <h2 class="section-title">Selecci&oacute;n de Curso BGU (Fase Piloto: 3ro BT Inform&aacute;tica &ldquo;C&rdquo;)</h2>
+      <span class="section-note">Los dem&aacute;s paralelos se habilitar&aacute;n tras validar este curso</span>
     </div>
 
-    <div id="avisoCursoBloqueado" class="hidden mb-5 px-4 py-3 rounded-xl bg-amber-950/80 border border-amber-600/70 text-amber-200 text-sm font-semibold"></div>
-
-    <!-- PANEL DEL CURSO ACTIVO: 3RO BT INFORMATICA C -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6 shadow-xl">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div>
-          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-cyan-300 bg-cyan-950 border border-cyan-800 px-3 py-1 rounded-full mb-2">
-            Curso Seleccionado ? Matem?tica
-          </span>
-          <h2 class="text-xl md:text-2xl font-extrabold text-white">
-            {% if curso_piloto %}{{ curso_piloto.nombre }}{% else %}TERCERO BACH. INFORM?TICA "C"{% endif %}
-          </h2>
-          <p class="text-sm text-slate-400 mt-1">
-            Sube tu archivo oficial <strong>.xlsm</strong>. El sistema lee autom?ticamente la hoja <strong>Consolidado - Supletorio</strong> (I Trim., II Trim., III Trim. y Promedio Final).
-          </p>
-          {% if archivo_actual %}
-          <p class="text-xs text-emerald-300 mt-2 font-semibold">
-            ?? ?ltimo archivo cargado: <span class="underline">{{ archivo_actual }}</span>
-            {% if ultima_actualizacion %} ? Actualizado el {{ ultima_actualizacion|date:"d/m/Y H:i" }}{% endif %}
-          </p>
-          {% endif %}
+    <div class="courses-grid">
+      {% for c in tarjetas_cursos %}
+        {% if c.habilitado %}
+        <div class="course-card course-active">
+          <div class="course-top">
+            <span class="pill-active"><span class="dot-live"></span> ACTIVO</span>
+            <span class="course-count">{{ c.total_registros }} est.</span>
+          </div>
+          <div class="course-name">{{ c.nombre }}</div>
+          <div class="course-meta">Matem&aacute;tica &bull; Listo para cargar</div>
         </div>
+        {% else %}
+        <button type="button" onclick="mostrarAvisoBloqueado('{{ c.nombre|escapejs }}')" class="course-card course-locked">
+          <div class="course-top">
+            <span class="pill-lock">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              En espera
+            </span>
+          </div>
+          <div class="course-name">{{ c.nombre }}</div>
+          <div class="course-meta">Pr&oacute;ximamente</div>
+        </button>
+        {% endif %}
+      {% endfor %}
+    </div>
 
-        <form method="POST" enctype="multipart/form-data" class="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          {% csrf_token %}
-          <input
-            type="file"
-            name="archivo_xlsm"
-            accept=".xlsm,.xlsx"
-            required
-            class="text-xs md:text-sm text-slate-200 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-cyan-500 file:text-slate-950 hover:file:bg-cyan-400 cursor-pointer"
-          >
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-5 py-2.5 rounded-xl text-sm shadow transition whitespace-nowrap cursor-pointer">
-            ?? Cargar / Actualizar Promedios
-          </button>
-        </form>
+    <div id="avisoCursoBloqueado" class="alert alert-warn hidden"></div>
+
+    <!-- PANEL DEL CURSO ACTIVO -->
+    <div class="upload-panel">
+      <div>
+        <span class="badge-selected">Curso Seleccionado &bull; Matem&aacute;tica</span>
+        <h2 class="upload-title">{% if curso_piloto %}{{ curso_piloto.nombre }}{% else %}TERCERO BACH. INFORM&Aacute;TICA &ldquo;C&rdquo;{% endif %}</h2>
+        <p class="upload-desc">
+          Sube tu archivo oficial <strong>.xlsm</strong>. El sistema lee autom&aacute;ticamente la hoja <strong>Consolidado - Supletorio</strong> (I Trim., II Trim., III Trim. y Promedio Final).
+        </p>
+        {% if archivo_actual %}
+        <div class="upload-last">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span>&Uacute;ltimo archivo cargado: <strong>{{ archivo_actual }}</strong>{% if ultima_actualizacion %} &bull; Actualizado el {{ ultima_actualizacion|date:"d/m/Y H:i" }}{% endif %}</span>
+        </div>
+        {% endif %}
       </div>
+
+      <form method="POST" enctype="multipart/form-data" class="upload-form" onsubmit="marcarCargando(this)">
+        {% csrf_token %}
+        <label class="file-label" for="inputArchivoXlsm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Elegir archivo</span>
+        </label>
+        <input id="inputArchivoXlsm" type="file" name="archivo_xlsm" accept=".xlsm,.xlsx" required class="file-input-hidden" onchange="actualizarNombreArchivo(this)">
+        <span id="nombreArchivoSel" class="file-name-text">Ning&uacute;n archivo elegido</span>
+        <button type="submit" id="btnSubirProm" class="btn-submit">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Cargar / Actualizar Promedios</span>
+        </button>
+      </form>
     </div>
 
     <!-- TARJETAS RESUMEN -->
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <p class="text-[11px] font-bold uppercase text-slate-400">Estudiantes en N?mina</p>
-        <p class="text-2xl md:text-3xl font-black text-white mt-1">{{ total_estudiantes }}</p>
-        <p class="text-[11px] text-emerald-400 font-semibold mt-0.5">{{ total_vinculados }} vinculados a Panel Alumno</p>
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--accent: #ffffff;">
+        <div class="kpi-label">Estudiantes en N&oacute;mina</div>
+        <div class="kpi-value">{{ total_estudiantes }}</div>
+        <div class="kpi-foot ok">{{ total_vinculados }} vinculados a Panel Alumno</div>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <p class="text-[11px] font-bold uppercase text-slate-400">Promedio Curso ? I Trim.</p>
-        <p class="text-2xl md:text-3xl font-black text-cyan-300 mt-1">{% if prom_general_t1 != None %}{{ prom_general_t1 }}{% else %}?{% endif %}</p>
-        <p class="text-[11px] text-slate-500 mt-0.5">Primer Trimestre</p>
+      <div class="kpi-card" style="--accent: #22d3ee;">
+        <div class="kpi-label">Promedio Curso &bull; I Trim.</div>
+        <div class="kpi-value">{% if prom_general_t1 != None %}{{ prom_general_t1 }}{% else %}&mdash;{% endif %}</div>
+        <div class="kpi-foot">Primer Trimestre</div>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <p class="text-[11px] font-bold uppercase text-slate-400">Promedio Curso ? II Trim.</p>
-        <p class="text-2xl md:text-3xl font-black text-sky-300 mt-1">{% if prom_general_t2 != None %}{{ prom_general_t2 }}{% else %}?{% endif %}</p>
-        <p class="text-[11px] text-slate-500 mt-0.5">Segundo Trimestre</p>
+      <div class="kpi-card" style="--accent: #38bdf8;">
+        <div class="kpi-label">Promedio Curso &bull; II Trim.</div>
+        <div class="kpi-value">{% if prom_general_t2 != None %}{{ prom_general_t2 }}{% else %}&mdash;{% endif %}</div>
+        <div class="kpi-foot">Segundo Trimestre</div>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <p class="text-[11px] font-bold uppercase text-slate-400">Promedio Curso ? III Trim.</p>
-        <p class="text-2xl md:text-3xl font-black text-amber-300 mt-1">{% if prom_general_t3 != None %}{{ prom_general_t3 }}{% else %}?{% endif %}</p>
-        <p class="text-[11px] text-slate-500 mt-0.5">{% if prom_general_t3 != None %}Tercer Trimestre{% else %}Listo para recibir T3{% endif %}</p>
+      <div class="kpi-card" style="--accent: #fbbf24;">
+        <div class="kpi-label">Promedio Curso &bull; III Trim.</div>
+        <div class="kpi-value">{% if prom_general_t3 != None %}{{ prom_general_t3 }}{% else %}&mdash;{% endif %}</div>
+        <div class="kpi-foot">{% if prom_general_t3 != None %}Tercer Trimestre{% else %}Listo para recibir T3{% endif %}</div>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 col-span-2 lg:col-span-1">
-        <p class="text-[11px] font-bold uppercase text-slate-400">Promedio Final (100%)</p>
-        <p class="text-2xl md:text-3xl font-black text-emerald-300 mt-1">{% if prom_general_pf != None %}{{ prom_general_pf }}{% else %}?{% endif %}</p>
-        <p class="text-[11px] text-slate-500 mt-0.5">{% if prom_general_pf != None %}Cierre Anual{% else %}Se calcula con los 3 trim.{% endif %}</p>
+      <div class="kpi-card" style="--accent: #34d399;">
+        <div class="kpi-label">Promedio Final (100%)</div>
+        <div class="kpi-value">{% if prom_general_pf != None %}{{ prom_general_pf }}{% else %}&mdash;{% endif %}</div>
+        <div class="kpi-foot">{% if prom_general_pf != None %}Cierre Anual{% else %}Se calcula con los 3 trim.{% endif %}</div>
       </div>
     </div>
 
     <!-- TABLA LIMPIA DE PROMEDIOS -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
-      <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <h3 class="text-base md:text-lg font-extrabold text-white">?? Consolidado de Promedios ? Matem?tica</h3>
-        <input
-          type="text"
-          id="buscadorPromedios"
-          oninput="filtrarPromedios()"
-          placeholder="?? Buscar por apellidos o nombres..."
-          class="bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none rounded-xl px-4 py-2 text-sm text-white w-full sm:w-80"
-        >
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="table-heading">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Consolidado de Promedios &mdash; Matem&aacute;tica</span>
+        </div>
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="buscadorPromedios" oninput="filtrarPromedios()" placeholder="Buscar por apellidos o nombres..." class="search-input">
+        </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table id="tablaPromedios" class="w-full text-left border-collapse">
-          <thead class="bg-slate-950 text-slate-300 text-xs uppercase border-b border-slate-800">
+      <div class="table-wrap">
+        <table id="tablaPromedios">
+          <thead>
             <tr>
-              <th class="py-3.5 px-4 text-center w-14">#</th>
-              <th class="py-3.5 px-4">Apellidos y Nombres</th>
-              <th class="py-3.5 px-3 text-center">Panel Estudiante</th>
-              <th class="py-3.5 px-3 text-center text-cyan-300">I Trimestre</th>
-              <th class="py-3.5 px-3 text-center text-sky-300">II Trimestre</th>
-              <th class="py-3.5 px-3 text-center text-amber-300">III Trimestre</th>
-              <th class="py-3.5 px-3 text-center text-emerald-300">Prom. Final (100%)</th>
-              <th class="py-3.5 px-4 text-center">Estado</th>
+              <th class="tc">#</th>
+              <th>Apellidos y Nombres</th>
+              <th class="tc">Panel Estudiante</th>
+              <th class="tc" style="color:#67e8f9;">I Trimestre</th>
+              <th class="tc" style="color:#7dd3fc;">II Trimestre</th>
+              <th class="tc" style="color:#fcd34d;">III Trimestre</th>
+              <th class="tc" style="color:#6ee7b7;">Prom. Final (100%)</th>
+              <th class="tc">Estado</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-800/80 text-sm md:text-base">
+          <tbody>
             {% for r in registros %}
-            <tr class="fila-prom hover:bg-slate-800/50 transition-colors" data-nombre="{{ r.apellidos_nombres|lower }}">
-              <td class="py-3 px-4 text-center font-bold text-slate-400">{{ r.orden_excel }}</td>
-              <td class="py-3 px-4 font-bold text-white">{{ r.apellidos_nombres }}</td>
-              <td class="py-3 px-3 text-center whitespace-nowrap">
+            <tr class="fila-prom" data-nombre="{{ r.apellidos_nombres|lower }}">
+              <td class="tc num-col">{{ r.orden_excel }}</td>
+              <td class="name-col">{{ r.apellidos_nombres }}</td>
+              <td class="tc">
                 {% if r.estudiante %}
-                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-700/70" title="C?dula: {{ r.estudiante.cedula }}">
-                  ? Vinculado
+                <span class="badge-link-ok" title="C&eacute;dula: {{ r.estudiante.cedula }}">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  Vinculado
                 </span>
                 {% else %}
-                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-950 text-amber-300 border border-amber-700/70">
-                  Sin c?dula en BD
-                </span>
+                <span class="badge-link-warn">Sin c&eacute;dula en BD</span>
                 {% endif %}
               </td>
-              <td class="py-3 px-3 text-center">
+              <td class="tc">
                 {% if r.trimestre_1 != None %}
-                <span class="px-3 py-1 rounded-lg font-extrabold {% if r.trimestre_1 >= 7 %}bg-cyan-950/80 text-cyan-200 border border-cyan-700/60{% else %}bg-red-950/80 text-red-200 border border-red-700/60{% endif %}">
-                  {{ r.trimestre_1 }}
-                </span>
-                {% else %}<span class="text-slate-500">?</span>{% endif %}
+                <span class="grade-pill {% if r.trimestre_1 >= 7 %}g-t1{% else %}g-low{% endif %}">{{ r.trimestre_1 }}</span>
+                {% else %}<span class="dash-empty">&mdash;</span>{% endif %}
               </td>
-              <td class="py-3 px-3 text-center">
+              <td class="tc">
                 {% if r.trimestre_2 != None %}
-                <span class="px-3 py-1 rounded-lg font-extrabold {% if r.trimestre_2 >= 7 %}bg-sky-950/80 text-sky-200 border border-sky-700/60{% else %}bg-red-950/80 text-red-200 border border-red-700/60{% endif %}">
-                  {{ r.trimestre_2 }}
-                </span>
-                {% else %}<span class="text-slate-500">?</span>{% endif %}
+                <span class="grade-pill {% if r.trimestre_2 >= 7 %}g-t2{% else %}g-low{% endif %}">{{ r.trimestre_2 }}</span>
+                {% else %}<span class="dash-empty">&mdash;</span>{% endif %}
               </td>
-              <td class="py-3 px-3 text-center">
+              <td class="tc">
                 {% if r.trimestre_3 != None %}
-                <span class="px-3 py-1 rounded-lg font-extrabold {% if r.trimestre_3 >= 7 %}bg-amber-950/80 text-amber-200 border border-amber-700/60{% else %}bg-red-950/80 text-red-200 border border-red-700/60{% endif %}">
-                  {{ r.trimestre_3 }}
-                </span>
-                {% else %}<span class="text-slate-500 font-semibold">?</span>{% endif %}
+                <span class="grade-pill {% if r.trimestre_3 >= 7 %}g-t3{% else %}g-low{% endif %}">{{ r.trimestre_3 }}</span>
+                {% else %}<span class="dash-empty">&mdash;</span>{% endif %}
               </td>
-              <td class="py-3 px-3 text-center">
+              <td class="tc">
                 {% if r.promedio_final != None %}
-                <span class="px-3 py-1 rounded-full font-black {% if r.promedio_final >= 7 %}bg-emerald-950 text-emerald-300 border border-emerald-600{% else %}bg-red-950 text-red-300 border border-red-600{% endif %}">
-                  {{ r.promedio_final }}
-                </span>
-                {% else %}<span class="text-slate-500 font-semibold">?</span>{% endif %}
+                <span class="grade-pill {% if r.promedio_final >= 7 %}g-pf{% else %}g-low{% endif %}">{{ r.promedio_final }}</span>
+                {% else %}<span class="dash-empty">&mdash;</span>{% endif %}
               </td>
-              <td class="py-3 px-4 text-center whitespace-nowrap">
+              <td class="tc">
                 {% if r.observacion %}
-                <span class="px-2.5 py-1 rounded-full text-xs font-extrabold {% if r.observacion == 'APROBADO' %}bg-emerald-950 text-emerald-300 border border-emerald-700{% else %}bg-amber-950 text-amber-300 border border-amber-700{% endif %}">
-                  {% if r.nota_cualitativa %}{{ r.nota_cualitativa }} ? {% endif %}{{ r.observacion }}
+                <span class="status-pill {% if r.observacion == 'APROBADO' %}status-ok{% else %}status-sup{% endif %}">
+                  {% if r.nota_cualitativa %}{{ r.nota_cualitativa }} &bull; {% endif %}{{ r.observacion }}
                 </span>
                 {% else %}
-                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
-                  En curso (T1?T2)
-                </span>
+                <span class="status-pill">En curso (T1 &ndash; T2)</span>
                 {% endif %}
               </td>
             </tr>
             {% empty %}
             <tr>
-              <td colspan="8" class="py-12 px-4 text-center text-slate-400">
-                A?n no has cargado el archivo Excel de <strong>3ro BT Inform?tica "C"</strong>.<br>
-                <span class="text-xs text-slate-500">Usa el bot?n superior <strong>"Cargar / Actualizar Promedios"</strong> para subir tu archivo .xlsm.</span>
+              <td colspan="8" class="empty-row">
+                A&uacute;n no has cargado el archivo Excel de <strong>3ro BT Inform&aacute;tica &ldquo;C&rdquo;</strong>.<br>
+                Usa el bot&oacute;n superior <strong>&ldquo;Cargar / Actualizar Promedios&rdquo;</strong> para subir tu archivo .xlsm.
               </td>
             </tr>
             {% endfor %}
@@ -238,23 +773,37 @@
     </div>
   </div>
 
-  <footer class="border-t border-slate-800/80 bg-slate-900/60 py-4 px-6 text-center text-xs text-slate-400">
-    Plataforma Acad?mica Matem?tica BGU ? <strong class="text-slate-200">Msc. Edwin Lliguipuma</strong> ? <strong class="text-amber-400">U.E.T. "Dr. Enrique Noboa"</strong>
+  <footer>
+    Plataforma Acad&eacute;mica Matem&aacute;tica BGU &bull; <strong>Msc. Edwin Lliguipuma</strong> &mdash; <span>U.E.T. &ldquo;Dr. Enrique Noboa&rdquo;</span>
   </footer>
 
   <script>
     function filtrarPromedios() {
-      const q = (document.getElementById("buscadorPromedios").value || "").trim().toLowerCase();
-      document.querySelectorAll("#tablaPromedios tbody tr.fila-prom").forEach(tr => {
-        const nom = tr.getAttribute("data-nombre") || "";
-        tr.style.display = (!q || nom.includes(q)) ? "" : "none";
+      var q = (document.getElementById("buscadorPromedios").value || "").trim().toLowerCase();
+      document.querySelectorAll("#tablaPromedios tbody tr.fila-prom").forEach(function(tr) {
+        var nom = tr.getAttribute("data-nombre") || "";
+        tr.style.display = (!q || nom.indexOf(q) !== -1) ? "" : "none";
       });
     }
     function mostrarAvisoBloqueado(nombreCurso) {
-      const box = document.getElementById("avisoCursoBloqueado");
-      box.textContent = "?? El curso " + nombreCurso + " est? bloqueado temporalmente. Primero validaremos todo el flujo con 3ro BT Inform?tica "C".";
+      var box = document.getElementById("avisoCursoBloqueado");
+      box.textContent = "El curso " + nombreCurso + " se encuentra en espera. Primero validaremos todo el flujo con 3ro BT Informática "C".";
       box.classList.remove("hidden");
       box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    function actualizarNombreArchivo(inp) {
+      var lbl = document.getElementById("nombreArchivoSel");
+      if (inp.files && inp.files.length > 0) {
+        lbl.textContent = inp.files[0].name;
+        lbl.style.color = "#6ee7b7";
+      }
+    }
+    function marcarCargando() {
+      var btn = document.getElementById("btnSubirProm");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = "<span>Procesando archivo...</span>";
+      }
     }
   </script>
 </body>
