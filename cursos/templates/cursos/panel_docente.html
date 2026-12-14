@@ -111,6 +111,100 @@
         }
         input[type=number] { -moz-appearance: textfield; }
     </style>
+<!-- COMPACT_HEADER_III_TRIMESTRE_V1 -->
+<style id="compact-panel-docente-v1">
+.hero, .hero-header, .header-card, .top-banner, .panel-header, .dashboard-hero {
+  padding: 12px 16px !important;
+  margin-bottom: 10px !important;
+  border-radius: 14px !important;
+}
+.hero h1, .hero-header h1, .header-card h1, .panel-header h1, h1 {
+  font-size: clamp(1.15rem, 2vw, 1.45rem) !important;
+  line-height: 1.18 !important;
+  margin: 2px 0 4px 0 !important;
+}
+.hero p, .hero-header p, .header-card p, .panel-header p, .hero-sub, .subtitle {
+  font-size: 12px !important;
+  margin: 0 0 8px 0 !important;
+  line-height: 1.3 !important;
+}
+.hero-actions, .action-bar, .btn-row, .header-actions, .toolbar-actions {
+  gap: 6px !important;
+  margin-top: 6px !important;
+}
+.hero-actions a, .hero-actions button, .action-bar a, .action-bar button, .btn-row a, .btn-row button, .header-actions a, .header-actions button {
+  padding: 5px 10px !important;
+  font-size: 11.5px !important;
+  border-radius: 8px !important;
+}
+.kpi-grid, .stats-grid, .cards-grid, .metrics-grid, .summary-cards {
+  gap: 10px !important;
+  margin-bottom: 10px !important;
+}
+.kpi-card, .stat-card, .metric-card, .summary-card {
+  padding: 10px 14px !important;
+  min-height: auto !important;
+  border-radius: 12px !important;
+}
+.kpi-card .kpi-val, .kpi-card .stat-val, .stat-card .val, .kpi-value, .stat-value, .metric-value {
+  font-size: 1.45rem !important;
+  line-height: 1.1 !important;
+  margin-top: 2px !important;
+}
+.kpi-card .kpi-label, .stat-card .label, .kpi-title, .stat-title {
+  font-size: 10.5px !important;
+}
+.kpi-icon, .stat-icon {
+  width: 34px !important;
+  height: 34px !important;
+  font-size: 16px !important;
+}
+.filter-bar, .search-bar, .controls-card, .toolbar-card, .filtros-box {
+  padding: 9px 12px !important;
+  margin-bottom: 10px !important;
+  gap: 8px !important;
+  border-radius: 12px !important;
+}
+.filter-bar select, .filter-bar input, .search-bar select, .search-bar input, .controls-card select, .controls-card input {
+  padding: 6px 10px !important;
+  font-size: 12.5px !important;
+  min-height: 34px !important;
+}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  var rib = document.querySelector('.iii-trimestre-top-ribbon');
+  if (rib) {
+    var card = rib.parentElement;
+    while (card && card.parentElement && card.tagName !== 'BODY') {
+      var st = window.getComputedStyle(card);
+      if (st.borderRadius && st.borderRadius !== '0px' && st.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+        card.style.paddingTop = '11px';
+        card.style.paddingBottom = '11px';
+        card.style.marginBottom = '10px';
+        break;
+      }
+      card = card.parentElement;
+    }
+  }
+  document.querySelectorAll('div, section').forEach(function(el){
+    var txt = (el.textContent || '');
+    if (el.children.length >= 2 && el.children.length <= 5 && txt.indexOf('ESTUDIANTES ACTIVOS') !== -1 && txt.indexOf('CON ACTIVIDADES PENDIENTES') !== -1) {
+      el.style.gap = '10px';
+      el.style.marginBottom = '10px';
+      Array.from(el.children).forEach(function(c){
+        c.style.padding = '10px 14px';
+        c.style.minHeight = 'auto';
+      });
+    }
+    if (el.children.length >= 2 && txt.indexOf('Todos los Cursos') !== -1 && txt.indexOf('Conectado y sincronizado') !== -1) {
+      el.style.padding = '9px 13px';
+      el.style.marginBottom = '10px';
+    }
+  });
+});
+</script>
+<!-- /COMPACT_HEADER_III_TRIMESTRE_V1 -->
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
     <div class="w-full max-w-full mx-auto px-3 md:px-6 py-5 flex-1">
@@ -119,7 +213,10 @@
         <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 border border-blue-800/60 rounded-2xl p-5 mb-5 shadow-2xl flex flex-wrap items-center justify-between gap-4">
             <div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-xs md:text-sm font-extrabold tracking-widest text-amber-400 uppercase">Unidad Educativa Técnica "Dr. Enrique Noboa" • La Troncal</span>
+                    <!-- COMPACT_HEADER_III_TRIMESTRE_V1 -->
+<div class="iii-trimestre-top-ribbon" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:5px;"><span style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(90deg,#f59e0b,#d97706);color:#0f172a;font-weight:900;font-size:11px;letter-spacing:1.1px;padding:2px 11px;border-radius:999px;box-shadow:0 2px 6px rgba(245,158,11,.35);text-transform:uppercase;">&#128197; III TRIMESTRE</span></div>
+<!-- /COMPACT_HEADER_III_TRIMESTRE_V1 -->
+<span class="text-xs md:text-sm font-extrabold tracking-widest text-amber-400 uppercase">Unidad Educativa Técnica "Dr. Enrique Noboa" • La Troncal</span>
                     <span class="bg-blue-900/80 text-blue-200 border border-blue-700/60 text-xs font-bold px-3 py-0.5 rounded-full">
                         Autor: Msc. Edwin Lliguipuma
                     </span>
