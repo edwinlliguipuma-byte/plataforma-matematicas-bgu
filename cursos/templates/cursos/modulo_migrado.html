@@ -308,7 +308,7 @@
             try {
                 const raw = localStorage.getItem(claveStorage());
                 if (raw) {
-                    estadoPasos = Object.assign({ p1: false, p2: false, p3: false, deberOk: false, evalCerrada: false }, JSON.parse(raw));
+                    estadoPasos = Object.assign({ p1: false, p2: false, p3: false, deberOk: false, evalCerrada: false }, JSON.parse(raw)); estadoPasos.evalCerrada = false;
                 } else {
                     estadoPasos = { p1: false, p2: false, p3: false, deberOk: false, evalCerrada: false };
                 }
@@ -495,7 +495,7 @@
             actualizarInterfazPasos();
         }
 
-        function consumirUnicoIntentoEval() {
+        function consumirUnicoIntentoEval() { return;
             estadoPasos.evalCerrada = true;
             guardarEstadoLocal();
             setTimeout(actualizarInterfazPasos, 300);
@@ -989,7 +989,7 @@
     return 'eval_concluida_' + pathKey + '_' + ced;
   }
 
-  function bloquearSoloEvaluacion(motivo, notaTexto) {
+  function bloquearSoloEvaluacion(motivo, notaTexto) { return;
     const clave = obtenerClaveBloqueoEval();
     const infoPrev = localStorage.getItem(clave);
     let datos = { motivo: motivo || 'Evaluaci\u00f3n concluida.', nota: notaTexto || '' };
@@ -1026,7 +1026,7 @@
     }
   }
 
-  function activarVigilanciaEvaluacion() {
+  function activarVigilanciaEvaluacion() { return;
     if (window.__vigilanciaEvalInstalada) return;
     window.__vigilanciaEvalInstalada = true;
     let cierreEnCurso = false;
@@ -1211,9 +1211,7 @@
         inputCedula.addEventListener(ev, function() {
           setTimeout(function() {
             habilitarYLimpiar();
-            if (localStorage.getItem(obtenerClaveBloqueoEval())) {
-              bloquearSoloEvaluacion();
-            }
+            
           }, 150);
         });
       });
@@ -1273,9 +1271,7 @@
     limpiarNodoDOM(document.body);
     configurarCampoApellidosNombres();
     activarVigilanciaEvaluacion();
-    if (localStorage.getItem(obtenerClaveBloqueoEval())) {
-      bloquearSoloEvaluacion();
-    }
+    
     let timer = null;
     const obs = new MutationObserver(function() {
       clearTimeout(timer);
@@ -1283,9 +1279,7 @@
         obs.disconnect();
         limpiarNodoDOM(document.body);
         configurarCampoApellidosNombres();
-        if (localStorage.getItem(obtenerClaveBloqueoEval())) {
-          bloquearSoloEvaluacion();
-        }
+        
         obs.observe(document.body, {childList: true, subtree: true});
       }, 80);
     });
