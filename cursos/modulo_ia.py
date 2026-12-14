@@ -2771,3 +2771,62 @@ def imprimir_esquela(request, estudiante_id):
             "fecha_hoy": timezone.now(),
         },
     )
+
+# === INICIO LIMPIADOR LABORATORIO PC COMPARTIDA ===
+def _instalar_limpiador_laboratorio_modulo():
+    import functools
+    import json as _json_lab
+
+    orig_ver = globals().get("ver_modulo_interactivo")
+    if not orig_ver or getattr(orig_ver, "_lab_pc_wrapped", False):
+        return
+
+    @functools.wraps(orig_ver)
+    def _wrapped_ver(request, modulo_id, *args, **kwargs):
+        resp = orig_ver(request, modulo_id, *args, **kwargs)
+        try:
+            ctype = (resp.get("Content-Type") or "").lower()
+            if getattr(resp, "status_code", 200) == 200 and "text/html" in ctype and hasattr(resp, "content"):
+                html = resp.content.decode("utf-8", errors="ignore")
+                if "lab-shared-device-cleaner" not in html:
+                    ced_ini = (request.GET.get("cedula") or "").strip()
+                    ced_js = _json_lab.dumps(ced_ini)
+                    script = (
+                        '<script id="lab-shared-device-cleaner">'
+                        '(function(){'
+                        'var cedUrl=' + ced_js + '.trim();'
+                        'function esClave(k){return /mod|eval|intento|registr|complet|buho|quiz|nota|calif|exam|test|estudiante|ced/i.test(String(k||""));}'
+                        'function limpiar(st){if(!st)return;try{var ks=[];for(var i=0;i<st.length;i++)ks.push(st.key(i));'
+                        'ks.forEach(function(k){if(!esClave(k))return;var v="";try{v=String(st.getItem(k)||"");}catch(e){}'
+                        'if(!cedUrl||cedUrl==="0912457215"||v.indexOf(cedUrl)===-1){try{st.removeItem(k);}catch(e){}}});}catch(e){}}'
+                        'if(cedUrl){limpiar(window.localStorage);limpiar(window.sessionStorage);}'
+                        'window.addEventListener("DOMContentLoaded",function(){'
+                        'var t=document.body?document.body.innerText:"";'
+                        'if(t.indexOf("ya registrada en este dispositivo")!==-1){'
+                        'var box=null;document.querySelectorAll("div,section,p").forEach(function(el){'
+                        'if(!box&&el.textContent&&el.textContent.indexOf("ya registrada en este dispositivo")!==-1&&el.querySelector("button,a")){box=el;}});'
+                        'if(box&&!document.getElementById("btn-reset-lab-pc")){'
+                        'var b=document.createElement("button");b.id="btn-reset-lab-pc";b.type="button";'
+                        'b.textContent="\ud83d\udd04 \u00bfEres otro estudiante en esta PC? Limpiar sesi\u00f3n anterior";'
+                        'b.style.cssText="display:inline-block;margin-top:10px;margin-left:8px;padding:10px 16px;border-radius:8px;border:none;background:#1d4ed8;color:#fff;font-weight:700;font-size:13.5px;cursor:pointer;";'
+                        'b.onclick=function(){cedUrl="";limpiar(window.localStorage);limpiar(window.sessionStorage);window.location.reload();};'
+                        'box.appendChild(b);}}});'
+                        '})();</script>'
+                    )
+                    if "<head>" in html:
+                        html = html.replace("<head>", "<head>\n" + script, 1)
+                    elif "<body" in html:
+                        html = html.replace("<body", script + "\n<body", 1)
+                    resp.content = html.encode("utf-8")
+                    if "Content-Length" in resp:
+                        resp["Content-Length"] = str(len(resp.content))
+        except Exception:
+            pass
+        return resp
+
+    _wrapped_ver._lab_pc_wrapped = True
+    globals()["ver_modulo_interactivo"] = _wrapped_ver
+
+_instalar_limpiador_laboratorio_modulo()
+# === FIN LIMPIADOR LABORATORIO PC COMPARTIDA ===
+
