@@ -8,7 +8,6 @@
     :root {
       --bg-main: #060b16;
       --bg-card: #0f172a;
-      --bg-card-soft: #131d33;
       --bg-input: #09101f;
       --border: #1e293b;
       --border-light: #334155;
@@ -38,7 +37,6 @@
       padding: 24px 18px 40px;
       flex: 1;
     }
-    /* CABECERA */
     .hero {
       background: linear-gradient(135deg, #0f172a 0%, #0c2742 55%, #0f172a 100%);
       border: 1px solid rgba(56, 189, 248, 0.32);
@@ -117,7 +115,7 @@
       text-decoration: none;
       border: 1px solid transparent;
       cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      transition: transform 0.15s ease, background 0.15s ease;
     }
     .btn:hover { transform: translateY(-1px); }
     .btn-dark {
@@ -133,7 +131,6 @@
     }
     .btn-blue:hover { background: linear-gradient(135deg, #3b82f6, #2563eb); }
 
-    /* ALERTAS */
     .alert {
       padding: 13px 18px;
       border-radius: 14px;
@@ -155,12 +152,6 @@
       border-color: #ef4444;
       color: #fecaca;
     }
-    .alert-warn {
-      background: rgba(120, 53, 15, 0.65);
-      border-color: #f59e0b;
-      color: #fde68a;
-    }
-    .hidden { display: none !important; }
 
     /* GRID DE 10 CURSOS */
     .section-head {
@@ -180,8 +171,12 @@
     }
     .section-note {
       font-size: 12px;
-      font-weight: 600;
-      color: var(--cyan);
+      font-weight: 700;
+      color: var(--emerald);
+      background: rgba(6, 78, 59, 0.45);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 3px 11px;
+      border-radius: 999px;
     }
     .courses-grid {
       display: grid;
@@ -190,33 +185,36 @@
       margin-bottom: 20px;
     }
     .course-card {
+      display: block;
+      text-decoration: none;
       border-radius: 16px;
       padding: 14px 16px;
       text-align: left;
-      transition: all 0.18s ease;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    .course-active {
+    .course-card:hover { transform: translateY(-2px); }
+    .course-selected {
       background: linear-gradient(145deg, #0c2b3d, #0f172a);
       border: 2px solid var(--cyan);
-      box-shadow: 0 10px 26px rgba(34, 211, 238, 0.16);
+      box-shadow: 0 10px 26px rgba(34, 211, 238, 0.18);
     }
-    .course-locked {
-      background: rgba(15, 23, 42, 0.65);
+    .course-loaded {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(16, 185, 129, 0.42);
+    }
+    .course-loaded:hover { border-color: var(--emerald); }
+    .course-pending {
+      background: rgba(15, 23, 42, 0.72);
       border: 1px solid var(--border);
-      opacity: 0.68;
-      cursor: pointer;
     }
-    .course-locked:hover {
-      opacity: 0.92;
-      border-color: var(--border-light);
-    }
+    .course-pending:hover { border-color: var(--sky); }
     .course-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 8px;
     }
-    .pill-active {
+    .pill-sel {
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -224,18 +222,30 @@
       font-weight: 800;
       padding: 3px 9px;
       border-radius: 999px;
-      background: rgba(16, 185, 129, 0.18);
-      color: #6ee7b7;
-      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(34, 211, 238, 0.18);
+      color: #67e8f9;
+      border: 1px solid rgba(34, 211, 238, 0.45);
     }
     .dot-live {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #10b981;
-      box-shadow: 0 0 8px #10b981;
+      background: #22d3ee;
+      box-shadow: 0 0 8px #22d3ee;
     }
-    .pill-lock {
+    .pill-done {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+    .pill-wait {
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -252,19 +262,23 @@
       font-weight: 800;
       color: var(--cyan);
     }
+    .course-count-dim {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
     .course-name {
       font-size: 14px;
       font-weight: 800;
       color: #ffffff;
     }
-    .course-locked .course-name { color: #cbd5e1; }
     .course-meta {
       font-size: 11.5px;
       color: #a5f3fc;
       margin-top: 4px;
       font-weight: 600;
     }
-    .course-locked .course-meta { color: var(--text-dim); }
+    .course-pending .course-meta { color: var(--text-muted); }
 
     /* PANEL DE CARGA */
     .upload-panel {
@@ -570,7 +584,7 @@
           </span>
           <span>Promedios Trimestrales y Final &mdash; Matem&aacute;tica</span>
         </h1>
-        <p class="hero-sub">Consolidado oficial por curso para alimentar directamente el Panel del Estudiante (I, II, III Trimestre y Promedio Final).</p>
+        <p class="hero-sub">Consolidado oficial de los 10 cursos BGU para alimentar directamente el Panel del Estudiante (I, II, III Trimestre y Promedio Final).</p>
       </div>
       <div class="hero-actions">
         <a href="/admin/" class="btn btn-dark">
@@ -595,45 +609,41 @@
 
     <!-- SELECCION DE LOS 10 CURSOS -->
     <div class="section-head">
-      <h2 class="section-title">Selecci&oacute;n de Curso BGU (Fase Piloto: 3ro BT Inform&aacute;tica &ldquo;C&rdquo;)</h2>
-      <span class="section-note">Los dem&aacute;s paralelos se habilitar&aacute;n tras validar este curso</span>
+      <h2 class="section-title">Selecciona un Curso BGU (Todos los paralelos habilitados)</h2>
+      <span class="section-note">{{ total_cursos_cargados }} de {{ total_cursos_bgu }} cursos cargados</span>
     </div>
 
     <div class="courses-grid">
       {% for c in tarjetas_cursos %}
-        {% if c.habilitado %}
-        <div class="course-card course-active">
-          <div class="course-top">
-            <span class="pill-active"><span class="dot-live"></span> ACTIVO</span>
-            <span class="course-count">{{ c.total_registros }} est.</span>
-          </div>
-          <div class="course-name">{{ c.nombre }}</div>
-          <div class="course-meta">Matem&aacute;tica &bull; Listo para cargar</div>
-        </div>
-        {% else %}
-        <button type="button" onclick="mostrarAvisoBloqueado('{{ c.nombre|escapejs }}')" class="course-card course-locked">
-          <div class="course-top">
-            <span class="pill-lock">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              En espera
+      <a href="?curso={{ c.clave }}" class="course-card {% if c.seleccionado %}course-selected{% elif c.cargado %}course-loaded{% else %}course-pending{% endif %}">
+        <div class="course-top">
+          {% if c.seleccionado %}
+            <span class="pill-sel"><span class="dot-live"></span> SELECCIONADO</span>
+          {% elif c.cargado %}
+            <span class="pill-done">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Cargado
             </span>
-          </div>
-          <div class="course-name">{{ c.nombre }}</div>
-          <div class="course-meta">Pr&oacute;ximamente</div>
-        </button>
-        {% endif %}
+          {% else %}
+            <span class="pill-wait">Disponible</span>
+          {% endif %}
+          <span class="{% if c.cargado %}course-count{% else %}course-count-dim{% endif %}">{{ c.total_registros }} est.</span>
+        </div>
+        <div class="course-name">{{ c.nombre }}</div>
+        <div class="course-meta">
+          {% if c.cargado %}Matem&aacute;tica &bull; Sincronizado{% else %}Clic para cargar .xlsm{% endif %}
+        </div>
+      </a>
       {% endfor %}
     </div>
 
-    <div id="avisoCursoBloqueado" class="alert alert-warn hidden"></div>
-
-    <!-- PANEL DEL CURSO ACTIVO -->
+    <!-- PANEL DEL CURSO SELECCIONADO -->
     <div class="upload-panel">
       <div>
         <span class="badge-selected">Curso Seleccionado &bull; Matem&aacute;tica</span>
-        <h2 class="upload-title">{% if curso_piloto %}{{ curso_piloto.nombre }}{% else %}TERCERO BACH. INFORM&Aacute;TICA &ldquo;C&rdquo;{% endif %}</h2>
+        <h2 class="upload-title">{% if curso_activo %}{{ curso_activo.nombre }}{% else %}Curso BGU{% endif %}</h2>
         <p class="upload-desc">
-          Sube tu archivo oficial <strong>.xlsm</strong>. El sistema lee autom&aacute;ticamente la hoja <strong>Consolidado - Supletorio</strong> (I Trim., II Trim., III Trim. y Promedio Final).
+          Sube el archivo oficial <strong>.xlsm</strong> de este paralelo. El sistema lee autom&aacute;ticamente la hoja <strong>Consolidado - Supletorio</strong> (I Trim., II Trim., III Trim. y Promedio Final).
         </p>
         {% if archivo_actual %}
         <div class="upload-last">
@@ -643,8 +653,9 @@
         {% endif %}
       </div>
 
-      <form method="POST" enctype="multipart/form-data" class="upload-form" onsubmit="marcarCargando(this)">
+      <form method="POST" enctype="multipart/form-data" class="upload-form" onsubmit="marcarCargando()">
         {% csrf_token %}
+        <input type="hidden" name="curso_clave" value="{{ clave_activa }}">
         <label class="file-label" for="inputArchivoXlsm">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <span>Elegir archivo</span>
@@ -692,7 +703,7 @@
       <div class="table-toolbar">
         <div class="table-heading">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          <span>Consolidado de Promedios &mdash; Matem&aacute;tica</span>
+          <span>Consolidado de Promedios &mdash; {% if curso_activo %}{{ curso_activo.nombre }}{% else %}Matem&aacute;tica{% endif %}</span>
         </div>
         <div class="search-box">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -762,8 +773,8 @@
             {% empty %}
             <tr>
               <td colspan="8" class="empty-row">
-                A&uacute;n no has cargado el archivo Excel de <strong>3ro BT Inform&aacute;tica &ldquo;C&rdquo;</strong>.<br>
-                Usa el bot&oacute;n superior <strong>&ldquo;Cargar / Actualizar Promedios&rdquo;</strong> para subir tu archivo .xlsm.
+                A&uacute;n no has cargado el archivo Excel de <strong>{% if curso_activo %}{{ curso_activo.nombre }}{% else %}este curso{% endif %}</strong>.<br>
+                Usa el bot&oacute;n superior <strong>&ldquo;Cargar / Actualizar Promedios&rdquo;</strong> para subir su archivo .xlsm.
               </td>
             </tr>
             {% endfor %}
@@ -784,12 +795,6 @@
         var nom = tr.getAttribute("data-nombre") || "";
         tr.style.display = (!q || nom.indexOf(q) !== -1) ? "" : "none";
       });
-    }
-    function mostrarAvisoBloqueado(nombreCurso) {
-      var box = document.getElementById("avisoCursoBloqueado");
-      box.textContent = "El curso " + nombreCurso + " se encuentra en espera. Primero validaremos todo el flujo con 3ro BT Informática "C".";
-      box.classList.remove("hidden");
-      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
     function actualizarNombreArchivo(inp) {
       var lbl = document.getElementById("nombreArchivoSel");

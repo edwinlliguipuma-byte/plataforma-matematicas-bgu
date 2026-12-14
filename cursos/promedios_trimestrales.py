@@ -12,16 +12,16 @@ from .models import CursoBGU, EstudiantePerfil, PromedioTrimestralMatematica
 
 
 CURSOS_CANONICOS_BGU = [
-    'SEGUNDO BACH. CONTABILIDAD "A"',
-    'SEGUNDO BACH. CONTABILIDAD "B"',
-    'SEGUNDO BACH. INFORM\u00c1TICA "A"',
-    'SEGUNDO BACH. INFORM\u00c1TICA "B"',
-    'SEGUNDO BACH. INFORM\u00c1TICA "C"',
-    'TERCERO BACH. CONTABILIDAD "A"',
-    'TERCERO BACH. CONTABILIDAD "B"',
-    'TERCERO BACH. INFORM\u00c1TICA "A"',
-    'TERCERO BACH. INFORM\u00c1TICA "B"',
-    'TERCERO BACH. INFORM\u00c1TICA "C"',
+    ("2_CONTABILIDAD_A", '2do BGU Contabilidad "A"'),
+    ("2_CONTABILIDAD_B", '2do BGU Contabilidad "B"'),
+    ("2_INFORMATICA_A", '2do BGU Inform\u00e1tica "A"'),
+    ("2_INFORMATICA_B", '2do BGU Inform\u00e1tica "B"'),
+    ("2_INFORMATICA_C", '2do BGU Inform\u00e1tica "C"'),
+    ("3_CONTABILIDAD_A", '3ro BGU Contabilidad "A"'),
+    ("3_CONTABILIDAD_B", '3ro BGU Contabilidad "B"'),
+    ("3_INFORMATICA_A", '3ro BGU Inform\u00e1tica "A"'),
+    ("3_INFORMATICA_B", '3ro BGU Inform\u00e1tica "B"'),
+    ("3_INFORMATICA_C", '3ro BGU Inform\u00e1tica "C"'),
 ]
 
 
@@ -35,13 +35,31 @@ def _normalizar_texto(txt):
     return s
 
 
-def _es_tercero_informatica_c(nombre_curso):
+def _clave_curso_bgu(nombre_curso):
     norm = _normalizar_texto(nombre_curso)
-    tiene_tercero = any(k in norm for k in ("TERCERO", "3ERO", "3RO"))
-    tiene_inform = "INFORM" in norm
-    tokens = norm.split()
-    tiene_c = "C" in tokens or norm.endswith(" C")
-    return tiene_tercero and tiene_inform and tiene_c
+    if not norm:
+        return ""
+    nivel = ""
+    if any(k in norm for k in ("SEGUNDO", "2DO", "2ERO")):
+        nivel = "2"
+    elif any(k in norm for k in ("TERCERO", "3ERO", "3RO")):
+        nivel = "3"
+
+    esp = ""
+    if "CONTAB" in norm:
+        esp = "CONTABILIDAD"
+    elif "INFORM" in norm:
+        esp = "INFORMATICA"
+
+    par = ""
+    for tok in reversed(norm.split()):
+        if tok in ("A", "B", "C"):
+            par = tok
+            break
+
+    if nivel and esp and par:
+        return f"{nivel}_{esp}_{par}"
+    return norm
 
 
 def _a_decimal(val):
@@ -101,11 +119,8 @@ def _leer_excel_consolidado(archivo_subido):
     anio_excel = str(hoja_obj["J5"].value or "2026-2027").strip()
 
     if asignatura_excel and "MATEMAT" not in _normalizar_texto(asignatura_excel):
-        raise ValueError(f"Este m\u00f3dulo acepta \u00fanicamente Matem\u00e1tica (el archivo indica: {asignatura_excel}).")
-
-    if curso_excel and not _es_tercero_informatica_c(curso_excel):
         raise ValueError(
-            f"Por ahora solo est\u00e1 habilitado TERCERO BACH. INFORM\u00c1TICA 'C'. El archivo corresponde a: {curso_excel}."
+            f"Este m\u00f3dulo acepta \u00fanicamente Matem\u00e1tica (el archivo indica: {asignatura_excel})."
         )
 
     filas = []
@@ -158,7 +173,8 @@ def _leer_excel_consolidado(archivo_subido):
         raise ValueError("No se encontraron estudiantes en la hoja 'Consolidado - Supletorio'.")
 
     return {
-        "curso_excel": curso_excel or 'TERCERO BACH. INFORM\u00c1TICA "C"',
+        "curso_excel": curso_excel,
+        "clave_excel": _clave_curso_bgu(curso_excel),
         "asignatura": asignatura_excel or "MATEMATICA",
         "anio_lectivo": anio_excel or "2026-2027",
         "filas": filas,
@@ -168,7 +184,11 @@ def _leer_excel_consolidado(archivo_subido):
 @staff_member_required
 def vista_promedios_trimestrales(request):
     cursos_db = list(CursoBGU.objects.all().order_by("nombre"))
-    curso_piloto = next((c for c in cursos_db if _es_tercero_informatica_c(c.nombre)), None)
+    mapa_cursos_db = {}
+    for c in cursos_db:
+        cl = _clave_curso_bgu(c.nombre)
+        if cl:
+            mapa_cursos_db[cl] = c
 
     conteos = dict(
         PromedioTrimestralMatematica.objects.values("curso_id")
@@ -176,38 +196,32 @@ def vista_promedios_trimestrales(request):
         .values_list("curso_id", "total")
     )
 
-    tarjetas_cursos = []
-    if cursos_db:
-        for c in cursos_db:
-            habilitado = bool(curso_piloto and c.id == curso_piloto.id)
-            tarjetas_cursos.append({
-                "id": c.id,
-                "nombre": c.nombre,
-                "habilitado": habilitado,
-                "total_registros": conteos.get(c.id, 0) if habilitado else 0,
-            })
-    else:
-        for nom in CURSOS_CANONICOS_BGU:
-            tarjetas_cursos.append({
-                "id": None,
-                "nombre": nom,
-                "habilitado": _es_tercero_informatica_c(nom),
-                "total_registros": 0,
-            })
+    clave_param = (request.GET.get("curso") or request.POST.get("curso_clave") or "").strip()
+    if not clave_param or clave_param not in mapa_cursos_db:
+        clave_param = "3_INFORMATICA_C" if "3_INFORMATICA_C" in mapa_cursos_db else (
+            next(iter(mapa_cursos_db.keys()), "3_INFORMATICA_C")
+        )
+
+    curso_activo = mapa_cursos_db.get(clave_param)
 
     if request.method == "POST":
         archivo = request.FILES.get("archivo_xlsm")
         if not archivo:
             messages.error(request, "Selecciona el archivo Excel (.xlsm o .xlsx) del curso.")
-            return redirect("vista_promedios_trimestrales")
-
-        if curso_piloto is None:
-            curso_piloto, _ = CursoBGU.objects.get_or_create(nombre='TERCERO BACH. INFORM\u00c1TICA "C"')
+            return redirect(f"/docente/promedios-trimestrales/?curso={clave_param}")
 
         try:
             datos = _leer_excel_consolidado(archivo)
+            clave_destino = datos["clave_excel"] or clave_param
+            curso_destino = mapa_cursos_db.get(clave_destino) or curso_activo
+
+            if curso_destino is None:
+                nombre_def = dict(CURSOS_CANONICOS_BGU).get(clave_destino, datos["curso_excel"] or '3ro BGU Inform\u00e1tica "C"')
+                curso_destino, _ = CursoBGU.objects.get_or_create(nombre=nombre_def)
+                clave_destino = _clave_curso_bgu(curso_destino.nombre)
+
             estudiantes_curso = list(
-                EstudiantePerfil.objects.filter(curso=curso_piloto).only(
+                EstudiantePerfil.objects.filter(curso=curso_destino).only(
                     "id", "apellidos_nombres", "cedula", "user_id"
                 )
             )
@@ -225,7 +239,7 @@ def vista_promedios_trimestrales(request):
                     nombres_vigentes.append(item["apellidos_nombres"])
 
                     PromedioTrimestralMatematica.objects.update_or_create(
-                        curso=curso_piloto,
+                        curso=curso_destino,
                         apellidos_nombres=item["apellidos_nombres"],
                         defaults={
                             "estudiante": est_obj,
@@ -245,24 +259,53 @@ def vista_promedios_trimestrales(request):
                         },
                     )
 
-                PromedioTrimestralMatematica.objects.filter(curso=curso_piloto).exclude(
+                PromedioTrimestralMatematica.objects.filter(curso=curso_destino).exclude(
                     apellidos_nombres__in=nombres_vigentes
                 ).delete()
 
             messages.success(
                 request,
-                f"Matriz cargada correctamente para {curso_piloto.nombre}: "
+                f"Matriz cargada correctamente para {curso_destino.nombre}: "
                 f"{len(datos['filas'])} estudiantes procesados ({vinculados} vinculados al Panel del Estudiante)."
             )
+            return redirect(f"/docente/promedios-trimestrales/?curso={clave_destino}")
         except Exception as exc:
             messages.error(request, f"No se pudo procesar el archivo: {exc}")
+            return redirect(f"/docente/promedios-trimestrales/?curso={clave_param}")
 
-        return redirect("vista_promedios_trimestrales")
+    tarjetas_cursos = []
+    claves_vistas = set()
+    for cl_can, nom_can in CURSOS_CANONICOS_BGU:
+        c_obj = mapa_cursos_db.get(cl_can)
+        claves_vistas.add(cl_can)
+        total_reg = conteos.get(c_obj.id, 0) if c_obj else 0
+        tarjetas_cursos.append({
+            "clave": cl_can,
+            "nombre": c_obj.nombre if c_obj else nom_can,
+            "seleccionado": (cl_can == clave_param),
+            "total_registros": total_reg,
+            "cargado": total_reg > 0,
+        })
+
+    for c in cursos_db:
+        cl = _clave_curso_bgu(c.nombre)
+        if cl and cl not in claves_vistas:
+            claves_vistas.add(cl)
+            total_reg = conteos.get(c.id, 0)
+            tarjetas_cursos.append({
+                "clave": cl,
+                "nombre": c.nombre,
+                "seleccionado": (cl == clave_param),
+                "total_registros": total_reg,
+                "cargado": total_reg > 0,
+            })
+
+    total_cursos_cargados = sum(1 for t in tarjetas_cursos if t["cargado"])
 
     registros = []
-    if curso_piloto:
+    if curso_activo:
         registros = list(
-            PromedioTrimestralMatematica.objects.filter(curso=curso_piloto)
+            PromedioTrimestralMatematica.objects.filter(curso=curso_activo)
             .select_related("estudiante")
             .order_by("orden_excel", "apellidos_nombres")
         )
@@ -282,7 +325,10 @@ def vista_promedios_trimestrales(request):
 
     contexto = {
         "tarjetas_cursos": tarjetas_cursos,
-        "curso_piloto": curso_piloto,
+        "total_cursos_cargados": total_cursos_cargados,
+        "total_cursos_bgu": len(tarjetas_cursos),
+        "curso_activo": curso_activo,
+        "clave_activa": clave_param,
         "registros": registros,
         "total_estudiantes": len(registros),
         "total_vinculados": total_vinculados,
@@ -306,6 +352,7 @@ def contexto_promedio_estudiante(request):
     prom = (
         PromedioTrimestralMatematica.objects.filter(estudiante__cedula=cedula)
         .select_related("curso")
+        .order_by("-actualizado_en")
         .first()
     )
     return {"promedio_matematica": prom}
