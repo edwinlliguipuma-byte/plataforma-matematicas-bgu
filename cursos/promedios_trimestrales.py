@@ -30,7 +30,7 @@ def _normalizar_texto(txt):
         return ""
     s = unicodedata.normalize("NFD", str(txt).strip().upper())
     s = "".join(c for c in s if unicodedata.category(c) != "Mn")
-    s = re.sub(r'[\"'.,-]', " ", s)
+    s = re.sub(r"[^A-Z0-9 ]", " ", s)
     s = re.sub(r"\s+", " ", s).strip()
     return s
 
