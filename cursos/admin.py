@@ -758,3 +758,14 @@ def _instalar_toggle_portal_admin(admin_cls, model_cls, field_name, url_name, la
     admin_cls.list_filter = tuple(lf)
 _instalar_toggle_portal_admin(TareaAdmin, Tarea, "enviado", "cursos_tarea_toggle_portal", "Tarea / Cuaderno")
 _instalar_toggle_portal_admin(ModuloInteractivoAdmin, ModuloInteractivo, "habilitado", "cursos_modulointegrativo_toggle_portal", "Modulo Interactivo")
+
+
+try:
+    from .models import PromedioTrimestralMatematica as _PTMat
+    @admin.register(_PTMat)
+    class PromedioTrimestralMatematicaAdmin(admin.ModelAdmin):
+        list_display = ("orden_excel", "apellidos_nombres", "curso", "trimestre_1", "trimestre_2", "trimestre_3", "promedio_final", "observacion")
+        list_filter = ("curso", "observacion")
+        search_fields = ("apellidos_nombres",)
+except Exception:
+    pass

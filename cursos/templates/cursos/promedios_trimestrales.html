@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Promedios Trimestrales Matem?tica ? U.E.T. Dr. Enrique Noboa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: "Inter", sans-serif; }
+    h1, h2, h3 { font-family: "Plus Jakarta Sans", sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+  <div class="max-w-7xl w-full mx-auto px-4 md:px-6 py-6 flex-1">
+
+    <!-- CABECERA -->
+    <div class="bg-gradient-to-r from-slate-900 via-cyan-950 to-slate-900 border border-cyan-800/60 rounded-2xl p-5 mb-6 shadow-2xl flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="text-xs font-extrabold uppercase tracking-widest text-amber-400">U.E.T. "Dr. Enrique Noboa" ? Matem?tica BGU</span>
+          <span class="bg-cyan-900/80 text-cyan-200 border border-cyan-700/60 text-xs font-bold px-3 py-0.5 rounded-full">
+            Msc. Edwin Lliguipuma
+          </span>
+        </div>
+        <h1 class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">?? Promedios Trimestrales y Final ? Matem?tica</h1>
+        <p class="text-slate-300 text-sm mt-1">Consolidado oficial por curso para alimentar directamente el Panel del Estudiante (I, II, III Trimestre y Promedio Final).</p>
+      </div>
+      <div class="flex flex-wrap gap-2.5">
+        <a href="/admin/" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm border border-slate-700 transition">? Volver al Inicio</a>
+        <a href="/docente/" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">?? Panel Docente</a>
+      </div>
+    </div>
+
+    {% if messages %}
+    <div class="space-y-2 mb-5">
+      {% for message in messages %}
+      <div class="px-4 py-3 rounded-xl text-sm font-bold border {% if message.tags == 'error' %}bg-red-950/90 border-red-600 text-red-200{% else %}bg-emerald-950/90 border-emerald-600 text-emerald-200{% endif %}">
+        {{ message }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- LOS 10 CURSOS BGU (SOLO 3RO BT INFORMATICA C HABILITADO EN ESTA FASE) -->
+    <div class="mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-400">Selecci?n de Curso BGU (Fase Piloto: 3ro BT Inform?tica "C")</h2>
+        <span class="text-xs text-cyan-300 font-semibold">Los dem?s paralelos se habilitar?n tras validar este curso</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        {% for c in tarjetas_cursos %}
+          {% if c.habilitado %}
+          <div class="bg-gradient-to-br from-cyan-950 to-slate-900 border-2 border-cyan-400 rounded-2xl p-4 shadow-lg shadow-cyan-950/40 relative">
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">? ACTIVO</span>
+              <span class="text-xs font-bold text-cyan-300">{{ c.total_registros }} est.</span>
+            </div>
+            <p class="text-sm font-extrabold text-white leading-snug">{{ c.nombre }}</p>
+            <p class="text-[11px] text-cyan-200/80 mt-1.5 font-semibold">Matem?tica ? Listo para cargar</p>
+          </div>
+          {% else %}
+          <button type="button" onclick="mostrarAvisoBloqueado('{{ c.nombre|escapejs }}')" class="text-left bg-slate-900/60 border border-slate-800 hover:border-slate-700 rounded-2xl p-4 opacity-60 hover:opacity-80 transition cursor-pointer">
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700">?? En espera</span>
+            </div>
+            <p class="text-sm font-bold text-slate-300 leading-snug">{{ c.nombre }}</p>
+            <p class="text-[11px] text-slate-500 mt-1.5">Pr?ximamente</p>
+          </button>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <div id="avisoCursoBloqueado" class="hidden mb-5 px-4 py-3 rounded-xl bg-amber-950/80 border border-amber-600/70 text-amber-200 text-sm font-semibold"></div>
+
+    <!-- PANEL DEL CURSO ACTIVO: 3RO BT INFORMATICA C -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div>
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-cyan-300 bg-cyan-950 border border-cyan-800 px-3 py-1 rounded-full mb-2">
+            Curso Seleccionado ? Matem?tica
+          </span>
+          <h2 class="text-xl md:text-2xl font-extrabold text-white">
+            {% if curso_piloto %}{{ curso_piloto.nombre }}{% else %}TERCERO BACH. INFORM?TICA "C"{% endif %}
+          </h2>
+          <p class="text-sm text-slate-400 mt-1">
+            Sube tu archivo oficial <strong>.xlsm</strong>. El sistema lee autom?ticamente la hoja <strong>Consolidado - Supletorio</strong> (I Trim., II Trim., III Trim. y Promedio Final).
+          </p>
+          {% if archivo_actual %}
+          <p class="text-xs text-emerald-300 mt-2 font-semibold">
+            ?? ?ltimo archivo cargado: <span class="underline">{{ archivo_actual }}</span>
+            {% if ultima_actualizacion %} ? Actualizado el {{ ultima_actualizacion|date:"d/m/Y H:i" }}{% endif %}
+          </p>
+          {% endif %}
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          {% csrf_token %}
+          <input
+            type="file"
+            name="archivo_xlsm"
+            accept=".xlsm,.xlsx"
+            required
+            class="text-xs md:text-sm text-slate-200 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-cyan-500 file:text-slate-950 hover:file:bg-cyan-400 cursor-pointer"
+          >
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-5 py-2.5 rounded-xl text-sm shadow transition whitespace-nowrap cursor-pointer">
+            ?? Cargar / Actualizar Promedios
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- TARJETAS RESUMEN -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-[11px] font-bold uppercase text-slate-400">Estudiantes en N?mina</p>
+        <p class="text-2xl md:text-3xl font-black text-white mt-1">{{ total_estudiantes }}</p>
+        <p class="text-[11px] text-emerald-400 font-semibold mt-0.5">{{ total_vinculados }} vinculados a Panel Alumno</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-[11px] font-bold uppercase text-slate-400">Promedio Curso ? I Trim.</p>
+        <p class="text-2xl md:text-3xl font-black text-cyan-300 mt-1">{% if prom_general_t1 != None %}{{ prom_general_t1 }}{% else %}?{% endif %}</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Primer Trimestre</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-[11px] font-bold uppercase text-slate-400">Promedio Curso ? II Trim.</p>
+        <p class="text-2xl md:text-3xl font-black text-sky-300 mt-1">{% if prom_general_t2 != None %}{{ prom_general_t2 }}{% else %}?{% endif %}</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Segundo Trimestre</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-[11px] font-bold uppercase text-slate-400">Promedio Curso ? III Trim.</p>
+        <p class="text-2xl md:text-3xl font-black text-amber-300 mt-1">{% if prom_general_t3 != None %}{{ prom_general_t3 }}{% else %}?{% endif %}</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">{% if prom_general_t3 != None %}Tercer Trimestre{% else %}Listo para recibir T3{% endif %}</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 col-span-2 lg:col-span-1">
+        <p class="text-[11px] font-bold uppercase text-slate-400">Promedio Final (100%)</p>
+        <p class="text-2xl md:text-3xl font-black text-emerald-300 mt-1">{% if prom_general_pf != None %}{{ prom_general_pf }}{% else %}?{% endif %}</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">{% if prom_general_pf != None %}Cierre Anual{% else %}Se calcula con los 3 trim.{% endif %}</p>
+      </div>
+    </div>
+
+    <!-- TABLA LIMPIA DE PROMEDIOS -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <h3 class="text-base md:text-lg font-extrabold text-white">?? Consolidado de Promedios ? Matem?tica</h3>
+        <input
+          type="text"
+          id="buscadorPromedios"
+          oninput="filtrarPromedios()"
+          placeholder="?? Buscar por apellidos o nombres..."
+          class="bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none rounded-xl px-4 py-2 text-sm text-white w-full sm:w-80"
+        >
+      </div>
+
+      <div class="overflow-x-auto">
+        <table id="tablaPromedios" class="w-full text-left border-collapse">
+          <thead class="bg-slate-950 text-slate-300 text-xs uppercase border-b border-slate-800">
+            <tr>
+              <th class="py-3.5 px-4 text-center w-14">#</th>
+              <th class="py-3.5 px-4">Apellidos y Nombres</th>
+              <th class="py-3.5 px-3 text-center">Panel Estudiante</th>
+              <th class="py-3.5 px-3 text-center text-cyan-300">I Trimestre</th>
+              <th class="py-3.5 px-3 text-center text-sky-300">II Trimestre</th>
+              <th class="py-3.5 px-3 text-center text-amber-300">III Trimestre</th>
+              <th class="py-3.5 px-3 text-center text-emerald-300">Prom. Final (100%)</th>
+              <th class="py-3.5 px-4 text-center">Estado</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/80 text-sm md:text-base">
+            {% for r in registros %}
+            <tr class="fila-prom hover:bg-slate-800/50 transition-colors" data-nombre="{{ r.apellidos_nombres|lower }}">
+              <td class="py-3 px-4 text-center font-bold text-slate-400">{{ r.orden_excel }}</td>
+              <td class="py-3 px-4 font-bold text-white">{{ r.apellidos_nombres }}</td>
+              <td class="py-3 px-3 text-center whitespace-nowrap">
+                {% if r.estudiante %}
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-700/70" title="C?dula: {{ r.estudiante.cedula }}">
+                  ? Vinculado
+                </span>
+                {% else %}
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-950 text-amber-300 border border-amber-700/70">
+                  Sin c?dula en BD
+                </span>
+                {% endif %}
+              </td>
+              <td class="py-3 px-3 text-center">
+                {% if r.trimestre_1 != None %}
+                <span class="px-3 py-1 rounded-lg font-extrabold {% if r.trimestre_1 >= 7 %}bg-cyan-950/80 text-cyan-200 border border-cyan-700/60{% else %}bg-red-950/80 text-red-200 border border-red-700/60{% endif %}">
+                  {{ r.trimestre_1 }}
+                </span>
+                {% else %}<span class="text-slate-500">?</span>{% endif %}
+              </td>
+              <td class="py-3 px-3 text-center">
+                {% if r.trimestre_2 != None %}
+                <span class="px-3 py-1 rounded-lg font-extrabold {% if r.trimestre_2 >= 7 %}bg-sky-950/80 text-sky-200 border border-sky-700/60{% else %}bg-red-950/80 text-red-200 border border-red-700/60{% endif %}">
+                  {{ r.trimestre_2 }}
+                </span>
+                {% else %}<span class="text-slate-500">?</span>{% endif %}
+              </td>
+              <td class="py-3 px-3 text-center">
+                {% if r.trimestre_3 != None %}
+                <span class="px-3 py-1 rounded-lg font-extrabold {% if r.trimestre_3 >= 7 %}bg-amber-950/80 text-amber-200 border border-amber-700/60{% else %}bg-red-950/80 text-red-200 border border-red-700/60{% endif %}">
+                  {{ r.trimestre_3 }}
+                </span>
+                {% else %}<span class="text-slate-500 font-semibold">?</span>{% endif %}
+              </td>
+              <td class="py-3 px-3 text-center">
+                {% if r.promedio_final != None %}
+                <span class="px-3 py-1 rounded-full font-black {% if r.promedio_final >= 7 %}bg-emerald-950 text-emerald-300 border border-emerald-600{% else %}bg-red-950 text-red-300 border border-red-600{% endif %}">
+                  {{ r.promedio_final }}
+                </span>
+                {% else %}<span class="text-slate-500 font-semibold">?</span>{% endif %}
+              </td>
+              <td class="py-3 px-4 text-center whitespace-nowrap">
+                {% if r.observacion %}
+                <span class="px-2.5 py-1 rounded-full text-xs font-extrabold {% if r.observacion == 'APROBADO' %}bg-emerald-950 text-emerald-300 border border-emerald-700{% else %}bg-amber-950 text-amber-300 border border-amber-700{% endif %}">
+                  {% if r.nota_cualitativa %}{{ r.nota_cualitativa }} ? {% endif %}{{ r.observacion }}
+                </span>
+                {% else %}
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                  En curso (T1?T2)
+                </span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="8" class="py-12 px-4 text-center text-slate-400">
+                A?n no has cargado el archivo Excel de <strong>3ro BT Inform?tica "C"</strong>.<br>
+                <span class="text-xs text-slate-500">Usa el bot?n superior <strong>"Cargar / Actualizar Promedios"</strong> para subir tu archivo .xlsm.</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer class="border-t border-slate-800/80 bg-slate-900/60 py-4 px-6 text-center text-xs text-slate-400">
+    Plataforma Acad?mica Matem?tica BGU ? <strong class="text-slate-200">Msc. Edwin Lliguipuma</strong> ? <strong class="text-amber-400">U.E.T. "Dr. Enrique Noboa"</strong>
+  </footer>
+
+  <script>
+    function filtrarPromedios() {
+      const q = (document.getElementById("buscadorPromedios").value || "").trim().toLowerCase();
+      document.querySelectorAll("#tablaPromedios tbody tr.fila-prom").forEach(tr => {
+        const nom = tr.getAttribute("data-nombre") || "";
+        tr.style.display = (!q || nom.includes(q)) ? "" : "none";
+      });
+    }
+    function mostrarAvisoBloqueado(nombreCurso) {
+      const box = document.getElementById("avisoCursoBloqueado");
+      box.textContent = "?? El curso " + nombreCurso + " est? bloqueado temporalmente. Primero validaremos todo el flujo con 3ro BT Inform?tica "C".";
+      box.classList.remove("hidden");
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  </script>
+</body>
+</html>

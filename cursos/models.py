@@ -490,3 +490,43 @@ def recalcular_nota_al_guardar_sellos_admin(sender, instance, **kwargs):
     except Exception:
         pass
 
+
+class PromedioTrimestralMatematica(models.Model):
+    curso = models.ForeignKey(
+        CursoBGU,
+        on_delete=models.CASCADE,
+        related_name="promedios_trimestrales",
+        verbose_name="Curso BGU",
+    )
+    estudiante = models.ForeignKey(
+        EstudiantePerfil,
+        on_delete=models.CASCADE,
+        related_name="promedios_matematica",
+        null=True,
+        blank=True,
+        verbose_name="Estudiante Vinculado",
+    )
+    orden_excel = models.PositiveIntegerField(default=0, verbose_name="N? Lista")
+    apellidos_nombres = models.CharField(max_length=200, verbose_name="Apellidos y Nombres")
+    asignatura = models.CharField(max_length=100, default="MATEMATICA", verbose_name="Asignatura")
+    anio_lectivo = models.CharField(max_length=30, default="2026-2027", verbose_name="A?o Lectivo")
+    trimestre_1 = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True, verbose_name="I Trimestre")
+    trimestre_2 = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True, verbose_name="II Trimestre")
+    trimestre_3 = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True, verbose_name="III Trimestre")
+    promedio_final = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True, verbose_name="Promedio Final (100%)")
+    nota_cualitativa = models.CharField(max_length=20, blank=True, default="", verbose_name="Equivalencia Cualitativa")
+    observacion = models.CharField(max_length=50, blank=True, default="", verbose_name="Estado / Observaci?n")
+    supletorio = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True, verbose_name="Supletorio")
+    promedio_anual = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True, verbose_name="Promedio Final Anual")
+    observacion_anual = models.CharField(max_length=50, blank=True, default="", verbose_name="Observaci?n Anual")
+    archivo_origen = models.CharField(max_length=255, blank=True, default="", verbose_name="Archivo Cargado")
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Promedio Trimestral Matem?tica"
+        verbose_name_plural = "Promedios Trimestrales Matem?tica"
+        ordering = ["orden_excel", "apellidos_nombres"]
+        unique_together = ("curso", "apellidos_nombres")
+
+    def __str__(self):
+        return f"{self.apellidos_nombres} ({self.curso.nombre}) - T1:{self.trimestre_1 or '-'} T2:{self.trimestre_2 or '-'} T3:{self.trimestre_3 or '-'}"

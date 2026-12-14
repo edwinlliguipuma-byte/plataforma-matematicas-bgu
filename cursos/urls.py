@@ -357,3 +357,21 @@ def _registrar_rutas_desglose_insumos():
         urlpatterns.insert(0, _dj_path("docente/desglose-insumos/", vista_desglose_insumos, name="vista_desglose_insumos"))
 
 _registrar_rutas_desglose_insumos()
+
+
+# === RUTA PROMEDIOS TRIMESTRALES MATEMATICA (OPCION A) ===
+def _registrar_ruta_promedios_trimestrales():
+    from django.urls import path as _dj_path_pt
+    from cursos.promedios_trimestrales import vista_promedios_trimestrales
+    rutas_existentes = {str(getattr(getattr(p, "pattern", None), "_route", "")) for p in urlpatterns}
+    if "docente/promedios-trimestrales/" not in rutas_existentes:
+        urlpatterns.insert(
+            0,
+            _dj_path_pt(
+                "docente/promedios-trimestrales/",
+                vista_promedios_trimestrales,
+                name="vista_promedios_trimestrales",
+            ),
+        )
+
+_registrar_ruta_promedios_trimestrales()
