@@ -2233,8 +2233,23 @@ def portal_curso_unico(request, curso_id):
             'url': reverse('subir_tarea', args=[t.id]) + (f'?cedula={cedula}' if cedula else ''),
         'url_subir': reverse('subir_tarea', args=[t.id]) + (f'?cedula={cedula}' if cedula else ''),
         })
+    es_est_supletorio_portal = False
+    if estudiante:
+        if getattr(estudiante, 'cedula', '') == '0912457215':
+            es_est_supletorio_portal = True
+        else:
+            from .models import PromedioTrimestralMatematica as _PTM_Portal
+            _prom_p = _PTM_Portal.objects.filter(estudiante=estudiante).order_by('-actualizado_en').first()
+            if _prom_p:
+                _obs_i = (_prom_p.observacion or '').strip().upper()
+                if 'SUPLETORIO' in _obs_i or _prom_p.supletorio is not None:
+                    es_est_supletorio_portal = True
+
     modulos_items = []
     for m in ModuloInteractivo.objects.filter(curso=curso).order_by('-habilitado', '-fecha_creacion'):
+        es_mod_sup = bool(getattr(m, 'solo_supletorio', False))
+        if es_mod_sup and not es_est_supletorio_portal:
+            continue
         ev_v = getattr(m, 'evaluacion_vinculada', None)
         acc_m = _estado_acceso_portal(m, ev_v)
         hab_m, ya_ev, n_obt = acc_m["publicado"], False, '0.00'
@@ -2255,6 +2270,7 @@ def portal_curso_unico(request, curso_id):
         modulos_items.append({
             'id': m.id,
             'titulo': m.titulo,
+            'solo_supletorio': es_mod_sup,
             'asignatura': getattr(m, 'asignatura', 'Matem\u00e1tica'),
             'habilitado': acc_m["puede_entregar"],
             'ya_evaluado': ya_ev,

@@ -350,7 +350,7 @@
     {% endfor %}</div>{% else %}<div class="empty">Aún no hay actividades de cuaderno publicadas para este curso.</div>{% endif %}
     <div class="sec-head"><h2>🧠 Módulos Interactivos y Evaluaciones</h2></div>
     {% if modulos_items %}<div class="grid">{% for m in modulos_items %}
-      <article class="card state-{{ m.estado }}" data-state="{{ m.estado }}">
+      <article class="card state-{{ m.estado }}" data-state="{{ m.estado }}" {% if m.solo_supletorio %}style="border-top-color:#f59e0b;background:linear-gradient(180deg,#fffbeb 0%,#ffffff 42%);"{% endif %}>
         <div>
           <div class="c-top">
             <span class="bdg {% if m.estado == 'done' %}b-done{% elif m.estado == 'locked' %}b-lock{% else %}b-open{% endif %}">{{ m.etiqueta_estado }}</span>

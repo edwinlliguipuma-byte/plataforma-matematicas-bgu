@@ -236,6 +236,10 @@ class Evaluacion(models.Model):
         return f"{self.titulo} - {self.curso.nombre}"
 
     fecha_limite = models.DateTimeField(null=True, blank=True, verbose_name="Fecha limite puntual (sobre 10)")
+    solo_supletorio = models.BooleanField(
+        default=False,
+        verbose_name="Solo para estudiantes en Supletorio",
+    )
     juego_json = models.TextField(blank=True, default="", verbose_name="Configuracion Buho y Juegos (JSON)")
 
 

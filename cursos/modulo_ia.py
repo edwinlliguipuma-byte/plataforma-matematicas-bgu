@@ -1782,6 +1782,19 @@ def _normalizar_contenido_buho(parsed, titulo=""):
     return parsed
 
 
+# === INICIO CONTEXTO MODULO SUPLETORIO ===
+import threading as _thr_sup_mod
+from django.db.models.signals import pre_save as _pre_save_sup
+
+_SUP_MOD_LOCAL = _thr_sup_mod.local()
+
+def _aplicar_flag_supletorio_modulo(sender, instance, **kwargs):
+    if getattr(_SUP_MOD_LOCAL, "activo", False):
+        instance.solo_supletorio = True
+
+_pre_save_sup.connect(_aplicar_flag_supletorio_modulo, sender=ModuloInteractivo)
+# === FIN CONTEXTO MODULO SUPLETORIO ===
+
 @_envolver_sanitizador_ia
 def crear_modulo_ia(request):
     try:
@@ -1797,7 +1810,9 @@ def crear_modulo_ia(request):
 
     error_msg = None
 
+    _SUP_MOD_LOCAL.activo = False
     if request.method == "POST":
+        _SUP_MOD_LOCAL.activo = (request.POST.get("solo_supletorio") == "1")
         _normalizar_curso_bgu_post(request)
         _raw_curso = (request.POST.get("curso") or request.POST.get("curso_id") or "").strip()
         if _raw_curso in ("2DO_BGU", "3ERO_BGU"):
