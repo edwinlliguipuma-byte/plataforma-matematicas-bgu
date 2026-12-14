@@ -294,3 +294,18 @@ def vista_promedios_trimestrales(request):
         "archivo_actual": archivo_actual,
     }
     return render(request, "cursos/promedios_trimestrales.html", contexto)
+
+
+def contexto_promedio_estudiante(request):
+    ruta = getattr(request, "path", "") or ""
+    if "/portal/" not in ruta and "/aula/" not in ruta and "/estudiante/" not in ruta:
+        return {}
+    cedula = (request.GET.get("cedula") or request.POST.get("cedula") or "").strip()
+    if not cedula:
+        return {}
+    prom = (
+        PromedioTrimestralMatematica.objects.filter(estudiante__cedula=cedula)
+        .select_related("curso")
+        .first()
+    )
+    return {"promedio_matematica": prom}

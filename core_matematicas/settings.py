@@ -54,6 +54,7 @@ TEMPLATES = [
                 "cursos.context_processors.nee_estudiantes_context",
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                "cursos.promedios_trimestrales.contexto_promedio_estudiante",
             ],
         },
     },
