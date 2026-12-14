@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script id='no-copy-detector-guard'>
+<script id="no-copy-detector-guard">
 (function(){
   var origAdd = EventTarget.prototype.addEventListener;
   EventTarget.prototype.addEventListener = function(type, fn, opts){
@@ -19,168 +19,192 @@
   } catch(e) {}
 })();
 </script>
-
-<!-- perf-opt-head -->
-<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
-<style>
-  html, body, input, select, textarea, button { touch-action: manipulation; }
-  input, select, textarea { transition: none !important; }
-  @media (max-width: 768px) {
-    [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-  }
-</style>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <title>Aula Virtual Matemática BGU | U.E. Dr. Enrique Noboa</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aula Virtual del Estudiante &mdash; Matem&aacute;tica BGU | U.E.T. Dr. Enrique Noboa</title>
+  <style>
+    :root{--navy:#0b132b;--blue:#1d4ed8;--blue2:#2563eb;--sky:#38bdf8;--emerald:#059669;--amber:#d97706;--slate:#475569;--bg:#f1f5f9;--card:#ffffff;--border:#e2e8f0}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:#0f172a;min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+    .hero{background:radial-gradient(circle at 85% 15%,rgba(56,189,248,.22),transparent 42%),linear-gradient(135deg,#090d16 0%,#172554 55%,#1e3a8a 100%);color:#fff;padding:30px 16px 52px;border-bottom:4px solid var(--sky);position:relative;overflow:hidden}
+    .wrap{width:100%;max-width:1040px;margin:0 auto;padding:0 16px}
+    .inst-pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(147,197,253,.3);padding:6px 14px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#bae6fd}
+    .badges-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 8px}
+    .badge-mat{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;font-weight:900;font-size:.86rem;letter-spacing:.04em;box-shadow:0 4px 14px rgba(245,158,11,.35)}
+    .badge-doc{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.38);color:#f8fafc;font-weight:700;font-size:.84rem}
+    .hero h1{margin:10px 0 6px;font-size:clamp(24px,4vw,32px);font-weight:800;letter-spacing:-.02em;line-height:1.2}
+    .hero p{margin:0;font-size:14.5px;color:#cbd5e1;max-width:700px;line-height:1.5}
+    main.wrap{flex:1}
+    .panel-id{background:var(--card);border-radius:20px;padding:24px;margin-top:-30px;box-shadow:0 14px 34px rgba(15,23,42,.09);border:1px solid var(--border);position:relative;z-index:2}
+    .panel-kicker{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--blue);margin-bottom:8px}
+    .id-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+    .id-input{flex:1 1 260px;padding:14px 16px;border:2px solid #cbd5e1;border-radius:12px;font-size:16px;font-weight:700;color:#0f172a;letter-spacing:.03em;transition:border-color .15s,box-shadow .15s}
+    .id-input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(29,78,216,.12)}
+    .btn-main{background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;border:none;padding:14px 24px;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 16px rgba(29,78,216,.28);transition:transform .12s}
+    .btn-main:hover{transform:translateY(-1px)}
+    .btn-ghost{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:11px 16px;border-radius:12px;font-weight:700;font-size:13px;text-decoration:none;cursor:pointer}
+    .helper-row{margin-top:12px;display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:var(--slate)}
+    .helper-item{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+    .warn-box{margin-bottom:14px;padding:12px 16px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13.5px;font-weight:700}
+    .student-card{margin-top:6px;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,#eff6ff 0%,#f8fafc 100%);border:1px solid #bfdbfe;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+    .st-tag{font-size:11px;font-weight:800;color:var(--blue);letter-spacing:.05em;text-transform:uppercase}
+    .st-name{font-size:18px;font-weight:800;color:#0f172a;margin:2px 0}
+    .st-meta{font-size:13px;color:var(--slate)}
+    .ptm-box{margin-top:16px;padding:16px;border-radius:16px;background:linear-gradient(155deg,#081226 0%,#0f2544 100%);border:1px solid rgba(56,189,248,.38);box-shadow:0 10px 26px rgba(15,23,42,.22)}
+    .ptm-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+    .ptm-title{font-size:.95rem;font-weight:900;letter-spacing:.02em;color:#f8fafc;display:flex;align-items:center;gap:8px}
+    .ptm-badge{padding:4px 12px;border-radius:999px;font-size:.76rem;font-weight:800;letter-spacing:.03em;background:rgba(56,189,248,.18);color:#7dd3fc;border:1px solid rgba(56,189,248,.4)}
+    .ptm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    @media(max-width:640px){.ptm-grid{grid-template-columns:repeat(2,1fr)}}
+    .ptm-card{background:rgba(15,23,42,.88);border:1px solid rgba(148,163,184,.25);border-radius:12px;padding:11px 10px;text-align:center}
+    .ptm-card.final{border-color:rgba(52,211,153,.45);background:rgba(6,78,59,.28)}
+    .ptm-lbl{font-size:.73rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#94a3b8;margin-bottom:4px}
+    .ptm-num{font-size:1.35rem;font-weight:900;line-height:1.15}
+    .ptm-num.ok{color:#34d399}.ptm-num.cyan{color:#38bdf8}.ptm-num.low{color:#f87171}.ptm-num.wait{color:#64748b}
+    .ptm-sub{font-size:.69rem;color:#94a3b8;margin-top:3px;font-weight:600}
+    .ptm-foot{margin-top:10px;font-size:.73rem;color:#cbd5e1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+    .sec-head{margin:24px 0 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px solid #e2e8f0;padding-bottom:8px}
+    .sec-head h2{margin:0;font-size:18px;font-weight:800;color:#0f172a}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+    .card{background:var(--card);border-radius:18px;padding:20px;box-shadow:0 6px 18px rgba(15,23,42,.05);display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--border);border-top:5px solid #3b82f6}
+    .card h3{margin:4px 0 8px;font-size:16.5px;font-weight:800;color:#0f172a}
+    .btn-act{width:100%;justify-content:center;padding:12px 16px;border-radius:12px;font-weight:700;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff}
+    .footer{margin-top:42px;padding:20px 16px;text-align:center;font-size:12.5px;color:#64748b}
+  </style>
 </head>
-<body class="bg-slate-950 min-h-screen flex items-center justify-center p-3 sm:p-6 text-slate-100">
-<!-- INICIO_BARRA_PRUEBA_0912457215 -->
-{% if estudiante and estudiante.cedula == '0912457215' %}
-<div id="barra-prueba-docente-0912457215" style="background:linear-gradient(90deg,#0b3d2e,#156b50);color:#fff;padding:12px 16px;border-bottom:3px solid #eab308;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-family:sans-serif;z-index:9999;position:relative;">
-  <div style="font-size:13px;">
-    <strong style="color:#fde047;">MODO PRUEBA ESTUDIANTE (0912457215)</strong> &middot;
-    Curso activo: <span style="background:#eab308;color:#0b261d;padding:2px 8px;border-radius:6px;font-weight:800;">{{ estudiante.curso }}</span>
+<body>
+  {% if estudiante and estudiante.cedula == '0912457215' %}
+  <div style="background:linear-gradient(90deg,#0b3d2e,#156b50);color:#fff;padding:12px 16px;border-bottom:3px solid #eab308;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+    <div style="font-size:13px;">
+      <strong style="color:#fde047;">MODO PRUEBA ESTUDIANTE (0912457215)</strong> &middot;
+      Curso activo: <span style="background:#eab308;color:#0b261d;padding:2px 8px;border-radius:6px;font-weight:800;">{{ estudiante.curso }}</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+      {% for c in todos_cursos_prueba %}
+        <a href="?cedula=0912457215&curso_id={{ c.id }}" style="padding:5px 11px;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;background:rgba(255,255,255,0.18);color:#ffffff;border:1px solid rgba(255,255,255,0.35);">{{ c }}</a>
+      {% endfor %}
+    </div>
   </div>
-  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-    <span style="font-size:12px;opacity:0.9;">Cambiar curso:</span>
-    {% for c in todos_cursos_prueba %}
-      <a href="?cedula=0912457215&curso_id={{ c.id }}" style="padding:5px 11px;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;background:rgba(255,255,255,0.18);color:#ffffff;border:1px solid rgba(255,255,255,0.35);">
-        {{ c }}
-      </a>
-    {% endfor %}
-  </div>
-</div>
-{% endif %}
-<!-- FIN_BARRA_PRUEBA_0912457215 -->
+  {% endif %}
 
-<div class="bg-slate-900 max-w-2xl w-full p-5 sm:p-8 rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-800">
-        
-        <div class="text-center mb-6">
-            <span class="bg-blue-600/20 border border-blue-500/40 text-blue-300 text-xs font-bold px-3.5 py-1 rounded-full uppercase tracking-wider">
-                U.E. "Dr. Enrique Noboa" • Matemática BGU
-            </span>
-            <h1 class="text-2xl sm:text-3xl font-black text-white mt-3">Aula Virtual del Estudiante</h1>
-            <p class="text-sm text-slate-400 mt-1">Ingresa tu número de cédula para acceder a tus módulos de clase, deberes y lecciones.</p>
+  <header class="hero">
+    <div class="wrap">
+      <div class="inst-pill">&#127891; Unidad Educativa T&eacute;cnica &ldquo;Dr. Enrique Noboa&rdquo; &bull; La Troncal</div>
+      <div class="badges-row">
+        <span class="badge-mat">&#128208; ASIGNATURA: MATEM&Aacute;TICA</span>
+        <span class="badge-doc">&#128104;&#8205;&#127979; Creado por Docente: <strong style="color:#38bdf8;">MSc. Edwin Lliguipuma</strong></span>
+      </div>
+      <h1>Aula Virtual del Estudiante</h1>
+      <p>Entorno Virtual de Aprendizaje de <strong>MATEM&Aacute;TICA</strong>. Ingresa tu n&uacute;mero de c&eacute;dula para consultar tus promedios trimestrales oficiales, actividades en tiempo real y m&oacute;dulos de clase.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel-id">
+      {% if error %}
+        <div class="warn-box">&#9888;&#65039; {{ error }}</div>
+      {% endif %}
+
+      {% if not estudiante %}
+        <div class="panel-kicker">Acceso Directo al Portal del Curso</div>
+        <form method="POST" class="id-row">
+          {% csrf_token %}
+          <input type="text" name="cedula" id="inputCedulaAula" class="id-input" inputmode="numeric" maxlength="15" required autofocus
+                 placeholder="Ingresa tu n&uacute;mero de c&eacute;dula (10 d&iacute;gitos) &mdash; Ej: 0944313485">
+          <button type="submit" class="btn-main">&#128269; Consultar mi avance</button>
+        </form>
+        <div class="helper-row">
+          <span class="helper-item">&#128202; Promedios Trimestrales Oficiales</span>
+          <span class="helper-item">&#9889; 7 Insumos en Tiempo Real</span>
+          <span class="helper-item">&#129504; M&oacute;dulos Interactivos y Cuadernos</span>
+        </div>
+      {% else %}
+        <div class="student-card">
+          <div>
+            <div class="st-tag">Estudiante Matriculado</div>
+            <div class="st-name">{{ estudiante.nombre_completo }}</div>
+            <div class="st-meta">C.I. <strong>{{ estudiante.cedula }}</strong> &bull; {{ estudiante.curso.nombre }}</div>
+          </div>
+          <a href="{% url 'portal_estudiante' %}" class="btn-ghost">Cambiar c&eacute;dula</a>
         </div>
 
-        {% if error %}
-            <div class="bg-red-500/15 border border-red-500/50 text-red-300 px-4 py-3.5 rounded-xl mb-6 text-sm font-medium">
-                ⚠️ {{ error }}
+        {% if promedio_matematica %}
+        <div class="ptm-box">
+          <div class="ptm-head">
+            <div class="ptm-title">&#128202; Promedios Trimestrales Oficiales &bull; MATEM&Aacute;TICA</div>
+            <span class="ptm-badge">A&ntilde;o Lectivo {{ promedio_matematica.anio_lectivo }}</span>
+          </div>
+          <div class="ptm-grid">
+            <div class="ptm-card">
+              <div class="ptm-lbl">I Trimestre</div>
+              {% if promedio_matematica.trimestre_1 != None %}
+                <div class="ptm-num {% if promedio_matematica.trimestre_1 >= 7 %}cyan{% else %}low{% endif %}">{{ promedio_matematica.trimestre_1 }}</div>
+                <div class="ptm-sub">Nota oficial</div>
+              {% else %}
+                <div class="ptm-num wait">&mdash;</div>
+                <div class="ptm-sub">Sin registro</div>
+              {% endif %}
             </div>
+            <div class="ptm-card">
+              <div class="ptm-lbl">II Trimestre</div>
+              {% if promedio_matematica.trimestre_2 != None %}
+                <div class="ptm-num {% if promedio_matematica.trimestre_2 >= 7 %}cyan{% else %}low{% endif %}">{{ promedio_matematica.trimestre_2 }}</div>
+                <div class="ptm-sub">Nota oficial</div>
+              {% else %}
+                <div class="ptm-num wait">&mdash;</div>
+                <div class="ptm-sub">Sin registro</div>
+              {% endif %}
+            </div>
+            <div class="ptm-card">
+              <div class="ptm-lbl">III Trimestre</div>
+              {% if promedio_matematica.trimestre_3 != None %}
+                <div class="ptm-num {% if promedio_matematica.trimestre_3 >= 7 %}cyan{% else %}low{% endif %}">{{ promedio_matematica.trimestre_3 }}</div>
+                <div class="ptm-sub">Nota oficial</div>
+              {% else %}
+                <div class="ptm-num wait">&mdash;</div>
+                <div class="ptm-sub">En evaluaci&oacute;n</div>
+              {% endif %}
+            </div>
+            <div class="ptm-card final">
+              <div class="ptm-lbl">Promedio Final</div>
+              {% if promedio_matematica.promedio_final != None %}
+                <div class="ptm-num {% if promedio_matematica.promedio_final >= 7 %}ok{% else %}low{% endif %}">{{ promedio_matematica.promedio_final }}</div>
+                <div class="ptm-sub">100% Anual</div>
+              {% else %}
+                <div class="ptm-num wait">&mdash;</div>
+                <div class="ptm-sub">Al cierre de T3</div>
+              {% endif %}
+            </div>
+          </div>
+          <div class="ptm-foot">
+            <span>Consolidado oficial de <strong>MATEM&Aacute;TICA</strong> &bull; Docente: <strong>MSc. Edwin Lliguipuma</strong></span>
+            <span>Actualizado: {{ promedio_matematica.actualizado_en|date:"d/m/Y" }}</span>
+          </div>
+        </div>
         {% endif %}
+      {% endif %}
+    </section>
 
-        {% if not estudiante %}
-            <form method="POST" class="space-y-4">
-                {% csrf_token %}
-                <div>
-                    <label class="block text-sm font-bold text-slate-300 mb-2">Número de Cédula:</label>
-                    <input type="text" name="cedula" inputmode="text" required
-                           class="w-full bg-slate-950 border-2 border-slate-700 rounded-xl p-4 focus:border-blue-500 outline-none font-bold text-white text-lg text-center tracking-wider"
-                           placeholder="Ej: 0944313485">
-                </div>
-                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-black py-4 px-4 rounded-xl transition shadow-lg text-base">
-                    🔍 Ingresar a mi Curso
-                </button>
-            </form>
-        {% else %}
-            <div class="bg-gradient-to-r from-blue-950 to-slate-800 border border-blue-500/40 p-4 sm:p-5 rounded-2xl mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                    <p class="text-xs font-bold text-blue-400 uppercase tracking-wider">Estudiante Identificado</p>
-                    <p class="text-lg font-black text-white mt-0.5">👤 {{ estudiante.nombre_completo }}</p>
-                    <p class="text-sm text-emerald-300 font-bold mt-0.5">🏫 {{ estudiante.curso.nombre }}</p>
-                </div>
-                <a href="{% url 'portal_estudiante' %}" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold py-2.5 px-4 rounded-xl text-xs text-center transition">
-                    Cambiar Cédula
-                </a>
+    {% if estudiante and modulos_con_nota %}
+      <div class="sec-head"><h2>&#129504; M&oacute;dulos Interactivos y Evaluaciones</h2></div>
+      <div class="grid">
+        {% for item in modulos_con_nota %}
+          <article class="card">
+            <div>
+              <h3>{{ item.modulo.titulo }}</h3>
+              <p style="font-size:13px;color:#475569;margin-bottom:14px;">
+                {% if item.resultado %}Calificaci&oacute;n obtenida: <strong>{{ item.resultado.nota_obtenida }} / 10.00</strong>{% else %}Pendiente de realizar{% endif %}
+              </p>
             </div>
+            <a href="{% url 'ver_evaluacion' item.modulo.id %}?cedula={{ estudiante.cedula }}" class="btn-act">Abrir M&oacute;dulo &rarr;</a>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </main>
 
-            <!-- MÓDULOS DE CLASE Y LECCIÓN -->
-            <div class="mb-6">
-                <h2 class="text-sm font-black uppercase tracking-wider text-blue-400 mb-3">
-
-📘 Módulos de Clase, Deber y Lección ({{ modulos_con_nota|length }})
-                </h2>
-                {% if modulos_con_nota %}
-                    <div class="space-y-3">
-                        {% for item in modulos_con_nota %}
-                            <div class="bg-slate-800/80 border border-slate-700 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                                <div>
-                                    <p class="font-bold text-white text-base">{{ item.modulo.titulo }}</p>
-                                    {% if item.resultado %}
-                                        <span class="inline-block mt-1.5 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-black px-3 py-1 rounded-full">
-                                            ✅ Nota Lección: {{ item.resultado.nota_obtenida }} / 10.0
-                                        </span>
-                                    {% else %}
-                                        <span class="inline-block mt-1.5 bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold px-3 py-1 rounded-full">
-                                            ⏳ Pendiente de realizar
-                                        </span>
-                                    {% endif %}
-                                </div>
-                                <a href="{% url 'ver_evaluacion' item.modulo.id %}?cedula={{ estudiante.cedula }}"
-                                   class="bg-blue-600 hover:bg-blue-500 text-white font-black py-3 px-4 rounded-xl text-sm text-center transition shrink-0">
-                                    Abrir Módulo →
-                                </a>
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% else %}
-                    <p class="text-sm text-slate-400 bg-slate-800/50 p-4 rounded-xl">No hay módulos asignados todavía para tu curso.</p>
-                {% endif %}
-            </div>
-
-            <!-- TAREAS / CUADERNOS -->
-            {% if tareas_con_nota %}
-                <div>
-                    <h2 class="text-sm font-black uppercase tracking-wider text-emerald-400 mb-3">
-                        📝 Registro de Cuaderno y Sellos ({{ tareas_con_nota|length }})
-                    </h2>
-                    <div class="space-y-3">
-                        {% for item in tareas_con_nota %}
-                            <div class="bg-slate-800/80 border border-slate-700 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                                <div>
-                                    <p class="font-bold text-white text-sm">{{ item.tarea.titulo }}</p>
-                                    {% if item.entrega %}
-                                        <span class="inline-block mt-1 bg-emerald-500/20 text-emerald-300 text-xs font-bold px-2.5 py-0.5 rounded-full">
-                                            ✔ Nota: {{ item.entrega.nota_calculada }} / 10
-                                        </span>
-                                    {% endif %}
-                                </div>
-                                <a href="{% url 'subir_tarea' item.tarea.id %}"
-                                   class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs text-center transition shrink-0">
-                                    Registrar →
-                                </a>
-                            </div>
-                        {% endfor %}
-                    </div>
-                </div>
-            {% endif %}
-        {% endif %}
-    </div>
-<!-- perf-opt-body -->
-<script>
-(function(){
-  if (window.__perfOptInit) return;
-  window.__perfOptInit = true;
-  if (typeof window.filtrarEstudiantesTabla === 'function') {
-    var origFilter = window.filtrarEstudiantesTabla;
-    var timer = null;
-    window.filtrarEstudiantesTabla = function() {
-      var ctx = this, args = arguments;
-      clearTimeout(timer);
-      timer = setTimeout(function() { origFilter.apply(ctx, args); }, 160);
-    };
-  }
-  document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('input[type="text"], input[type="search"], input:not([type])').forEach(function(el) {
-      el.setAttribute('autocorrect', 'off');
-      el.setAttribute('spellcheck', 'false');
-    });
-  });
-})();
-</script>
+  <footer class="footer">
+    Plataforma Acad&eacute;mica Digital &bull; Asignatura: <strong>MATEM&Aacute;TICA</strong> &bull; Creado por Docente: <strong>MSc. Edwin Lliguipuma</strong> &bull; U.E.T. &ldquo;Dr. Enrique Noboa&rdquo; &bull; La Troncal
+  </footer>
 </body>
 </html>
