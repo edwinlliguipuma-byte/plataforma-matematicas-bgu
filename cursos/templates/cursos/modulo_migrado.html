@@ -344,6 +344,7 @@
             u.searchParams.set("calificar_url", window.location.origin + "/api/modulo/" + modIdActual + "/calificar/");
         }
         u.searchParams.set("api_url", window.location.origin);
+        u.searchParams.set("v", "20261214");
                 if (soloRepaso) {
                     u.searchParams.set("solo_repaso", "1");
                     u.searchParams.set("bloquear_eval", "1");
@@ -614,6 +615,7 @@
         }
         u.searchParams.set("plataforma_origen", window.location.origin);
         u.searchParams.set("modulo_id", String(typeof MODULO_ID !== "undefined" ? MODULO_ID : ""));
+        u.searchParams.set("v", "20261214");
         return u.toString();
       } catch (e) {
         return baseHref;
