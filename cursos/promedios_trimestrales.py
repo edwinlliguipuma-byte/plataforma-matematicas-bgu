@@ -6,7 +6,7 @@ import openpyxl
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import redirect, render
 from .models import CursoBGU, EstudiantePerfil, PromedioTrimestralMatematica
 
@@ -139,10 +139,10 @@ def _leer_excel_consolidado(archivo_subido):
         t3 = _a_decimal(hoja_obj.cell(r, 8).value)
         pf = _a_decimal(hoja_obj.cell(r, 9).value)
         cuali = str(hoja_obj.cell(r, 10).value or "").strip()
-        obs = str(hoja_obj.cell(r, 11).value or "").strip()
+        obs = str(hoja_obj.cell(r, 11).value or "").strip().upper()
         sup = _a_decimal(hoja_obj.cell(r, 12).value)
         pa = _a_decimal(hoja_obj.cell(r, 13).value)
-        obs_a = str(hoja_obj.cell(r, 14).value or "").strip()
+        obs_a = str(hoja_obj.cell(r, 14).value or "").strip().upper()
 
         if pf is None and t1 is not None and t2 is not None and t3 is not None:
             prom_calc = math.floor(((float(t1) + float(t2) + float(t3)) / 3.0) * 100 + 1e-9) / 100.0
@@ -153,6 +153,9 @@ def _leer_excel_consolidado(archivo_subido):
                 cuali = _calcular_cualitativa(pf)
             if not obs:
                 obs = _calcular_observacion(pf)
+
+        if sup is not None and pa is not None and not obs_a:
+            obs_a = "APROBADO" if float(pa) >= 7.0 else "REPROBADO"
 
         filas.append({
             "orden": orden,
@@ -196,6 +199,7 @@ def vista_promedios_trimestrales(request):
         .values_list("curso_id", "total")
     )
 
+    modo_global_sup = (request.GET.get("vista") == "supletorios")
     clave_param = (request.GET.get("curso") or request.POST.get("curso_clave") or "").strip()
     if not clave_param or clave_param not in mapa_cursos_db:
         clave_param = "3_INFORMATICA_C" if "3_INFORMATICA_C" in mapa_cursos_db else (
@@ -282,7 +286,7 @@ def vista_promedios_trimestrales(request):
         tarjetas_cursos.append({
             "clave": cl_can,
             "nombre": c_obj.nombre if c_obj else nom_can,
-            "seleccionado": (cl_can == clave_param),
+            "seleccionado": (cl_can == clave_param and not modo_global_sup),
             "total_registros": total_reg,
             "cargado": total_reg > 0,
         })
@@ -295,12 +299,20 @@ def vista_promedios_trimestrales(request):
             tarjetas_cursos.append({
                 "clave": cl,
                 "nombre": c.nombre,
-                "seleccionado": (cl == clave_param),
+                "seleccionado": (cl == clave_param and not modo_global_sup),
                 "total_registros": total_reg,
                 "cargado": total_reg > 0,
             })
 
     total_cursos_cargados = sum(1 for t in tarjetas_cursos if t["cargado"])
+
+    supletorios_globales = list(
+        PromedioTrimestralMatematica.objects.filter(
+            Q(observacion__icontains="SUPLETORIO") | Q(supletorio__isnull=False)
+        )
+        .select_related("curso", "estudiante")
+        .order_by("curso__nombre", "apellidos_nombres")
+    )
 
     registros = []
     if curso_activo:
@@ -309,6 +321,23 @@ def vista_promedios_trimestrales(request):
             .select_related("estudiante")
             .order_by("orden_excel", "apellidos_nombres")
         )
+
+    total_aprobados = 0
+    total_supletorio = 0
+    total_reprobados = 0
+    for r in registros:
+        est_fin = (r.observacion_anual or r.observacion or "").strip().upper()
+        if est_fin == "APROBADO":
+            total_aprobados += 1
+        elif "SUPLETORIO" in est_fin:
+            total_supletorio += 1
+        elif "REPROBADO" in est_fin:
+            total_reprobados += 1
+
+    mostrar_cols_sup = any(
+        ("SUPLETORIO" in (r.observacion or "").upper()) or (r.supletorio is not None)
+        for r in registros
+    )
 
     vals_t1 = [float(r.trimestre_1) for r in registros if r.trimestre_1 is not None]
     vals_t2 = [float(r.trimestre_2) for r in registros if r.trimestre_2 is not None]
@@ -327,11 +356,18 @@ def vista_promedios_trimestrales(request):
         "tarjetas_cursos": tarjetas_cursos,
         "total_cursos_cargados": total_cursos_cargados,
         "total_cursos_bgu": len(tarjetas_cursos),
+        "modo_global_sup": modo_global_sup,
+        "supletorios_globales": supletorios_globales,
+        "total_sup_global": len(supletorios_globales),
         "curso_activo": curso_activo,
         "clave_activa": clave_param,
         "registros": registros,
         "total_estudiantes": len(registros),
         "total_vinculados": total_vinculados,
+        "total_aprobados": total_aprobados,
+        "total_supletorio": total_supletorio,
+        "total_reprobados": total_reprobados,
+        "mostrar_cols_sup": mostrar_cols_sup,
         "prom_general_t1": prom_general_t1,
         "prom_general_t2": prom_general_t2,
         "prom_general_t3": prom_general_t3,
@@ -355,4 +391,21 @@ def contexto_promedio_estudiante(request):
         .order_by("-actualizado_en")
         .first()
     )
-    return {"promedio_matematica": prom}
+    if not prom:
+        return {}
+
+    obs_ini = (prom.observacion or "").strip().upper()
+    obs_fin = (prom.observacion_anual or "").strip().upper()
+    estado_efectivo = obs_fin or obs_ini
+
+    en_supletorio = (obs_ini == "SUPLETORIO" and obs_fin != "APROBADO" and obs_fin != "REPROBADO")
+    aprobado_final = (estado_efectivo == "APROBADO")
+    reprobado_final = (estado_efectivo == "REPROBADO")
+
+    return {
+        "promedio_matematica": prom,
+        "mat_en_supletorio": en_supletorio,
+        "mat_aprobado_final": aprobado_final,
+        "mat_reprobado_final": reprobado_final,
+        "mat_estado_efectivo": estado_efectivo,
+    }

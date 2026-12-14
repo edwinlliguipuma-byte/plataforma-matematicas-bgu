@@ -124,24 +124,34 @@
 .ptm-badge{padding:4px 12px;border-radius:999px;font-size:.76rem;font-weight:800;letter-spacing:.03em}
 .ptm-badge.curso{background:rgba(56,189,248,.18);color:#7dd3fc;border:1px solid rgba(56,189,248,.4)}
 .ptm-badge.ok{background:rgba(16,185,129,.22);color:#6ee7b7;border:1px solid rgba(16,185,129,.45)}
-.ptm-badge.sup{background:rgba(245,158,11,.22);color:#fcd34d;border:1px solid rgba(245,158,11,.45)}
+.ptm-badge.sup{background:rgba(245,158,11,.24);color:#fcd34d;border:1px solid rgba(245,158,11,.5)}
+.ptm-badge.rep{background:rgba(239,68,68,.24);color:#fecaca;border:1px solid rgba(239,68,68,.5)}
 .ptm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 @media(max-width:640px){.ptm-grid{grid-template-columns:repeat(2,1fr)}}
 .ptm-card{background:rgba(15,23,42,.88);border:1px solid rgba(148,163,184,.25);border-radius:12px;padding:11px 10px;text-align:center}
 .ptm-card.final{border-color:rgba(52,211,153,.45);background:rgba(6,78,59,.28)}
+.ptm-card.sup-card{border-color:rgba(251,191,36,.48);background:rgba(120,53,15,.28)}
 .ptm-lbl{font-size:.73rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#94a3b8;margin-bottom:4px}
 .ptm-num{font-size:1.35rem;font-weight:900;line-height:1.15}
-.ptm-num.ok{color:#34d399}.ptm-num.cyan{color:#38bdf8}.ptm-num.low{color:#f87171}.ptm-num.wait{color:#64748b}
+.ptm-num.ok{color:#34d399}.ptm-num.cyan{color:#38bdf8}.ptm-num.amber{color:#fbbf24}.ptm-num.low{color:#f87171}.ptm-num.wait{color:#64748b}
 .ptm-sub{font-size:.69rem;color:#94a3b8;margin-top:3px;font-weight:600}
+.ptm-banner{margin-top:12px;padding:11px 14px;border-radius:12px;font-size:.82rem;line-height:1.45}
+.ptm-banner.sup{background:rgba(120,53,15,.48);border:1px solid rgba(251,191,36,.5);color:#fef3c7}
+.ptm-banner.ok{background:rgba(6,78,59,.48);border:1px solid rgba(52,211,153,.45);color:#d1fae5}
+.ptm-banner.rep{background:rgba(127,29,29,.52);border:1px solid rgba(248,113,113,.45);color:#fee2e2}
+.ptm-sup-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+@media(max-width:640px){.ptm-sup-grid{grid-template-columns:1fr}}
 .ptm-foot{margin-top:10px;font-size:.73rem;color:#cbd5e1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
 </style>
 <div class="ptm-box">
   <div class="ptm-head">
     <div class="ptm-title">&#128202; Promedios Trimestrales Oficiales &bull; MATEM&Aacute;TICA</div>
-    {% if promedio_matematica.observacion %}
-      <span class="ptm-badge {% if promedio_matematica.observacion == 'APROBADO' %}ok{% else %}sup{% endif %}">
-        {% if promedio_matematica.nota_cualitativa %}{{ promedio_matematica.nota_cualitativa }} &bull; {% endif %}{{ promedio_matematica.observacion }}
-      </span>
+    {% if mat_aprobado_final %}
+      <span class="ptm-badge ok">&#9989; {% if promedio_matematica.nota_cualitativa %}{{ promedio_matematica.nota_cualitativa }} &bull; {% endif %}APROBADO</span>
+    {% elif mat_en_supletorio %}
+      <span class="ptm-badge sup">&#9888;&#65039; CONVOCADO A SUPLETORIO</span>
+    {% elif mat_reprobado_final %}
+      <span class="ptm-badge rep">&#10060; {{ mat_estado_efectivo }}</span>
     {% else %}
       <span class="ptm-badge curso">A&ntilde;o Lectivo {{ promedio_matematica.anio_lectivo }} &bull; En curso</span>
     {% endif %}
@@ -181,13 +191,43 @@
       <div class="ptm-lbl">Promedio Final</div>
       {% if promedio_matematica.promedio_final != None %}
         <div class="ptm-num {% if promedio_matematica.promedio_final >= 7 %}ok{% else %}low{% endif %}">{{ promedio_matematica.promedio_final }}</div>
-        <div class="ptm-sub">100% Anual</div>
+        <div class="ptm-sub">100% Trimestres</div>
       {% else %}
         <div class="ptm-num wait">&mdash;</div>
         <div class="ptm-sub">Al cierre de T3</div>
       {% endif %}
     </div>
   </div>
+
+  {% if mat_en_supletorio %}
+  <div class="ptm-banner sup">
+    <strong>&#9888;&#65039; Estado: Evaluaci&oacute;n Supletoria Requerida</strong><br>
+    Tu promedio consolidado de los tres trimestres es <strong>{{ promedio_matematica.promedio_final }} / 10.00</strong>. Debes rendir la evaluaci&oacute;n supletoria de <strong>MATEM&Aacute;TICA</strong> para alcanzar la nota m&iacute;nima de aprobaci&oacute;n (<strong>7.00 / 10.00</strong>).
+  </div>
+  {% elif promedio_matematica.supletorio != None %}
+  <div class="ptm-sup-grid">
+    <div class="ptm-card sup-card">
+      <div class="ptm-lbl">Examen Supletorio</div>
+      <div class="ptm-num {% if promedio_matematica.supletorio >= 7 %}ok{% else %}low{% endif %}">{{ promedio_matematica.supletorio }}</div>
+      <div class="ptm-sub">Calificaci&oacute;n rendida</div>
+    </div>
+    <div class="ptm-card final">
+      <div class="ptm-lbl">Promedio Anual</div>
+      <div class="ptm-num {% if promedio_matematica.promedio_anual >= 7 %}ok{% else %}low{% endif %}">{{ promedio_matematica.promedio_anual|default:"?" }}</div>
+      <div class="ptm-sub">Nota definitiva</div>
+    </div>
+    <div class="ptm-card">
+      <div class="ptm-lbl">Dictamen Final</div>
+      <div class="ptm-num {% if mat_aprobado_final %}ok{% else %}low{% endif %}" style="font-size:1.1rem;padding-top:4px;">{{ mat_estado_efectivo }}</div>
+      <div class="ptm-sub">Cierre oficial</div>
+    </div>
+  </div>
+  {% elif mat_aprobado_final %}
+  <div class="ptm-banner ok">
+    &#9989; <strong>Asignatura Aprobada:</strong> Has alcanzado la calificaci&oacute;n requerida en <strong>MATEM&Aacute;TICA</strong> para el A&ntilde;o Lectivo {{ promedio_matematica.anio_lectivo }}.
+  </div>
+  {% endif %}
+
   <div class="ptm-foot">
     <span>Consolidado oficial de <strong>MATEM&Aacute;TICA</strong> &bull; Docente: <strong>MSc. Edwin Lliguipuma</strong></span>
     <span>Actualizado: {{ promedio_matematica.actualizado_en|date:"d/m/Y" }}</span>

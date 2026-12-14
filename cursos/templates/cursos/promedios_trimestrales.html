@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Promedios Trimestrales Matem&aacute;tica &bull; U.E.T. Dr. Enrique Noboa</title>
+  <title>Promedios Trimestrales y Supletorios &bull; U.E.T. Dr. Enrique Noboa</title>
   <style>
     :root {
       --bg-main: #060b16;
@@ -30,13 +30,7 @@
       flex-direction: column;
       line-height: 1.45;
     }
-    .container {
-      width: 100%;
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 24px 18px 40px;
-      flex: 1;
-    }
+    .container { width: 100%; max-width: 1320px; margin: 0 auto; padding: 24px 18px 40px; flex: 1; }
     .hero {
       background: linear-gradient(135deg, #0f172a 0%, #0c2742 55%, #0f172a 100%);
       border: 1px solid rgba(56, 189, 248, 0.32);
@@ -50,528 +44,102 @@
       justify-content: space-between;
       gap: 18px;
     }
-    .hero-kicker-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-    .kicker-inst {
-      font-size: 11.5px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--amber);
-    }
-    .kicker-doc {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #bae6fd;
-      background: rgba(14, 116, 144, 0.45);
-      border: 1px solid rgba(34, 211, 238, 0.35);
-      padding: 3px 11px;
-      border-radius: 999px;
-    }
-    .hero-title {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: clamp(1.35rem, 2.5vw, 1.85rem);
-      font-weight: 800;
-      color: #ffffff;
-      letter-spacing: -0.02em;
-    }
-    .hero-icon-box {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(59, 130, 246, 0.25));
-      border: 1px solid rgba(34, 211, 238, 0.4);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--cyan);
-      flex-shrink: 0;
-    }
-    .hero-sub {
-      color: #cbd5e1;
-      font-size: 13.5px;
-      margin-top: 6px;
-    }
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 16px;
-      border-radius: 12px;
-      font-size: 13.5px;
-      font-weight: 700;
-      text-decoration: none;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
+    .hero-kicker-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .kicker-inst { font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber); }
+    .kicker-doc { font-size: 11.5px; font-weight: 700; color: #bae6fd; background: rgba(14, 116, 144, 0.45); border: 1px solid rgba(34, 211, 238, 0.35); padding: 3px 11px; border-radius: 999px; }
+    .hero-title { display: flex; align-items: center; gap: 12px; font-size: clamp(1.3rem, 2.5vw, 1.8rem); font-weight: 800; color: #ffffff; letter-spacing: -0.02em; }
+    .hero-icon-box { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(59, 130, 246, 0.25)); border: 1px solid rgba(34, 211, 238, 0.4); display: inline-flex; align-items: center; justify-content: center; color: var(--cyan); flex-shrink: 0; }
+    .hero-sub { color: #cbd5e1; font-size: 13.5px; margin-top: 6px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px; font-size: 13.5px; font-weight: 700; text-decoration: none; border: 1px solid transparent; cursor: pointer; transition: transform 0.15s ease; }
     .btn:hover { transform: translateY(-1px); }
-    .btn-dark {
-      background: #1e293b;
-      color: #f1f5f9;
-      border-color: #334155;
-    }
-    .btn-dark:hover { background: #293548; }
-    .btn-blue {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: #ffffff;
-      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
-    }
-    .btn-blue:hover { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .btn-dark { background: #1e293b; color: #f1f5f9; border-color: #334155; }
+    .btn-amber { background: rgba(217, 119, 6, 0.22); color: #fcd34d; border-color: rgba(251, 191, 36, 0.48); }
+    .btn-amber.active { background: linear-gradient(135deg, #d97706, #b45309); color: #ffffff; border-color: #fbbf24; }
+    .btn-blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35); }
 
-    .alert {
-      padding: 13px 18px;
-      border-radius: 14px;
-      font-size: 13.5px;
-      font-weight: 700;
-      margin-bottom: 18px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      border: 1px solid;
-    }
-    .alert-ok {
-      background: rgba(6, 78, 59, 0.65);
-      border-color: #10b981;
-      color: #a7f3d0;
-    }
-    .alert-err {
-      background: rgba(127, 29, 29, 0.75);
-      border-color: #ef4444;
-      color: #fecaca;
-    }
+    .alert { padding: 13px 18px; border-radius: 14px; font-size: 13.5px; font-weight: 700; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; border: 1px solid; }
+    .alert-ok { background: rgba(6, 78, 59, 0.65); border-color: #10b981; color: #a7f3d0; }
+    .alert-err { background: rgba(127, 29, 29, 0.75); border-color: #ef4444; color: #fecaca; }
 
-    /* GRID DE 10 CURSOS */
-    .section-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .section-title {
-      font-size: 11.5px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-    }
-    .section-note {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--emerald);
-      background: rgba(6, 78, 59, 0.45);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      padding: 3px 11px;
-      border-radius: 999px;
-    }
-    .courses-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .course-card {
-      display: block;
-      text-decoration: none;
-      border-radius: 16px;
-      padding: 14px 16px;
-      text-align: left;
-      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-    }
+    .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .section-title { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+    .section-note { font-size: 12px; font-weight: 700; color: var(--emerald); background: rgba(6, 78, 59, 0.45); border: 1px solid rgba(16, 185, 129, 0.35); padding: 3px 11px; border-radius: 999px; }
+    .courses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .course-card { display: block; text-decoration: none; border-radius: 16px; padding: 14px 16px; text-align: left; transition: transform 0.16s ease, border-color 0.16s ease; }
     .course-card:hover { transform: translateY(-2px); }
-    .course-selected {
-      background: linear-gradient(145deg, #0c2b3d, #0f172a);
-      border: 2px solid var(--cyan);
-      box-shadow: 0 10px 26px rgba(34, 211, 238, 0.18);
-    }
-    .course-loaded {
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(16, 185, 129, 0.42);
-    }
-    .course-loaded:hover { border-color: var(--emerald); }
-    .course-pending {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid var(--border);
-    }
-    .course-pending:hover { border-color: var(--sky); }
-    .course-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-    .pill-sel {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 10.5px;
-      font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: rgba(34, 211, 238, 0.18);
-      color: #67e8f9;
-      border: 1px solid rgba(34, 211, 238, 0.45);
-    }
-    .dot-live {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #22d3ee;
-      box-shadow: 0 0 8px #22d3ee;
-    }
-    .pill-done {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 10.5px;
-      font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.18);
-      color: #6ee7b7;
-      border: 1px solid rgba(52, 211, 153, 0.4);
-    }
-    .pill-wait {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: #1e293b;
-      color: #94a3b8;
-      border: 1px solid #334155;
-    }
-    .course-count {
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--cyan);
-    }
-    .course-count-dim {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text-dim);
-    }
-    .course-name {
-      font-size: 14px;
-      font-weight: 800;
-      color: #ffffff;
-    }
-    .course-meta {
-      font-size: 11.5px;
-      color: #a5f3fc;
-      margin-top: 4px;
-      font-weight: 600;
-    }
+    .course-selected { background: linear-gradient(145deg, #0c2b3d, #0f172a); border: 2px solid var(--cyan); box-shadow: 0 10px 26px rgba(34, 211, 238, 0.18); }
+    .course-loaded { background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(16, 185, 129, 0.42); }
+    .course-pending { background: rgba(15, 23, 42, 0.72); border: 1px solid var(--border); }
+    .course-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .pill-sel { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(34, 211, 238, 0.18); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.45); }
+    .dot-live { width: 7px; height: 7px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 8px #22d3ee; }
+    .pill-done { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.4); }
+    .pill-wait { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+    .course-count { font-size: 12px; font-weight: 800; color: var(--cyan); }
+    .course-count-dim { font-size: 11.5px; font-weight: 700; color: var(--text-dim); }
+    .course-name { font-size: 14px; font-weight: 800; color: #ffffff; }
+    .course-meta { font-size: 11.5px; color: #a5f3fc; margin-top: 4px; font-weight: 600; }
     .course-pending .course-meta { color: var(--text-muted); }
 
-    /* PANEL DE CARGA */
-    .upload-panel {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px 24px;
-      margin-bottom: 20px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
-    }
-    .badge-selected {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--cyan);
-      background: rgba(8, 145, 178, 0.2);
-      border: 1px solid rgba(34, 211, 238, 0.35);
-      padding: 4px 11px;
-      border-radius: 999px;
-      margin-bottom: 8px;
-    }
-    .upload-title {
-      font-size: 20px;
-      font-weight: 800;
-      color: #ffffff;
-    }
-    .upload-desc {
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-top: 4px;
-      max-width: 600px;
-    }
-    .upload-last {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      color: #6ee7b7;
-      margin-top: 8px;
-      background: rgba(6, 78, 59, 0.35);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      padding: 4px 10px;
-      border-radius: 8px;
-    }
-    .upload-form {
-      background: var(--bg-input);
-      border: 1px solid var(--border-light);
-      border-radius: 14px;
-      padding: 12px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-    }
-    .file-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--cyan);
-      color: #06101f;
-      font-size: 13px;
-      font-weight: 800;
-      padding: 9px 14px;
-      border-radius: 10px;
-      cursor: pointer;
-    }
-    .file-label:hover { background: #67e8f9; }
+    .upload-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 20px 24px; margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32); }
+    .badge-selected { display: inline-block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cyan); background: rgba(8, 145, 178, 0.2); border: 1px solid rgba(34, 211, 238, 0.35); padding: 4px 11px; border-radius: 999px; margin-bottom: 8px; }
+    .upload-title { font-size: 20px; font-weight: 800; color: #ffffff; }
+    .upload-desc { font-size: 13px; color: var(--text-muted); margin-top: 4px; max-width: 600px; }
+    .upload-last { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #6ee7b7; margin-top: 8px; background: rgba(6, 78, 59, 0.35); border: 1px solid rgba(16, 185, 129, 0.3); padding: 4px 10px; border-radius: 8px; }
+    .upload-form { background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 14px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .file-label { display: inline-flex; align-items: center; gap: 8px; background: var(--cyan); color: #06101f; font-size: 13px; font-weight: 800; padding: 9px 14px; border-radius: 10px; cursor: pointer; }
     .file-input-hidden { display: none; }
-    .file-name-text {
-      font-size: 12.5px;
-      color: #cbd5e1;
-      max-width: 230px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .btn-submit {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #ffffff;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 18px;
-      font-size: 13.5px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.3);
-    }
-    .btn-submit:hover { background: linear-gradient(135deg, #34d399, #10b981); }
+    .file-name-text { font-size: 12.5px; color: #cbd5e1; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn-submit { display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; border: none; border-radius: 10px; padding: 10px 18px; font-size: 13.5px; font-weight: 800; cursor: pointer; }
 
-    /* TARJETAS KPI */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-    .kpi-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-top: 3px solid var(--accent, var(--cyan));
-      border-radius: 16px;
-      padding: 16px 18px;
-    }
-    .kpi-label {
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-    }
-    .kpi-value {
-      font-size: 28px;
-      font-weight: 900;
-      color: var(--accent, #ffffff);
-      margin: 4px 0 2px;
-      letter-spacing: -0.02em;
-    }
-    .kpi-foot {
-      font-size: 11.5px;
-      color: var(--text-dim);
-      font-weight: 600;
-    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .kpi-card { background: var(--bg-card); border: 1px solid var(--border); border-top: 3px solid var(--accent, var(--cyan)); border-radius: 16px; padding: 16px 18px; }
+    .kpi-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .kpi-value { font-size: 28px; font-weight: 900; color: var(--accent, #ffffff); margin: 4px 0 2px; }
+    .kpi-foot { font-size: 11.5px; color: var(--text-dim); font-weight: 600; }
     .kpi-foot.ok { color: var(--emerald); }
 
-    /* TABLA */
-    .table-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      overflow: hidden;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38);
-    }
-    .table-toolbar {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .table-heading {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 16px;
-      font-weight: 800;
-      color: #ffffff;
-    }
-    .search-box {
-      position: relative;
-      width: 100%;
-      max-width: 340px;
-    }
-    .search-box svg {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--text-dim);
-      pointer-events: none;
-    }
-    .search-input {
-      width: 100%;
-      background: var(--bg-input);
-      border: 1px solid var(--border-light);
-      border-radius: 11px;
-      padding: 9px 14px 9px 36px;
-      color: #ffffff;
-      font-size: 13.5px;
-      outline: none;
-    }
-    .search-input:focus { border-color: var(--cyan); }
+    .table-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38); }
+    .table-toolbar { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .table-heading { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; color: #ffffff; }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .fpill { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .fpill.active { background: var(--cyan); color: #06101f; border-color: var(--cyan); }
+    .fpill.sup-pill.active { background: var(--amber); color: #06101f; border-color: var(--amber); }
+    .search-box { position: relative; width: 100%; max-width: 300px; }
+    .search-box svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-dim); pointer-events: none; }
+    .search-input { width: 100%; background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 11px; padding: 9px 14px 9px 36px; color: #ffffff; font-size: 13.5px; outline: none; }
     .table-wrap { overflow-x: auto; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-    }
-    thead {
-      background: #080f1e;
-      border-bottom: 1px solid var(--border);
-    }
-    th {
-      padding: 13px 14px;
-      font-size: 11.5px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: #cbd5e1;
-      white-space: nowrap;
-    }
-    td {
-      padding: 12px 14px;
-      border-bottom: 1px solid rgba(30, 41, 59, 0.75);
-      font-size: 14px;
-    }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    thead { background: #080f1e; border-bottom: 1px solid var(--border); }
+    th { padding: 13px 12px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #cbd5e1; white-space: nowrap; }
+    td { padding: 11px 12px; border-bottom: 1px solid rgba(30, 41, 59, 0.75); font-size: 13.5px; }
     tbody tr:hover { background: rgba(30, 41, 59, 0.45); }
     .tc { text-align: center; }
-    .num-col { color: var(--text-muted); font-weight: 700; width: 48px; }
-    .name-col { font-weight: 700; color: #ffffff; letter-spacing: 0.01em; }
-    .badge-link-ok {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      background: rgba(6, 78, 59, 0.65);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.45);
-    }
-    .badge-link-warn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      background: rgba(120, 53, 15, 0.65);
-      color: #fcd34d;
-      border: 1px solid rgba(245, 158, 11, 0.45);
-    }
-    .grade-pill {
-      display: inline-block;
-      min-width: 56px;
-      padding: 4px 11px;
-      border-radius: 9px;
-      font-weight: 800;
-      font-size: 13.5px;
-    }
+    .num-col { color: var(--text-muted); font-weight: 700; width: 44px; }
+    .name-col { font-weight: 700; color: #ffffff; }
+    .badge-link-ok { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: rgba(6, 78, 59, 0.65); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .badge-link-warn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: rgba(120, 53, 15, 0.65); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .grade-pill { display: inline-block; min-width: 54px; padding: 4px 10px; border-radius: 9px; font-weight: 800; font-size: 13px; }
     .g-t1 { background: rgba(8, 145, 178, 0.22); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.4); }
     .g-t2 { background: rgba(2, 132, 199, 0.22); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
     .g-t3 { background: rgba(217, 119, 6, 0.22); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.4); }
     .g-pf { background: rgba(5, 150, 105, 0.25); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.5); border-radius: 999px; }
     .g-low { background: rgba(190, 18, 60, 0.25); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.45); }
     .dash-empty { color: var(--text-dim); font-weight: 700; font-size: 15px; }
-    .status-pill {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      background: #1e293b;
-      color: #cbd5e1;
-      border: 1px solid #334155;
-      white-space: nowrap;
-    }
-    .status-ok {
-      background: rgba(6, 78, 59, 0.65);
-      color: #6ee7b7;
-      border-color: rgba(16, 185, 129, 0.45);
-    }
-    .status-sup {
-      background: rgba(120, 53, 15, 0.65);
-      color: #fcd34d;
-      border-color: rgba(245, 158, 11, 0.45);
-    }
-    .empty-row {
-      padding: 42px 16px;
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 14px;
-    }
-    footer {
-      border-top: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.75);
-      padding: 16px;
-      text-align: center;
-      font-size: 12.5px;
-      color: var(--text-muted);
-    }
+    .status-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #1e293b; color: #cbd5e1; border: 1px solid #334155; white-space: nowrap; }
+    .status-ok { background: rgba(6, 78, 59, 0.65); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); }
+    .status-sup { background: rgba(120, 53, 15, 0.72); color: #fcd34d; border-color: rgba(245, 158, 11, 0.5); }
+    .status-rep { background: rgba(127, 29, 29, 0.75); color: #fecaca; border-color: rgba(239, 68, 68, 0.5); }
+    .empty-row { padding: 42px 16px; text-align: center; color: var(--text-muted); font-size: 14px; }
+    footer { border-top: 1px solid var(--border); background: rgba(15, 23, 42, 0.75); padding: 16px; text-align: center; font-size: 12.5px; color: var(--text-muted); }
     footer strong { color: #e2e8f0; }
     footer span { color: var(--amber); font-weight: 700; }
   </style>
 </head>
 <body>
   <div class="container">
-
-    <!-- CABECERA -->
     <div class="hero">
       <div>
         <div class="hero-kicker-row">
@@ -582,11 +150,15 @@
           <span class="hero-icon-box">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
           </span>
-          <span>Promedios Trimestrales y Final &mdash; Matem&aacute;tica</span>
+          <span>Promedios Trimestrales y Supletorios &mdash; Matem&aacute;tica</span>
         </h1>
-        <p class="hero-sub">Consolidado oficial de los 10 cursos BGU para alimentar directamente el Panel del Estudiante (I, II, III Trimestre y Promedio Final).</p>
+        <p class="hero-sub">Consolidado oficial de los 10 cursos BGU para el Panel del Estudiante (I, II, III Trimestre, Promedio Final y Supletorios).</p>
       </div>
       <div class="hero-actions">
+        <a href="?vista=supletorios" class="btn btn-amber {% if modo_global_sup %}active{% endif %}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>Acta Supletorios ({{ total_sup_global }})</span>
+        </a>
         <a href="/admin/" class="btn btn-dark">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           <span>Volver al Inicio</span>
@@ -601,15 +173,13 @@
     {% if messages %}
       {% for message in messages %}
       <div class="alert {% if message.tags == 'error' %}alert-err{% else %}alert-ok{% endif %}">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
         <span>{{ message }}</span>
       </div>
       {% endfor %}
     {% endif %}
 
-    <!-- SELECCION DE LOS 10 CURSOS -->
     <div class="section-head">
-      <h2 class="section-title">Selecciona un Curso BGU (Todos los paralelos habilitados)</h2>
+      <h2 class="section-title">Selecciona un Curso BGU</h2>
       <span class="section-note">{{ total_cursos_cargados }} de {{ total_cursos_bgu }} cursos cargados</span>
     </div>
 
@@ -620,34 +190,96 @@
           {% if c.seleccionado %}
             <span class="pill-sel"><span class="dot-live"></span> SELECCIONADO</span>
           {% elif c.cargado %}
-            <span class="pill-done">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-              Cargado
-            </span>
+            <span class="pill-done">Cargado</span>
           {% else %}
             <span class="pill-wait">Disponible</span>
           {% endif %}
           <span class="{% if c.cargado %}course-count{% else %}course-count-dim{% endif %}">{{ c.total_registros }} est.</span>
         </div>
         <div class="course-name">{{ c.nombre }}</div>
-        <div class="course-meta">
-          {% if c.cargado %}Matem&aacute;tica &bull; Sincronizado{% else %}Clic para cargar .xlsm{% endif %}
-        </div>
+        <div class="course-meta">{% if c.cargado %}Matem&aacute;tica &bull; Sincronizado{% else %}Clic para cargar .xlsm{% endif %}</div>
       </a>
       {% endfor %}
     </div>
 
+    {% if modo_global_sup %}
+    <!-- VISTA GLOBAL DE SUPLETORIOS DE LOS 10 CURSOS -->
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="table-heading">
+          <span style="color:#fbbf24;">&#9888;&#65039; Acta Consolidada de Supletorios &mdash; Los 10 Cursos BGU ({{ total_sup_global }})</span>
+        </div>
+        <a href="?curso={{ clave_activa }}" class="btn btn-dark" style="padding:7px 14px;font-size:12.5px;">Volver a Vista por Curso</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="tc">#</th>
+              <th>Curso BGU</th>
+              <th>Apellidos y Nombres</th>
+              <th class="tc">T1</th>
+              <th class="tc">T2</th>
+              <th class="tc">T3</th>
+              <th class="tc" style="color:#fcd34d;">Prom. Final</th>
+              <th class="tc" style="color:#38bdf8;">Nota Supletorio</th>
+              <th class="tc" style="color:#6ee7b7;">Prom. Anual</th>
+              <th class="tc">Dictamen Final</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in supletorios_globales %}
+            <tr>
+              <td class="tc num-col">{{ forloop.counter }}</td>
+              <td style="color:#7dd3fc;font-weight:700;">{{ r.curso.nombre }}</td>
+              <td class="name-col">{{ r.apellidos_nombres }}</td>
+              <td class="tc">{{ r.trimestre_1|default:"?" }}</td>
+              <td class="tc">{{ r.trimestre_2|default:"?" }}</td>
+              <td class="tc">{{ r.trimestre_3|default:"?" }}</td>
+              <td class="tc"><span class="grade-pill g-low">{{ r.promedio_final|default:"?" }}</span></td>
+              <td class="tc">
+                {% if r.supletorio != None %}
+                  <span class="grade-pill {% if r.supletorio >= 7 %}g-pf{% else %}g-low{% endif %}">{{ r.supletorio }}</span>
+                {% else %}<span class="dash-empty">Pendiente</span>{% endif %}
+              </td>
+              <td class="tc">
+                {% if r.promedio_anual != None %}
+                  <span class="grade-pill {% if r.promedio_anual >= 7 %}g-pf{% else %}g-low{% endif %}">{{ r.promedio_anual }}</span>
+                {% else %}<span class="dash-empty">&mdash;</span>{% endif %}
+              </td>
+              <td class="tc">
+                {% if r.observacion_anual == "APROBADO" %}
+                  <span class="status-pill status-ok">APROBADO</span>
+                {% elif r.observacion_anual == "REPROBADO" %}
+                  <span class="status-pill status-rep">REPROBADO</span>
+                {% else %}
+                  <span class="status-pill status-sup">SUPLETORIO</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="10" class="empty-row">
+                No hay estudiantes en estado de <strong>Supletorio</strong> registrados todav&iacute;a.<br>
+                Cuando cierres el III Trimestre y subas los archivos .xlsm, aparecer&aacute;n aqu&iacute; autom&aacute;ticamente.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
     <!-- PANEL DEL CURSO SELECCIONADO -->
     <div class="upload-panel">
       <div>
         <span class="badge-selected">Curso Seleccionado &bull; Matem&aacute;tica</span>
         <h2 class="upload-title">{% if curso_activo %}{{ curso_activo.nombre }}{% else %}Curso BGU{% endif %}</h2>
         <p class="upload-desc">
-          Sube el archivo oficial <strong>.xlsm</strong> de este paralelo. El sistema lee autom&aacute;ticamente la hoja <strong>Consolidado - Supletorio</strong> (I Trim., II Trim., III Trim. y Promedio Final).
+          Sube el archivo oficial <strong>.xlsm</strong> de este paralelo. Lee autom&aacute;ticamente la hoja <strong>Consolidado - Supletorio</strong> (T1, T2, T3, Promedio Final y notas de Supletorio).
         </p>
         {% if archivo_actual %}
         <div class="upload-last">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
           <span>&Uacute;ltimo archivo cargado: <strong>{{ archivo_actual }}</strong>{% if ultima_actualizacion %} &bull; Actualizado el {{ ultima_actualizacion|date:"d/m/Y H:i" }}{% endif %}</span>
         </div>
         {% endif %}
@@ -657,19 +289,16 @@
         {% csrf_token %}
         <input type="hidden" name="curso_clave" value="{{ clave_activa }}">
         <label class="file-label" for="inputArchivoXlsm">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <span>Elegir archivo</span>
         </label>
         <input id="inputArchivoXlsm" type="file" name="archivo_xlsm" accept=".xlsm,.xlsx" required class="file-input-hidden" onchange="actualizarNombreArchivo(this)">
         <span id="nombreArchivoSel" class="file-name-text">Ning&uacute;n archivo elegido</span>
         <button type="submit" id="btnSubirProm" class="btn-submit">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           <span>Cargar / Actualizar Promedios</span>
         </button>
       </form>
     </div>
 
-    <!-- TARJETAS RESUMEN -->
     <div class="kpi-grid">
       <div class="kpi-card" style="--accent: #ffffff;">
         <div class="kpi-label">Estudiantes en N&oacute;mina</div>
@@ -694,16 +323,20 @@
       <div class="kpi-card" style="--accent: #34d399;">
         <div class="kpi-label">Promedio Final (100%)</div>
         <div class="kpi-value">{% if prom_general_pf != None %}{{ prom_general_pf }}{% else %}&mdash;{% endif %}</div>
-        <div class="kpi-foot">{% if prom_general_pf != None %}Cierre Anual{% else %}Se calcula con los 3 trim.{% endif %}</div>
+        <div class="kpi-foot">{% if total_supletorio > 0 %}{{ total_supletorio }} en Supletorio{% else %}Se calcula con los 3 trim.{% endif %}</div>
       </div>
     </div>
 
-    <!-- TABLA LIMPIA DE PROMEDIOS -->
     <div class="table-card">
       <div class="table-toolbar">
         <div class="table-heading">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          <span>Consolidado de Promedios &mdash; {% if curso_activo %}{{ curso_activo.nombre }}{% else %}Matem&aacute;tica{% endif %}</span>
+          <span>Consolidado &mdash; {% if curso_activo %}{{ curso_activo.nombre }}{% else %}Matem&aacute;tica{% endif %}</span>
+        </div>
+        <div class="filter-pills">
+          <button type="button" class="fpill active" onclick="filtrarEstado('todos', this)">Todos ({{ total_estudiantes }})</button>
+          {% if total_aprobados > 0 %}<button type="button" class="fpill" onclick="filtrarEstado('APROBADO', this)">Aprobados ({{ total_aprobados }})</button>{% endif %}
+          {% if total_supletorio > 0 %}<button type="button" class="fpill sup-pill" onclick="filtrarEstado('SUPLETORIO', this)">&#9888; Supletorio ({{ total_supletorio }})</button>{% endif %}
+          {% if total_reprobados > 0 %}<button type="button" class="fpill" onclick="filtrarEstado('REPROBADO', this)">Reprobados ({{ total_reprobados }})</button>{% endif %}
         </div>
         <div class="search-box">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -718,63 +351,69 @@
               <th class="tc">#</th>
               <th>Apellidos y Nombres</th>
               <th class="tc">Panel Estudiante</th>
-              <th class="tc" style="color:#67e8f9;">I Trimestre</th>
-              <th class="tc" style="color:#7dd3fc;">II Trimestre</th>
-              <th class="tc" style="color:#fcd34d;">III Trimestre</th>
-              <th class="tc" style="color:#6ee7b7;">Prom. Final (100%)</th>
+              <th class="tc" style="color:#67e8f9;">I Trim.</th>
+              <th class="tc" style="color:#7dd3fc;">II Trim.</th>
+              <th class="tc" style="color:#fcd34d;">III Trim.</th>
+              <th class="tc" style="color:#6ee7b7;">Prom. Final</th>
+              {% if mostrar_cols_sup %}
+              <th class="tc" style="color:#38bdf8;">Supletorio</th>
+              <th class="tc" style="color:#6ee7b7;">Prom. Anual</th>
+              {% endif %}
               <th class="tc">Estado</th>
             </tr>
           </thead>
           <tbody>
             {% for r in registros %}
-            <tr class="fila-prom" data-nombre="{{ r.apellidos_nombres|lower }}">
+            <tr class="fila-prom" data-nombre="{{ r.apellidos_nombres|lower }}" data-estado="{{ r.observacion_anual|default:r.observacion|upper }}">
               <td class="tc num-col">{{ r.orden_excel }}</td>
               <td class="name-col">{{ r.apellidos_nombres }}</td>
               <td class="tc">
                 {% if r.estudiante %}
-                <span class="badge-link-ok" title="C&eacute;dula: {{ r.estudiante.cedula }}">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                  Vinculado
-                </span>
+                <span class="badge-link-ok" title="C&eacute;dula: {{ r.estudiante.cedula }}">Vinculado</span>
                 {% else %}
                 <span class="badge-link-warn">Sin c&eacute;dula en BD</span>
                 {% endif %}
               </td>
               <td class="tc">
-                {% if r.trimestre_1 != None %}
-                <span class="grade-pill {% if r.trimestre_1 >= 7 %}g-t1{% else %}g-low{% endif %}">{{ r.trimestre_1 }}</span>
-                {% else %}<span class="dash-empty">&mdash;</span>{% endif %}
+                {% if r.trimestre_1 != None %}<span class="grade-pill {% if r.trimestre_1 >= 7 %}g-t1{% else %}g-low{% endif %}">{{ r.trimestre_1 }}</span>{% else %}<span class="dash-empty">&mdash;</span>{% endif %}
               </td>
               <td class="tc">
-                {% if r.trimestre_2 != None %}
-                <span class="grade-pill {% if r.trimestre_2 >= 7 %}g-t2{% else %}g-low{% endif %}">{{ r.trimestre_2 }}</span>
-                {% else %}<span class="dash-empty">&mdash;</span>{% endif %}
+                {% if r.trimestre_2 != None %}<span class="grade-pill {% if r.trimestre_2 >= 7 %}g-t2{% else %}g-low{% endif %}">{{ r.trimestre_2 }}</span>{% else %}<span class="dash-empty">&mdash;</span>{% endif %}
               </td>
               <td class="tc">
-                {% if r.trimestre_3 != None %}
-                <span class="grade-pill {% if r.trimestre_3 >= 7 %}g-t3{% else %}g-low{% endif %}">{{ r.trimestre_3 }}</span>
-                {% else %}<span class="dash-empty">&mdash;</span>{% endif %}
+                {% if r.trimestre_3 != None %}<span class="grade-pill {% if r.trimestre_3 >= 7 %}g-t3{% else %}g-low{% endif %}">{{ r.trimestre_3 }}</span>{% else %}<span class="dash-empty">&mdash;</span>{% endif %}
               </td>
               <td class="tc">
-                {% if r.promedio_final != None %}
-                <span class="grade-pill {% if r.promedio_final >= 7 %}g-pf{% else %}g-low{% endif %}">{{ r.promedio_final }}</span>
-                {% else %}<span class="dash-empty">&mdash;</span>{% endif %}
+                {% if r.promedio_final != None %}<span class="grade-pill {% if r.promedio_final >= 7 %}g-pf{% else %}g-low{% endif %}">{{ r.promedio_final }}</span>{% else %}<span class="dash-empty">&mdash;</span>{% endif %}
+              </td>
+              {% if mostrar_cols_sup %}
+              <td class="tc">
+                {% if r.supletorio != None %}<span class="grade-pill {% if r.supletorio >= 7 %}g-pf{% else %}g-low{% endif %}">{{ r.supletorio }}</span>{% else %}<span class="dash-empty">&mdash;</span>{% endif %}
               </td>
               <td class="tc">
-                {% if r.observacion %}
-                <span class="status-pill {% if r.observacion == 'APROBADO' %}status-ok{% else %}status-sup{% endif %}">
-                  {% if r.nota_cualitativa %}{{ r.nota_cualitativa }} &bull; {% endif %}{{ r.observacion }}
-                </span>
+                {% if r.promedio_anual != None %}<span class="grade-pill {% if r.promedio_anual >= 7 %}g-pf{% else %}g-low{% endif %}">{{ r.promedio_anual }}</span>{% else %}<span class="dash-empty">&mdash;</span>{% endif %}
+              </td>
+              {% endif %}
+              <td class="tc">
+                {% if r.observacion_anual == 'APROBADO' %}
+                  <span class="status-pill status-ok">APROBADO (SUP.)</span>
+                {% elif r.observacion_anual == 'REPROBADO' %}
+                  <span class="status-pill status-rep">REPROBADO</span>
+                {% elif r.observacion == 'APROBADO' %}
+                  <span class="status-pill status-ok">{% if r.nota_cualitativa %}{{ r.nota_cualitativa }} &bull; {% endif %}APROBADO</span>
+                {% elif r.observacion == 'SUPLETORIO' %}
+                  <span class="status-pill status-sup">SUPLETORIO</span>
+                {% elif r.observacion %}
+                  <span class="status-pill status-rep">{{ r.observacion }}</span>
                 {% else %}
-                <span class="status-pill">En curso (T1 &ndash; T2)</span>
+                  <span class="status-pill">En curso (T1 &ndash; T2)</span>
                 {% endif %}
               </td>
             </tr>
             {% empty %}
             <tr>
-              <td colspan="8" class="empty-row">
-                A&uacute;n no has cargado el archivo Excel de <strong>{% if curso_activo %}{{ curso_activo.nombre }}{% else %}este curso{% endif %}</strong>.<br>
-                Usa el bot&oacute;n superior <strong>&ldquo;Cargar / Actualizar Promedios&rdquo;</strong> para subir su archivo .xlsm.
+              <td colspan="10" class="empty-row">
+                A&uacute;n no has cargado el archivo Excel de <strong>{% if curso_activo %}{{ curso_activo.nombre }}{% else %}este curso{% endif %}</strong>.
               </td>
             </tr>
             {% endfor %}
@@ -782,6 +421,7 @@
         </table>
       </div>
     </div>
+    {% endif %}
   </div>
 
   <footer>
@@ -789,12 +429,23 @@
   </footer>
 
   <script>
-    function filtrarPromedios() {
+    var estadoActivo = "todos";
+    function aplicarFiltros() {
       var q = (document.getElementById("buscadorPromedios").value || "").trim().toLowerCase();
       document.querySelectorAll("#tablaPromedios tbody tr.fila-prom").forEach(function(tr) {
         var nom = tr.getAttribute("data-nombre") || "";
-        tr.style.display = (!q || nom.indexOf(q) !== -1) ? "" : "none";
+        var est = tr.getAttribute("data-estado") || "";
+        var okNombre = (!q || nom.indexOf(q) !== -1);
+        var okEstado = (estadoActivo === "todos" || est.indexOf(estadoActivo) !== -1);
+        tr.style.display = (okNombre && okEstado) ? "" : "none";
       });
+    }
+    function filtrarPromedios() { aplicarFiltros(); }
+    function filtrarEstado(est, btn) {
+      estadoActivo = est;
+      document.querySelectorAll(".filter-pills .fpill").forEach(function(b) { b.classList.remove("active"); });
+      if (btn) btn.classList.add("active");
+      aplicarFiltros();
     }
     function actualizarNombreArchivo(inp) {
       var lbl = document.getElementById("nombreArchivoSel");
@@ -805,10 +456,7 @@
     }
     function marcarCargando() {
       var btn = document.getElementById("btnSubirProm");
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = "<span>Procesando archivo...</span>";
-      }
+      if (btn) { btn.disabled = true; btn.innerHTML = "<span>Procesando archivo...</span>"; }
     }
   </script>
 </body>
