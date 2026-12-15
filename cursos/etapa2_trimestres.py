@@ -75,7 +75,7 @@ def _calcular_promedio_anual_estudiante(est, prom_map):
     for r in EntregaTarea.objects.filter(estudiante=est).values_list("nota_calculada", flat=True):
         if r is not None:
             notas.append(float(r))
-    for r in ResultadoEvaluacion.objects.filter(estudiante=est).values_list("nota_obtenida", flat=True):
+    for r in ResultadoEvaluacion.objects.filter(estudiante=est).exclude(evaluacion__titulo__startswith="[Nota Manual").values_list("nota_obtenida", flat=True):
         if r is not None:
             notas.append(float(r))
     p_piz = RegistroPizarra.objects.filter(estudiante=est).aggregate(p=Avg("nota_cuanti"))["p"]
@@ -335,12 +335,38 @@ def vista_promocion_cursos(request):
     return HttpResponse(html)
 
 
+def _reemplazar_json_notas_manuales(html_str, json_nuevo):
+    marcador = 'id="notas-manuales-t3-data"'
+    pos_id = html_str.find(marcador)
+    if pos_id == -1:
+        return html_str
+    pos_gt = html_str.find(">", pos_id)
+    if pos_gt == -1:
+        return html_str
+    pos_end = html_str.find("</script>", pos_gt)
+    if pos_end == -1:
+        return html_str
+    return html_str[: pos_gt + 1] + json_nuevo + html_str[pos_end:]
+
+
 def inyectar_barra_trimestres_docente(html_str, request):
     if "barra-etapa2-trimestres" in html_str:
         return html_str
     cfg = ConfiguracionAcademica.obtener()
     t_vista = obtener_trimestre_vista(request, permitir_todos=True)
     ruta_actual = escape(request.get_full_path())
+
+    if t_vista in ("I", "II") and 'id="notas-manuales-t3-data"' in html_str:
+        try:
+            from .importador_xlsm_t1_t2 import obtener_notas_manuales_por_trimestre
+            est_ids_panel = [int(x) for x in set(re.findall(r'data-est-id="(\d+)"', html_str))]
+            if not est_ids_panel:
+                est_ids_panel = list(EstudiantePerfil.objects.values_list("id", flat=True))
+            mapa_t12 = obtener_notas_manuales_por_trimestre(est_ids_panel, t_vista)
+            json_t12 = json.dumps(mapa_t12)
+            html_str = _reemplazar_json_notas_manuales(html_str, json_t12)
+        except Exception:
+            pass
 
     def _pill(cod, label):
         activo_vista = (t_vista == cod)
@@ -359,7 +385,7 @@ def inyectar_barra_trimestres_docente(html_str, request):
     sel_iii = "selected" if cfg.trimestre_activo == "III" else ""
 
     barra = f"""
-<div id="barra-etapa2-trimestres" style="background:linear-gradient(90deg,#090d16,#172554);color:#f8fafc;padding:10px 16px;border-bottom:2px solid #38bdf8;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-family:'Segoe UI',system-ui,sans-serif;font-size:12.5px;">
+<div id="barra-etapa2-trimestres" style="position:sticky;top:0;z-index:9999;background:linear-gradient(90deg,#090d16,#172554);color:#f8fafc;padding:10px 16px;border-bottom:2px solid #38bdf8;box-shadow:0 4px 16px rgba(0,0,0,0.45);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-family:'Segoe UI',system-ui,sans-serif;font-size:12.5px;">
   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
     <span style="font-weight:800;color:#7dd3fc;">&#128197; A&ntilde;o {escape(cfg.anio_lectivo)} &bull; Ver Trimestre:</span>
     {_pill("I", "I Trimestre")}
@@ -382,22 +408,8 @@ def inyectar_barra_trimestres_docente(html_str, request):
   </div>
 </div>
 """
-    if t_vista in ("I", "II") and 'id="notas-manuales-t3-data"' in html_str:
-        try:
-            from .importador_xlsm_t1_t2 import obtener_notas_manuales_por_trimestre
-            est_ids_panel = [int(x) for x in set(re.findall(r'data-est-id="(\d+)"', html_str))]
-            if not est_ids_panel:
-                est_ids_panel = list(EstudiantePerfil.objects.values_list("id", flat=True))
-            mapa_t12 = obtener_notas_manuales_por_trimestre(est_ids_panel, t_vista)
-            json_t12 = json.dumps(mapa_t12)
-            html_str = re.sub(
-                r'(<script\s+id="notas-manuales-t3-data"\s+type="application/json">)[\s\S]*?(</script>)',
-                lambda m: m.group(1) + json_t12 + m.group(2),
-                html_str,
-                count=1,
-            )
-        except Exception:
-            pass
-    if "<body" in html_str.lower():
-        return re.sub(r"(<body[^>]*>)", r"\1\n" + barra, html_str, count=1, flags=re.IGNORECASE)
+    m_body = re.search(r"<body[^>]*>", html_str, flags=re.IGNORECASE)
+    if m_body:
+        idx_ins = m_body.end()
+        return html_str[:idx_ins] + "\n" + barra + html_str[idx_ins:]
     return barra + html_str
