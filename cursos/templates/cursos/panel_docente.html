@@ -205,6 +205,111 @@ document.addEventListener('DOMContentLoaded', function(){
 });
 </script>
 <!-- /COMPACT_HEADER_III_TRIMESTRE_V1 -->
+
+<style id="compact-pc-sabana-style">
+@media (min-width: 1024px) {
+  /* Aprovechar todo el ancho de la pantalla en PC */
+  main, .max-w-7xl, .max-w-screen-2xl, .container {
+    max-width: 99vw !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  /* Compactar barra de controles superior */
+  #barra-control-t3 {
+    padding: 6px 10px !important;
+    gap: 6px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* Tabla sabana compacta: todas las columnas caben en pantalla sin corte horizontal */
+  table {
+    width: 100% !important;
+    table-layout: auto !important;
+    font-size: 11px !important;
+  }
+  table thead {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  table thead th {
+    padding: 6px 2px !important;
+    font-size: 9.8px !important;
+    line-height: 1.12 !important;
+    letter-spacing: -0.02em !important;
+    white-space: normal !important;
+    vertical-align: middle !important;
+  }
+  table tbody td:not([colspan]) {
+    padding: 3px 2px !important;
+    font-size: 11px !important;
+    line-height: 1.12 !important;
+    vertical-align: middle !important;
+  }
+  table tbody td[colspan] {
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+  }
+
+  /* Columna # */
+  table thead th:nth-child(1),
+  table tbody td:nth-child(1):not([colspan]) {
+    width: 22px !important;
+    padding-left: 4px !important;
+    padding-right: 2px !important;
+    font-size: 10px !important;
+  }
+
+  /* Columna Cedula */
+  table thead th:nth-child(2),
+  table tbody td:nth-child(2):not([colspan]) {
+    width: 74px !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+  }
+
+  /* Columna Apellidos y Nombres */
+  table thead th:nth-child(3),
+  table tbody td:nth-child(3):not([colspan]) {
+    max-width: 175px !important;
+    min-width: 135px !important;
+    font-size: 10.5px !important;
+    line-height: 1.1 !important;
+    white-space: normal !important;
+    text-align: left !important;
+  }
+
+  /* Cajas de notas editables compactas */
+  .inp-t3-celda {
+    width: 40px !important;
+    min-width: 38px !important;
+    max-width: 42px !important;
+    height: 24px !important;
+    padding: 1px 2px !important;
+    font-size: 11px !important;
+    border-radius: 5px !important;
+  }
+
+  /* Columnas finales: Prom. Form., Prom. Trim. y Equiv. */
+  .celda-prom-form {
+    font-size: 11.5px !important;
+    padding-left: 3px !important;
+    padding-right: 3px !important;
+    white-space: nowrap !important;
+  }
+  .celda-prom-trim-100 span {
+    padding: 2px 6px !important;
+    font-size: 11px !important;
+  }
+  .badge-cuali-t3 {
+    padding: 2px 4px !important;
+    font-size: 9.5px !important;
+    white-space: nowrap !important;
+  }
+}
+</style>
+
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
     <div class="w-full max-w-full mx-auto px-3 md:px-6 py-5 flex-1">
