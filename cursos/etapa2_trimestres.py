@@ -24,12 +24,7 @@ from .models import (
 
 
 def obtener_trimestre_vista(request, permitir_todos=False):
-    cfg = ConfiguracionAcademica.obtener()
-    t = (request.GET.get("trimestre") or "").strip().upper()
-    validos = ("I", "II", "III", "TODOS") if permitir_todos else ("I", "II", "III")
-    if t in validos:
-        return t
-    return cfg.trimestre_activo
+    return "III"
 
 
 def _parsear_curso_siguiente(nombre_curso):
@@ -350,8 +345,7 @@ def _reemplazar_json_notas_manuales(html_str, json_nuevo):
 
 
 def inyectar_barra_trimestres_docente(html_str, request):
-    if "barra-etapa2-trimestres" in html_str:
-        return html_str
+    return html_str
     cfg = ConfiguracionAcademica.obtener()
     t_vista = obtener_trimestre_vista(request, permitir_todos=True)
     ruta_actual = escape(request.get_full_path())
