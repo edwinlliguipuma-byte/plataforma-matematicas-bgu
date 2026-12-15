@@ -509,7 +509,7 @@ document.addEventListener('DOMContentLoaded', function(){
                         estudiante_id: estId,
                         tipo: tipo,
                         nota: val
-                    })
+                    , trimestre: (new URLSearchParams(window.location.search).get("trimestre") || "")})
                 });
                 const data = await resp.json();
                 if (data.ok) {
@@ -770,7 +770,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 {{ notas_manuales_t3_json|json_script:"notas-manuales-t3-data" }}
 <style>
   .col-t3-compacta { display: table-cell; }
-  body.modo-t12 .col-t3-compacta { display: none !important; }
+  body.modo-t12 .col-t3-compacta { display: table-cell !important; }
   .inp-t3-celda {
     width: 54px;
     text-align: center;
@@ -1102,7 +1102,7 @@ document.addEventListener("DOMContentLoaded", function () {
           "Content-Type": "application/json",
           "X-CSRFToken": getCsrf(),
         },
-        body: JSON.stringify({ estudiante_id: estId, tipo: tipo, nota: nota }),
+        body: JSON.stringify({ estudiante_id: estId, tipo: tipo, nota: nota , trimestre: (new URLSearchParams(window.location.search).get("trimestre") || "")}),
       });
       if (!resp.ok) throw new Error("HTTP " + resp.status);
       const data = await resp.json();

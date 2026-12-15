@@ -75,6 +75,14 @@ def _instalar_wrapper_sabana_t3():
                 nota = 0.0
             nota = max(0.0, min(10.0, round(nota, 2)))
 
+            try:
+                from cursos.importador_xlsm_t1_t2 import guardar_nota_manual_t12_desde_request as _g_t12
+                _res_t12 = _g_t12(request)
+                if isinstance(_res_t12, JsonResponse):
+                    return _res_t12
+            except Exception:
+                pass
+
             guardado_t3 = False
             try:
                 import cursos.tercer_trimestre as _t3
@@ -385,6 +393,9 @@ def _registrar_rutas_etapa2():
         inyectar_barra_trimestres_docente,
     )
     rutas_ex = {str(getattr(getattr(p, "pattern", None), "_route", "")) for p in urlpatterns}
+    from cursos.importador_xlsm_t1_t2 import vista_importar_excel_t1_t2
+    if "docente/importar-excel-trimestres/" not in rutas_ex:
+        urlpatterns.insert(0, _p_e2("docente/importar-excel-trimestres/", vista_importar_excel_t1_t2, name="vista_importar_excel_t1_t2"))
     if "docente/promocion-cursos/" not in rutas_ex:
         urlpatterns.insert(0, _p_e2("docente/promocion-cursos/", vista_promocion_cursos, name="vista_promocion_cursos"))
     if "docente/cambiar-trimestre/" not in rutas_ex:

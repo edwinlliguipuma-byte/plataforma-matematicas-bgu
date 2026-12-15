@@ -377,10 +377,27 @@ def inyectar_barra_trimestres_docente(html_str, request):
         <option value="III" {sel_iii}>III Trimestre</option>
       </select>
     </form>
+    <a href="/docente/importar-excel-trimestres/" style="padding:6px 12px;border-radius:8px;background:#d97706;color:#fff;text-decoration:none;font-weight:800;font-size:12px;">&#128229; Importar Excel (I y II Trim.)</a>
     <a href="/docente/promocion-cursos/" style="padding:6px 12px;border-radius:8px;background:#059669;color:#fff;text-decoration:none;font-weight:800;font-size:12px;">&#127891; Promoci&oacute;n de A&ntilde;o</a>
   </div>
 </div>
 """
+    if t_vista in ("I", "II") and 'id="notas-manuales-t3-data"' in html_str:
+        try:
+            from .importador_xlsm_t1_t2 import obtener_notas_manuales_por_trimestre
+            est_ids_panel = [int(x) for x in set(re.findall(r'data-est-id="(\d+)"', html_str))]
+            if not est_ids_panel:
+                est_ids_panel = list(EstudiantePerfil.objects.values_list("id", flat=True))
+            mapa_t12 = obtener_notas_manuales_por_trimestre(est_ids_panel, t_vista)
+            json_t12 = json.dumps(mapa_t12)
+            html_str = re.sub(
+                r'(<script\s+id="notas-manuales-t3-data"\s+type="application/json">)[\s\S]*?(</script>)',
+                lambda m: m.group(1) + json_t12 + m.group(2),
+                html_str,
+                count=1,
+            )
+        except Exception:
+            pass
     if "<body" in html_str.lower():
         return re.sub(r"(<body[^>]*>)", r"\1\n" + barra, html_str, count=1, flags=re.IGNORECASE)
     return barra + html_str
