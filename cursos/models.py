@@ -71,6 +71,50 @@ class MuestraSelloFirma(models.Model):
         super().save(*args, **kwargs)
 
 
+TRIMESTRE_CHOICES = [
+    ("I", "I Trimestre"),
+    ("II", "II Trimestre"),
+    ("III", "III Trimestre"),
+]
+
+
+def trimestre_actual_default():
+    try:
+        cfg = ConfiguracionAcademica.objects.first()
+        if cfg and cfg.trimestre_activo in ("I", "II", "III"):
+            return cfg.trimestre_activo
+    except Exception:
+        pass
+    return "III"
+
+
+class ConfiguracionAcademica(models.Model):
+    anio_lectivo = models.CharField(
+        max_length=30, default="2026-2027", verbose_name="A\u00f1o Lectivo Vigente"
+    )
+    trimestre_activo = models.CharField(
+        max_length=5,
+        choices=TRIMESTRE_CHOICES,
+        default="III",
+        verbose_name="Trimestre Activo para Nuevos Registros",
+    )
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Configuraci\u00f3n Acad\u00e9mica (A\u00f1o / Trimestre)"
+        verbose_name_plural = "Configuraci\u00f3n Acad\u00e9mica (A\u00f1o / Trimestre)"
+
+    def __str__(self):
+        return f"A\u00f1o {self.anio_lectivo} - {self.get_trimestre_activo_display()}"
+
+    @classmethod
+    def obtener(cls):
+        obj = cls.objects.first()
+        if obj is None:
+            obj = cls.objects.create(anio_lectivo="2026-2027", trimestre_activo="III")
+        return obj
+
+
 class CursoBGU(models.Model):
     nombre = models.CharField(max_length=100, verbose_name="Nombre del Curso")
 
@@ -123,6 +167,13 @@ class EstudiantePerfil(models.Model):
 
 
 class Tarea(models.Model):
+    trimestre = models.CharField(
+        max_length=5,
+        choices=TRIMESTRE_CHOICES,
+        default=trimestre_actual_default,
+        db_index=True,
+        verbose_name="Trimestre",
+    )
     TIPO_CHOICES = [
         ("MATERIA", "Materia"),
         ("DEBER", "Deber"),
@@ -221,6 +272,13 @@ class EntregaTarea(models.Model):
 
 
 class Evaluacion(models.Model):
+    trimestre = models.CharField(
+        max_length=5,
+        choices=TRIMESTRE_CHOICES,
+        default=trimestre_actual_default,
+        db_index=True,
+        verbose_name="Trimestre",
+    )
     titulo = models.CharField(max_length=200, verbose_name="Título del Módulo / Evaluación")
     descripcion = models.TextField(blank=True, null=True)
     enlace_externo = models.URLField(blank=True, null=True)
@@ -269,6 +327,13 @@ class ResultadoEvaluacion(models.Model):
 
 
 class ModuloInteractivo(models.Model):
+    trimestre = models.CharField(
+        max_length=5,
+        choices=TRIMESTRE_CHOICES,
+        default=trimestre_actual_default,
+        db_index=True,
+        verbose_name="Trimestre",
+    )
     ESPECIALIDADES = [
         ("Contabilidad", "Contabilidad"),
         ("Informática", "Informática"),
@@ -389,6 +454,13 @@ class EsquelaIncumplimiento(models.Model):
 
 
 class RegistroAsistencia(models.Model):
+    trimestre = models.CharField(
+        max_length=5,
+        choices=TRIMESTRE_CHOICES,
+        default=trimestre_actual_default,
+        db_index=True,
+        verbose_name="Trimestre",
+    )
     ESTADOS = [
         ("P", "Presente"),
         ("F", "Falta"),
@@ -413,6 +485,13 @@ class RegistroAsistencia(models.Model):
 
 
 class RegistroPizarra(models.Model):
+    trimestre = models.CharField(
+        max_length=5,
+        choices=TRIMESTRE_CHOICES,
+        default=trimestre_actual_default,
+        db_index=True,
+        verbose_name="Trimestre",
+    )
     CALIFICACIONES_CUALI = [
         ("10", "10 - Sobresaliente"),
         ("9", "9 - Muy Buena"),

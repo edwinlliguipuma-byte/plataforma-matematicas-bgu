@@ -187,6 +187,8 @@ def api_sincronizar_asistencia(request):
 def sabana_asistencia_pizarra(request):
     cursos = CursoBGU.objects.all().order_by("nombre")
     curso_id = request.GET.get("curso", "").strip()
+    from .etapa2_trimestres import obtener_trimestre_vista
+    trimestre_sel = obtener_trimestre_vista(request, permitir_todos=False)
 
     curso_actual = None
     if curso_id.isdigit():
@@ -208,12 +210,12 @@ def sabana_asistencia_pizarra(request):
         )
 
         fechas_asistencia = list(
-            RegistroAsistencia.objects.filter(estudiante__curso=curso_actual)
+            RegistroAsistencia.objects.filter(estudiante__curso=curso_actual, trimestre=trimestre_sel)
             .values_list("fecha", flat=True)
             .distinct()
             .order_by("fecha")
         )
-        asist_qs = RegistroAsistencia.objects.filter(estudiante__curso=curso_actual)
+        asist_qs = RegistroAsistencia.objects.filter(estudiante__curso=curso_actual, trimestre=trimestre_sel)
         mapa_asist = {(a.estudiante_id, a.fecha): a.estado for a in asist_qs}
 
         porcentajes_curso = []
@@ -257,12 +259,12 @@ def sabana_asistencia_pizarra(request):
             promedio_general_asistencia = round(sum(porcentajes_curso) / len(porcentajes_curso), 1)
 
         fechas_pizarra = list(
-            RegistroPizarra.objects.filter(estudiante__curso=curso_actual)
+            RegistroPizarra.objects.filter(estudiante__curso=curso_actual, trimestre=trimestre_sel)
             .values_list("fecha", flat=True)
             .distinct()
             .order_by("fecha")
         )
-        piz_qs = RegistroPizarra.objects.filter(estudiante__curso=curso_actual)
+        piz_qs = RegistroPizarra.objects.filter(estudiante__curso=curso_actual, trimestre=trimestre_sel)
         mapa_piz = {(p.estudiante_id, p.fecha): p for p in piz_qs}
 
         promedios_curso = []
@@ -313,10 +315,12 @@ def exportar_sabana_csv(request):
     curso_id = request.GET.get("curso", "").strip()
     tipo = request.GET.get("tipo", "consolidado").strip()
     curso = CursoBGU.objects.filter(id=int(curso_id)).first() if curso_id.isdigit() else None
+    from .etapa2_trimestres import obtener_trimestre_vista
+    trimestre_sel = obtener_trimestre_vista(request, permitir_todos=False)
 
     response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
     nombre_curso = curso.nombre.replace(" ", "_").replace('"', "") if curso else "Curso"
-    response["Content-Disposition"] = f'attachment; filename="III_Trimestre_{tipo.upper()}_{nombre_curso}.csv"'
+    response["Content-Disposition"] = f'attachment; filename="{trimestre_sel}_Trimestre_{tipo.upper()}_{nombre_curso}.csv"'
 
     writer = csv.writer(response, delimiter=";")
     if not curso:
@@ -325,20 +329,20 @@ def exportar_sabana_csv(request):
     estudiantes = sorted(EstudiantePerfil.objects.filter(curso=curso, retirado=False), key=_clave_orden)
 
     fechas_asist = list(
-        RegistroAsistencia.objects.filter(estudiante__curso=curso)
+        RegistroAsistencia.objects.filter(estudiante__curso=curso, trimestre=trimestre_sel)
         .values_list("fecha", flat=True)
         .distinct()
         .order_by("fecha")
     )
-    mapa_asist = {(a.estudiante_id, a.fecha): a.estado for a in RegistroAsistencia.objects.filter(estudiante__curso=curso)}
+    mapa_asist = {(a.estudiante_id, a.fecha): a.estado for a in RegistroAsistencia.objects.filter(estudiante__curso=curso, trimestre=trimestre_sel)}
 
     fechas_piz = list(
-        RegistroPizarra.objects.filter(estudiante__curso=curso)
+        RegistroPizarra.objects.filter(estudiante__curso=curso, trimestre=trimestre_sel)
         .values_list("fecha", flat=True)
         .distinct()
         .order_by("fecha")
     )
-    mapa_piz = {(p.estudiante_id, p.fecha): float(p.nota_cuanti) for p in RegistroPizarra.objects.filter(estudiante__curso=curso)}
+    mapa_piz = {(p.estudiante_id, p.fecha): float(p.nota_cuanti) for p in RegistroPizarra.objects.filter(estudiante__curso=curso, trimestre=trimestre_sel)}
 
     if tipo == "asistencia":
         encabezado = (

@@ -1,0 +1,386 @@
+import json
+import os
+import re
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
+from django.db import transaction
+from django.db.models import Avg
+from django.http import HttpResponse
+from django.middleware.csrf import get_token
+from django.shortcuts import redirect
+from django.utils import timezone
+from django.utils.html import escape
+
+from .models import (
+    ConfiguracionAcademica,
+    CursoBGU,
+    EntregaTarea,
+    EstudiantePerfil,
+    PromedioTrimestralMatematica,
+    RegistroPizarra,
+    ResultadoEvaluacion,
+)
+
+
+def obtener_trimestre_vista(request, permitir_todos=False):
+    cfg = ConfiguracionAcademica.obtener()
+    t = (request.GET.get("trimestre") or "").strip().upper()
+    validos = ("I", "II", "III", "TODOS") if permitir_todos else ("I", "II", "III")
+    if t in validos:
+        return t
+    return cfg.trimestre_activo
+
+
+def _parsear_curso_siguiente(nombre_curso):
+    txt = (nombre_curso or "").strip()
+    m = re.match(r"^\s*(1|2|3)\s*(ro|do|ero)?\s*(BGU|BACHILLERATO)?\s*(.*)$", txt, re.IGNORECASE)
+    if not m:
+        return None, txt
+    nivel = int(m.group(1))
+    resto = (m.group(4) or "").strip()
+    if nivel == 1:
+        return 2, f"2do BGU {resto}".strip()
+    if nivel == 2:
+        return 3, f"3ro BGU {resto}".strip()
+    if nivel == 3:
+        return 4, "3ro BGU - GRADUADOS (Hist\u00f3rico)"
+    return None, txt
+
+
+def _buscar_o_crear_curso_destino(nombre_destino):
+    if "GRADUADOS" in nombre_destino.upper():
+        c, _ = CursoBGU.objects.get_or_create(nombre="3ro BGU - GRADUADOS (Hist\u00f3rico)")
+        return c
+    norm_dest = re.sub(r"[^A-Z0-9]", "", nombre_destino.upper())
+    for c in CursoBGU.objects.all():
+        norm_c = re.sub(r"[^A-Z0-9]", "", (c.nombre or "").upper())
+        if norm_c == norm_dest:
+            return c
+    return CursoBGU.objects.create(nombre=nombre_destino)
+
+
+def _calcular_promedio_anual_estudiante(est, prom_map):
+    ptm = prom_map.get(est.id)
+    if ptm:
+        if ptm.promedio_anual is not None:
+            return float(ptm.promedio_anual), (ptm.observacion_anual or ptm.observacion or "")
+        if ptm.promedio_final is not None:
+            return float(ptm.promedio_final), (ptm.observacion or "")
+        vals = [float(v) for v in (ptm.trimestre_1, ptm.trimestre_2, ptm.trimestre_3) if v is not None]
+        if vals:
+            return round(sum(vals) / len(vals), 2), ""
+
+    notas = []
+    for r in EntregaTarea.objects.filter(estudiante=est).values_list("nota_calculada", flat=True):
+        if r is not None:
+            notas.append(float(r))
+    for r in ResultadoEvaluacion.objects.filter(estudiante=est).values_list("nota_obtenida", flat=True):
+        if r is not None:
+            notas.append(float(r))
+    p_piz = RegistroPizarra.objects.filter(estudiante=est).aggregate(p=Avg("nota_cuanti"))["p"]
+    if p_piz is not None:
+        notas.append(float(p_piz))
+    if notas:
+        return round(sum(notas) / len(notas), 2), "Calculado de actividades"
+    return 0.0, "Sin calificaciones"
+
+
+@staff_member_required(login_url="/admin/login/")
+def vista_cambiar_trimestre(request):
+    cfg = ConfiguracionAcademica.obtener()
+    nuevo_t = (request.POST.get("trimestre") or request.GET.get("trimestre") or "").strip().upper()
+    nuevo_anio = (request.POST.get("anio_lectivo") or request.GET.get("anio_lectivo") or "").strip()
+    next_url = (request.POST.get("next") or request.GET.get("next") or "/docente/").strip()
+
+    cambios = []
+    if nuevo_t in ("I", "II", "III"):
+        cfg.trimestre_activo = nuevo_t
+        cambios.append("trimestre_activo")
+    if nuevo_anio:
+        cfg.anio_lectivo = nuevo_anio[:30]
+        cambios.append("anio_lectivo")
+    if cambios:
+        cfg.save(update_fields=cambios + ["actualizado_en"])
+
+    sep = "&" if "?" in next_url else "?"
+    if "trimestre=" in next_url:
+        next_url = re.sub(r"trimestre=[A-Z]+", f"trimestre={cfg.trimestre_activo}", next_url)
+    else:
+        next_url = f"{next_url}{sep}trimestre={cfg.trimestre_activo}"
+    return redirect(next_url)
+
+
+@staff_member_required(login_url="/admin/login/")
+def vista_promocion_cursos(request):
+    cfg = ConfiguracionAcademica.obtener()
+    cursos = list(CursoBGU.objects.exclude(nombre__icontains="GRADUADOS").order_by("nombre"))
+    curso_id = (request.GET.get("curso_id") or request.POST.get("curso_id") or "").strip()
+
+    m_anio = re.match(r"^(\d{4})-(\d{4})$", cfg.anio_lectivo.strip())
+    anio_siguiente_sug = f"{int(m_anio.group(1))+1}-{int(m_anio.group(2))+1}" if m_anio else "2027-2028"
+
+    estudiantes_qs = EstudiantePerfil.objects.select_related("curso").filter(retirado=False).exclude(
+        cedula="0912457215"
+    ).exclude(apellidos_nombres__icontains="PRUEBA DOCENTE").exclude(curso__nombre__icontains="GRADUADOS")
+
+    if curso_id.isdigit():
+        estudiantes_qs = estudiantes_qs.filter(curso_id=int(curso_id))
+
+    estudiantes = list(estudiantes_qs.order_by("curso__nombre", "apellidos_nombres"))
+    prom_map = {
+        p.estudiante_id: p
+        for p in PromedioTrimestralMatematica.objects.filter(estudiante__in=estudiantes)
+    }
+
+    if request.method == "POST" and request.POST.get("accion") == "ejecutar_promocion":
+        ids_promover = set(int(x) for x in request.POST.getlist("promover_ids") if x.isdigit())
+        nuevo_anio = (request.POST.get("nuevo_anio_lectivo") or anio_siguiente_sug).strip()
+        reiniciar_t1 = request.POST.get("reiniciar_trimestre_1") == "1"
+
+        respaldo_dir = os.path.join(settings.MEDIA_ROOT, "respaldos_promocion")
+        os.makedirs(respaldo_dir, exist_ok=True)
+        ts = timezone.localtime(timezone.now()).strftime("%Y%m%d_%H%M%S")
+        respaldo_path = os.path.join(respaldo_dir, f"respaldo_promocion_{cfg.anio_lectivo}_{ts}.json")
+
+        snapshot = []
+        promovidos_cnt = 0
+        graduados_cnt = 0
+        reprobados_cnt = 0
+
+        with transaction.atomic():
+            for est in estudiantes:
+                prom_val, obs_txt = _calcular_promedio_anual_estudiante(est, prom_map)
+                nivel_dest, nombre_dest = _parsear_curso_siguiente(est.curso.nombre)
+                seleccionado = est.id in ids_promover
+
+                snapshot.append({
+                    "estudiante_id": est.id,
+                    "cedula": est.cedula,
+                    "apellidos_nombres": est.nombre_completo,
+                    "curso_origen": est.curso.nombre,
+                    "promedio_anual": prom_val,
+                    "observacion": obs_txt,
+                    "promovido": seleccionado,
+                    "curso_destino": nombre_dest if seleccionado else est.curso.nombre,
+                })
+
+                if seleccionado and nivel_dest is not None:
+                    curso_dest = _buscar_o_crear_curso_destino(nombre_dest)
+                    est.curso = curso_dest
+                    if nivel_dest == 4:
+                        est.retirado = True
+                        est.save(update_fields=["curso", "retirado"])
+                        graduados_cnt += 1
+                    else:
+                        est.save(update_fields=["curso"])
+                        promovidos_cnt += 1
+                else:
+                    reprobados_cnt += 1
+
+            with open(respaldo_path, "w", encoding="utf-8") as rf:
+                json.dump({
+                    "fecha": ts,
+                    "anio_cerrado": cfg.anio_lectivo,
+                    "nuevo_anio": nuevo_anio,
+                    "registros": snapshot,
+                }, rf, ensure_ascii=False, indent=2)
+
+            if nuevo_anio:
+                cfg.anio_lectivo = nuevo_anio
+            if reiniciar_t1:
+                cfg.trimestre_activo = "I"
+            cfg.save()
+
+        messages.success(
+            request,
+            f"Promoci\u00f3n ejecutada: {promovidos_cnt} promovidos, {graduados_cnt} graduados (3ro BGU) y {reprobados_cnt} permanecen en su curso. Respaldo guardado."
+        )
+        return redirect("/docente/promocion-cursos/")
+
+    filas_html = []
+    tot_prom = 0
+    tot_grad = 0
+    tot_rep = 0
+
+    for idx, est in enumerate(estudiantes, 1):
+        prom_val, obs_txt = _calcular_promedio_anual_estudiante(est, prom_map)
+        nivel_dest, nombre_dest = _parsear_curso_siguiente(est.curso.nombre)
+        aprobado = prom_val >= 7.0 and "REPROB" not in obs_txt.upper()
+        if aprobado:
+            if nivel_dest == 4:
+                tot_grad += 1
+                badge = '<span style="background:#dbeafe;color:#1e40af;padding:3px 9px;border-radius:999px;font-weight:800;font-size:11px;">&#127891; GRADUADO</span>'
+            else:
+                tot_prom += 1
+                badge = '<span style="background:#dcfce7;color:#166534;padding:3px 9px;border-radius:999px;font-weight:800;font-size:11px;">&#9989; PROMOVIDO</span>'
+        else:
+            tot_rep += 1
+            badge = '<span style="background:#fee2e2;color:#991b1b;padding:3px 9px;border-radius:999px;font-weight:800;font-size:11px;">&#9888; REPITE CURSO</span>'
+
+        chk = "checked" if aprobado else ""
+        color_p = "#059669" if prom_val >= 7 else "#dc2626"
+        destino_txt = escape(nombre_dest) if aprobado else f"Permanece en {escape(est.curso.nombre)}"
+        filas_html.append(f"""
+        <tr style="border-bottom:1px solid #e2e8f0;">
+          <td style="padding:10px;text-align:center;"><input type="checkbox" name="promover_ids" value="{est.id}" {chk} style="width:17px;height:17px;cursor:pointer;"></td>
+          <td style="padding:10px;font-weight:700;color:#475569;">{idx}</td>
+          <td style="padding:10px;font-weight:700;color:#0f172a;">{escape(est.nombre_completo)}<br><span style="font-size:11px;color:#64748b;">C.I. {escape(est.cedula)}</span></td>
+          <td style="padding:10px;font-size:13px;color:#334155;">{escape(est.curso.nombre)}</td>
+          <td style="padding:10px;text-align:center;font-weight:900;font-size:15px;color:{color_p};">{prom_val:.2f}</td>
+          <td style="padding:10px;text-align:center;">{badge}</td>
+          <td style="padding:10px;font-size:13px;font-weight:700;color:#1e3a8a;">{destino_txt}</td>
+        </tr>
+        """)
+
+    opts_cursos = ['<option value="">-- Todos los cursos activos --</option>']
+    for c in cursos:
+        sel = "selected" if str(c.id) == curso_id else ""
+        opts_cursos.append(f'<option value="{c.id}" {sel}>{escape(c.nombre)}</option>')
+
+    csrf_tok = get_token(request)
+    tbody_str = "".join(filas_html) if filas_html else '<tr><td colspan="7" style="padding:24px;text-align:center;color:#64748b;">No hay estudiantes activos en este filtro.</td></tr>'
+
+    html = f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Promoci&oacute;n de A&ntilde;o Lectivo - U.E. Dr. Enrique Noboa</title>
+  <style>
+    body{{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#f1f5f9;color:#0f172a;padding:24px 16px;}}
+    .wrap{{max-width:1180px;margin:0 auto;}}
+    .top{{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;padding:22px 26px;border-radius:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px;}}
+    .card{{background:#fff;border-radius:16px;padding:20px;box-shadow:0 8px 24px rgba(15,23,42,.06);border:1px solid #e2e8f0;margin-bottom:18px;}}
+    .kpis{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px;}}
+    .kpi{{background:#fff;padding:14px 16px;border-radius:14px;border:1px solid #e2e8f0;}}
+    .kpi strong{{display:block;font-size:24px;margin-top:4px;}}
+    .btn{{padding:10px 18px;border-radius:10px;border:none;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;font-size:13.5px;}}
+    .btn-back{{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);}}
+    .btn-exec{{background:linear-gradient(135deg,#059669,#10b981);color:#fff;box-shadow:0 6px 16px rgba(5,150,105,.28);}}
+    table{{width:100%;border-collapse:collapse;}}
+    th{{background:#0f172a;color:#fff;padding:11px 10px;text-align:left;font-size:12px;text-transform:uppercase;}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <div style="font-size:12px;font-weight:800;color:#7dd3fc;text-transform:uppercase;">Cierre de A&ntilde;o Lectivo &bull; U.E. Dr. Enrique Noboa</div>
+        <h1 style="margin:4px 0;font-size:24px;">&#127891; Promoci&oacute;n Autom&aacute;tica de Estudiantes</h1>
+        <p style="margin:0;font-size:13px;color:#cbd5e1;">A&ntilde;o lectivo vigente: <strong>{escape(cfg.anio_lectivo)}</strong> &bull; Revisa la vista previa antes de confirmar.</p>
+      </div>
+      <a href="/docente/" class="btn btn-back">&larr; Volver al Panel Docente</a>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><span style="font-size:12px;color:#64748b;font-weight:700;">Total N&oacute;mina Revisada</span><strong>{len(estudiantes)}</strong></div>
+      <div class="kpi"><span style="font-size:12px;color:#059669;font-weight:700;">&#9989; Promovidos (1ro&rarr;2do / 2do&rarr;3ro)</span><strong style="color:#059669;">{tot_prom}</strong></div>
+      <div class="kpi"><span style="font-size:12px;color:#1d4ed8;font-weight:700;">&#127891; Graduados (3ro BGU)</span><strong style="color:#1d4ed8;">{tot_grad}</strong></div>
+      <div class="kpi"><span style="font-size:12px;color:#dc2626;font-weight:700;">&#9888; Repiten Curso (&lt; 7.00)</span><strong style="color:#dc2626;">{tot_rep}</strong></div>
+    </div>
+
+    <div class="card">
+      <form method="get" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+        <label style="font-weight:800;font-size:13px;">Filtrar Curso:</label>
+        <select name="curso_id" onchange="this.form.submit()" style="padding:9px 12px;border-radius:10px;border:1.5px solid #cbd5e1;font-weight:700;">
+          {"".join(opts_cursos)}
+        </select>
+      </form>
+    </div>
+
+    <form method="post" onsubmit="return confirm('Confirmas ejecutar la promocion de los estudiantes seleccionados? Se creara un respaldo automatico previo.');">
+      <input type="hidden" name="csrfmiddlewaretoken" value="{csrf_tok}">
+      <input type="hidden" name="accion" value="ejecutar_promocion">
+      <input type="hidden" name="curso_id" value="{escape(curso_id)}">
+
+      <div class="card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;background:#f8fafc;">
+        <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+          <div>
+            <label style="display:block;font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;">Nuevo A&ntilde;o Lectivo</label>
+            <input type="text" name="nuevo_anio_lectivo" value="{escape(anio_siguiente_sug)}" style="padding:8px 12px;border-radius:8px;border:1.5px solid #94a3b8;font-weight:800;width:130px;">
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer;">
+            <input type="checkbox" name="reiniciar_trimestre_1" value="1" checked style="width:17px;height:17px;">
+            Iniciar el nuevo a&ntilde;o en <strong>I Trimestre</strong> autom&aacute;ticamente
+          </label>
+        </div>
+        <button type="submit" class="btn btn-exec">&#128640; Ejecutar Promoci&oacute;n y Guardar Respaldo</button>
+      </div>
+
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:center;width:44px;">Sel.</th>
+                <th style="width:44px;">N&deg;</th>
+                <th>Estudiante</th>
+                <th>Curso Actual</th>
+                <th style="text-align:center;">Prom. Anual</th>
+                <th style="text-align:center;">Estado</th>
+                <th>Curso Destino (Siguiente A&ntilde;o)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tbody_str}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </form>
+  </div>
+</body>
+</html>"""
+    return HttpResponse(html)
+
+
+def inyectar_barra_trimestres_docente(html_str, request):
+    if "barra-etapa2-trimestres" in html_str:
+        return html_str
+    cfg = ConfiguracionAcademica.obtener()
+    t_vista = obtener_trimestre_vista(request, permitir_todos=True)
+    ruta_actual = escape(request.get_full_path())
+
+    def _pill(cod, label):
+        activo_vista = (t_vista == cod)
+        es_default = (cfg.trimestre_activo == cod)
+        bg = "#0284c7" if activo_vista else "rgba(255,255,255,0.08)"
+        brd = "#38bdf8" if activo_vista else "rgba(148,163,184,0.35)"
+        star = " &#9733; ACTIVO" if es_default else ""
+        base_path = request.path
+        q = request.GET.copy()
+        q["trimestre"] = cod
+        href = escape(f"{base_path}?{q.urlencode()}")
+        return f'<a href="{href}" style="padding:6px 12px;border-radius:999px;background:{bg};border:1px solid {brd};color:#fff;text-decoration:none;font-size:12px;font-weight:800;">{label}{star}</a>'
+
+    sel_i = "selected" if cfg.trimestre_activo == "I" else ""
+    sel_ii = "selected" if cfg.trimestre_activo == "II" else ""
+    sel_iii = "selected" if cfg.trimestre_activo == "III" else ""
+
+    barra = f"""
+<div id="barra-etapa2-trimestres" style="background:linear-gradient(90deg,#090d16,#172554);color:#f8fafc;padding:10px 16px;border-bottom:2px solid #38bdf8;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-family:'Segoe UI',system-ui,sans-serif;font-size:12.5px;">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+    <span style="font-weight:800;color:#7dd3fc;">&#128197; A&ntilde;o {escape(cfg.anio_lectivo)} &bull; Ver Trimestre:</span>
+    {_pill("I", "I Trimestre")}
+    {_pill("II", "II Trimestre")}
+    {_pill("III", "III Trimestre")}
+    {_pill("TODOS", "Todo el A&ntilde;o")}
+  </div>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+    <form method="get" action="/docente/cambiar-trimestre/" style="display:inline-flex;align-items:center;gap:6px;margin:0;">
+      <input type="hidden" name="next" value="{ruta_actual}">
+      <label style="color:#cbd5e1;font-weight:700;">Guardar nuevos en:</label>
+      <select name="trimestre" onchange="this.form.submit()" style="padding:4px 8px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">
+        <option value="I" {sel_i}>I Trimestre</option>
+        <option value="II" {sel_ii}>II Trimestre</option>
+        <option value="III" {sel_iii}>III Trimestre</option>
+      </select>
+    </form>
+    <a href="/docente/promocion-cursos/" style="padding:6px 12px;border-radius:8px;background:#059669;color:#fff;text-decoration:none;font-weight:800;font-size:12px;">&#127891; Promoci&oacute;n de A&ntilde;o</a>
+  </div>
+</div>
+"""
+    if "<body" in html_str.lower():
+        return re.sub(r"(<body[^>]*>)", r"\1\n" + barra, html_str, count=1, flags=re.IGNORECASE)
+    return barra + html_str

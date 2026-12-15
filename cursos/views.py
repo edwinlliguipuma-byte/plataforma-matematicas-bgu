@@ -1721,7 +1721,7 @@ if "api_actualizar_nota_sabana" in globals() and not getattr(globals()["api_actu
 
 # === INICIO PORTAL UNICO POR CURSO ===
 
-def _calcular_7_insumos_portal(estudiante, curso):
+def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
     if not estudiante:
         return [], "0.00", "sin-dato"
     try:
@@ -1748,6 +1748,8 @@ def _calcular_7_insumos_portal(estudiante, curso):
     try:
         t_fields = [f.name for f in Tarea._meta.get_fields()]
         t_qs = Tarea.objects.filter(curso=curso) if "curso" in t_fields and curso else Tarea.objects.all()
+        if trimestre in ("I", "II", "III") and "trimestre" in t_fields:
+            t_qs = t_qs.filter(trimestre=trimestre)
         for t in t_qs:
             acc_t = _estado_acceso_portal(t)
             tipo = str(getattr(t, "tipo_tarea", "") or "").strip().upper()
@@ -1785,6 +1787,8 @@ def _calcular_7_insumos_portal(estudiante, curso):
         if _RegAsist is not None:
             ra_fields = [f.name for f in _RegAsist._meta.get_fields()]
             ra_qs = _RegAsist.objects.filter(estudiante=estudiante)
+            if trimestre in ("I", "II", "III") and "trimestre" in ra_fields:
+                ra_qs = ra_qs.filter(trimestre=trimestre)
             if "curso" in ra_fields and curso:
                 ra_c = ra_qs.filter(curso=curso)
                 if ra_c.exists():
@@ -1815,6 +1819,8 @@ def _calcular_7_insumos_portal(estudiante, curso):
         if _RegPiz is not None:
             rp_fields = [f.name for f in _RegPiz._meta.get_fields()]
             rp_qs = _RegPiz.objects.filter(estudiante=estudiante)
+            if trimestre in ("I", "II", "III") and "trimestre" in rp_fields:
+                rp_qs = rp_qs.filter(trimestre=trimestre)
             if "curso" in rp_fields and curso:
                 rp_c = rp_qs.filter(curso=curso)
                 if rp_c.exists():
@@ -1829,6 +1835,8 @@ def _calcular_7_insumos_portal(estudiante, curso):
     manual_map = {}
     try:
         ev_qs = ResultadoEvaluacion.objects.filter(estudiante=estudiante)
+        if trimestre in ("I", "II", "III"):
+            ev_qs = ev_qs.filter(evaluacion__trimestre=trimestre)
         for r in ev_qs:
             ev_obj = getattr(r, "evaluacion", None)
             tit_ev = str(getattr(ev_obj, "titulo", "") or "").strip()
@@ -1852,7 +1860,7 @@ def _calcular_7_insumos_portal(estudiante, curso):
             b_eva = [v_eval_m]
         try:
             ev_done_ids = set(ev_qs.values_list('evaluacion_id', flat=True))
-            for m_c in ModuloInteractivo.objects.filter(curso=curso):
+            for m_c in ModuloInteractivo.objects.filter(curso=curso, **({"trimestre": trimestre} if trimestre in ("I", "II", "III") else {})):
                 ev_v = getattr(m_c, 'evaluacion_vinculada', None)
                 if ev_v is None or ev_v.id in ev_done_ids:
                     continue
@@ -2191,8 +2199,10 @@ def portal_curso_unico(request, curso_id):
         digits = ''.join(c for c in cedula if c.isdigit())
         qs_est = EstudiantePerfil.objects.filter(curso=curso, retirado=False)
         estudiante = qs_est.filter(cedula=cedula).first() or next((e for e in qs_est if digits and ''.join(c for c in (e.cedula or '') if c.isdigit()) == digits), None)
+    from .etapa2_trimestres import obtener_trimestre_vista
+    trimestre_actual = obtener_trimestre_vista(request, permitir_todos=False)
     tc, td, tareas_items = 0, 0, []
-    for t in Tarea.objects.filter(curso=curso).order_by('-enviado', 'id'):
+    for t in Tarea.objects.filter(curso=curso, trimestre=trimestre_actual).order_by('-enviado', 'id'):
         acc_t = _estado_acceso_portal(t)
         hab, esp, act, nota, tiene = acc_t["publicado"], int(getattr(t, 'total_sellos_esperados', 0) or 0), 0, '0.00', False
         if estudiante:
@@ -2246,7 +2256,7 @@ def portal_curso_unico(request, curso_id):
                     es_est_supletorio_portal = True
 
     modulos_items = []
-    for m in ModuloInteractivo.objects.filter(curso=curso).order_by('-habilitado', '-fecha_creacion'):
+    for m in ModuloInteractivo.objects.filter(curso=curso, trimestre=trimestre_actual).order_by('-habilitado', '-fecha_creacion'):
         es_mod_sup = bool(getattr(m, 'solo_supletorio', False))
         if es_mod_sup and not es_est_supletorio_portal:
             continue
@@ -2280,6 +2290,6 @@ def portal_curso_unico(request, curso_id):
             'url': reverse('ver_modulo_interactivo', args=[m.id]) + (f'?cedula={cedula}' if cedula else ''),
         'url_abrir': reverse('ver_modulo_interactivo', args=[m.id]) + (f'?cedula={cedula}' if cedula else ''),
         })
-    insumos_7, promedio_general_7, nivel_general_7 = _calcular_7_insumos_portal(estudiante, curso)
+    insumos_7, promedio_general_7, nivel_general_7 = _calcular_7_insumos_portal(estudiante, curso, trimestre=trimestre_actual)
     motivacion_portal, total_atrasados_portal = _enriquecer_portal_pro(curso, estudiante, tareas_items, modulos_items, promedio_general_7)
-    return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas_items, 'modulos_items': modulos_items, 'total_completados': tc, 'total_disponibles': td, 'insumos_7': insumos_7, 'promedio_general_7': promedio_general_7, 'nivel_general_7': nivel_general_7, 'motivacion_portal': motivacion_portal, 'total_atrasados_portal': total_atrasados_portal})
+    return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas_items, 'modulos_items': modulos_items, 'total_completados': tc, 'total_disponibles': td, 'insumos_7': insumos_7, 'promedio_general_7': promedio_general_7, 'nivel_general_7': nivel_general_7, 'motivacion_portal': motivacion_portal, 'total_atrasados_portal': total_atrasados_portal, 'trimestre_actual': trimestre_actual})

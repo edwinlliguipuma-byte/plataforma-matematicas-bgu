@@ -1399,6 +1399,9 @@ def panel_docente_institucional(request):
     cursos = list(CursoBGU.objects.all().order_by("nombre"))
     curso_id = request.GET.get("curso_id", "")
     exportar = request.GET.get("exportar", "")
+    from .etapa2_trimestres import obtener_trimestre_vista
+    trimestre_sel = obtener_trimestre_vista(request, permitir_todos=True)
+    usar_filtro_trim = trimestre_sel in ("I", "II", "III")
 
     estudiantes_qs = EstudiantePerfil.objects.select_related("curso", "user").order_by(
         "curso__nombre", "apellidos_nombres", "user__last_name"
@@ -1411,7 +1414,7 @@ def panel_docente_institucional(request):
 
     prom_entregas = defaultdict(dict)
     for row in (
-        EntregaTarea.objects.filter(estudiante_id__in=est_ids)
+        EntregaTarea.objects.filter(estudiante_id__in=est_ids, **({"tarea__trimestre": trimestre_sel} if usar_filtro_trim else {}))
         .values("estudiante_id", "tarea__tipo_tarea")
         .annotate(p=Avg("nota_calculada"))
     ):
@@ -1426,7 +1429,7 @@ def panel_docente_institucional(request):
 
     eis_nota_unica_map = {}
     for row in (
-        ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids)
+        ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {}))
         .filter(filtro_eis)
         .order_by("fecha_registro", "id")
         .values("estudiante_id", "nota_obtenida")
@@ -1435,7 +1438,7 @@ def panel_docente_institucional(request):
 
     prom_evals_online_map = {}
     for row in (
-        ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids)
+        ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {}))
         .exclude(filtro_eis)
         .values("estudiante_id")
         .annotate(p=Avg("nota_obtenida"))
@@ -1451,7 +1454,7 @@ def panel_docente_institucional(request):
         "FUGA": 0.0,
     }
     asist_stats = defaultdict(lambda: [0.0, 0])
-    for row in RegistroAsistencia.objects.filter(estudiante_id__in=est_ids).values("estudiante_id", "estado"):
+    for row in RegistroAsistencia.objects.filter(estudiante_id__in=est_ids, **({"trimestre": trimestre_sel} if usar_filtro_trim else {})).values("estudiante_id", "estado"):
         est_code = (row["estado"] or "").strip().upper()
         if est_code in PESOS_ASISTENCIA:
             asist_stats[row["estudiante_id"]][1] += 1
@@ -1459,29 +1462,29 @@ def panel_docente_institucional(request):
 
     prom_pizarra_map = {}
     for row in (
-        RegistroPizarra.objects.filter(estudiante_id__in=est_ids)
+        RegistroPizarra.objects.filter(estudiante_id__in=est_ids, **({"trimestre": trimestre_sel} if usar_filtro_trim else {}))
         .values("estudiante_id")
         .annotate(p=Avg("nota_cuanti"))
     ):
         prom_pizarra_map[row["estudiante_id"]] = float(row["p"] or 0)
 
     tareas_por_curso = defaultdict(int)
-    for t in Tarea.objects.all().values("id", "curso_id"):
+    for t in Tarea.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {})).values("id", "curso_id"):
         tareas_por_curso[t["curso_id"]] += 1
 
     evals_por_curso = defaultdict(int)
-    for ev in Evaluacion.objects.all().values("id", "curso_id"):
+    for ev in Evaluacion.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {})).values("id", "curso_id"):
         evals_por_curso[ev["curso_id"]] += 1
 
     tareas_ok_por_est = defaultdict(set)
     for row in EntregaTarea.objects.filter(
-        estudiante_id__in=est_ids, nota_calculada__gte=7
+        estudiante_id__in=est_ids, nota_calculada__gte=7, **({"tarea__trimestre": trimestre_sel} if usar_filtro_trim else {})
     ).values("estudiante_id", "tarea_id"):
         tareas_ok_por_est[row["estudiante_id"]].add(row["tarea_id"])
 
     evals_ok_por_est = defaultdict(set)
     for row in ResultadoEvaluacion.objects.filter(
-        estudiante_id__in=est_ids, nota_obtenida__gte=7
+        estudiante_id__in=est_ids, nota_obtenida__gte=7, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {})
     ).values("estudiante_id", "evaluacion_id"):
         evals_ok_por_est[row["estudiante_id"]].add(row["evaluacion_id"])
 

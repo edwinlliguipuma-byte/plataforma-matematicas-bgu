@@ -102,6 +102,12 @@
         <button type="submit" class="btn-main">🔍 Consultar mi avance</button>
         {% if cedula %}<a href="{% url 'portal_curso_unico' curso.id %}" onclick="localStorage.removeItem('p_ced_{{ curso.id }}')" class="btn-ghost">Cambiar cédula</a>{% endif %}
       </form>
+      <div id="trim-pills-portal" style="margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <span style="font-size:12px;font-weight:800;color:#475569;">&#128197; Per&iacute;odo Trimestral:</span>
+        <a href="?{% if cedula %}cedula={{ cedula }}&{% endif %}trimestre=I" style="padding:6px 13px;border-radius:999px;font-size:12px;font-weight:800;text-decoration:none;{% if trimestre_actual == 'I' %}background:#1d4ed8;color:#fff;{% else %}background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;{% endif %}">I Trimestre</a>
+        <a href="?{% if cedula %}cedula={{ cedula }}&{% endif %}trimestre=II" style="padding:6px 13px;border-radius:999px;font-size:12px;font-weight:800;text-decoration:none;{% if trimestre_actual == 'II' %}background:#1d4ed8;color:#fff;{% else %}background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;{% endif %}">II Trimestre</a>
+        <a href="?{% if cedula %}cedula={{ cedula }}&{% endif %}trimestre=III" style="padding:6px 13px;border-radius:999px;font-size:12px;font-weight:800;text-decoration:none;{% if trimestre_actual == 'III' or not trimestre_actual %}background:#1d4ed8;color:#fff;{% else %}background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;{% endif %}">III Trimestre</a>
+      </div>
       {% if estudiante %}
       <div class="student-card">
         <div>

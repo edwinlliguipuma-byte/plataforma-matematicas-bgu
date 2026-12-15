@@ -769,3 +769,22 @@ try:
         search_fields = ("apellidos_nombres",)
 except Exception:
     pass
+
+# === REGISTRO ADMIN ETAPA 2 (CONFIGURACION ACADEMICA Y FILTROS TRIMESTRALES) ===
+try:
+    from .models import ConfiguracionAcademica as _CfgAcad
+    @admin.register(_CfgAcad)
+    class ConfiguracionAcademicaAdmin(admin.ModelAdmin):
+        list_display = ("anio_lectivo", "trimestre_activo", "actualizado_en")
+    for _adm_cls, _f_trim in [
+        (TareaAdmin, "trimestre"),
+        (ModuloInteractivoAdmin, "trimestre"),
+        (RegistroAsistenciaAdmin, "trimestre"),
+        (RegistroPizarraAdmin, "trimestre"),
+        (EntregaTareaAdmin, "tarea__trimestre"),
+        (ResultadoEvaluacionAdmin, "evaluacion__trimestre"),
+    ]:
+        if _f_trim not in getattr(_adm_cls, "list_filter", ()):
+            _adm_cls.list_filter = tuple(getattr(_adm_cls, "list_filter", ())) + (_f_trim,)
+except Exception:
+    pass

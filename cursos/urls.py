@@ -375,3 +375,46 @@ def _registrar_ruta_promedios_trimestrales():
         )
 
 _registrar_ruta_promedios_trimestrales()
+
+# === ETAPA 2: TRIMESTRES I/II/III Y PROMOCION DE ANO LECTIVO ===
+def _registrar_rutas_etapa2():
+    from django.urls import path as _p_e2
+    from cursos.etapa2_trimestres import (
+        vista_cambiar_trimestre,
+        vista_promocion_cursos,
+        inyectar_barra_trimestres_docente,
+    )
+    rutas_ex = {str(getattr(getattr(p, "pattern", None), "_route", "")) for p in urlpatterns}
+    if "docente/promocion-cursos/" not in rutas_ex:
+        urlpatterns.insert(0, _p_e2("docente/promocion-cursos/", vista_promocion_cursos, name="vista_promocion_cursos"))
+    if "docente/cambiar-trimestre/" not in rutas_ex:
+        urlpatterns.insert(0, _p_e2("docente/cambiar-trimestre/", vista_cambiar_trimestre, name="vista_cambiar_trimestre"))
+
+    def _envolver_barra_e2(orig_v):
+        if getattr(orig_v, "_e2_bar_wrapped", False):
+            return orig_v
+        def _v_bar(request, *args, **kwargs):
+            resp = orig_v(request, *args, **kwargs)
+            if hasattr(resp, "render") and callable(resp.render) and not getattr(resp, "is_rendered", True):
+                resp.render()
+            ctype = str(resp.get("Content-Type", "")) if hasattr(resp, "get") else ""
+            if "text/html" in ctype and getattr(resp, "content", None):
+                try:
+                    html_dec = resp.content.decode("utf-8")
+                    html_new = inyectar_barra_trimestres_docente(html_dec, request)
+                    resp.content = html_new.encode("utf-8")
+                    if "Content-Length" in resp:
+                        resp["Content-Length"] = len(resp.content)
+                except Exception:
+                    pass
+            return resp
+        _v_bar._e2_bar_wrapped = True
+        return _v_bar
+
+    for idx, pattern in enumerate(urlpatterns):
+        ruta = str(getattr(getattr(pattern, "pattern", None), "_route", "") or getattr(pattern, "pattern", "")).strip("/")
+        cb = getattr(pattern, "callback", None)
+        if cb and ruta in ("docente", "docente/sabana-asistencia", "docente/desglose-insumos"):
+            urlpatterns[idx].callback = _envolver_barra_e2(cb)
+
+_registrar_rutas_etapa2()
