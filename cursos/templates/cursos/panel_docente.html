@@ -941,11 +941,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function recalcularFilaT3(tr) {
     tr.querySelectorAll(".inp-t3-celda").forEach(colorearCeldaNota);
+    const inpAny = tr.querySelector("input[data-est-id]");
+    const estIdFila = tr.dataset.estId || tr.getAttribute("data-est-row") || (inpAny ? inpAny.getAttribute("data-est-id") : "");
+    const srvFila = (typeof serverManualMap !== "undefined" && estIdFila && serverManualMap[String(estIdFila)]) ? serverManualMap[String(estIdFila)] : {};
+
     const notas7 = TIPOS_7.map(t => {
       const inp = tr.querySelector(`input[data-tipo="${t}"]`);
       return inp ? parseNum(inp.value) : 0;
     });
-    const prom7 = Math.round((notas7.reduce((a, b) => a + b, 0) / 7) * 100) / 100;
+    let prom7 = Math.round((notas7.reduce((a, b) => a + b, 0) / 7) * 100) / 100;
+    if (prom7 === 0 && srvFila["PROM_FORM"] !== undefined && srvFila["PROM_FORM"] !== null) {
+      prom7 = Math.round(parseNum(srvFila["PROM_FORM"]) * 100) / 100;
+    }
     const inpProy = tr.querySelector('input[data-tipo="PROYECTO"]');
     const inpExam = tr.querySelector('input[data-tipo="EXAMEN"]');
     const proy = inpProy ? parseNum(inpProy.value) : 0;

@@ -385,7 +385,7 @@ def inyectar_barra_trimestres_docente(html_str, request):
     sel_iii = "selected" if cfg.trimestre_activo == "III" else ""
 
     barra = f"""
-<div id="barra-etapa2-trimestres" style="position:sticky;top:0;z-index:9999;background:linear-gradient(90deg,#090d16,#172554);color:#f8fafc;padding:10px 16px;border-bottom:2px solid #38bdf8;box-shadow:0 4px 16px rgba(0,0,0,0.45);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-family:'Segoe UI',system-ui,sans-serif;font-size:12.5px;">
+<div id="barra-etapa2-trimestres" style="position:fixed;top:0;left:0;right:0;z-index:9999;background:linear-gradient(90deg,#090d16,#172554);color:#f8fafc;padding:10px 16px;border-bottom:2px solid #38bdf8;box-shadow:0 4px 16px rgba(0,0,0,0.45);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-family:'Segoe UI',system-ui,sans-serif;font-size:12.5px;">
   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
     <span style="font-weight:800;color:#7dd3fc;">&#128197; A&ntilde;o {escape(cfg.anio_lectivo)} &bull; Ver Trimestre:</span>
     {_pill("I", "I Trimestre")}
@@ -407,6 +407,8 @@ def inyectar_barra_trimestres_docente(html_str, request):
     <a href="/docente/promocion-cursos/" style="padding:6px 12px;border-radius:8px;background:#059669;color:#fff;text-decoration:none;font-weight:800;font-size:12px;">&#127891; Promoci&oacute;n de A&ntilde;o</a>
   </div>
 </div>
+<div id="barra-etapa2-spacer" style="height:54px;"></div>
+<script>(function(){{function aj(){{var b=document.getElementById("barra-etapa2-trimestres"),s=document.getElementById("barra-etapa2-spacer");if(b&&s)s.style.height=b.offsetHeight+"px";}}aj();window.addEventListener("resize",aj);}})();</script>
 """
     m_body = re.search(r"<body[^>]*>", html_str, flags=re.IGNORECASE)
     if m_body:
