@@ -1846,6 +1846,8 @@ def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
             if tit_ev.startswith("[Nota Manual T3]"):
                 t_key = tit_ev.replace("[Nota Manual T3]", "", 1).strip().upper()
                 manual_map[t_key] = round(ve, 2)
+            elif tit_ev.startswith("[Nota Manual"):
+                pass
             else:
                 b_eva.append(ve)
     except Exception:

@@ -509,7 +509,7 @@ document.addEventListener('DOMContentLoaded', function(){
                         estudiante_id: estId,
                         tipo: tipo,
                         nota: val
-                    , trimestre: (new URLSearchParams(window.location.search).get("trimestre") || "")})
+                    , trimestre: (new URLSearchParams(window.location.search).get("trimestre") || (document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]') ? document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]').value : ""))})
                 });
                 const data = await resp.json();
                 if (data.ok) {
@@ -955,7 +955,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const aporte70 = Math.round(prom7 * 0.70 * 100) / 100;
     const aporteProy = Math.round(proy * 0.15 * 100) / 100;
     const aporteExam = Math.round(exam * 0.15 * 100) / 100;
-    const total100 = Math.round((aporte70 + aporteProy + aporteExam) * 100) / 100;
+    let total100 = Math.round((aporte70 + aporteProy + aporteExam) * 100) / 100;
+    if (!tr.dataset.editadoManual && srvFila["PROM_TRIM"] !== undefined && srvFila["PROM_TRIM"] !== null) {
+      total100 = Math.round(parseNum(srvFila["PROM_TRIM"]) * 100) / 100;
+    }
 
     const tdPromForm = tr.querySelector(".celda-prom-form");
     if (tdPromForm) tdPromForm.textContent = prom7.toFixed(2).replace(".", ",");
@@ -1102,7 +1105,7 @@ document.addEventListener("DOMContentLoaded", function () {
           "Content-Type": "application/json",
           "X-CSRFToken": getCsrf(),
         },
-        body: JSON.stringify({ estudiante_id: estId, tipo: tipo, nota: nota , trimestre: (new URLSearchParams(window.location.search).get("trimestre") || "")}),
+        body: JSON.stringify({ estudiante_id: estId, tipo: tipo, nota: nota , trimestre: (new URLSearchParams(window.location.search).get("trimestre") || (document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]') ? document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]').value : ""))}),
       });
       if (!resp.ok) throw new Error("HTTP " + resp.status);
       const data = await resp.json();
@@ -1240,7 +1243,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (String(inp.value).trim() === "") {
         inp.value = String(valPrevio);
         const tr = inp.closest("tr");
-        if (tr) recalcularFilaT3(tr);
+        if (tr) { tr.dataset.editadoManual = "1"; recalcularFilaT3(tr); }
         return;
       }
       const valNuevo = parseNum(inp.value);
@@ -1250,7 +1253,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     inp.addEventListener("input", function () {
       const tr = inp.closest("tr");
-      if (tr) recalcularFilaT3(tr);
+      if (tr) { tr.dataset.editadoManual = "1"; recalcularFilaT3(tr); }
     });
     inp.addEventListener("change", function () {
       const val = parseNum(inp.value);
@@ -1258,7 +1261,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const valPrevio = parseNum(inp.dataset.valInicialFocus ?? val);
       inp.dataset.valInicialFocus = String(val);
       const tr = inp.closest("tr");
-      if (tr) recalcularFilaT3(tr);
+      if (tr) { tr.dataset.editadoManual = "1"; recalcularFilaT3(tr); }
       if (val !== valPrevio) {
         enviarNotaServidor(inp.getAttribute("data-est-id"), inp.getAttribute("data-tipo"), val, inp);
       }

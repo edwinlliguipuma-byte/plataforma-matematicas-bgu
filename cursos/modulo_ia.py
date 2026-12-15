@@ -1440,6 +1440,7 @@ def panel_docente_institucional(request):
     for row in (
         ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {}))
         .exclude(filtro_eis)
+        .exclude(evaluacion__titulo__startswith="[Nota Manual")
         .values("estudiante_id")
         .annotate(p=Avg("nota_obtenida"))
     ):
@@ -1473,7 +1474,7 @@ def panel_docente_institucional(request):
         tareas_por_curso[t["curso_id"]] += 1
 
     evals_por_curso = defaultdict(int)
-    for ev in Evaluacion.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {})).values("id", "curso_id"):
+    for ev in Evaluacion.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {})).exclude(titulo__startswith="[Nota Manual").values("id", "curso_id"):
         evals_por_curso[ev["curso_id"]] += 1
 
     tareas_ok_por_est = defaultdict(set)
@@ -1485,7 +1486,7 @@ def panel_docente_institucional(request):
     evals_ok_por_est = defaultdict(set)
     for row in ResultadoEvaluacion.objects.filter(
         estudiante_id__in=est_ids, nota_obtenida__gte=7, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {})
-    ).values("estudiante_id", "evaluacion_id"):
+    ).exclude(evaluacion__titulo__startswith="[Nota Manual").values("estudiante_id", "evaluacion_id"):
         evals_ok_por_est[row["estudiante_id"]].add(row["evaluacion_id"])
 
     filas = []
