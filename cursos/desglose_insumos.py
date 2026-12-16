@@ -1,4 +1,5 @@
-﻿import base64
+from cursos.models import ConfiguracionAcademica
+import base64
 import csv
 import datetime
 import html as html_lib
@@ -300,7 +301,12 @@ def _construir_matriz_desglose(curso_id, insumo_key):
 
         eval_ids_curso = set()
         if EvalModel is not None:
-            for ev in EvalModel.objects.filter(curso=c_obj):
+            _cfg_trim = ConfiguracionAcademica.objects.first()
+            _trim_act = getattr(_cfg_trim, 'trimestre_activo', None) or getattr(_cfg_trim, 'trimestre', None) or 'III'
+            _qs_eval = EvalModel.objects.filter(curso=c_obj)
+            if any(f.name == 'trimestre' for f in EvalModel._meta.get_fields()):
+                _qs_eval = _qs_eval.filter(trimestre=_trim_act)
+            for ev in _qs_eval:
                 eval_ids_curso.add(ev.pk)
         if ResEvalModel is not None and est_ids:
             for evid in ResEvalModel.objects.filter(estudiante_id__in=est_ids).values_list("evaluacion_id", flat=True).distinct():
@@ -1939,19 +1945,19 @@ def vista_desglose_insumos(request):
         return;
       }}
 
-      btnProcImp.disabled = true;
-      if (f3Obj && f3Obj.files && f3Obj.files.length > 0 && !titulo3ro) {{
-        setStatus("Selecciona el módulo exacto de 3ro BGU antes de subir.", "#f87171");
+      if (f3Obj && !titulo3ro) {{
+            setStatus("Selecciona el módulo exacto de 3ro BGU antes de subir.", "#f87171");
         return;
       }}
-      if (f2Obj && f2Obj.files && f2Obj.files.length > 0 && !titulo2do) {{
-        setStatus("Selecciona el módulo exacto de 2do BGU antes de subir.", "#f87171");
+        if (f2Obj && !titulo2do) {{
+            setStatus("Selecciona el módulo exacto de 2do BGU antes de subir.", "#f87171");
         return;
       }}
-      if (!titulo3ro && !titulo2do) {{
+        if (!titulo3ro && !titulo2do) {{
         setStatus("Selecciona al menos un módulo exacto antes de importar.", "#f87171");
         return;
       }}
+        btnProcImp.disabled = true;
       btnProcImp.textContent = "Subiendo y repartiendo notas...";
       setStatus("Subiendo notas...", "#fbbf24");
 
