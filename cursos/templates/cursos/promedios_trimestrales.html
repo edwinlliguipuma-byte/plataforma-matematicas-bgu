@@ -155,6 +155,30 @@
         <p class="hero-sub">Consolidado oficial de los 10 cursos BGU para el Panel del Estudiante (I, II, III Trimestre, Promedio Final y Supletorios).</p>
       </div>
       <div class="hero-actions">
+        {% if not modo_global_sup %}
+          {% if tiene_plantilla_xlsm %}
+            <a href="?curso={{ clave_activa }}&descargar=xlsm" class="btn" style="background:linear-gradient(135deg,#059669,#10b981);color:#fff;border:none;">
+              <span>&#128229; Descargar Excel Oficial (.xlsm)</span>
+            </a>
+          {% else %}
+            <form method="POST" enctype="multipart/form-data" style="display:inline-flex;align-items:center;margin:0;" id="formExportarXlsmDirecto">
+              {% csrf_token %}
+              <input type="hidden" name="accion" value="exportar_xlsm_directo">
+              <input type="hidden" name="curso_clave" value="{{ clave_activa }}">
+              <input type="file" id="inputExportarXlsmDir" name="archivo_xlsm_exportar" accept=".xlsm,.xlsx" style="display:none;" onchange="document.getElementById('formExportarXlsmDirecto').submit();">
+              <button type="button" class="btn" style="background:linear-gradient(135deg,#059669,#10b981);color:#fff;border:none;cursor:pointer;" onclick="document.getElementById('inputExportarXlsmDir').click();">
+                <span>&#128229; Llenar y Descargar Excel (.xlsm)</span>
+              </button>
+            </form>
+          {% endif %}
+          <a href="?curso={{ clave_activa }}&descargar=pdf" class="btn" style="background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;border:none;">
+            <span>&#128196; Descargar Acta PDF</span>
+          </a>
+        {% else %}
+          <a href="?vista=supletorios&descargar=pdf" class="btn" style="background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;border:none;">
+            <span>&#128196; Descargar Acta Supletorios PDF</span>
+          </a>
+        {% endif %}
         <a href="?vista=supletorios" class="btn btn-amber {% if modo_global_sup %}active{% endif %}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           <span>Acta Supletorios ({{ total_sup_global }})</span>

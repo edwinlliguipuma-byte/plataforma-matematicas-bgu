@@ -298,6 +298,315 @@ def _sincronizar_t3_desde_plataforma(curso):
     return procesados
 
 
+
+
+def _dir_plantillas_xlsm():
+    from django.conf import settings
+    d = Path(getattr(settings, "MEDIA_ROOT", "media")) / "plantillas_xlsm"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _ruta_plantilla_curso(clave_curso):
+    from django.conf import settings
+    carpetas = [_dir_plantillas_xlsm()]
+    repo_dir = Path(getattr(settings, "BASE_DIR", ".")) / "cursos" / "plantillas_xlsm"
+    if repo_dir.exists():
+        carpetas.append(repo_dir)
+    for carpeta in carpetas:
+        for ext in (".xlsm", ".xlsx"):
+            cand = carpeta / f"{clave_curso}{ext}"
+            if cand.exists() and cand.is_file():
+                return cand
+    return None
+
+
+def _guardar_plantilla_curso(clave_curso, nombre_archivo, raw_bytes):
+    if not clave_curso or not raw_bytes:
+        return None
+    d = _dir_plantillas_xlsm()
+    ext = ".xlsm" if str(nombre_archivo or "").lower().endswith(".xlsm") else ".xlsx"
+    for old_ext in (".xlsm", ".xlsx"):
+        old_p = d / f"{clave_curso}{old_ext}"
+        if old_p.exists() and old_ext != ext:
+            try:
+                old_p.unlink()
+            except OSError:
+                pass
+    destino = d / f"{clave_curso}{ext}"
+    destino.write_bytes(raw_bytes)
+    return destino
+
+
+def _tokens_nombre(texto):
+    norm = _normalizar_texto(texto)
+    return tuple(sorted(t for t in norm.split() if t))
+
+
+def _rellenar_plantilla_oficial_xlsm(raw_bytes, nombre_archivo, curso_activo, registros):
+    import io
+    import openpyxl
+    from cursos.views_excel import _calcular_7_insumos_curso
+    from cursos.tercer_trimestre import obtener_notas_manuales_t3
+
+    es_xlsm = str(nombre_archivo or "").lower().endswith(".xlsm")
+    wb = openpyxl.load_workbook(io.BytesIO(raw_bytes), keep_vba=es_xlsm)
+
+    ws_t3 = None
+    ws_cons = None
+    for sname in wb.sheetnames:
+        low = sname.lower()
+        if "3" in low and "trim" in low:
+            ws_t3 = wb[sname]
+        if "consolidado" in low:
+            ws_cons = wb[sname]
+
+    estudiantes = list(
+        EstudiantePerfil.objects.filter(curso=curso_activo, retirado=False).order_by("apellidos_nombres")
+    )
+    mapa_7 = _calcular_7_insumos_curso(curso_activo)
+    mapa_man = obtener_notas_manuales_t3([e.id for e in estudiantes])
+    orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+
+    datos_t3_nombre = {}
+    datos_t3_tokens = {}
+    for est in estudiantes:
+        nom_est = getattr(est, "apellidos_nombres", "") or getattr(est, "nombre_completo", "")
+        clave = _normalizar_texto(nom_est)
+        toks = _tokens_nombre(nom_est)
+        raw_7 = mapa_7.get(est.id)
+        if raw_7 is None:
+            raw_7 = mapa_7.get(str(est.id)) or mapa_7.get(clave)
+        if isinstance(raw_7, dict):
+            if "insumos" in raw_7:
+                ins = [float(x or 0.0) for x in raw_7["insumos"]][:7]
+            else:
+                ins = [float(raw_7.get(k, 0.0) or 0.0) for k in orden_7]
+        elif raw_7 is not None:
+            ins = [float(x or 0.0) for x in list(raw_7)][:7]
+        else:
+            ins = [0.0] * 7
+        while len(ins) < 7:
+            ins.append(0.0)
+
+        man = mapa_man.get(str(est.id), {})
+        for i7, k7 in enumerate(orden_7):
+            if k7 in man and i7 < 7:
+                ins[i7] = float(man[k7] or 0.0)
+        proy_v = float(man.get("PROYECTO", 0.0) or 0.0)
+        exam_v = float(man.get("EXAMEN", 0.0) or 0.0)
+        tiene = any(v > 0 for v in ins) or ("PROYECTO" in man) or ("EXAMEN" in man) or proy_v > 0 or exam_v > 0
+        payload = {
+            "insumos": ins,
+            "proy": proy_v,
+            "has_proy": ("PROYECTO" in man) or proy_v > 0,
+            "exam": exam_v,
+            "has_exam": ("EXAMEN" in man) or exam_v > 0,
+            "tiene": tiene,
+        }
+        if clave:
+            datos_t3_nombre[clave] = payload
+        if toks:
+            datos_t3_tokens[toks] = payload
+
+    def _set_safe(cell, val):
+        cur = cell.value
+        if isinstance(cur, str) and cur.strip().startswith("="):
+            return
+        cell.value = val
+
+    nombres_por_fila = {}
+    if ws_t3 is not None:
+        for fila in range(10, 53):
+            celda_nom = ws_t3.cell(row=fila, column=2).value
+            if not celda_nom or str(celda_nom).strip().startswith("="):
+                continue
+            nom_str = str(celda_nom).strip()
+            nombres_por_fila[fila] = nom_str
+            clave = _normalizar_texto(nom_str)
+            info = datos_t3_nombre.get(clave) or datos_t3_tokens.get(_tokens_nombre(nom_str))
+            if not info or not info["tiene"]:
+                continue
+            for idx_col, v in enumerate(info["insumos"], start=6):
+                _set_safe(ws_t3.cell(row=fila, column=idx_col), round(float(v), 2))
+            if info["has_proy"]:
+                _set_safe(ws_t3.cell(row=fila, column=17), round(float(info["proy"]), 2))
+            if info["has_exam"]:
+                _set_safe(ws_t3.cell(row=fila, column=22), round(float(info["exam"]), 2))
+
+    if ws_cons is not None:
+        regs_nombre = {}
+        regs_tokens = {}
+        regs_orden = {}
+        for r in registros:
+            if r.orden_excel:
+                regs_orden[int(r.orden_excel)] = r
+            c_r = _normalizar_texto(r.apellidos_nombres)
+            if c_r:
+                regs_nombre[c_r] = r
+            t_r = _tokens_nombre(r.apellidos_nombres)
+            if t_r:
+                regs_tokens[t_r] = r
+
+        for fila in range(10, 53):
+            val_b = ws_cons.cell(row=fila, column=2).value
+            nom_fila = ""
+            if val_b and not str(val_b).strip().startswith("="):
+                nom_fila = str(val_b).strip()
+            elif fila in nombres_por_fila:
+                nom_fila = nombres_por_fila[fila]
+
+            reg = None
+            if nom_fila:
+                reg = regs_nombre.get(_normalizar_texto(nom_fila)) or regs_tokens.get(_tokens_nombre(nom_fila))
+            if reg is None:
+                reg = regs_orden.get(fila - 9)
+
+            if reg is not None and reg.supletorio is not None:
+                _set_safe(ws_cons.cell(row=fila, column=12), round(float(reg.supletorio), 2))
+
+    out = io.BytesIO()
+    wb.save(out)
+    out.seek(0)
+    return out.getvalue(), es_xlsm
+
+
+def _generar_pdf_consolidado(titulo_curso, registros, es_global_sup=False):
+    import io
+    from django.utils import timezone
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.enums import TA_CENTER, TA_LEFT
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buf,
+        pagesize=landscape(A4),
+        leftMargin=22,
+        rightMargin=22,
+        topMargin=20,
+        bottomMargin=22,
+    )
+    styles = getSampleStyleSheet()
+    st_inst = ParagraphStyle("inst", parent=styles["Heading2"], alignment=TA_CENTER, fontSize=12, spaceAfter=2, textColor=colors.HexColor("#0f172a"))
+    st_sub = ParagraphStyle("sub", parent=styles["Normal"], alignment=TA_CENTER, fontSize=9.5, spaceAfter=6, textColor=colors.HexColor("#334155"))
+    st_meta = ParagraphStyle("meta", parent=styles["Normal"], alignment=TA_LEFT, fontSize=8.5, spaceAfter=8, textColor=colors.HexColor("#1e293b"))
+    st_cell = ParagraphStyle("cell", parent=styles["Normal"], fontSize=7.8, leading=9.5)
+
+    def _fmt(v):
+        if v is None:
+            return "-"
+        return f"{float(v):.2f}".replace(".", ",")
+
+    fecha_hoy = timezone.localtime(timezone.now()).strftime("%d/%m/%Y %H:%M")
+    subtitulo = "ACTA GLOBAL DE ESTUDIANTES EN SUPLETORIO" if es_global_sup else "INFORME CONSOLIDADO DE CALIFICACIONES TRIMESTRALES Y SUPLETORIO"
+
+    story = [
+        Paragraph('UNIDAD EDUCATIVA "DR. ENRIQUE NOBOA AR\u00cdZAGA"', st_inst),
+        Paragraph(subtitulo, st_sub),
+        Paragraph(
+            f"<b>CURSO:</b> {titulo_curso} &nbsp;&nbsp;|&nbsp;&nbsp; "
+            f"<b>ASIGNATURA:</b> MATEM\u00c1TICA &nbsp;&nbsp;|&nbsp;&nbsp; "
+            f"<b>DOCENTE:</b> MSc. Edwin Lliguipuma Enr\u00edquez &nbsp;&nbsp;|&nbsp;&nbsp; "
+            f"<b>EMISI\u00d3N:</b> {fecha_hoy}",
+            st_meta,
+        ),
+    ]
+
+    if es_global_sup:
+        headers = ["N.\u00b0", "CURSO", "APELLIDOS Y NOMBRES", "I TRIM.", "II TRIM.", "III TRIM.", "PROM. ANUAL", "SUPLETORIO", "NOTA FINAL", "RESULTADO"]
+        col_widths = [24, 115, 195, 48, 48, 48, 58, 58, 58, 86]
+    else:
+        headers = ["N.\u00b0", "APELLIDOS Y NOMBRES", "I TRIM.", "II TRIM.", "III TRIM.", "PROM. ANUAL", "ESCALA", "ESTADO", "SUPLETORIO", "NOTA FINAL", "RESULTADO"]
+        col_widths = [24, 215, 48, 48, 48, 58, 42, 72, 56, 56, 75]
+
+    data = [headers]
+    aprobados = supletorios = reprobados = 0
+    for idx, r in enumerate(registros, start=1):
+        obs_ini = (r.observacion or "").upper()
+        obs_fin = (r.observacion_anual or "").upper()
+        if "SUPLETORIO" in obs_ini:
+            supletorios += 1
+        elif "APROBADO" in obs_ini:
+            aprobados += 1
+        elif "REPROBADO" in obs_ini:
+            reprobados += 1
+
+        nom_p = Paragraph(str(r.apellidos_nombres or ""), st_cell)
+        if es_global_sup:
+            cur_p = Paragraph(str(getattr(r.curso, "nombre", "") or ""), st_cell)
+            row = [
+                str(idx),
+                cur_p,
+                nom_p,
+                _fmt(r.trimestre_1),
+                _fmt(r.trimestre_2),
+                _fmt(r.trimestre_3),
+                _fmt(r.promedio_final),
+                _fmt(r.supletorio),
+                _fmt(r.promedio_anual),
+                obs_fin or "PENDIENTE",
+            ]
+        else:
+            row = [
+                str(idx),
+                nom_p,
+                _fmt(r.trimestre_1),
+                _fmt(r.trimestre_2),
+                _fmt(r.trimestre_3),
+                _fmt(r.promedio_final),
+                str(r.escala_cualitativa or "-"),
+                obs_ini or "EN CURSO",
+                _fmt(r.supletorio),
+                _fmt(r.promedio_anual),
+                obs_fin or ("APROBADO" if "APROBADO" in obs_ini else ("REPROBADO" if "REPROBADO" in obs_ini else "-")),
+            ]
+        data.append(row)
+
+    tbl = Table(data, colWidths=col_widths, repeatRows=1)
+    tbl.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, 0), 7.5),
+        ("ALIGN", (0, 0), (-1, 0), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
+        ("FONTSIZE", (0, 1), (-1, -1), 7.8),
+        ("ALIGN", (0, 1), (0, -1), "CENTER"),
+        ("ALIGN", (2 if not es_global_sup else 3, 1), (-1, -1), "CENTER"),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    story.append(tbl)
+    story.append(Spacer(1, 10))
+    story.append(Paragraph(
+        f"<b>Resumen:</b> Total: {len(registros)} &nbsp;|&nbsp; Aprobados directos: {aprobados} &nbsp;|&nbsp; "
+        f"En Supletorio: {supletorios} &nbsp;|&nbsp; Reprobados directos: {reprobados}",
+        st_meta,
+    ))
+    story.append(Spacer(1, 22))
+    firmas = Table(
+        [
+            ["_________________________________________", "_________________________________________"],
+            ["MSc. Edwin Lliguipuma Enr\u00edquez\nDOCENTE DE MATEM\u00c1TICA", "Vicerrectorado / Secretar\u00eda\nUNIDAD EDUCATIVA"],
+        ],
+        colWidths=[360, 360],
+    )
+    firmas.setStyle(TableStyle([
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("TEXTCOLOR", (0, 0), (-1, -1), colors.HexColor("#1e293b")),
+    ]))
+    story.append(firmas)
+    doc.build(story)
+    buf.seek(0)
+    return buf.getvalue()
+
+
 def vista_promedios_trimestrales(request):
     cursos_db = list(CursoBGU.objects.all().order_by("nombre"))
     mapa_cursos_db = {}
@@ -329,6 +638,22 @@ def vista_promedios_trimestrales(request):
             _sincronizar_t3_desde_plataforma(curso_activo)
     if request.method == "POST":
         accion = (request.POST.get("accion") or "").strip()
+        if accion == "exportar_xlsm_directo":
+            from django.http import HttpResponse
+            arch_dir = request.FILES.get("archivo_xlsm_exportar")
+            curso_exp = mapa_cursos_db.get(clave_param) or curso_activo
+            if not arch_dir or curso_exp is None:
+                messages.error(request, "Selecciona la plantilla oficial (.xlsm) del curso para llenarla y descargarla.")
+                return redirect(f"{request.path}?curso={clave_param}")
+            raw_b = arch_dir.read()
+            _guardar_plantilla_curso(clave_param, arch_dir.name, raw_b)
+            _sincronizar_t3_desde_plataforma(curso_exp)
+            regs_exp = list(PromedioTrimestralMatematica.objects.filter(curso=curso_exp).order_by("orden_excel", "apellidos_nombres"))
+            bytes_out, es_xlsm = _rellenar_plantilla_oficial_xlsm(raw_b, arch_dir.name, curso_exp, regs_exp)
+            ctype = "application/vnd.ms-excel.sheet.macroEnabled.12" if es_xlsm else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            resp = HttpResponse(bytes_out, content_type=ctype)
+            resp["Content-Disposition"] = f'attachment; filename="{arch_dir.name}"'
+            return resp
         if accion == "sincronizar_t3":
             curso_sync = mapa_cursos_db.get(clave_param) or curso_activo
             if curso_sync is None:
@@ -505,6 +830,27 @@ def vista_promedios_trimestrales(request):
     ultima_actualizacion = registros[0].actualizado_en if registros else None
     archivo_actual = registros[0].archivo_origen if registros else ""
 
+    ruta_plantilla_actual = _ruta_plantilla_curso(clave_param) if not modo_global_sup else None
+    descargar = (request.GET.get("descargar") or "").strip().lower()
+    if descargar == "xlsm" and curso_activo is not None:
+        from django.http import HttpResponse
+        if ruta_plantilla_actual is None:
+            messages.error(request, "Sube una vez la plantilla oficial (.xlsm) de este curso para habilitar la descarga directa.")
+            return redirect(f"{request.path}?curso={clave_param}")
+        nombre_desc = archivo_actual if (archivo_actual and archivo_actual.lower().endswith((".xlsm", ".xlsx"))) else ruta_plantilla_actual.name
+        bytes_out, es_xlsm = _rellenar_plantilla_oficial_xlsm(ruta_plantilla_actual.read_bytes(), nombre_desc, curso_activo, registros)
+        ctype = "application/vnd.ms-excel.sheet.macroEnabled.12" if es_xlsm else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        resp = HttpResponse(bytes_out, content_type=ctype)
+        resp["Content-Disposition"] = f'attachment; filename="{nombre_desc}"'
+        return resp
+    if descargar == "pdf":
+        from django.http import HttpResponse
+        tit_pdf = "TODOS LOS CURSOS BGU (SUPLETORIOS)" if modo_global_sup else (curso_activo.nombre if curso_activo else clave_param)
+        pdf_bytes = _generar_pdf_consolidado(tit_pdf, registros, es_global_sup=modo_global_sup)
+        nom_pdf = f"Consolidado_Supletorio_{clave_param}.pdf" if not modo_global_sup else "Acta_Global_Supletorios_BGU.pdf"
+        resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="{nom_pdf}"'
+        return resp
     contexto = {
         "tarjetas_cursos": tarjetas_cursos,
         "total_cursos_cargados": total_cursos_cargados,
@@ -527,6 +873,7 @@ def vista_promedios_trimestrales(request):
         "prom_general_pf": prom_general_pf,
         "ultima_actualizacion": ultima_actualizacion,
         "archivo_actual": archivo_actual,
+        "tiene_plantilla_xlsm": bool(ruta_plantilla_actual),
     }
     return render(request, "cursos/promedios_trimestrales.html", contexto)
 
