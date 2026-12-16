@@ -285,7 +285,22 @@
         {% endif %}
       </div>
 
-      <form method="POST" enctype="multipart/form-data" class="upload-form" onsubmit="marcarCargando()">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;">
+  <form method="POST" style="margin:0;">
+    {% csrf_token %}
+    <input type="hidden" name="accion" value="sincronizar_t3">
+    <input type="hidden" name="curso_clave" value="{{ clave_activa }}">
+    <button type="submit" class="btn-submit" style="background:linear-gradient(135deg,#0284c7,#0ea5e9);border:none;">
+      &#9889; Sincronizar III Trimestre desde Plataforma
+    </button>
+  </form>
+  {% if mostrar_cols_sup %}
+  <button type="submit" form="formSupletoriosCurso" class="btn-submit" style="background:linear-gradient(135deg,#059669,#10b981);border:none;">
+    &#128190; Guardar Notas de Supletorio
+  </button>
+  {% endif %}
+</div>
+<form method="POST" enctype="multipart/form-data" class="upload-form" onsubmit="marcarCargando()">
         {% csrf_token %}
         <input type="hidden" name="curso_clave" value="{{ clave_activa }}">
         <label class="file-label" for="inputArchivoXlsm">
@@ -387,13 +402,19 @@
                 {% if r.promedio_final != None %}<span class="grade-pill {% if r.promedio_final >= 7 %}g-pf{% else %}g-low{% endif %}">{{ r.promedio_final }}</span>{% else %}<span class="dash-empty">&mdash;</span>{% endif %}
               </td>
               {% if mostrar_cols_sup %}
-              <td class="tc">
-                {% if r.supletorio != None %}<span class="grade-pill {% if r.supletorio >= 7 %}g-pf{% else %}g-low{% endif %}">{{ r.supletorio }}</span>{% else %}<span class="dash-empty">&mdash;</span>{% endif %}
-              </td>
-              <td class="tc">
-                {% if r.promedio_anual != None %}<span class="grade-pill {% if r.promedio_anual >= 7 %}g-pf{% else %}g-low{% endif %}">{{ r.promedio_anual }}</span>{% else %}<span class="dash-empty">&mdash;</span>{% endif %}
-              </td>
-              {% endif %}
+<td class="tc">
+{% if r.observacion == 'SUPLETORIO' or r.supletorio != None %}
+<input type="number" form="formSupletoriosCurso" name="sup_{{ r.id }}" step="0.01" min="0" max="10"
+       value="{% if r.supletorio != None %}{{ r.supletorio|stringformat:'0.2f' }}{% endif %}"
+       placeholder="0.00"
+       oninput="previsualizarSupletorio(this, '{{ r.promedio_final|default_if_none:0 }}')"
+       style="width:76px;text-align:center;background:#0f172a;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:4px 6px;font-weight:700;">
+{% else %}&mdash;{% endif %}
+</td>
+<td class="tc" id="pa-cell-{{ r.id }}">
+{% if r.promedio_anual != None %}<span class="grade-pill {% if r.promedio_anual >= 7 %}g-pf{% else %}g-low{% endif %}">{{ r.promedio_anual|floatformat:2 }}</span>{% else %}&mdash;{% endif %}
+</td>
+{% endif %}
               <td class="tc">
                 {% if r.observacion_anual == 'APROBADO' %}
                   <span class="status-pill status-ok">APROBADO (SUP.)</span>
@@ -459,5 +480,24 @@
       if (btn) { btn.disabled = true; btn.innerHTML = "<span>Procesando archivo...</span>"; }
     }
   </script>
+
+<form id="formSupletoriosCurso" method="POST" style="display:none;">
+  {% csrf_token %}
+  <input type="hidden" name="accion" value="guardar_supletorios">
+  <input type="hidden" name="curso_clave" value="{{ clave_activa }}">
+</form>
+<script>
+function previsualizarSupletorio(inp, pfRaw) {
+  const id = inp.name.replace('sup_', '');
+  const cell = document.getElementById('pa-cell-' + id);
+  if (!cell) return;
+  const v = parseFloat((inp.value || '').replace(',', '.'));
+  const pf = parseFloat((pfRaw || '0').replace(',', '.'));
+  if (isNaN(v)) { cell.innerHTML = '&mdash;'; return; }
+  const pa = v >= 7.0 ? 7.0 : pf;
+  const cls = pa >= 7.0 ? 'g-pf' : 'g-low';
+  cell.innerHTML = '<span class="grade-pill ' + cls + '">' + pa.toFixed(2) + '</span>';
+}
+</script>
 </body>
 </html>

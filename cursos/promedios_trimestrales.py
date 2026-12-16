@@ -185,6 +185,105 @@ def _leer_excel_consolidado(archivo_subido):
 
 
 @staff_member_required
+
+def _parsear_nota_supletorio(raw_val):
+    if raw_val is None:
+        return None
+    s = str(raw_val).strip().replace(",", ".")
+    if not s:
+        return None
+    try:
+        num = float(s)
+        if math.isnan(num) or math.isinf(num) or num < 0 or num > 10:
+            return None
+        truncado = math.floor(num * 100 + 1e-9) / 100.0
+        return Decimal(f"{truncado:.2f}")
+    except (ValueError, TypeError, InvalidOperation):
+        return None
+
+
+def _recalcular_registro_consolidado(reg):
+    t1, t2, t3 = reg.trimestre_1, reg.trimestre_2, reg.trimestre_3
+    if t1 is not None and t2 is not None and t3 is not None:
+        pf = _a_decimal((t1 + t2 + t3) / Decimal("3"))
+        if pf is None and (t1 + t2 + t3) == Decimal("0.00"):
+            pf = Decimal("0.00")
+        reg.promedio_final = pf
+        reg.nota_cualitativa = _calcular_cualitativa(pf)
+        reg.observacion = _calcular_observacion(pf)
+    pf = reg.promedio_final
+    if pf is not None and Decimal("4.01") <= pf <= Decimal("6.99"):
+        if reg.supletorio is not None:
+            if reg.supletorio >= Decimal("7.00"):
+                reg.promedio_anual = Decimal("7.00")
+                reg.observacion_anual = "APROBADO"
+            else:
+                reg.promedio_anual = pf
+                reg.observacion_anual = "REPROBADO"
+        else:
+            reg.promedio_anual = None
+            reg.observacion_anual = ""
+    else:
+        reg.supletorio = None
+        reg.promedio_anual = None
+        reg.observacion_anual = ""
+
+
+def _sincronizar_t3_desde_plataforma(curso):
+    from cursos.views_excel import _calcular_7_insumos_curso
+    from cursos.tercer_trimestre import obtener_notas_manuales_t3, calcular_trimestre_3
+
+    estudiantes = list(
+        EstudiantePerfil.objects.filter(curso=curso, retirado=False).order_by("apellidos_nombres")
+    )
+    mapa_7 = _calcular_7_insumos_curso(curso)
+    mapa_man = obtener_notas_manuales_t3([e.id for e in estudiantes])
+    existentes = list(PromedioTrimestralMatematica.objects.filter(curso=curso))
+    por_est_id = {r.estudiante_id: r for r in existentes if r.estudiante_id}
+    por_nombre = {_normalizar_texto(r.apellidos_nombres): r for r in existentes}
+    orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+
+    procesados = 0
+    with transaction.atomic():
+        for idx, est in enumerate(estudiantes, start=1):
+            nom_est = getattr(est, "apellidos_nombres", "") or getattr(est, "nombre_completo", "")
+            clave = _normalizar_texto(nom_est)
+            insumos = list(mapa_7.get(clave, [0.0] * 7))
+            man = mapa_man.get(str(est.id), {})
+            for i7, k7 in enumerate(orden_7):
+                if k7 in man and i7 < len(insumos):
+                    insumos[i7] = man[k7]
+            proy_v = float(man.get("PROYECTO", 0.0) or 0.0)
+            exam_v = float(man.get("EXAMEN", 0.0) or 0.0)
+
+            tiene_datos = any(float(v or 0) > 0 for v in insumos) or proy_v > 0 or exam_v > 0
+            t3_val = calcular_trimestre_3(*insumos, proy=proy_v, exam=exam_v) if tiene_datos else 0.0
+            t3_dec = _a_decimal(t3_val) if tiene_datos else None
+
+            reg = por_est_id.get(est.id) or por_nombre.get(clave)
+            if reg is None:
+                reg = PromedioTrimestralMatematica(
+                    curso=curso,
+                    estudiante=est,
+                    orden_excel=idx,
+                    apellidos_nombres=nom_est,
+                    asignatura="Matem?tica",
+                )
+            else:
+                if reg.estudiante_id is None:
+                    reg.estudiante = est
+                if nom_est:
+                    reg.apellidos_nombres = nom_est
+
+            reg.trimestre_3 = t3_dec
+            if not reg.archivo_origen:
+                reg.archivo_origen = "Sincronizado en vivo (Plataforma)"
+            _recalcular_registro_consolidado(reg)
+            reg.save()
+            procesados += 1
+    return procesados
+
+
 def vista_promedios_trimestrales(request):
     cursos_db = list(CursoBGU.objects.all().order_by("nombre"))
     mapa_cursos_db = {}
@@ -209,6 +308,39 @@ def vista_promedios_trimestrales(request):
     curso_activo = mapa_cursos_db.get(clave_param)
 
     if request.method == "POST":
+        accion = (request.POST.get("accion") or "").strip()
+        if accion == "sincronizar_t3":
+            curso_sync = mapa_cursos_db.get(clave_param) or curso_activo
+            if curso_sync is None:
+                nombre_def = dict(CURSOS_CANONICOS_BGU).get(clave_param, "Curso BGU")
+                curso_sync, _ = CursoBGU.objects.get_or_create(nombre=nombre_def)
+            total_sync = _sincronizar_t3_desde_plataforma(curso_sync)
+            messages.success(
+                request,
+                f"III Trimestre sincronizado en vivo para {curso_sync.nombre}: {total_sync} estudiantes actualizados."
+            )
+            return redirect(f"/docente/promedios-trimestrales/?curso={clave_param or '3ro_inf_c'}")
+
+        if accion == "guardar_supletorios":
+            ids_post = []
+            for k in request.POST.keys():
+                if k.startswith("sup_") and k[4:].isdigit():
+                    ids_post.append(int(k[4:]))
+            actualizados_sup = 0
+            with transaction.atomic():
+                for reg in PromedioTrimestralMatematica.objects.filter(id__in=ids_post):
+                    raw_sup = request.POST.get(f"sup_{reg.id}", "")
+                    reg.supletorio = _parsear_nota_supletorio(raw_sup)
+                    _recalcular_registro_consolidado(reg)
+                    reg.save()
+                    actualizados_sup += 1
+            messages.success(
+                request,
+                f"Notas de supletorio y promedios anuales actualizados ({actualizados_sup} registros)."
+            )
+            qs_redir = "?vista=supletorios" if modo_global_sup else f"?curso={clave_param or '3ro_inf_c'}"
+            return redirect(f"/docente/promedios-trimestrales/{qs_redir}")
+
         archivo = request.FILES.get("archivo_xlsm")
         if not archivo:
             messages.error(request, "Selecciona el archivo Excel (.xlsm o .xlsx) del curso.")
