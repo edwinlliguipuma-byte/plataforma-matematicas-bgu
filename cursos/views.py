@@ -2259,6 +2259,8 @@ def portal_curso_unico(request, curso_id):
 
     modulos_items = []
     for m in ModuloInteractivo.objects.filter(curso=curso, trimestre=trimestre_actual).order_by('-habilitado', '-fecha_creacion'):
+        if (getattr(m, "titulo", "") or "").strip().upper().startswith("[NOTA MANUAL"):
+            continue
         es_mod_sup = bool(getattr(m, 'solo_supletorio', False))
         if es_mod_sup and not es_est_supletorio_portal:
             continue
@@ -2292,6 +2294,9 @@ def portal_curso_unico(request, curso_id):
             'url': reverse('ver_modulo_interactivo', args=[m.id]) + (f'?cedula={cedula}' if cedula else ''),
         'url_abrir': reverse('ver_modulo_interactivo', args=[m.id]) + (f'?cedula={cedula}' if cedula else ''),
         })
+    modulos_items = [it for it in modulos_items if not str(it.get("titulo", "")).strip().upper().startswith("[NOTA MANUAL")]
+    if "tareas_items" in locals():
+        tareas_items = [it for it in tareas_items if not str(it.get("titulo", "")).strip().upper().startswith("[NOTA MANUAL")]
     insumos_7, promedio_general_7, nivel_general_7 = _calcular_7_insumos_portal(estudiante, curso, trimestre=trimestre_actual)
     motivacion_portal, total_atrasados_portal = _enriquecer_portal_pro(curso, estudiante, tareas_items, modulos_items, promedio_general_7)
     return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas_items, 'modulos_items': modulos_items, 'total_completados': tc, 'total_disponibles': td, 'insumos_7': insumos_7, 'promedio_general_7': promedio_general_7, 'nivel_general_7': nivel_general_7, 'motivacion_portal': motivacion_portal, 'total_atrasados_portal': total_atrasados_portal, 'trimestre_actual': trimestre_actual})
