@@ -307,6 +307,12 @@ def vista_promedios_trimestrales(request):
 
     curso_activo = mapa_cursos_db.get(clave_param)
 
+    if request.method == "GET":
+        if modo_global_sup:
+            for _c_db in mapa_cursos_db.values():
+                _sincronizar_t3_desde_plataforma(_c_db)
+        elif curso_activo is not None:
+            _sincronizar_t3_desde_plataforma(curso_activo)
     if request.method == "POST":
         accion = (request.POST.get("accion") or "").strip()
         if accion == "sincronizar_t3":
@@ -399,6 +405,7 @@ def vista_promedios_trimestrales(request):
                     apellidos_nombres__in=nombres_vigentes
                 ).delete()
 
+            _sincronizar_t3_desde_plataforma(curso_destino)
             messages.success(
                 request,
                 f"Matriz cargada correctamente para {curso_destino.nombre}: "
