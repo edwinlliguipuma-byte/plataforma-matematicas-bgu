@@ -301,16 +301,33 @@ def _sincronizar_t3_desde_plataforma(curso):
 
 
 def _dir_plantillas_xlsm():
+    import tempfile
+    from pathlib import Path
     from django.conf import settings
-    d = Path(getattr(settings, "MEDIA_ROOT", "media")) / "plantillas_xlsm"
-    d.mkdir(parents=True, exist_ok=True)
-    return d
+
+    media_root = getattr(settings, "MEDIA_ROOT", "") or ""
+    base_dir = getattr(settings, "BASE_DIR", "") or "."
+    candidatos = []
+    if media_root:
+        candidatos.append(Path(media_root) / "plantillas_xlsm")
+    candidatos.append(Path(base_dir) / "media" / "plantillas_xlsm")
+    candidatos.append(Path(tempfile.gettempdir()) / "plantillas_xlsm")
+
+    for d in candidatos:
+        try:
+            d.mkdir(parents=True, exist_ok=True)
+            return d
+        except OSError:
+            continue
+    return Path(tempfile.gettempdir())
 
 
 def _ruta_plantilla_curso(clave_curso):
+    from pathlib import Path
     from django.conf import settings
+
     carpetas = [_dir_plantillas_xlsm()]
-    repo_dir = Path(getattr(settings, "BASE_DIR", ".")) / "cursos" / "plantillas_xlsm"
+    repo_dir = Path(getattr(settings, "BASE_DIR", ".") or ".") / "cursos" / "plantillas_xlsm"
     if repo_dir.exists():
         carpetas.append(repo_dir)
     for carpeta in carpetas:
