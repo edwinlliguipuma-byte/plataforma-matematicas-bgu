@@ -315,7 +315,14 @@ def _construir_matriz_desglose(curso_id, insumo_key):
 
         eval_ids_validos = []
         if EvalModel is not None and eval_ids_curso:
-            qs_eval = EvalModel.objects.filter(pk__in=eval_ids_curso).order_by("fecha_creacion", "id")
+            _cfg_t = ConfiguracionAcademica.objects.first()
+            _trim_v = getattr(_cfg_t, "trimestre_activo", None) or getattr(_cfg_t, "trimestre", None) or "III"
+            qs_eval = EvalModel.objects.filter(pk__in=eval_ids_curso)
+            if any(f.name == "trimestre" for f in EvalModel._meta.get_fields()):
+                qs_eval = qs_eval.filter(trimestre=_trim_v)
+            qs_eval = qs_eval.order_by("fecha_creacion", "id")
+            col_por_titulo = {}
+            eval_pk_to_col_id = {}
             for ev in qs_eval:
                 tit = str(ev.titulo or f"Evaluacion {ev.pk}").strip()
                 if _es_titulo_nota_manual_t3(tit):
@@ -327,18 +334,24 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                     continue
                 if insumo_key == "EVALUACION" and es_eis:
                     continue
-                col_id = f"EVAL_{ev.pk}"
+                tit_norm = " ".join(tit.upper().split())
                 eval_ids_validos.append(ev.pk)
-                columnas.append({
-                    "id": col_id,
-                    "titulo": tit,
-                })
+                if tit_norm in col_por_titulo:
+                    eval_pk_to_col_id[ev.pk] = col_por_titulo[tit_norm]
+                else:
+                    col_id = f"EVAL_{ev.pk}"
+                    col_por_titulo[tit_norm] = col_id
+                    eval_pk_to_col_id[ev.pk] = col_id
+                    columnas.append({
+                        "id": col_id,
+                        "titulo": tit,
+                    })
 
         if ResEvalModel is not None and eval_ids_validos and est_ids:
             qs_res = ResEvalModel.objects.filter(
                 evaluacion_id__in=eval_ids_validos,
                 estudiante_id__in=est_ids,
-            ).values("estudiante_id", "evaluacion_id", "nota_obtenida")
+            ).values("estudiante_id", "evaluacion_id", "nota_obtenida").order_by("nota_obtenida")
             for r in qs_res:
                 eid = r["estudiante_id"]
                 evid = r["evaluacion_id"]
