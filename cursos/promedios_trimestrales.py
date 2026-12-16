@@ -248,7 +248,20 @@ def _sincronizar_t3_desde_plataforma(curso):
         for idx, est in enumerate(estudiantes, start=1):
             nom_est = getattr(est, "apellidos_nombres", "") or getattr(est, "nombre_completo", "")
             clave = _normalizar_texto(nom_est)
-            insumos = list(mapa_7.get(clave, [0.0] * 7))
+            raw_7 = mapa_7.get(est.id)
+            if raw_7 is None:
+                raw_7 = mapa_7.get(str(est.id)) or mapa_7.get(clave)
+            if isinstance(raw_7, dict):
+                if "insumos" in raw_7:
+                    insumos = [float(x or 0.0) for x in raw_7["insumos"]][:7]
+                else:
+                    insumos = [float(raw_7.get(k, 0.0) or 0.0) for k in ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")]
+            elif raw_7 is not None:
+                insumos = [float(x or 0.0) for x in list(raw_7)][:7]
+            else:
+                insumos = [0.0] * 7
+            while len(insumos) < 7:
+                insumos.append(0.0)
             man = mapa_man.get(str(est.id), {})
             for i7, k7 in enumerate(orden_7):
                 if k7 in man and i7 < len(insumos):
@@ -257,7 +270,8 @@ def _sincronizar_t3_desde_plataforma(curso):
             exam_v = float(man.get("EXAMEN", 0.0) or 0.0)
 
             tiene_datos = any(float(v or 0) > 0 for v in insumos) or proy_v > 0 or exam_v > 0
-            t3_val = calcular_trimestre_3(*insumos, proy=proy_v, exam=exam_v) if tiene_datos else 0.0
+            t3_res = calcular_trimestre_3(*insumos, proy=proy_v, exam=exam_v) if tiene_datos else None
+            t3_val = t3_res.get("prom_trim_100") if isinstance(t3_res, dict) else t3_res
             t3_dec = _a_decimal(t3_val) if tiene_datos else None
 
             reg = por_est_id.get(est.id) or por_nombre.get(clave)
