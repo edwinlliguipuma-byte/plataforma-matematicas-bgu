@@ -868,6 +868,25 @@ def vista_promedios_trimestrales(request):
         resp = HttpResponse(pdf_bytes, content_type="application/pdf")
         resp["Content-Disposition"] = f'attachment; filename="{nom_pdf}"'
         return resp
+    import json as _json_acad
+    _est_ids_acad = [r.estudiante_id for r in registros if getattr(r, "estudiante_id", None)]
+    _ced_por_id = dict(EstudiantePerfil.objects.filter(id__in=_est_ids_acad).values_list("id", "cedula")) if _est_ids_acad else {}
+    _ced_por_nom = {}
+    if curso_activo is not None and not modo_global_sup:
+        for _ep_a in EstudiantePerfil.objects.filter(curso=curso_activo).only("apellidos_nombres", "cedula"):
+            _kn_a = _normalizar_texto(getattr(_ep_a, "apellidos_nombres", "") or "")
+            if _kn_a and getattr(_ep_a, "cedula", None):
+                _ced_por_nom[_kn_a] = str(_ep_a.cedula).strip()
+    _lista_acad = []
+    for _r_a in registros:
+        _ced_a = (_ced_por_id.get(_r_a.estudiante_id) or _ced_por_nom.get(_normalizar_texto(_r_a.apellidos_nombres)) or "").strip()
+        _lista_acad.append({
+            "c": _ced_a,
+            "n": str(_r_a.apellidos_nombres or "").strip(),
+            "t3": round(float(_r_a.trimestre_3), 2) if _r_a.trimestre_3 is not None else None,
+            "sup": round(float(_r_a.supletorio), 2) if _r_a.supletorio is not None else None,
+        })
+    academico_json = _json_acad.dumps(_lista_acad, ensure_ascii=False)
     contexto = {
         "tarjetas_cursos": tarjetas_cursos,
         "total_cursos_cargados": total_cursos_cargados,
@@ -890,6 +909,7 @@ def vista_promedios_trimestrales(request):
         "prom_general_pf": prom_general_pf,
         "ultima_actualizacion": ultima_actualizacion,
         "archivo_actual": archivo_actual,
+        "academico_json": academico_json,
         "tiene_plantilla_xlsm": bool(ruta_plantilla_actual),
     }
     return render(request, "cursos/promedios_trimestrales.html", contexto)

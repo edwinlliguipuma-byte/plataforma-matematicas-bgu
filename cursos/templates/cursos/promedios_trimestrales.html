@@ -174,6 +174,9 @@
           <a href="?curso={{ clave_activa }}&descargar=pdf" class="btn" style="background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;border:none;">
             <span>&#128196; Descargar Acta PDF</span>
           </a>
+          <button type="button" class="btn" id="btnCopiarAcademico" style="background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;border:none;cursor:pointer;" onclick="copiarScriptAcademico()">
+            <span>&#128203; Copiar para Acad&eacute;mico</span>
+          </button>
         {% else %}
           <a href="?vista=supletorios&descargar=pdf" class="btn" style="background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;border:none;">
             <span>&#128196; Descargar Acta Supletorios PDF</span>
@@ -523,5 +526,49 @@ function previsualizarSupletorio(inp, pfRaw) {
   cell.innerHTML = '<span class="grade-pill ' + cls + '">' + pa.toFixed(2) + '</span>';
 }
 </script>
+
+<script id="datosAcademicoJson" type="application/json">{{ academico_json|default:"[]"|safe }}</script>
+<script>
+function copiarScriptAcademico() {
+  var raw = document.getElementById("datosAcademicoJson").textContent || "[]";
+  var snippet = "(function(){var D=" + raw + ";" +
+    "function norm(s){return (s||'').toString().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 ]+/g,' ').replace(/\\s+/g,' ').trim();}" +
+    "function toks(s){return norm(s).split(' ').filter(Boolean).sort().join(' ');}" +
+    "function cedK(c){var x=(c||'').toString().toUpperCase().replace(/[^A-Z0-9]/g,'');return x.replace(/^0+/,'');}" +
+    "var mCed={},mNom={},mTok={};" +
+    "D.forEach(function(r){if(r.c){mCed[cedK(r.c)]=r;}if(r.n){mNom[norm(r.n)]=r;mTok[toks(r.n)]=r;}});" +
+    "var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;" +
+    "function setVal(inp,val){inp.focus();setter.call(inp,val);inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));inp.dispatchEvent(new Event('blur',{bubbles:true}));}" +
+    "function llenarPagina(modo,sep){var ok=0,filas=document.querySelectorAll('table tbody tr');" +
+    "filas.forEach(function(tr){var tds=tr.querySelectorAll('td'),inp=tr.querySelector('input:not([type=\"hidden\"]):not([disabled])');if(!inp||tds.length<3)return;" +
+    "var ced=cedK(tds[1].innerText),nom=tds[2].innerText;var reg=mCed[ced]||mNom[norm(nom)]||mTok[toks(nom)];" +
+    "if(!reg)return;var num=(modo==='sup'?reg.sup:reg.t3);if(num===null||num===undefined)return;" +
+    "var txt=Number(num).toFixed(2);if(sep===',')txt=txt.replace('.',',');setVal(inp,txt);inp.style.background='#dcfce7';ok++;});return ok;}" +
+    "var old=document.getElementById('panelAutoAcad');if(old)old.remove();" +
+    "var box=document.createElement('div');box.id='panelAutoAcad';" +
+    "box.style.cssText='position:fixed;top:14px;right:14px;z-index:999999;background:#0f172a;color:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,.35);font-family:sans-serif;font-size:12px;width:255px;border:1px solid #38bdf8;';" +
+    "box.innerHTML='<div style=\"font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;\"><span>Auto-Llenado Acad\u00e9mico</span><button id=\"acadCerrar\" style=\"background:none;border:none;color:#94a3b8;cursor:pointer;font-size:14px;\">\u2715</button></div>'+" +
+    "'<div style=\"display:flex;gap:6px;margin-bottom:8px;\"><select id=\"acadModo\" style=\"flex:1;padding:4px;border-radius:6px;background:#1e293b;color:#fff;border:1px solid #334155;\"><option value=\"t3\">III Trimestre</option><option value=\"sup\">Supletorio</option></select>'+" +
+    "'<select id=\"acadSep\" style=\"width:74px;padding:4px;border-radius:6px;background:#1e293b;color:#fff;border:1px solid #334155;\"><option value=\".\">Punto (.)</option><option value=\",\">Coma (,)</option></select></div>'+" +
+    "'<button id=\"acadBtnPag\" style=\"width:100%;padding:7px;margin-bottom:6px;border:none;border-radius:7px;background:#0284c7;color:#fff;font-weight:600;cursor:pointer;\">Llenar p\u00e1gina actual</button>'+" +
+    "'<button id=\"acadBtnAll\" style=\"width:100%;padding:7px;border:none;border-radius:7px;background:#059669;color:#fff;font-weight:600;cursor:pointer;\">Llenar TODAS las p\u00e1ginas</button>'+" +
+    "'<div id=\"acadStat\" style=\"margin-top:7px;color:#38bdf8;font-size:11px;\">Listo ('+D.length+' estudiantes cargados)</div>';" +
+    "document.body.appendChild(box);" +
+    "document.getElementById('acadCerrar').onclick=function(){box.remove();};" +
+    "document.getElementById('acadBtnPag').onclick=function(){var n=llenarPagina(document.getElementById('acadModo').value,document.getElementById('acadSep').value);document.getElementById('acadStat').textContent='P\u00e1gina llenada: '+n+' notas.';};" +
+    "document.getElementById('acadBtnAll').onclick=function(){var tot=0,m=document.getElementById('acadModo').value,s=document.getElementById('acadSep').value;" +
+    "function paso(){tot+=llenarPagina(m,s);document.getElementById('acadStat').textContent='Llenadas '+tot+' notas...';var sig=Array.from(document.querySelectorAll('button')).find(function(b){return /siguiente/i.test(b.innerText)&&!b.disabled;});" +
+    "if(sig){sig.click();setTimeout(paso,900);}else{document.getElementById('acadStat').textContent='Completado: '+tot+' notas llenadas. Revisa y guarda.';}}paso();};" +
+    "llenarPagina('t3','.');})();";
+
+  navigator.clipboard.writeText(snippet).then(function() {
+    var b = document.getElementById("btnCopiarAcademico");
+    var orig = b.innerHTML;
+    b.innerHTML = "<span>&#9989; Copiado (Pega en F12 de Acad&eacute;mico)</span>";
+    setTimeout(function() { b.innerHTML = orig; }, 3500);
+  });
+}
+</script>
+
 </body>
 </html>
