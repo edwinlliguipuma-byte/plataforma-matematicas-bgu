@@ -24,6 +24,22 @@ from .models import (
 
 
 def obtener_trimestre_vista(request, permitir_todos=False):
+    raw = (request.GET.get("trimestre") or "").strip().upper()
+    mapa = {
+        "1": "I", "I": "I", "1ER": "I", "T1": "I",
+        "2": "II", "II": "II", "2DO": "II", "T2": "II",
+        "3": "III", "III": "III", "3ER": "III", "T3": "III",
+    }
+    if raw in mapa:
+        return mapa[raw]
+    if raw in ("TODOS", "ALL", "ANUAL") and permitir_todos:
+        return "TODOS"
+    try:
+        cfg = ConfiguracionAcademica.obtener()
+        if cfg and cfg.trimestre_activo in ("I", "II", "III"):
+            return cfg.trimestre_activo
+    except Exception:
+        pass
     return "III"
 
 
@@ -100,7 +116,7 @@ def vista_cambiar_trimestre(request):
 
     sep = "&" if "?" in next_url else "?"
     if "trimestre=" in next_url:
-        next_url = re.sub(r"trimestre=[A-Z]+", f"trimestre={cfg.trimestre_activo}", next_url)
+        next_url = re.sub(r"trimestre=[A-Za-z0-9]+", f"trimestre={cfg.trimestre_activo}", next_url)
     else:
         next_url = f"{next_url}{sep}trimestre={cfg.trimestre_activo}"
     return redirect(next_url)
@@ -345,7 +361,6 @@ def _reemplazar_json_notas_manuales(html_str, json_nuevo):
 
 
 def inyectar_barra_trimestres_docente(html_str, request):
-    return html_str
     cfg = ConfiguracionAcademica.obtener()
     t_vista = obtener_trimestre_vista(request, permitir_todos=True)
     ruta_actual = escape(request.get_full_path())
@@ -404,6 +419,69 @@ def inyectar_barra_trimestres_docente(html_str, request):
 <div id="barra-etapa2-spacer" style="height:54px;"></div>
 <script>(function(){{function aj(){{var b=document.getElementById("barra-etapa2-trimestres"),s=document.getElementById("barra-etapa2-spacer");if(b&&s)s.style.height=b.offsetHeight+"px";}}aj();window.addEventListener("resize",aj);}})();</script>
 """
+    _js_sync = """
+<script>
+(function () {
+  var tv = "__TV__";
+  var mapaNum = { I: "1", II: "2", III: "3" };
+  var mapaTxt = { I: "1er", II: "2do", III: "3er" };
+  var cal = String.fromCodePoint(0x1F4C5);
+  var enye = String.fromCharCode(209);
+  var mapaBadge = {
+    I: [cal + " I TRIMESTRE", "linear-gradient(90deg,#0284c7,#0ea5e9)", "#ffffff"],
+    II: [cal + " II TRIMESTRE", "linear-gradient(90deg,#059669,#10b981)", "#ffffff"],
+    III: [cal + " III TRIMESTRE", "linear-gradient(90deg,#f59e0b,#d97706)", "#0f172a"],
+    TODOS: [cal + " TODO EL A" + enye + "O", "linear-gradient(90deg,#7c3aed,#a855f7)", "#ffffff"]
+  };
+  function aplicarUI() {
+    var rib = document.querySelector(".iii-trimestre-top-ribbon span");
+    if (rib && mapaBadge[tv]) {
+      rib.textContent = mapaBadge[tv][0];
+      rib.style.background = mapaBadge[tv][1];
+      rib.style.color = mapaBadge[tv][2];
+    }
+    var sel = document.getElementById("selector-trimestre-sabana");
+    if (sel && mapaNum[tv]) {
+      sel.value = mapaNum[tv];
+      document.body.classList.toggle("modo-t12", tv !== "III");
+    }
+    var selModal = Array.from(document.querySelectorAll('select[name="trimestre"]')).find(function (el) {
+      return !el.closest("#barra-etapa2-trimestres");
+    });
+    if (selModal && mapaTxt[tv]) {
+      var opt = Array.from(selModal.options).find(function (o) {
+        return (o.value || "").indexOf(mapaTxt[tv]) !== -1;
+      });
+      if (opt) selModal.value = opt.value;
+    }
+  }
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.id === "selector-trimestre-sabana") {
+      var rev = { "1": "I", "2": "II", "3": "III" };
+      var cod = rev[e.target.value];
+      if (cod && cod !== tv) {
+        e.stopImmediatePropagation();
+        var u = new URL(window.location.href);
+        u.searchParams.set("trimestre", cod);
+        window.location.href = u.toString();
+      }
+    }
+  }, true);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      aplicarUI();
+      setTimeout(aplicarUI, 150);
+      setTimeout(aplicarUI, 600);
+    });
+  } else {
+    aplicarUI();
+    setTimeout(aplicarUI, 150);
+    setTimeout(aplicarUI, 600);
+  }
+})();
+</script>
+""".replace("__TV__", t_vista)
+    barra = barra + _js_sync
     m_body = re.search(r"<body[^>]*>", html_str, flags=re.IGNORECASE)
     if m_body:
         idx_ins = m_body.end()
