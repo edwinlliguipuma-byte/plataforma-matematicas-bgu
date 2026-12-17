@@ -408,6 +408,7 @@ def _construir_matriz_desglose(curso_id, insumo_key):
         EntregaModel = modelos.get("entrega_tarea")
         if TareaModel is not None:
             tareas_act_ids = []
+            _cols_venc_act = []
             for t in TareaModel.objects.filter(curso=c_obj).order_by("fecha_limite", "id"):
                 tit = str(t.titulo or "").strip()
                 if not tit or _es_exclusivo_cabrera_nee2_txt(tit):
@@ -415,6 +416,8 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                 if _coincide_tipo_tarea(t.tipo_tarea, "ACTUACION") or _coincide_tipo_tarea(tit, "ACTUACION"):
                     tareas_act_ids.append(t.pk)
                     columnas.append({"id": f"TAREA_{t.pk}", "titulo": tit})
+                    if _tarea_plazo_vencido_2pts(t):
+                        _cols_venc_act.append(f"TAREA_{t.pk}")
             if EntregaModel is not None and tareas_act_ids and est_ids:
                 for ent in EntregaModel.objects.filter(tarea_id__in=tareas_act_ids, estudiante_id__in=est_ids).values("estudiante_id", "tarea_id", "nota_calculada"):
                     if ent["nota_calculada"] is not None:
@@ -422,6 +425,11 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                             notas_map[(ent["estudiante_id"], f"TAREA_{ent['tarea_id']}")] = round(float(ent["nota_calculada"]), 2)
                         except Exception:
                             pass
+            for _cid_v in _cols_venc_act:
+                for _eid_v in est_ids:
+                    if (_eid_v, _cid_v) not in notas_map:
+                        notas_map[(_eid_v, _cid_v)] = 2.0
+                        notas_map[("__AUTO_VENC__", _eid_v, _cid_v)] = True
 
         notas_man_act = {eid: _extraer_nota_manual_insumo(mapa_t3, eid, "ACTUACION") for eid in est_ids}
         notas_man_act = {k: v for k, v in notas_man_act.items() if v is not None}
@@ -437,6 +445,7 @@ def _construir_matriz_desglose(curso_id, insumo_key):
 
         if TareaModel is not None:
             tareas_ids = []
+            _cols_venc_t = []
             qs_t = TareaModel.objects.filter(curso=c_obj).order_by("fecha_limite", "id")
             for t in qs_t:
                 tit = str(t.titulo or "").strip()
@@ -448,6 +457,8 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                         "id": f"TAREA_{t.pk}",
                         "titulo": tit,
                     })
+                    if _tarea_plazo_vencido_2pts(t):
+                        _cols_venc_t.append(f"TAREA_{t.pk}")
 
             if EntregaModel is not None and tareas_ids and est_ids:
                 qs_ent = EntregaModel.objects.filter(
@@ -467,6 +478,11 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                                 notas_map[key_m] = val_f
                         except Exception:
                             pass
+            for _cid_v in _cols_venc_t:
+                for _eid_v in est_ids:
+                    if (_eid_v, _cid_v) not in notas_map:
+                        notas_map[(_eid_v, _cid_v)] = 2.0
+                        notas_map[("__AUTO_VENC__", _eid_v, _cid_v)] = True
 
         if insumo_key == "LECCION":
             PizarraModel = modelos.get("registro_pizarra")
@@ -519,6 +535,7 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                 "titulo": col["titulo"],
                 "valor": val,
                 "valor_str": f"{val:.2f}".rstrip("0").rstrip(".") if val is not None else "",
+                "es_vencida_auto": bool(notas_map.get(("__AUTO_VENC__", est["id"], col["id"]), False)),
             })
         promedio = round(sum(vals_calificados) / len(vals_calificados), 2) if vals_calificados else 0.0
         filas.append({
@@ -538,6 +555,20 @@ def _construir_matriz_desglose(curso_id, insumo_key):
         "columnas": columnas,
         "filas": filas,
     }
+
+
+def _tarea_plazo_vencido_2pts(t_obj):
+    try:
+        from cursos.views import _estado_acceso_portal as _eap_di
+        return _eap_di(t_obj).get("modo") in ("locked_expired", "open_rehab7")
+    except Exception:
+        from django.utils import timezone as _tz_di
+        _fl_di = getattr(t_obj, "fecha_limite", None)
+        if not _fl_di:
+            return False
+        if _tz_di.is_naive(_fl_di):
+            _fl_di = _tz_di.make_aware(_fl_di, _tz_di.get_current_timezone())
+        return _fl_di < _tz_di.now()
 
 
 def _sincronizar_promedio_sabana(est_pk, insumo_key, nuevo_prom, forzar=False):

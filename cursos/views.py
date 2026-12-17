@@ -837,7 +837,7 @@ def api_guardar_nota_evaluacion(request):
         _mod_api = ModuloInteractivo.objects.filter(evaluacion_vinculada=evaluacion).first()
         _acc_api = _estado_acceso_portal(_mod_api or evaluacion, evaluacion)
         if not _acc_api["puede_entregar"]:
-            return _agregar_cors(JsonResponse({"ok": False, "error": f"Plazo cerrado el {_acc_api['fl_str']} (0.00). Solicita al docente habilitar sobre 7.00."}, status=403))
+            return _agregar_cors(JsonResponse({"ok": False, "error": f"Plazo cerrado el {_acc_api['fl_str']} (2.00). Solicita al docente habilitar sobre 7.00."}, status=403))
         _es_rehab_api = (_acc_api["modo"] == "open_rehab7")
         nota = min(7.0, nota_orig_val) if _es_rehab_api else nota_orig_val
 
@@ -980,7 +980,7 @@ def subir_tarea(request, tarea_id):
             if not _acc_tarea["publicado"]:
                 error = "\U0001f512 Esta actividad a\u00fan est\u00e1 restringida (Pr\u00f3ximamente) por el docente."
             elif _acc_tarea["modo"] == "locked_expired":
-                error = f"\U0001f512 El plazo de entrega venci\u00f3 el {_acc_tarea['fl_str']} y se cerr\u00f3 autom\u00e1ticamente con 0.00. Solicita al docente habilitar entrega atrasada sobre 7.00."
+                error = f"\U0001f512 El plazo de entrega venci\u00f3 el {_acc_tarea['fl_str']} y se cerr\u00f3 autom\u00e1ticamente con 2.00. Solicita al docente habilitar entrega atrasada sobre 7.00."
             elif estudiante.curso_id != tarea.curso_id:
                 error = f"Esta actividad pertenece a {tarea.curso.nombre}, pero tu c\u00e9dula est\u00e1 registrada en {estudiante.curso.nombre}."
             elif not archivos:
@@ -1190,7 +1190,7 @@ def ver_evaluacion(request, evaluacion_id):
         if not _acc_ev["publicado"]:
             error = "\U0001f512 Este m\u00f3dulo/evaluaci\u00f3n a\u00fan est\u00e1 restringido (Pr\u00f3ximamente) por el docente."
         elif _acc_ev["modo"] == "locked_expired":
-            error = f"\U0001f512 El plazo venci\u00f3 el {_acc_ev['fl_str']} y se cerr\u00f3 autom\u00e1ticamente con 0.00. Solicita al docente habilitar sobre 7.00."
+            error = f"\U0001f512 El plazo venci\u00f3 el {_acc_ev['fl_str']} y se cerr\u00f3 autom\u00e1ticamente con 2.00. Solicita al docente habilitar sobre 7.00."
     return _render_modulo_safe(request, 'cursos/evaluacion.html', {
         'evaluacion': evaluacion,
         'acceso_plazo': _acc_ev,
@@ -1770,7 +1770,7 @@ def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
                 if acc_t["rehab7"]:
                     nota_t = min(7.0, float(nota_t))
             else:
-                nota_t = 0.0
+                nota_t = 2.0 if acc_t.get("modo") in ("locked_expired", "open_rehab7") else 0.0
             if "EIS" in tipo or "EIS" in tit or "PROYECTO" in tipo:
                 b_eis.append(nota_t)
             elif "MATERIA" in tipo:
@@ -2097,22 +2097,27 @@ def _enriquecer_portal_pro(curso, estudiante, tareas_items, modulos_items, prom_
         t_obj = t_map.get(it.get("id"))
         acc = _estado_acceso_portal(t_obj)
         if it.get("estado") == "done":
+            try:
+                _nt_chk = float(str(it.get("nota", 0) or 0).replace(",", "."))
+            except Exception:
+                _nt_chk = 0.0
+            _reg_t_ok = ("\u2705 Calificado sobre 10.00 (entregado a tiempo)" if _nt_chk > 7.0 else "\U0001f4cc Calificado sobre 7.00 (entrega rehabilitada)") if acc["rehab7"] else "\u2705 Calificado sobre 10.00"
             it.update({
                 "plazo_texto": f"\u2705 Entregado (L\u00edmite: {acc['fl_str']})",
-                "regla_texto": "\U0001f4cc Calificado sobre 7.00 (entrega rehabilitada)" if acc["rehab7"] else "\u2705 Calificado sobre 10.00",
+                "regla_texto": _reg_t_ok,
                 "plazo_nivel": "ok",
                 "esta_atrasado": False,
             })
         elif acc["modo"] == "locked_unpublished":
             it.update({
                 "plazo_texto": "\U0001f512 Actividad restringida (a\u00fan no habilitada por el docente)",
-                "regla_texto": "\U0001f4cc Al vencer la fecha l\u00edmite se cierra con 0.00 (rehabilitaci\u00f3n sobre 7.00)",
+                "regla_texto": "\U0001f4cc Al vencer la fecha l\u00edmite se cierra con 2.00 (rehabilitaci\u00f3n sobre 7.00)",
                 "plazo_nivel": "neutral",
                 "esta_atrasado": False,
             })
         elif acc["modo"] == "locked_expired":
             it.update({
-                "plazo_texto": f"\u23f0 Plazo vencido ({acc['fl_str']}) \u2022 Nota autom\u00e1tica: 0.00",
+                "plazo_texto": f"\u23f0 Plazo vencido ({acc['fl_str']}) \u2022 Nota autom\u00e1tica: 2.00",
                 "regla_texto": "\U0001f512 Cerrado con candado. Pide habilitaci\u00f3n al docente para hacer sobre 7.00",
                 "plazo_nivel": "danger",
                 "esta_atrasado": True,
@@ -2136,22 +2141,27 @@ def _enriquecer_portal_pro(curso, estudiante, tareas_items, modulos_items, prom_
         ev_obj = ev_map.get(getattr(m_obj, "evaluacion_vinculada_id", None)) if m_obj else None
         acc = _estado_acceso_portal(m_obj, ev_obj)
         if md.get("estado") == "done":
+            try:
+                _nm_chk = float(str(md.get("nota_obtenida", 0) or 0).replace(",", "."))
+            except Exception:
+                _nm_chk = 0.0
+            _reg_m_ok = ("\u2705 Evaluado sobre 10.00 (entregado a tiempo)" if _nm_chk > 7.0 else "\U0001f4cc Calificado sobre 7.00 (rehabilitado)") if acc["rehab7"] else "\u2705 Calificado sobre 10.00"
             md.update({
                 "plazo_texto": f"\u2705 Evaluado (L\u00edmite: {acc['fl_str']})",
-                "regla_texto": "\U0001f4cc Calificado sobre 7.00 (rehabilitado)" if acc["rehab7"] else "\u2705 Calificado sobre 10.00",
+                "regla_texto": _reg_m_ok,
                 "plazo_nivel": "ok",
                 "esta_atrasado": False,
             })
         elif acc["modo"] == "locked_unpublished":
             md.update({
                 "plazo_texto": "\U0001f512 M\u00f3dulo restringido (a\u00fan no habilitado por el docente)",
-                "regla_texto": "\U0001f4cc Al vencer la fecha l\u00edmite se cierra con 0.00 (rehabilitaci\u00f3n sobre 7.00)",
+                "regla_texto": "\U0001f4cc Al vencer la fecha l\u00edmite se cierra con 2.00 (rehabilitaci\u00f3n sobre 7.00)",
                 "plazo_nivel": "neutral",
                 "esta_atrasado": False,
             })
         elif acc["modo"] == "locked_expired":
             md.update({
-                "plazo_texto": f"\u23f0 Plazo vencido ({acc['fl_str']}) \u2022 Nota autom\u00e1tica: 0.00",
+                "plazo_texto": f"\u23f0 Plazo vencido ({acc['fl_str']}) \u2022 Nota autom\u00e1tica: 2.00",
                 "regla_texto": "\U0001f512 Cerrado con candado. Pide habilitaci\u00f3n al docente para hacer sobre 7.00",
                 "plazo_nivel": "danger",
                 "esta_atrasado": True,
@@ -2223,7 +2233,7 @@ def portal_curso_unico(request, curso_id):
         elif acc_t["modo"] == "locked_unpublished":
             estado, etq = 'locked', '\U0001f512 Pr\u00f3ximamente'
         elif acc_t["modo"] == "locked_expired":
-            estado, etq, nota = 'locked', '\U0001f512 Plazo vencido (0.00)', '0.00'
+            estado, etq, nota = 'locked', '\U0001f512 Plazo vencido (2.00)', '2.00'
         elif acc_t["modo"] == "open_rehab7":
             estado, etq, td = 'open', '\U0001f7e1 Rehabilitado (Sobre 7.00)', td + 1
         elif esp > 0 and act >= esp:
@@ -2270,13 +2280,27 @@ def portal_curso_unico(request, curso_id):
         if estudiante and getattr(m, 'evaluacion_vinculada_id', None):
             res = ResultadoEvaluacion.objects.filter(estudiante=estudiante, evaluacion_id=m.evaluacion_vinculada_id).first()
             if res:
-                ya_ev, n_obt = True, f'{float(res.nota_obtenida):.2f}'
+                _n_m_val = float(res.nota_obtenida)
+                _fl_m_chk = getattr(m, 'fecha_limite', None) or (getattr(ev_v, 'fecha_limite', None) if ev_v else None)
+                _fr_m_chk = getattr(res, 'fecha_registro', None)
+                if acc_m["rehab7"] and _fl_m_chk and _fr_m_chk:
+                    try:
+                        from django.utils import timezone as _tz_m
+                        if _tz_m.is_naive(_fl_m_chk):
+                            _fl_m_chk = _tz_m.make_aware(_fl_m_chk, _tz_m.get_current_timezone())
+                        if _tz_m.is_naive(_fr_m_chk):
+                            _fr_m_chk = _tz_m.make_aware(_fr_m_chk, _tz_m.get_current_timezone())
+                        if _fr_m_chk > _fl_m_chk:
+                            _n_m_val = min(7.0, _n_m_val)
+                    except Exception:
+                        pass
+                ya_ev, n_obt = True, f'{_n_m_val:.2f}'
         if ya_ev:
             est_m, etq_m = 'done', '\u2705 Evaluado'
         elif acc_m["modo"] == "locked_unpublished":
             est_m, etq_m = 'locked', '\U0001f512 Pr\u00f3ximamente'
         elif acc_m["modo"] == "locked_expired":
-            est_m, etq_m, n_obt = 'locked', '\U0001f512 Plazo vencido (0.00)', '0.00'
+            est_m, etq_m, n_obt = 'locked', '\U0001f512 Plazo vencido (2.00)', '2.00'
         elif acc_m["modo"] == "open_rehab7":
             est_m, etq_m = 'open', '\U0001f7e1 Rehabilitado (Sobre 7.00)'
         else:
