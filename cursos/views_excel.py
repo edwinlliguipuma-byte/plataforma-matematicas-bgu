@@ -43,32 +43,10 @@ def _calcular_7_insumos_curso(curso):
     # 1. Tareas (MATERIA, DEBER, TALLER)
     notas_tareas = {eid: {"MATERIA": [], "DEBER": [], "TALLER": []} for eid in est_ids}
     entregas = EntregaTarea.objects.select_related("tarea").filter(estudiante_id__in=est_ids)
-    entregadas_t_ve = set()
     for ent in entregas:
         tipo = (ent.tarea.tipo_tarea or "").strip().upper()
         if tipo in notas_tareas.get(ent.estudiante_id, {}) and ent.nota_calculada is not None:
             notas_tareas[ent.estudiante_id][tipo].append(float(ent.nota_calculada))
-            entregadas_t_ve.add((ent.estudiante_id, ent.tarea_id))
-    # Plazo vencido sin entrega -> 2.00 automatico (MATERIA, DEBER, TALLER)
-    try:
-        from cursos.views import _estado_acceso_portal as _eap_ve
-        try:
-            from cursos.desglose_insumos import _es_exclusivo_cabrera_nee2_txt as _nee_ve
-        except Exception:
-            _nee_ve = lambda _s: False
-        _Tarea_ve = EntregaTarea._meta.get_field("tarea").related_model
-        for _t_ve in _Tarea_ve.objects.filter(curso=curso):
-            _tit_ve = str(getattr(_t_ve, "titulo", "") or "").strip()
-            if not _tit_ve or _nee_ve(_tit_ve):
-                continue
-            _tipo_ve = (getattr(_t_ve, "tipo_tarea", "") or "").strip().upper()
-            if _tipo_ve in ("MATERIA", "DEBER", "TALLER"):
-                if _eap_ve(_t_ve).get("modo") in ("locked_expired", "open_rehab7"):
-                    for _eid_ve in est_ids:
-                        if (_eid_ve, _t_ve.id) not in entregadas_t_ve:
-                            notas_tareas[_eid_ve][_tipo_ve].append(2.0)
-    except Exception:
-        pass
 
     # 2. Asistencia ponderada -> Actuación en clase
     PESOS_ASISTENCIA = {
@@ -113,45 +91,10 @@ def _calcular_7_insumos_curso(curso):
     for reg in (
         ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids)
         .exclude(filtro_eis)
+        .exclude(evaluacion__titulo__startswith="[Nota Manual")
     ):
         if reg.nota_obtenida is not None:
             notas_eval[reg.estudiante_id].append(float(reg.nota_obtenida))
-    # Plazo vencido sin entrega -> 2.00 automatico (EIS y Evaluacion Online)
-    try:
-        from cursos.views import _estado_acceso_portal as _eap_m_ve
-        from cursos.models import ModuloInteractivo as _Mod_ve
-        _res_pairs_ve = set(
-            ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids)
-            .exclude(nota_obtenida__isnull=True)
-            .values_list("estudiante_id", "evaluacion_id")
-        )
-        for _m_ve in _Mod_ve.objects.filter(curso=curso).select_related("evaluacion_vinculada"):
-            if getattr(_m_ve, "solo_supletorio", False):
-                continue
-            _tit_m_ve = (getattr(_m_ve, "titulo", "") or "").strip()
-            if _tit_m_ve.upper().startswith("[NOTA MANUAL"):
-                continue
-            _ev_v_ve = getattr(_m_ve, "evaluacion_vinculada", None)
-            if not _ev_v_ve:
-                continue
-            if _eap_m_ve(_m_ve, _ev_v_ve).get("modo") not in ("locked_expired", "open_rehab7"):
-                continue
-            _et_up_ve = (getattr(_ev_v_ve, "titulo", "") or "").strip().upper()
-            _es_eis_ve = (
-                _et_up_ve.startswith("[EIS]")
-                or _et_up_ve.startswith("[M\u00d3DULO IA]")
-                or _et_up_ve.startswith("[MODULO IA]")
-                or "(EIS)" in _et_up_ve
-            )
-            for _eid_ve in est_ids:
-                if (_eid_ve, _ev_v_ve.id) not in _res_pairs_ve:
-                    if _es_eis_ve:
-                        if _eid_ve not in eis_map:
-                            eis_map[_eid_ve] = 2.0
-                    else:
-                        notas_eval[_eid_ve].append(2.0)
-    except Exception:
-        pass
 
     def _prom(lista):
         return round(sum(lista) / len(lista), 2) if lista else 0.0
