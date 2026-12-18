@@ -834,12 +834,6 @@ def api_guardar_nota_evaluacion(request):
         evaluacion_id = datos.get('evaluacion_id')
         nota = float(str(datos.get('nota', 0)).replace(',', '.'))
         nota_orig_val = round(max(0.0, min(10.0, nota)), 2)
-        _mod_api = ModuloInteractivo.objects.filter(evaluacion_vinculada=evaluacion).first()
-        _acc_api = _estado_acceso_portal(_mod_api or evaluacion, evaluacion)
-        if not _acc_api["puede_entregar"]:
-            return _agregar_cors(JsonResponse({"ok": False, "error": f"Plazo cerrado el {_acc_api['fl_str']} (0.00). Solicita al docente habilitar sobre 7.00."}, status=403))
-        _es_rehab_api = (_acc_api["modo"] == "open_rehab7")
-        nota = min(7.0, nota_orig_val) if _es_rehab_api else nota_orig_val
 
         if not cedula or not evaluacion_id:
             return _agregar_cors(JsonResponse({'ok': False, 'error': 'Faltan datos del estudiante o módulo'}, status=400))
@@ -848,9 +842,18 @@ def api_guardar_nota_evaluacion(request):
             curso_id_param = (request.POST.get('curso_id') or request.GET.get('curso_id') or '').strip()
             estudiante, _ = _obtener_o_crear_estudiante_prueba(cedula, curso_id_param)
         else:
-            estudiante = EstudiantePerfil.objects.select_related('user', 'curso').get(cedula=cedula)
+            estudiante = _buscar_perfil_cedula_flex(cedula)
+            if not estudiante:
+                raise EstudiantePerfil.DoesNotExist()
 
         evaluacion = Evaluacion.objects.select_related('curso').get(id=evaluacion_id)
+        from .models import ModuloInteractivo as _ModuloInteractivo
+        _mod_api = _ModuloInteractivo.objects.filter(evaluacion_vinculada=evaluacion).first()
+        _acc_api = _estado_acceso_portal(_mod_api or evaluacion, evaluacion)
+        if not _acc_api["puede_entregar"]:
+            return _agregar_cors(JsonResponse({"ok": False, "error": f"Plazo cerrado el {_acc_api['fl_str']} (0.00). Solicita al docente habilitar sobre 7.00."}, status=403))
+        _es_rehab_api = (_acc_api["modo"] == "open_rehab7")
+        nota = min(7.0, nota_orig_val) if _es_rehab_api else nota_orig_val
 
         if estudiante.curso_id != evaluacion.curso_id and _nivel_bgu_views(estudiante.curso.nombre) != _nivel_bgu_views(evaluacion.curso.nombre):
             return _agregar_cors(JsonResponse({

@@ -2516,7 +2516,12 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
                 ev_fields = {f.name for f in EvalModel._meta.fields}
                 ev_kwargs = {}
                 if "titulo" in ev_fields:
-                    ev_kwargs["titulo"] = f"[Evaluacion IA] {modulo.titulo}"[:180]
+                    import re as _re_eis
+                    _tit_mod = (modulo.titulo or "").strip()
+                    _pref_ev = "[EIS]" if (_re_eis.search(r"\beis\b", _tit_mod, _re_eis.IGNORECASE) or "sexualidad" in _tit_mod.lower()) else "[Evaluacion IA]"
+                    ev_kwargs["titulo"] = f"{_pref_ev} {_tit_mod}"[:180]
+                    if "trimestre" in ev_fields and getattr(modulo, "trimestre", None):
+                        ev_kwargs["trimestre"] = modulo.trimestre
                 if "curso" in ev_fields:
                     ev_kwargs["curso"] = getattr(modulo, "curso", None) or getattr(est, "curso", None)
                 if "asignatura" in ev_fields and getattr(modulo, "asignatura", None):
