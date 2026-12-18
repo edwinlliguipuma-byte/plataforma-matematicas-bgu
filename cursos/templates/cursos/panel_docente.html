@@ -603,6 +603,9 @@ document.addEventListener('DOMContentLoaded', function(){
                 const data = await resp.json();
                 if (data.ok) {
                     inputEl.style.borderColor = '#10b981';
+                    if (data.nota !== undefined) {
+                        inputEl.value = data.nota;
+                    }
                     const badgeProm = document.getElementById('prom-est-' + estId);
                     if (badgeProm && data.promedio !== undefined) {
                         badgeProm.textContent = data.promedio;
@@ -612,7 +615,11 @@ document.addEventListener('DOMContentLoaded', function(){
                             badgeProm.className = 'px-3 py-1 rounded-full text-sm md:text-base font-black bg-red-950 text-red-300 border border-red-600';
                         }
                     }
-                    mostrarToastNota('✅ Nota ' + tipo + ' guardada: ' + data.nota + '/10');
+                    if (data.nota_manual !== undefined && data.nota > data.nota_manual) {
+                        mostrarToastNota('Manual guardada (' + data.nota_manual + '). Se mantiene mayor online: ' + data.nota + '/10');
+                    } else {
+                        mostrarToastNota('Nota ' + tipo + ' guardada: ' + data.nota + '/10');
+                    }
                 } else {
                     inputEl.style.borderColor = '#ef4444';
                     mostrarToastNota('❌ Error: ' + (data.error || 'No se pudo guardar'), true);
@@ -1188,7 +1195,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (!navigator.onLine) {
       const q = getQueue();
-      q[key] = { estudiante_id: estId, tipo: tipo, nota: nota };
+      const _trimQ = (new URLSearchParams(window.location.search).get("trimestre") || (document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]') ? document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]').value : ""));
+      q[key] = { estudiante_id: estId, tipo: tipo, nota: nota, trimestre: _trimQ };
       saveQueue(q);
       if (inputEl) inputEl.classList.add("pendiente-offline");
       return;

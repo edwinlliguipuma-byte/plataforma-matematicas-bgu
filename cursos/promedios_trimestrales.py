@@ -266,6 +266,8 @@ def _sincronizar_t3_desde_plataforma(curso):
             for i7, k7 in enumerate(orden_7):
                 if k7 == "EIS":
                     insumos[i7] = 0.0
+                elif k7 == "EVAL" and k7 in man and i7 < len(insumos):
+                    insumos[i7] = max(float(insumos[i7] or 0.0), float(man[k7] or 0.0))
                 elif k7 in man and i7 < len(insumos):
                     insumos[i7] = man[k7]
             proy_v = float(man.get("PROYECTO", 0.0) or 0.0)
@@ -412,6 +414,8 @@ def _rellenar_plantilla_oficial_xlsm(raw_bytes, nombre_archivo, curso_activo, re
         for i7, k7 in enumerate(orden_7):
             if k7 == "EIS":
                 ins[i7] = 0.0
+            elif k7 == "EVAL" and k7 in man and i7 < 7:
+                ins[i7] = max(float(ins[i7] or 0.0), float(man[k7] or 0.0))
             elif k7 in man and i7 < 7:
                 ins[i7] = float(man[k7] or 0.0)
         proy_v = float(man.get("PROYECTO", 0.0) or 0.0)

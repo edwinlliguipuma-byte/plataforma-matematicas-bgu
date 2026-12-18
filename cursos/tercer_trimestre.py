@@ -94,14 +94,18 @@ def guardar_nota_manual_t3_desde_request(request):
         return JsonResponse({"ok": False, "error": "Estudiante no encontrado"}, status=404)
 
     titulo_ev = f"[Nota Manual T3] {tipo}"
-    ev_obj, _ = Evaluacion.objects.get_or_create(
-        curso=est.curso,
-        titulo=titulo_ev,
-        defaults={
-            "descripcion": f"Registro manual Tercer Trimestre ({tipo}) - habilitado para ingreso sin internet.",
-            "enlace_externo": "",
-        },
-    )
+    ev_obj = Evaluacion.objects.filter(curso=est.curso, titulo=titulo_ev).order_by("id").first()
+    if not ev_obj:
+        ev_obj = Evaluacion.objects.create(
+            curso=est.curso,
+            titulo=titulo_ev,
+            trimestre="III",
+            descripcion=f"Registro manual Tercer Trimestre ({tipo}) - habilitado para ingreso sin internet.",
+            enlace_externo="",
+        )
+    elif getattr(ev_obj, "trimestre", None) != "III":
+        ev_obj.trimestre = "III"
+        ev_obj.save(update_fields=["trimestre"])
     ResultadoEvaluacion.objects.update_or_create(
         evaluacion=ev_obj,
         estudiante=est,

@@ -215,6 +215,8 @@ def exportar_plantilla_xlsm(request):
                 for _i7, _k7 in enumerate(_orden_7):
                     if _k7 == "EIS":
                         insumos_final[_i7] = 0.0
+                    elif _k7 == "EVAL" and _k7 in _man_est and _i7 < len(insumos_final):
+                        insumos_final[_i7] = max(float(insumos_final[_i7] or 0.0), float(_man_est[_k7] or 0.0))
                     elif _k7 in _man_est and _i7 < len(insumos_final):
                         insumos_final[_i7] = _man_est[_k7]
                 proy_v = _man_est.get("PROYECTO", 0.0)

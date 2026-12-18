@@ -1287,29 +1287,24 @@ def api_actualizar_nota_sabana(request):
         if tipo == "EIS":
             return JsonResponse({"ok": False, "error": "La columna EIS fue eliminada"}, status=400)
         elif tipo == "EVALUACION":
-            resultados = list(ResultadoEvaluacion.objects.filter(estudiante=est).exclude(filtro_eis).order_by("id"))
-            if resultados:
-                for r in resultados:
-                    r.nota_obtenida = nota
-                    r.nota_original = nota
-                    r.save(update_fields=["nota_obtenida", "nota_original"])
-            else:
-                ev = (
-                    Evaluacion.objects.filter(curso=est.curso)
-                    .exclude(
-                        Q(titulo__startswith="[EIS]")
-                        | Q(titulo__startswith="[Módulo IA]")
-                        | Q(titulo__startswith="[Modulo IA]")
-                        | Q(titulo__icontains="(EIS)")
-                    )
-                    .order_by("-id")
-                    .first()
+            titulo_ev = "[Nota Manual T3] EVAL"
+            ev_man = Evaluacion.objects.filter(curso=est.curso, titulo=titulo_ev).order_by("id").first()
+            if not ev_man:
+                ev_man = Evaluacion.objects.create(
+                    curso=est.curso,
+                    titulo=titulo_ev,
+                    trimestre="III",
+                    descripcion="Registro manual Tercer Trimestre (EVAL) - habilitado para ingreso sin internet.",
+                    enlace_externo="",
                 )
-                if not ev:
-                    ev = Evaluacion.objects.create(titulo="[Evaluación IA] Evaluación Manual en Hoja", curso=est.curso)
-                ResultadoEvaluacion.objects.create(
-                    estudiante=est, evaluacion=ev, nota_obtenida=nota, nota_original=nota
-                )
+            elif getattr(ev_man, "trimestre", None) != "III":
+                ev_man.trimestre = "III"
+                ev_man.save(update_fields=["trimestre"])
+            ResultadoEvaluacion.objects.update_or_create(
+                evaluacion=ev_man,
+                estudiante=est,
+                defaults={"nota_obtenida": nota, "nota_original": nota},
+            )
         else:
             return JsonResponse({"ok": False, "error": "Tipo de columna inválido"}, status=400)
 
@@ -1321,12 +1316,16 @@ def api_actualizar_nota_sabana(request):
         ):
             p_ent[row["tarea__tipo_tarea"]] = float(row["p"] or 0)
 
+        trimestre_req = str(data.get("trimestre", "") or "").strip().upper()
+        _filt_tr_eval = {"evaluacion__trimestre": trimestre_req} if trimestre_req in ("I", "II", "III") else {}
         p_eva_row = (
-            ResultadoEvaluacion.objects.filter(estudiante=est)
+            ResultadoEvaluacion.objects.filter(estudiante=est, **_filt_tr_eval)
             .exclude(filtro_eis)
+            .exclude(evaluacion__titulo__startswith="[Nota Manual")
             .aggregate(p=Avg("nota_obtenida"))
         )
-        p_eva = float(p_eva_row["p"] or 0)
+        p_eva_online = float(p_eva_row["p"]) if p_eva_row["p"] is not None else None
+        p_eva = round(max(p_eva_online, nota), 2) if p_eva_online is not None else nota
 
         PESOS_ASIST = {"P": 1.0, "J": 0.9, "A": 0.7, "F": 0.0, "FG": 0.0, "FUGA": 0.0}
         pts_a, marcadas = 0.0, 0
@@ -1352,7 +1351,13 @@ def api_actualizar_nota_sabana(request):
         ]
         promedio_nuevo = round(sum(activas) / len(activas), 2) if activas else 0.0
 
-        return JsonResponse({"ok": True, "nota": nota, "promedio": promedio_nuevo})
+        return JsonResponse({
+            "ok": True,
+            "nota": p_eva,
+            "nota_manual": nota,
+            "nota_online": round(p_eva_online, 2) if p_eva_online is not None else None,
+            "promedio": promedio_nuevo,
+        })
     except Exception as e:
         return JsonResponse({"ok": False, "error": str(e)}, status=400)
 
@@ -1405,6 +1410,21 @@ def panel_docente_institucional(request):
         .annotate(p=Avg("nota_obtenida"))
     ):
         prom_evals_online_map[row["estudiante_id"]] = float(row["p"] or 0)
+
+    if trimestre_sel == "III" or not usar_filtro_trim:
+        for _rm in (
+            ResultadoEvaluacion.objects.filter(
+                estudiante_id__in=est_ids,
+                evaluacion__titulo__startswith="[Nota Manual T3]",
+            )
+            .select_related("evaluacion")
+        ):
+            _tk = _rm.evaluacion.titulo.replace("[Nota Manual T3]", "", 1).strip().upper()
+            if _tk in ("EVAL", "EVALUACION"):
+                _vm = round(float(_rm.nota_obtenida or 0.0), 2)
+                _prev = prom_evals_online_map.get(_rm.estudiante_id, 0.0)
+                if _vm > _prev:
+                    prom_evals_online_map[_rm.estudiante_id] = _vm
 
     PESOS_ASISTENCIA = {
         "P": 1.0,

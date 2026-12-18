@@ -1858,9 +1858,6 @@ def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
     except Exception:
         pass
     if "EVAL" in manual_map:
-        v_eval_m = manual_map["EVAL"]
-        if v_eval_m > 0 and not b_eva:
-            b_eva = [v_eval_m]
         try:
             ev_done_ids = set(ev_qs.values_list('evaluacion_id', flat=True))
             for m_c in ModuloInteractivo.objects.filter(curso=curso, **({"trimestre": trimestre} if trimestre in ("I", "II", "III") else {})):
@@ -1876,6 +1873,12 @@ def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
                     ev_done_ids.add(ev_v.id)
         except Exception:
             pass
+    # [EVAL_MAX_APLICADO]
+    if "EVAL" in manual_map or "EVALUACION" in manual_map:
+        v_eval_m = max(float(manual_map.get("EVAL", 0.0) or 0.0), float(manual_map.get("EVALUACION", 0.0) or 0.0))
+        prom_ev_online = _avg(b_eva)
+        if v_eval_m > 0 and (prom_ev_online is None or v_eval_m > prom_ev_online):
+            b_eva = [v_eval_m]
     if "MATERIA" in manual_map and not b_mat:
         b_mat = [manual_map["MATERIA"]]
     if "DEBERES" in manual_map and not b_deb:
