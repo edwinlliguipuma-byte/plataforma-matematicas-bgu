@@ -1747,7 +1747,7 @@ def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
                     except Exception:
                         pass
         return None
-    b_mat, b_deb, b_tal, b_eis = [], [], [], []
+    b_mat, b_deb, b_tal = [], [], []
     try:
         t_fields = [f.name for f in Tarea._meta.get_fields()]
         t_qs = Tarea.objects.filter(curso=curso) if "curso" in t_fields and curso else Tarea.objects.all()
@@ -1775,7 +1775,7 @@ def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
             else:
                 nota_t = 0.0
             if "EIS" in tipo or "EIS" in tit or "PROYECTO" in tipo:
-                b_eis.append(nota_t)
+                continue
             elif "MATERIA" in tipo:
                 b_mat.append(nota_t)
             elif "DEBER" in tipo:
@@ -1851,14 +1851,12 @@ def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
                 manual_map[t_key] = round(ve, 2)
             elif tit_ev.startswith("[Nota Manual"):
                 pass
+            elif any(tit_ev.upper().startswith(p) for p in ("[EIS]", "[MÓDULO IA]", "[MODULO IA]")) or "(EIS)" in tit_ev.upper():
+                pass
             else:
                 b_eva.append(ve)
     except Exception:
         pass
-    if "EIS" in manual_map:
-        v_eis_m = manual_map["EIS"]
-        if v_eis_m > 0 or not b_eis:
-            b_eis = [v_eis_m]
     if "EVAL" in manual_map:
         v_eval_m = manual_map["EVAL"]
         if v_eval_m > 0 and not b_eva:
@@ -1868,6 +1866,9 @@ def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
             for m_c in ModuloInteractivo.objects.filter(curso=curso, **({"trimestre": trimestre} if trimestre in ("I", "II", "III") else {})):
                 ev_v = getattr(m_c, 'evaluacion_vinculada', None)
                 if ev_v is None or ev_v.id in ev_done_ids:
+                    continue
+                _tm = (getattr(ev_v, "titulo", "") or getattr(m_c, "titulo", "") or "").strip().upper()
+                if any(_tm.startswith(p) for p in ("[EIS]", "[MÓDULO IA]", "[MODULO IA]")) or "(EIS)" in _tm:
                     continue
                 acc_m = _estado_acceso_portal(m_c, ev_v)
                 if acc_m['modo'] == 'locked_expired':
@@ -1887,8 +1888,7 @@ def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
         ("3. Talleres", "&#128736;", b_tal, "act.", len(b_tal)),
         ("4. Actuación", "&#128197;", b_asi, "clases", cnt_reg_asi),
         ("5. Lecc./Piz.", "&#129489;&#8205;&#127979;", b_piz, "reg.", len(b_piz)),
-        ("6. EIS", "&#129513;", b_eis, "reg.", len(b_eis)),
-        ("7. Evaluación", "&#128187;", b_eva, "eval.", len(b_eva)),
+        ("6. Evaluación", "&#128187;", b_eva, "eval.", len(b_eva)),
     ]
     insumos = []
     activos = []

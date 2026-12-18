@@ -31,8 +31,8 @@ def _clave_alfabetica(est):
 
 def _calcular_7_insumos_curso(curso):
     """
-    Calcula exactamente los 7 insumos oficiales del Panel Docente:
-    [materia, deberes, talleres, act_clase, lecc_pizarra, eis, eval_online]
+    Calcula los insumos oficiales del Panel Docente (posicion 5 EIS en 0.0):
+    [materia, deberes, talleres, act_clase, lecc_pizarra, 0.0, eval_online]
     """
     estudiantes = sorted(
         EstudiantePerfil.objects.filter(curso=curso, retirado=False),
@@ -77,14 +77,7 @@ def _calcular_7_insumos_curso(curso):
         | Q(evaluacion__titulo__startswith="[Modulo IA]")
         | Q(evaluacion__titulo__icontains="(EIS)")
     )
-    eis_map = {}
-    for reg in (
-        ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids)
-        .filter(filtro_eis)
-        .order_by("fecha_registro", "id")
-    ):
-        if reg.nota_obtenida is not None:
-            eis_map[reg.estudiante_id] = float(reg.nota_obtenida)
+    # EIS omitido: filtro_eis se conserva para excluir registros EIS de eval_online
 
     # 5. Evaluación Online (todas las demás evaluaciones)
     notas_eval = {eid: [] for eid in est_ids}
@@ -110,7 +103,7 @@ def _calcular_7_insumos_curso(curso):
         act = round((pts_a / tot_a) * 10.0, 2) if tot_a > 0 else 0.0
 
         piz = _prom(notas_pizarra[eid])
-        eis = round(eis_map.get(eid, 0.0), 2)
+        eis = 0.0
         evl = _prom(notas_eval[eid])
 
         resultado[_normalizar_texto(est.nombre_completo)] = [
@@ -220,22 +213,24 @@ def exportar_plantilla_xlsm(request):
                 _orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
                 insumos_final = list(insumos)
                 for _i7, _k7 in enumerate(_orden_7):
-                    if _k7 in _man_est and _i7 < len(insumos_final):
+                    if _k7 == "EIS":
+                        insumos_final[_i7] = 0.0
+                    elif _k7 in _man_est and _i7 < len(insumos_final):
                         insumos_final[_i7] = _man_est[_k7]
                 proy_v = _man_est.get("PROYECTO", 0.0)
                 exam_v = _man_est.get("EXAMEN", 0.0)
-                if omitir_sin_notas and all(v == 0.0 for v in insumos_final) and proy_v == 0.0 and exam_v == 0.0:
+                if omitir_sin_notas and all(v == 0.0 for i, v in enumerate(insumos_final) if i != 5) and proy_v == 0.0 and exam_v == 0.0:
                     continue
-                for idx_col, valor in enumerate(insumos_final, start=6):
+                for idx_col, valor in enumerate([v for i, v in enumerate(insumos_final) if i != 5], start=6):
                     _escribir_solo_insumo(ws.cell(row=fila, column=idx_col), valor)
                 if "PROYECTO" in _man_est:
                     _escribir_solo_insumo(ws.cell(row=fila, column=17), proy_v)
                 if "EXAMEN" in _man_est:
                     _escribir_solo_insumo(ws.cell(row=fila, column=22), exam_v)
             else:
-                if omitir_sin_notas and all(v == 0.0 for v in insumos):
+                if omitir_sin_notas and all(v == 0.0 for i, v in enumerate(insumos) if i != 5):
                     continue
-                for idx_col, valor in enumerate(insumos, start=6):
+                for idx_col, valor in enumerate([v for i, v in enumerate(insumos) if i != 5], start=6):
                     _escribir_solo_insumo(ws.cell(row=fila, column=idx_col), valor)
 
     buffer = io.BytesIO()

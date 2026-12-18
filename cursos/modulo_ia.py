@@ -1285,29 +1285,7 @@ def api_actualizar_nota_sabana(request):
         )
 
         if tipo == "EIS":
-            resultados = list(ResultadoEvaluacion.objects.filter(estudiante=est).filter(filtro_eis).order_by("id"))
-            if resultados:
-                for r in resultados:
-                    r.nota_obtenida = nota
-                    r.nota_original = nota
-                    r.save(update_fields=["nota_obtenida", "nota_original"])
-            else:
-                ev = (
-                    Evaluacion.objects.filter(curso=est.curso)
-                    .filter(
-                        Q(titulo__startswith="[EIS]")
-                        | Q(titulo__startswith="[Módulo IA]")
-                        | Q(titulo__startswith="[Modulo IA]")
-                        | Q(titulo__icontains="(EIS)")
-                    )
-                    .order_by("-id")
-                    .first()
-                )
-                if not ev:
-                    ev = Evaluacion.objects.create(titulo="[EIS] Evaluación Manual en Hoja", curso=est.curso)
-                ResultadoEvaluacion.objects.create(
-                    estudiante=est, evaluacion=ev, nota_obtenida=nota, nota_original=nota
-                )
+            return JsonResponse({"ok": False, "error": "La columna EIS fue eliminada"}, status=400)
         elif tipo == "EVALUACION":
             resultados = list(ResultadoEvaluacion.objects.filter(estudiante=est).exclude(filtro_eis).order_by("id"))
             if resultados:
@@ -1343,14 +1321,6 @@ def api_actualizar_nota_sabana(request):
         ):
             p_ent[row["tarea__tipo_tarea"]] = float(row["p"] or 0)
 
-        res_eis = (
-            ResultadoEvaluacion.objects.filter(estudiante=est)
-            .filter(filtro_eis)
-            .order_by("fecha_registro", "id")
-            .last()
-        )
-        nota_eis = float(res_eis.nota_obtenida or 0) if res_eis else 0.0
-
         p_eva_row = (
             ResultadoEvaluacion.objects.filter(estudiante=est)
             .exclude(filtro_eis)
@@ -1377,7 +1347,6 @@ def api_actualizar_nota_sabana(request):
                 p_ent.get("TALLER", 0.0),
                 p_act,
                 p_piz,
-                nota_eis,
                 p_eva,
             ) if n > 0
         ]
@@ -1427,15 +1396,6 @@ def panel_docente_institucional(request):
         | Q(evaluacion__titulo__icontains="(EIS)")
     )
 
-    eis_nota_unica_map = {}
-    for row in (
-        ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {}))
-        .filter(filtro_eis)
-        .order_by("fecha_registro", "id")
-        .values("estudiante_id", "nota_obtenida")
-    ):
-        eis_nota_unica_map[row["estudiante_id"]] = float(row["nota_obtenida"] or 0)
-
     prom_evals_online_map = {}
     for row in (
         ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {}))
@@ -1473,8 +1433,9 @@ def panel_docente_institucional(request):
     for t in Tarea.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {})).values("id", "curso_id"):
         tareas_por_curso[t["curso_id"]] += 1
 
+    filtro_ev_eis = Q(titulo__startswith="[EIS]") | Q(titulo__startswith="[Módulo IA]") | Q(titulo__startswith="[Modulo IA]") | Q(titulo__icontains="(EIS)")
     evals_por_curso = defaultdict(int)
-    for ev in Evaluacion.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {})).exclude(titulo__startswith="[Nota Manual").values("id", "curso_id"):
+    for ev in Evaluacion.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {})).exclude(filtro_ev_eis).exclude(titulo__startswith="[Nota Manual").values("id", "curso_id"):
         evals_por_curso[ev["curso_id"]] += 1
 
     tareas_ok_por_est = defaultdict(set)
@@ -1486,7 +1447,7 @@ def panel_docente_institucional(request):
     evals_ok_por_est = defaultdict(set)
     for row in ResultadoEvaluacion.objects.filter(
         estudiante_id__in=est_ids, nota_obtenida__gte=7, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {})
-    ).exclude(evaluacion__titulo__startswith="[Nota Manual").values("estudiante_id", "evaluacion_id"):
+    ).exclude(filtro_eis).exclude(evaluacion__titulo__startswith="[Nota Manual").values("estudiante_id", "evaluacion_id"):
         evals_ok_por_est[row["estudiante_id"]].add(row["evaluacion_id"])
 
     filas = []
@@ -1501,14 +1462,13 @@ def panel_docente_institucional(request):
         p_mat = prom_entregas[est.id].get("MATERIA", 0.0)
         p_deb = prom_entregas[est.id].get("DEBER", 0.0)
         p_tal = prom_entregas[est.id].get("TALLER", 0.0)
-        nota_eis = eis_nota_unica_map.get(est.id, 0.0)
         p_eva = prom_evals_online_map.get(est.id, 0.0)
 
         puntos_asist, marcadas = asist_stats[est.id]
         p_actuacion = round((puntos_asist / marcadas) * 10.0, 2) if marcadas > 0 else 0.0
         p_pizarra = prom_pizarra_map.get(est.id, 0.0)
 
-        notas_activas = [n for n in (p_mat, p_deb, p_tal, p_actuacion, p_pizarra, nota_eis, p_eva) if n > 0]
+        notas_activas = [n for n in (p_mat, p_deb, p_tal, p_actuacion, p_pizarra, p_eva) if n > 0]
         promedio_final = round(sum(notas_activas) / len(notas_activas), 2) if notas_activas else 0.0
 
         if es_retirado:
@@ -1531,7 +1491,6 @@ def panel_docente_institucional(request):
                 "talleres": round(p_tal, 2),
                 "actuacion_clase": p_actuacion,
                 "leccion_pizarra": round(p_pizarra, 2),
-                "eis": round(nota_eis, 2),
                 "evaluaciones": round(p_eva, 2),
                 "promedio": promedio_final,
                 "pendientes": pendientes,
@@ -1554,7 +1513,6 @@ def panel_docente_institucional(request):
                 "Talleres",
                 "Actuación en Clase (/10)",
                 "Lección / Pizarra",
-                "EIS",
                 "Evaluación Online",
                 "Promedio General",
                 "Actividades Pendientes",
@@ -1572,7 +1530,6 @@ def panel_docente_institucional(request):
                     f["talleres"],
                     f["actuacion_clase"],
                     f["leccion_pizarra"],
-                    f["eis"],
                     f["evaluaciones"],
                     f["promedio"],
                     "RETIRADO" if f["retirado"] else f["pendientes"],
@@ -1862,8 +1819,8 @@ def crear_modulo_ia(request):
         destreza = request.POST.get("destreza_indicadores", "").strip()
         tiempo_minutos = int(request.POST.get("tiempo_minutos") or 30)
         tarea_id = request.POST.get("tarea_id") or None
-        destino_sabana = (request.POST.get("destino_sabana") or "EVALUACION").strip().upper()
-        es_eis = (destino_sabana == "EIS")
+        destino_sabana = "EVALUACION"
+        es_eis = False
         enlace_github = (request.POST.get("enlace_github") or "").strip()
         fotos = request.FILES.getlist("fotos_texto")
 
@@ -2516,9 +2473,8 @@ def api_guardar_evaluacion_modulo(request, modulo_id):
                 ev_fields = {f.name for f in EvalModel._meta.fields}
                 ev_kwargs = {}
                 if "titulo" in ev_fields:
-                    import re as _re_eis
                     _tit_mod = (modulo.titulo or "").strip()
-                    _pref_ev = "[EIS]" if (_re_eis.search(r"\beis\b", _tit_mod, _re_eis.IGNORECASE) or "sexualidad" in _tit_mod.lower()) else "[Evaluacion IA]"
+                    _pref_ev = "[Evaluacion IA]"
                     ev_kwargs["titulo"] = f"{_pref_ev} {_tit_mod}"[:180]
                     if "trimestre" in ev_fields and getattr(modulo, "trimestre", None):
                         ev_kwargs["trimestre"] = modulo.trimestre

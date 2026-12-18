@@ -1,7 +1,7 @@
 import json
 
 INSUMOS_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
-TODOS_INSUMOS_T3 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL", "PROYECTO", "EXAMEN")
+TODOS_INSUMOS_T3 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EVAL", "PROYECTO", "EXAMEN")
 
 ALIASES_TIPO = {
     "MATERIA": "MATERIA",
@@ -40,9 +40,9 @@ def equivalencia_cualitativa_ecuador(nota):
         return "PAAR"
     return "NAAR"
 
-def calcular_trimestre_3(mat, deb, tal, act, lecc, eis, evl, proy=0.0, exam=0.0):
-    vals_7 = [float(x or 0.0) for x in (mat, deb, tal, act, lecc, eis, evl)]
-    prom_7 = round(sum(vals_7) / 7.0, 2)
+def calcular_trimestre_3(mat, deb, tal, act, lecc, eis=0.0, evl=0.0, proy=0.0, exam=0.0):
+    vals_6 = [float(x or 0.0) for x in (mat, deb, tal, act, lecc, evl)]
+    prom_7 = round(sum(vals_6) / 6.0, 2)
     aporte_70 = round(prom_7 * 0.70, 2)
     aporte_proy = round(float(proy or 0.0) * 0.15, 2)
     aporte_exam = round(float(exam or 0.0) * 0.15, 2)
@@ -114,7 +114,7 @@ def guardar_nota_manual_t3_desde_request(request):
         "est_id": est.id,
         "tipo": tipo,
         "nota": nota,
-        "es_nuevo_insumo": tipo not in ("EIS", "EVAL"),
+        "es_nuevo_insumo": tipo != "EVAL",
     }
 
 

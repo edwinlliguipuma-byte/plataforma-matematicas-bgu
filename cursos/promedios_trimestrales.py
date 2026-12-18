@@ -264,12 +264,14 @@ def _sincronizar_t3_desde_plataforma(curso):
                 insumos.append(0.0)
             man = mapa_man.get(str(est.id), {})
             for i7, k7 in enumerate(orden_7):
-                if k7 in man and i7 < len(insumos):
+                if k7 == "EIS":
+                    insumos[i7] = 0.0
+                elif k7 in man and i7 < len(insumos):
                     insumos[i7] = man[k7]
             proy_v = float(man.get("PROYECTO", 0.0) or 0.0)
             exam_v = float(man.get("EXAMEN", 0.0) or 0.0)
 
-            tiene_datos = any(float(v or 0) > 0 for v in insumos) or proy_v > 0 or exam_v > 0
+            tiene_datos = any(float(v or 0) > 0 for i, v in enumerate(insumos) if i != 5) or proy_v > 0 or exam_v > 0
             t3_res = calcular_trimestre_3(*insumos, proy=proy_v, exam=exam_v) if tiene_datos else None
             t3_val = t3_res.get("prom_trim_100") if isinstance(t3_res, dict) else t3_res
             t3_dec = _a_decimal(t3_val) if tiene_datos else None
@@ -408,11 +410,13 @@ def _rellenar_plantilla_oficial_xlsm(raw_bytes, nombre_archivo, curso_activo, re
 
         man = mapa_man.get(str(est.id), {})
         for i7, k7 in enumerate(orden_7):
-            if k7 in man and i7 < 7:
+            if k7 == "EIS":
+                ins[i7] = 0.0
+            elif k7 in man and i7 < 7:
                 ins[i7] = float(man[k7] or 0.0)
         proy_v = float(man.get("PROYECTO", 0.0) or 0.0)
         exam_v = float(man.get("EXAMEN", 0.0) or 0.0)
-        tiene = any(v > 0 for v in ins) or ("PROYECTO" in man) or ("EXAMEN" in man) or proy_v > 0 or exam_v > 0
+        tiene = any(v > 0 for i, v in enumerate(ins) if i != 5) or ("PROYECTO" in man) or ("EXAMEN" in man) or proy_v > 0 or exam_v > 0
         payload = {
             "insumos": ins,
             "proy": proy_v,
@@ -444,7 +448,7 @@ def _rellenar_plantilla_oficial_xlsm(raw_bytes, nombre_archivo, curso_activo, re
             info = datos_t3_nombre.get(clave) or datos_t3_tokens.get(_tokens_nombre(nom_str))
             if not info or not info["tiene"]:
                 continue
-            for idx_col, v in enumerate(info["insumos"], start=6):
+            for idx_col, v in enumerate([x for i, x in enumerate(info["insumos"]) if i != 5], start=6):
                 _set_safe(ws_t3.cell(row=fila, column=idx_col), round(float(v), 2))
             if info["has_proy"]:
                 _set_safe(ws_t3.cell(row=fila, column=17), round(float(info["proy"]), 2))

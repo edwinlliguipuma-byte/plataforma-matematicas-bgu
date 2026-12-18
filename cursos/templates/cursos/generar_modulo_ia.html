@@ -63,28 +63,11 @@
         <form method="POST" enctype="multipart/form-data" onsubmit="mostrarCargandoIA()" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
             {% csrf_token %}
 
-            <!-- SELECTOR PRINCIPAL: EIS vs EVALUACIÓN ONLINE -->
+            <!-- DESTINO FIJO: EVALUACIÓN ONLINE -->
+            <input type="hidden" name="destino_sabana" value="EVALUACION">
             <div class="bg-slate-950/90 border border-indigo-700/60 rounded-2xl p-4">
-                <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-400 mb-2">
-                    1. ¿A qué columna de tu Sábana y Excel (.xlsm) irá la calificación de este módulo? *
-                </label>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <label class="flex items-start gap-3 p-3.5 rounded-xl border border-indigo-600 bg-indigo-950/50 cursor-pointer hover:bg-indigo-900/40 transition">
-                        <input type="radio" name="destino_sabana" value="EVALUACION" checked class="mt-1 text-indigo-500">
-                        <div>
-                            <p class="font-extrabold text-sm text-white">📝 Evaluación Online (Matemática)</p>
-                            <p class="text-xs text-slate-300 mt-0.5">Se conecta automático al Aula Virtual y promedia directo en la columna <strong>Evaluación Online</strong> (Columna <strong>L</strong> del Excel).</p>
-                        </div>
-                    </label>
-
-                    <label class="flex items-start gap-3 p-3.5 rounded-xl border border-purple-600 bg-purple-950/40 cursor-pointer hover:bg-purple-900/30 transition">
-                        <input type="radio" name="destino_sabana" value="EIS" class="mt-1 text-purple-500">
-                        <div>
-                            <p class="font-extrabold text-sm text-white">🧬 Módulo EIS (1 vez por trimestre)</p>
-                            <p class="text-xs text-slate-300 mt-0.5">La nota del estudiante va <strong>directo y exclusivamente</strong> a la columna <strong>EIS</strong> de la Sábana (Columna <strong>K</strong> del Excel).</p>
-                        </div>
-                    </label>
-                </div>
+                <p class="font-extrabold text-sm text-white">📝 Destino: Evaluación Online (Matemática)</p>
+                <p class="text-xs text-slate-300 mt-0.5">Se conecta automático al Aula Virtual y promedia directo en la columna <strong>Evaluación Online</strong> (Columna <strong>K</strong> del Excel).</p>
             </div>
 
             <!-- ENLACE OPCIONAL DE GITHUB PAGES -->
@@ -314,7 +297,7 @@
                 <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div>
                         {% if m.es_eis %}
-                        <span class="px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-700 font-bold mr-1.5">🧬 EIS</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600 font-bold mr-1.5">Histórico</span>
                         {% else %}
                         <span class="px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-700 font-bold mr-1.5">📝 Eval. Online</span>
                         {% endif %}

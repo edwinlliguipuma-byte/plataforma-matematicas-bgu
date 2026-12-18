@@ -145,7 +145,7 @@ JAZZMIN_SETTINGS = {
                 "icon": "fas fa-chart-line",
             },
             {
-                "name": "✨ Crear Módulo IA (EIS)",
+                "name": "✨ Crear Módulo IA",
                 "url": "/docente/crear-modulo-ia/",
                 "icon": "fas fa-magic",
             },

@@ -327,10 +327,10 @@ document.addEventListener('DOMContentLoaded', function(){
                     </span>
                 </div>
                 <h1 class="text-2xl md:text-4xl font-black text-white mt-1.5 tracking-tight">📊 Panel Docente y Control Académico Integral</h1>
-                <p class="text-slate-300 text-sm md:text-base mt-1">Gestión centralizada de módulos con IA (EIS), cuadernos sellados, asistencia ponderada, pizarra, evaluaciones y esquelas.</p>
+                <p class="text-slate-300 text-sm md:text-base mt-1">Gestión centralizada de módulos con IA, cuadernos sellados, asistencia ponderada, pizarra, evaluaciones y esquelas.</p>
             </div>
             <div class="flex flex-wrap gap-2.5">
-                <a href="/docente/crear-modulo-ia/" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">✨ Crear Módulo IA (EIS)</a>
+                <a href="/docente/crear-modulo-ia/" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">✨ Crear Módulo IA</a>
                 <a href="/docente/asistencia-offline/" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📱 Tomar Asistencia</a>
                 <a href="/docente/sabana-asistencia/{% if curso_id_actual %}?curso={{ curso_id_actual }}{% endif %}" class="bg-teal-600 hover:bg-teal-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📋 Sábana Asistencia</a>
                 <a href="/docente/esquelas/" class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📨 Esquelas Padres</a>
@@ -351,7 +351,7 @@ document.addEventListener('DOMContentLoaded', function(){
             </div>
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
                 <div>
-                    <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Módulos Interactivos IA (EIS)</p>
+                    <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Módulos Interactivos IA</p>
                     <p class="text-3xl md:text-4xl font-black text-blue-400 mt-1">{{ total_modulos }}</p>
                 </div>
                 <span class="text-4xl bg-blue-950/70 p-3 rounded-xl">🤖</span>
@@ -390,7 +390,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
             <div class="flex flex-wrap gap-2.5 items-center">
                 <span class="text-xs font-bold text-amber-300 bg-amber-950/60 border border-amber-700/60 px-3 py-2 rounded-xl">
-                    ✏️ Clic en EIS o Evaluación Online para editar nota manual
+                    ✏️ Clic en Evaluación Online para editar nota manual
                 </span>
                 <a href="/admin/cursos/tarea/add/" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">+ Nueva Tarea / Cuaderno</a>
                 <button type="button" onclick="abrirModalXlsm()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-sm shadow transition cursor-pointer">
@@ -413,7 +413,6 @@ document.addEventListener('DOMContentLoaded', function(){
                         <th class="py-3.5 px-2 text-center">Talleres</th>
                         <th class="py-3.5 px-2 text-center text-cyan-300 leading-tight">Actuación<br>en Clase</th>
                         <th class="py-3.5 px-2 text-center text-amber-300 leading-tight">Lección /<br>Pizarra</th>
-                        <th class="py-3.5 px-2 text-center text-purple-300 leading-tight">EIS ✏️<br><span class="text-[10px] font-normal text-purple-400">(Editable)</span></th>
                         <th class="py-3.5 px-2 text-center text-indigo-300 leading-tight">Evaluación ✏️<br><span class="text-[10px] font-normal text-indigo-400">(Editable)</span></th>
                         <th class="py-3.5 px-3 text-center">Promedio</th>
                         <th class="py-3.5 px-3 text-right">Seguimiento</th>
@@ -423,7 +422,7 @@ document.addEventListener('DOMContentLoaded', function(){
                     {% for f in filas %}
                     {% ifchanged f.estudiante.curso.nombre %}
                     <tr class="fila-curso bg-indigo-950/90 border-y border-indigo-700/80">
-                        <td colspan="12" class="py-2.5 px-4 text-sm md:text-base font-extrabold uppercase tracking-wider text-indigo-200">
+                        <td colspan="11" class="py-2.5 px-4 text-sm md:text-base font-extrabold uppercase tracking-wider text-indigo-200">
                             📚 CURSO: {{ f.estudiante.curso.nombre }}
                         </td>
                     </tr>
@@ -442,21 +441,6 @@ document.addEventListener('DOMContentLoaded', function(){
                         <td class="py-3 px-2 text-center font-semibold">{{ f.talleres }}</td>
                         <td class="py-3 px-2 text-center font-bold text-cyan-200">{{ f.actuacion_clase }}</td>
                         <td class="py-3 px-2 text-center font-bold text-amber-200">{{ f.leccion_pizarra }}</td>
-                        <td class="py-3 px-2 text-center">
-                            <input
-                                type="number"
-                                step="0.01"
-                                min="0"
-                                max="10"
-                                value="{{ f.eis|stringformat:'g' }}"
-                                data-est-id="{{ f.estudiante.id }}"
-                                data-tipo="EIS"
-                                onchange="guardarNotaManualSabana(this)"
-                                onkeydown="if(event.key==='Enter'){this.blur();}"
-                                title="Calificación EIS (puedes escribir la nota de evaluación en hoja)"
-                                class="input-nota-sabana bg-purple-950/70 border border-purple-700/80 text-purple-100 focus:border-amber-400"
-                            >
-                        </td>
                         <td class="py-3 px-2 text-center">
                             <input
                                 type="number"
@@ -509,7 +493,7 @@ document.addEventListener('DOMContentLoaded', function(){
             </div>
 
             <p class="text-sm text-slate-300 mb-4 leading-relaxed">
-                Selecciona el archivo <strong>.xlsm</strong> de tu curso. El sistema escribirá <strong>únicamente los 7 insumos</strong> (columnas <strong>F</strong> a <strong>L</strong>: Materia, Deberes, Talleres, Act-Clase, Lecc-Pizarra, EIS y Evaluación Online) y te devolverá el mismo archivo con todas sus macros, logos y fórmulas intactos.
+                Selecciona el archivo <strong>.xlsm</strong> de tu curso. El sistema escribirá <strong>únicamente los 6 insumos</strong> (columnas <strong>F</strong> a <strong>K</strong>: Materia, Deberes, Talleres, Act-Clase, Lecc-Pizarra y Evaluación Online) y te devolverá el mismo archivo con todas sus macros, logos y fórmulas intactos.
             </p>
 
             <form action="{% url 'exportar_plantilla_xlsm' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
@@ -916,7 +900,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 document.addEventListener("DOMContentLoaded", function () {
   const OFFLINE_KEY = "sabana_t3_offline_queue_v1";
   const CACHE_VALS_KEY = "sabana_t3_cache_vals_v1";
-  const TIPOS_7 = ["MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL"];
+  const TIPOS_7 = ["MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EVAL"];
 
   let serverManualMap = {};
   try {
@@ -937,8 +921,8 @@ document.addEventListener("DOMContentLoaded", function () {
         <span class="font-extrabold text-cyan-300 uppercase tracking-wider">Periodo:</span>
         <select id="selector-trimestre-sabana" class="bg-slate-950 border border-slate-600 rounded-lg px-2.5 py-1.5 font-bold text-white">
           <option value="3" selected>3er Trimestre (Vista Compacta 70% / 15% / 15%)</option>
-          <option value="1">1er Trimestre (Solo 7 insumos)</option>
-          <option value="2">2do Trimestre (Solo 7 insumos)</option>
+          <option value="1">1er Trimestre (Solo 6 insumos)</option>
+          <option value="2">2do Trimestre (Solo 6 insumos)</option>
         </select>
         <span class="text-slate-400 hidden md:inline">| Todos los insumos son editables (funciona sin internet)</span>
       </div>
@@ -1054,7 +1038,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const inp = tr.querySelector(`input[data-tipo="${t}"]`);
       return inp ? parseNum(inp.value) : 0;
     });
-    let prom7 = Math.round((notas7.reduce((a, b) => a + b, 0) / 7) * 100) / 100;
+    let prom7 = Math.round((notas7.reduce((a, b) => a + b, 0) / 6) * 100) / 100;
     if (prom7 === 0 && srvFila["PROM_FORM"] !== undefined && srvFila["PROM_FORM"] !== null) {
       prom7 = Math.round(parseNum(srvFila["PROM_FORM"]) * 100) / 100;
     }
@@ -1063,7 +1047,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const proy = inpProy ? parseNum(inpProy.value) : 0;
     const exam = inpExam ? parseNum(inpExam.value) : 0;
 
-    // 70% de los primeros 7 insumos + 15% proyecto + 15% examen = 100%
+    // 70% de los 6 insumos + 15% proyecto + 15% examen = 100%
     const aporte70 = Math.round(prom7 * 0.70 * 100) / 100;
     const aporteProy = Math.round(proy * 0.15 * 100) / 100;
     const aporteExam = Math.round(exam * 0.15 * 100) / 100;
@@ -1096,7 +1080,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const tds = Array.from(tr.children);
     const inpExist = tr.querySelector("input[data-est-id]");
     const estId = tr.getAttribute("data-est-row") || (inpExist ? inpExist.getAttribute("data-est-id") : null);
-    if (!estId || tds.length < 11) return;
+    if (!estId || tds.length < 10) return;
 
     const srvEst = serverManualMap[String(estId)] || {};
 
@@ -1124,7 +1108,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
 
-    const tdProm = tds[10];
+    const tdProm = tds[9];
     tdProm.classList.add("celda-prom-form", "font-bold", "text-slate-200");
 
     if (!tr.querySelector(".celda-prom-trim-100")) {
@@ -1404,7 +1388,7 @@ document.addEventListener("DOMContentLoaded", function () {
   // 4. Candado de seguridad para evitar edicion accidental de notas
   let edicionManualActiva = false;
   const badgeCandado = Array.from(document.querySelectorAll("span, div, button, a")).find(
-    el => el.children.length === 0 && el.textContent && el.textContent.includes("Clic en EIS o Evaluaci")
+    el => el.children.length === 0 && el.textContent && el.textContent.includes("Clic en Evaluaci")
   );
 
   function aplicarEstadoCandado(activa) {

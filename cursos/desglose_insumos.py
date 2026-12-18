@@ -131,7 +131,6 @@ def _estudiantes_de_curso(modelos, curso_info):
 
 INSUMOS_CONFIG = [
     {"key": "EVALUACION", "label": "Evaluaciones Online / M&oacute;dulos IA", "plain": "Evaluaciones Online / Modulos IA"},
-    {"key": "EIS", "label": "EIS", "plain": "EIS"},
     {"key": "LECCION", "label": "Lecci&oacute;n / Pizarra", "plain": "Leccion / Pizarra"},
     {"key": "ACTUACION", "label": "Actuaci&oacute;n en Clase (Asistencia)", "plain": "Actuacion en Clase (Asistencia)"},
     {"key": "MATERIA", "label": "Materia / Cuaderno", "plain": "Materia / Cuaderno"},
@@ -168,8 +167,6 @@ def _coincide_tipo_tarea(tipo_raw, insumo_key):
         return "ACTUACION" in t or "PARTICIPACION" in t
     if insumo_key == "LECCION":
         return "LECCION" in t or "PIZARRA" in t or "PRUEBA" in t
-    if insumo_key == "EIS":
-        return _es_titulo_eis(t)
     return False
 
 
@@ -227,7 +224,6 @@ def _extraer_nota_manual_insumo(mapa_t3, eid, insumo_key):
         "ACTUACION": ("ACTUACION",),
         "LECCION": ("LECCION", "PIZARRA"),
         "EVALUACION": ("EVAL", "EVALUACION"),
-        "EIS": ("EIS",),
     }.get(insumo_key, (insumo_key,))
     for kc in key_candidates:
         if kc in row and row[kc] is not None and str(row[kc]).strip() != "":
@@ -280,7 +276,7 @@ def _construir_matriz_desglose(curso_id, insumo_key):
     notas_map = {}
     mapa_t3 = _obtener_notas_manuales_sabana(est_ids)
 
-    if insumo_key in ("EVALUACION", "EIS"):
+    if insumo_key == "EVALUACION":
         EvalModel = modelos.get("evaluacion")
         ResEvalModel = modelos.get("resultado_evaluacion")
         ModIntModel = modelos.get("modulo_interactivo")
@@ -330,8 +326,6 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                 if ev.pk in evals_exclusivas_nee or _es_exclusivo_cabrera_nee2_txt(tit):
                     continue
                 es_eis = (ev.pk in evals_eis_ids) or _es_titulo_eis(tit)
-                if insumo_key == "EIS" and not es_eis:
-                    continue
                 if insumo_key == "EVALUACION" and es_eis:
                     continue
                 tit_norm = " ".join(tit.upper().split())
@@ -550,7 +544,6 @@ def _sincronizar_promedio_sabana(est_pk, insumo_key, nuevo_prom, forzar=False):
             "ACTUACION": "ACTUACION",
             "LECCION": "LECCION",
             "EVALUACION": "EVAL",
-            "EIS": "EIS",
         }
         k_t3 = t3_key_map.get(insumo_key, insumo_key)
         mapa_t3 = _t3.obtener_notas_manuales_t3([est_pk]) if hasattr(_t3, "obtener_notas_manuales_t3") else {}
@@ -1103,11 +1096,11 @@ def _crear_nueva_columna_actividad(curso_id, insumo_key, titulo_nuevo):
 
     c_obj = curso_sel["obj"]
 
-    if insumo_key in ("EVALUACION", "EIS"):
+    if insumo_key == "EVALUACION":
         EvalModel = modelos.get("evaluacion")
         if EvalModel is None:
             return False, "Modelo Evaluacion no encontrado"
-        tit_final = titulo if (insumo_key != "EIS" or _es_titulo_eis(titulo)) else f"{titulo} (EIS)"
+        tit_final = titulo
         kwargs = {
             "titulo": tit_final,
             "curso": c_obj,
