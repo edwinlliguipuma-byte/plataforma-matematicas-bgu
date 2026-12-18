@@ -128,6 +128,7 @@
           <a href="{% url 'portal_estudiante' %}" class="btn-ghost">Cambiar c&eacute;dula</a>
         </div>
 
+        {% if 0 %}
         {% if promedio_matematica %}
         <div class="ptm-box">
           <div class="ptm-head">
@@ -181,6 +182,7 @@
             <span>Actualizado: {{ promedio_matematica.actualizado_en|date:"d/m/Y" }}</span>
           </div>
         </div>
+        {% endif %}
         {% endif %}
       {% endif %}
     </section>
