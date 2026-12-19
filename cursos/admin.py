@@ -767,6 +767,20 @@ try:
         list_display = ("orden_excel", "apellidos_nombres", "curso", "trimestre_1", "trimestre_2", "trimestre_3", "promedio_final", "observacion")
         list_filter = ("curso", "observacion")
         search_fields = ("apellidos_nombres",)
+
+        def changelist_view(self, request, extra_context=None):
+            if request.method == "GET" and not request.GET.get("nosync"):
+                try:
+                    from .models import CursoBGU
+                    from .promedios_trimestrales import _sincronizar_t3_desde_plataforma
+                    cid = request.GET.get("curso__id__exact")
+                    qs_c = CursoBGU.objects.filter(pk=cid) if (cid and str(cid).isdigit()) else CursoBGU.objects.all()
+                    for _c in qs_c:
+                        _sincronizar_t3_desde_plataforma(_c)
+                except Exception as _exc:
+                    from django.contrib import messages
+                    self.message_user(request, f"Aviso sync T3: {_exc}", level=messages.WARNING)
+            return super().changelist_view(request, extra_context=extra_context)
 except Exception:
     pass
 
