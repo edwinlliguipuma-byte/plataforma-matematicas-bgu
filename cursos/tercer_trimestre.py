@@ -114,6 +114,11 @@ def guardar_nota_manual_t3_desde_request(request):
             "nota_original": nota,
         },
     )
+    try:
+        from cursos.promedios_trimestrales import _sincronizar_t3_desde_plataforma
+        _sincronizar_t3_desde_plataforma(est.curso)
+    except Exception as _exc:
+        print(f"[SYNC T3 ERROR] {est.curso_id}: {_exc}")
     return {
         "est_id": est.id,
         "tipo": tipo,
