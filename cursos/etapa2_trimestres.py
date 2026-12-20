@@ -23,6 +23,17 @@ from .models import (
 )
 
 
+def _obtener_cfg_request(request):
+    cfg = getattr(request, "_cfg_academica_cache", None)
+    if cfg is None:
+        cfg = ConfiguracionAcademica.obtener()
+        try:
+            request._cfg_academica_cache = cfg
+        except Exception:
+            pass
+    return cfg
+
+
 def obtener_trimestre_vista(request, permitir_todos=False):
     raw = (request.GET.get("trimestre") or "").strip().upper()
     mapa = {
@@ -35,7 +46,7 @@ def obtener_trimestre_vista(request, permitir_todos=False):
     if raw in ("TODOS", "ALL", "ANUAL") and permitir_todos:
         return "TODOS"
     try:
-        cfg = ConfiguracionAcademica.obtener()
+        cfg = _obtener_cfg_request(request)
         if cfg and cfg.trimestre_activo in ("I", "II", "III"):
             return cfg.trimestre_activo
     except Exception:
@@ -71,7 +82,34 @@ def _buscar_o_crear_curso_destino(nombre_destino):
     return CursoBGU.objects.create(nombre=nombre_destino)
 
 
-def _calcular_promedio_anual_estudiante(est, prom_map):
+def _precargar_notas_anuales(estudiantes, prom_map):
+    sin_prom = []
+    for est in estudiantes:
+        ptm = prom_map.get(est.id)
+        if ptm:
+            if ptm.promedio_anual is not None or ptm.promedio_final is not None:
+                continue
+            if any(v is not None for v in (ptm.trimestre_1, ptm.trimestre_2, ptm.trimestre_3)):
+                continue
+        sin_prom.append(est.id)
+    cache = {}
+    if not sin_prom:
+        return cache
+    for eid in sin_prom:
+        cache[eid] = []
+    for eid, val in EntregaTarea.objects.filter(estudiante_id__in=sin_prom).values_list("estudiante_id", "nota_calculada"):
+        if val is not None:
+            cache[eid].append(float(val))
+    for eid, val in ResultadoEvaluacion.objects.filter(estudiante_id__in=sin_prom).exclude(evaluacion__titulo__startswith="[Nota Manual").values_list("estudiante_id", "nota_obtenida"):
+        if val is not None:
+            cache[eid].append(float(val))
+    for row in RegistroPizarra.objects.filter(estudiante_id__in=sin_prom).order_by().values("estudiante_id").annotate(p=Avg("nota_cuanti")):
+        if row["p"] is not None:
+            cache[row["estudiante_id"]].append(float(row["p"]))
+    return cache
+
+
+def _calcular_promedio_anual_estudiante(est, prom_map, notas_cache=None):
     ptm = prom_map.get(est.id)
     if ptm:
         if ptm.promedio_anual is not None:
@@ -82,16 +120,19 @@ def _calcular_promedio_anual_estudiante(est, prom_map):
         if vals:
             return round(sum(vals) / len(vals), 2), ""
 
-    notas = []
-    for r in EntregaTarea.objects.filter(estudiante=est).values_list("nota_calculada", flat=True):
-        if r is not None:
-            notas.append(float(r))
-    for r in ResultadoEvaluacion.objects.filter(estudiante=est).exclude(evaluacion__titulo__startswith="[Nota Manual").values_list("nota_obtenida", flat=True):
-        if r is not None:
-            notas.append(float(r))
-    p_piz = RegistroPizarra.objects.filter(estudiante=est).aggregate(p=Avg("nota_cuanti"))["p"]
-    if p_piz is not None:
-        notas.append(float(p_piz))
+    if notas_cache is not None:
+        notas = notas_cache.get(est.id) or []
+    else:
+        notas = []
+        for r in EntregaTarea.objects.filter(estudiante=est).values_list("nota_calculada", flat=True):
+            if r is not None:
+                notas.append(float(r))
+        for r in ResultadoEvaluacion.objects.filter(estudiante=est).exclude(evaluacion__titulo__startswith="[Nota Manual").values_list("nota_obtenida", flat=True):
+            if r is not None:
+                notas.append(float(r))
+        p_piz = RegistroPizarra.objects.filter(estudiante=est).aggregate(p=Avg("nota_cuanti"))["p"]
+        if p_piz is not None:
+            notas.append(float(p_piz))
     if notas:
         return round(sum(notas) / len(notas), 2), "Calculado de actividades"
     return 0.0, "Sin calificaciones"
@@ -139,10 +180,12 @@ def vista_promocion_cursos(request):
         estudiantes_qs = estudiantes_qs.filter(curso_id=int(curso_id))
 
     estudiantes = list(estudiantes_qs.order_by("curso__nombre", "apellidos_nombres"))
+    est_ids_prom = [e.id for e in estudiantes]
     prom_map = {
         p.estudiante_id: p
-        for p in PromedioTrimestralMatematica.objects.filter(estudiante__in=estudiantes)
+        for p in PromedioTrimestralMatematica.objects.filter(estudiante_id__in=est_ids_prom)
     }
+    notas_cache = _precargar_notas_anuales(estudiantes, prom_map)
 
     if request.method == "POST" and request.POST.get("accion") == "ejecutar_promocion":
         ids_promover = set(int(x) for x in request.POST.getlist("promover_ids") if x.isdigit())
@@ -161,7 +204,7 @@ def vista_promocion_cursos(request):
 
         with transaction.atomic():
             for est in estudiantes:
-                prom_val, obs_txt = _calcular_promedio_anual_estudiante(est, prom_map)
+                prom_val, obs_txt = _calcular_promedio_anual_estudiante(est, prom_map, notas_cache)
                 nivel_dest, nombre_dest = _parsear_curso_siguiente(est.curso.nombre)
                 seleccionado = est.id in ids_promover
 
@@ -215,7 +258,7 @@ def vista_promocion_cursos(request):
     tot_rep = 0
 
     for idx, est in enumerate(estudiantes, 1):
-        prom_val, obs_txt = _calcular_promedio_anual_estudiante(est, prom_map)
+        prom_val, obs_txt = _calcular_promedio_anual_estudiante(est, prom_map, notas_cache)
         nivel_dest, nombre_dest = _parsear_curso_siguiente(est.curso.nombre)
         aprobado = prom_val >= 7.0 and "REPROB" not in obs_txt.upper()
         if aprobado:
@@ -361,7 +404,7 @@ def _reemplazar_json_notas_manuales(html_str, json_nuevo):
 
 
 def inyectar_barra_trimestres_docente(html_str, request):
-    cfg = ConfiguracionAcademica.obtener()
+    cfg = _obtener_cfg_request(request)
     t_vista = obtener_trimestre_vista(request, permitir_todos=True)
     ruta_actual = escape(request.get_full_path())
 

@@ -1365,11 +1365,6 @@ def api_actualizar_nota_sabana(request):
 @_envolver_sanitizador_ia
 @staff_member_required
 def panel_docente_institucional(request):
-    try:
-        EstudiantePerfil.objects.filter(cedula='0912457215', retirado=False).delete()
-        EstudiantePerfil.objects.filter(apellidos_nombres__icontains='PRUEBA DOCENTE', retirado=False).delete()
-    except Exception:
-        pass
     cursos = list(CursoBGU.objects.all().order_by("nombre"))
     curso_id = request.GET.get("curso_id", "")
     exportar = request.GET.get("exportar", "")
@@ -1377,9 +1372,11 @@ def panel_docente_institucional(request):
     trimestre_sel = obtener_trimestre_vista(request, permitir_todos=True)
     usar_filtro_trim = trimestre_sel in ("I", "II", "III")
 
-    estudiantes_qs = EstudiantePerfil.objects.select_related("curso", "user").order_by(
-        "curso__nombre", "apellidos_nombres", "user__last_name"
-    )
+    estudiantes_qs = EstudiantePerfil.objects.select_related("curso", "user").exclude(
+        cedula='0912457215', retirado=False
+    ).exclude(
+        apellidos_nombres__icontains='PRUEBA DOCENTE', retirado=False
+    ).order_by("curso__nombre", "apellidos_nombres", "user__last_name")
     if curso_id:
         estudiantes_qs = estudiantes_qs.filter(curso_id=curso_id)
 
@@ -2639,6 +2636,15 @@ def centro_esquelas(request):
     ):
         resultados_map[(res.estudiante_id, res.evaluacion_id)] = res
 
+    fugas_por_est = defaultdict(list)
+    if est_ids:
+        for _fg_obj in (
+            RegistroAsistencia.objects.filter(estudiante_id__in=est_ids, estado="FG")
+            .only("estudiante_id", "fecha")
+            .order_by("fecha")
+        ):
+            fugas_por_est[_fg_obj.estudiante_id].append(_fg_obj)
+
     reporte = []
     for est in estudiantes:
         pendientes = []
@@ -2648,7 +2654,7 @@ def centro_esquelas(request):
                 estado_txt = f"Nota baja ({ent.nota_calculada}/10)" if ent else "Sin entregar"
                 pendientes.append(f"[{t.get_tipo_tarea_display()}] {t.titulo} ({estado_txt})")
 
-        fugas_est = RegistroAsistencia.objects.filter(estudiante=est, estado="FG").order_by("fecha")
+        fugas_est = fugas_por_est.get(est.id, ())
         for fg in fugas_est:
             pendientes.append(f"[Fuga de Clase] Registró fuga en hora clase el {fg.fecha.strftime('%d/%m/%Y')}")
 
