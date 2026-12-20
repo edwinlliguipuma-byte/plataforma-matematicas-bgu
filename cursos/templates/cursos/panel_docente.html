@@ -598,7 +598,7 @@ document.addEventListener('DOMContentLoaded', function(){
                         estudiante_id: estId,
                         tipo: tipo,
                         nota: val
-                    , trimestre: (new URLSearchParams(window.location.search).get("trimestre") || (document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]') ? document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]').value : ""))})
+                    , trimestre: (trimOverride || new URLSearchParams(window.location.search).get("trimestre") || (document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]') ? document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]').value : ""))})
                 });
                 const data = await resp.json();
                 if (data.ok) {
@@ -913,7 +913,13 @@ document.addEventListener("DOMContentLoaded", function () {
   try {
     const elJson = document.getElementById("notas-manuales-t3-data");
     if (elJson && elJson.textContent) {
-      serverManualMap = JSON.parse(elJson.textContent) || {};
+      let parsed = JSON.parse(elJson.textContent);
+      if (typeof parsed === "string" && parsed.trim().startsWith("{")) {
+        parsed = JSON.parse(parsed);
+      }
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        serverManualMap = parsed;
+      }
     }
   } catch (e) {}
 
@@ -1186,7 +1192,7 @@ document.addEventListener("DOMContentLoaded", function () {
     return inpCsrf ? inpCsrf.value : "";
   }
 
-  async function enviarNotaServidor(estId, tipo, nota, inputEl) {
+  async function enviarNotaServidor(estId, tipo, nota, inputEl, trimOverride) {
     const key = `${estId}_${tipo}`;
     try {
       cacheLocal[key] = nota;
@@ -1226,7 +1232,8 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     } catch (err) {
       const q = getQueue();
-      q[key] = { estudiante_id: estId, tipo: tipo, nota: nota };
+      const _trimErr = (trimOverride || new URLSearchParams(window.location.search).get("trimestre") || (document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]') ? document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]').value : ""));
+      q[key] = { estudiante_id: estId, tipo: tipo, nota: nota, trimestre: _trimErr };
       saveQueue(q);
       if (inputEl) inputEl.classList.add("pendiente-offline");
     }
@@ -1260,7 +1267,7 @@ document.addEventListener("DOMContentLoaded", function () {
         continue;
       }
       const inp = document.querySelector(`input[data-est-id="${item.estudiante_id}"][data-tipo="${item.tipo}"]`);
-      await enviarNotaServidor(item.estudiante_id, item.tipo, item.nota, inp);
+      await enviarNotaServidor(item.estudiante_id, item.tipo, item.nota, inp, item.trimestre || "");
       if (getQueue()[k]) fallidos += 1;
     }
     if (btnSync) {

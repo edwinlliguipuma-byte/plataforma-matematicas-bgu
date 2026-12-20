@@ -1562,6 +1562,21 @@ def panel_docente_institucional(request):
     except Exception:
         total_modulos = 0
 
+    notas_manuales_t3_json = {}
+    if trimestre_sel == "III" or not usar_filtro_trim:
+        try:
+            from .tercer_trimestre import obtener_notas_manuales_t3
+            notas_manuales_t3_json = obtener_notas_manuales_t3(est_ids) or {}
+            for _eid in est_ids:
+                _k_eid = str(int(_eid))
+                _d_man = notas_manuales_t3_json.get(_k_eid)
+                if isinstance(_d_man, dict) and "EVAL" in _d_man:
+                    _v_on = round(float(prom_evals_online_map.get(_eid, 0.0) or 0.0), 2)
+                    if _v_on > float(_d_man["EVAL"] or 0.0):
+                        _d_man["EVAL"] = _v_on
+        except Exception:
+            notas_manuales_t3_json = {}
+
     return render(
         request,
         "cursos/panel_docente.html",
@@ -1572,6 +1587,7 @@ def panel_docente_institucional(request):
             "total_estudiantes": total_activos,
             "total_modulos": total_modulos,
             "total_con_pendientes": total_con_pendientes,
+            "notas_manuales_t3_json": notas_manuales_t3_json,
         },
     )
 

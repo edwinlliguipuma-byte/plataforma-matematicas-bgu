@@ -376,6 +376,17 @@ def inyectar_barra_trimestres_docente(html_str, request):
             html_str = _reemplazar_json_notas_manuales(html_str, json_t12)
         except Exception:
             pass
+    elif t_vista in ("III", "TODOS") and 'id="notas-manuales-t3-data"' in html_str:
+        try:
+            _m_vacio = re.search(r'id="notas-manuales-t3-data"[^>]*>(.*?)</script>', html_str, re.S)
+            if _m_vacio and _m_vacio.group(1).strip() in ("", '""', "null"):
+                from .tercer_trimestre import obtener_notas_manuales_t3
+                _est_ids_t3 = [int(x) for x in set(re.findall(r'data-est-id="(\d+)"', html_str))]
+                if not _est_ids_t3:
+                    _est_ids_t3 = list(EstudiantePerfil.objects.values_list("id", flat=True))
+                html_str = _reemplazar_json_notas_manuales(html_str, json.dumps(obtener_notas_manuales_t3(_est_ids_t3) or {}))
+        except Exception:
+            pass
 
     def _pill(cod, label):
         activo_vista = (t_vista == cod)
