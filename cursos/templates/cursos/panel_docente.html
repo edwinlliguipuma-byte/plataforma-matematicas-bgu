@@ -1084,10 +1084,38 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
+  // OFFLINE_PATCH_V2_OK
+  function getTrimestreActual() {
+    const p = new URLSearchParams(window.location.search).get("trimestre");
+    if (p && String(p).trim() !== "") return String(p).trim();
+    const sel = document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]');
+    return (sel && String(sel.value || "").trim() !== "") ? String(sel.value).trim() : "";
+  }
+  function getQueueKey(estId, tipo, trimVal) {
+    const t = String(trimVal || "").trim();
+    return t ? `${estId}_${tipo}__${t}` : `${estId}_${tipo}`;
+  }
   let cacheLocal = {};
   let pendingQueue = {};
   try { cacheLocal = JSON.parse(localStorage.getItem(CACHE_VALS_KEY) || "{}"); } catch (e) {}
   try { pendingQueue = JSON.parse(localStorage.getItem(OFFLINE_KEY) || "{}"); } catch (e) {}
+  function leerPendienteLocal(estId, tipo, fallback, trEl) {
+    const trimAct = getTrimestreActual();
+    const kTrim = getQueueKey(estId, tipo, trimAct);
+    const kLegacy = `${estId}_${tipo}`;
+    let qItem = pendingQueue[kTrim];
+    let cKey = kTrim;
+    if (qItem === undefined && kLegacy !== kTrim && pendingQueue[kLegacy] !== undefined) {
+      const legTrim = String((pendingQueue[kLegacy] && pendingQueue[kLegacy].trimestre) || "").trim();
+      if (!legTrim || !trimAct || legTrim === trimAct) { qItem = pendingQueue[kLegacy]; cKey = kLegacy; }
+    }
+    if (qItem !== undefined) {
+      if (trEl) trEl.dataset.editadoManual = "1";
+      if (cacheLocal[cKey] !== undefined) return parseNum(cacheLocal[cKey]);
+      if (qItem && qItem.nota !== undefined) return parseNum(qItem.nota);
+    }
+    return fallback;
+  }
 
   tbodyRows.forEach(tr => {
     const tds = Array.from(tr.children);
@@ -1105,10 +1133,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (srvEst[tipo] !== undefined) {
         valInicial = parseNum(srvEst[tipo]);
       }
-      const cacheKey = `${estId}_${tipo}`;
-      if (pendingQueue[cacheKey] !== undefined && cacheLocal[cacheKey] !== undefined) {
-        valInicial = parseNum(cacheLocal[cacheKey]);
-      }
+      valInicial = leerPendienteLocal(estId, tipo, valInicial, tr);
       if (!inp) {
         td.innerHTML = `<input type="text" inputmode="decimal" class="inp-t3-celda" data-est-id="${estId}" data-tipo="${tipo}" value="${valInicial}">`;
         inp = td.querySelector("input");
@@ -1125,14 +1150,8 @@ document.addEventListener("DOMContentLoaded", function () {
     tdProm.classList.add("celda-prom-form", "font-bold", "text-slate-200");
 
     if (!tr.querySelector(".celda-prom-trim-100")) {
-      let proyInit = srvEst["PROYECTO"] !== undefined ? parseNum(srvEst["PROYECTO"]) : 0;
-      if (pendingQueue[`${estId}_PROYECTO`] !== undefined && cacheLocal[`${estId}_PROYECTO`] !== undefined) {
-        proyInit = parseNum(cacheLocal[`${estId}_PROYECTO`]);
-      }
-      let examInit = srvEst["EXAMEN"] !== undefined ? parseNum(srvEst["EXAMEN"]) : 0;
-      if (pendingQueue[`${estId}_EXAMEN`] !== undefined && cacheLocal[`${estId}_EXAMEN`] !== undefined) {
-        examInit = parseNum(cacheLocal[`${estId}_EXAMEN`]);
-      }
+      let proyInit = leerPendienteLocal(estId, "PROYECTO", srvEst["PROYECTO"] !== undefined ? parseNum(srvEst["PROYECTO"]) : 0, tr);
+      let examInit = leerPendienteLocal(estId, "EXAMEN", srvEst["EXAMEN"] !== undefined ? parseNum(srvEst["EXAMEN"]) : 0, tr);
 
       const tdProy = document.createElement("td");
       tdProy.className = "py-2 px-2 text-center col-t3-compacta";
@@ -1165,20 +1184,30 @@ document.addEventListener("DOMContentLoaded", function () {
     try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(q)); } catch (e) {}
     actualizarBadgeRed();
   }
+  let sincronizandoAhora = false;
+  let sesionExpiradaOffline = false;
+  function getCacheLocal() { try { return JSON.parse(localStorage.getItem(CACHE_VALS_KEY) || "{}"); } catch (e) { return {}; } }
   function actualizarBadgeRed() {
     const badge = document.getElementById("estado-red-sabana");
     const btnSync = document.getElementById("btn-sincronizar-offline");
+    const btnExp = document.getElementById("btn-exportar-offline");
     if (!badge) return;
     const pendientes = Object.keys(getQueue()).length;
+    if (btnExp) btnExp.style.display = pendientes > 0 ? "inline-block" : "none";
     if (!navigator.onLine) {
       badge.className = "px-3 py-1 rounded-full font-bold bg-amber-950 text-amber-300 border border-amber-600";
       badge.innerHTML = `&#128992; Sin internet (${pendientes} notas guardadas localmente)`;
       if (btnSync) btnSync.style.display = "none";
+    } else if (sesionExpiradaOffline && pendientes > 0) {
+      badge.className = "px-3 py-1 rounded-full font-bold bg-rose-950 text-rose-200 border border-rose-500";
+      badge.innerHTML = `&#128274; Sesi&oacute;n vencida (${pendientes} notas seguras; inicia sesi&oacute;n y sincroniza)`;
+      if (btnSync) btnSync.style.display = "inline-block";
     } else if (pendientes > 0) {
       badge.className = "px-3 py-1 rounded-full font-bold bg-amber-950 text-amber-300 border border-amber-600";
       badge.innerHTML = `&#128993; ${pendientes} notas pendientes de subir`;
       if (btnSync) btnSync.style.display = "inline-block";
     } else {
+      sesionExpiradaOffline = false;
       badge.className = "px-3 py-1 rounded-full font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60";
       badge.innerHTML = "&#128994; Conectado y sincronizado";
       if (btnSync) btnSync.style.display = "none";
@@ -1192,93 +1221,102 @@ document.addEventListener("DOMContentLoaded", function () {
     return inpCsrf ? inpCsrf.value : "";
   }
 
-  async function enviarNotaServidor(estId, tipo, nota, inputEl, trimOverride) {
-    const key = `${estId}_${tipo}`;
+  async function enviarNotaServidor(estId, tipo, nota, inputEl, trimOverride, opts) {
+    const tieneOverride = trimOverride !== undefined && trimOverride !== null && String(trimOverride).trim() !== "";
+    const trimFinal = tieneOverride ? String(trimOverride).trim() : getTrimestreActual();
+    const key = (opts && opts.queueKey) ? opts.queueKey : getQueueKey(estId, tipo, trimFinal);
     try {
-      cacheLocal[key] = nota;
-      localStorage.setItem(CACHE_VALS_KEY, JSON.stringify(cacheLocal));
+      const c = getCacheLocal(); c[key] = nota; cacheLocal = c;
+      localStorage.setItem(CACHE_VALS_KEY, JSON.stringify(c));
     } catch (e) {}
-
     if (!navigator.onLine) {
       const q = getQueue();
-      const _trimQ = (new URLSearchParams(window.location.search).get("trimestre") || (document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]') ? document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]').value : ""));
-      q[key] = { estudiante_id: estId, tipo: tipo, nota: nota, trimestre: _trimQ };
+      q[key] = { estudiante_id: estId, tipo: tipo, nota: nota, trimestre: trimFinal };
       saveQueue(q);
       if (inputEl) inputEl.classList.add("pendiente-offline");
-      return;
+      return { ok: false, reason: "offline" };
     }
-
     try {
       const resp = await fetch("/docente/actualizar-nota-sabana/", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRFToken": getCsrf(),
-        },
-        body: JSON.stringify({ estudiante_id: estId, tipo: tipo, nota: nota , trimestre: (new URLSearchParams(window.location.search).get("trimestre") || (document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]') ? document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]').value : ""))}),
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrf() },
+        body: JSON.stringify({ estudiante_id: estId, tipo: tipo, nota: nota, trimestre: trimFinal }),
       });
+      const ctype = String(resp.headers.get("Content-Type") || "").toLowerCase();
+      if (resp.status === 401 || resp.status === 403 || (resp.redirected && /login|acceso|ingres/i.test(resp.url || "")) || (resp.ok && !ctype.includes("application/json"))) {
+        const qAuth = getQueue();
+        qAuth[key] = { estudiante_id: estId, tipo: tipo, nota: nota, trimestre: trimFinal };
+        sesionExpiradaOffline = true;
+        saveQueue(qAuth);
+        if (inputEl) inputEl.classList.add("pendiente-offline");
+        return { ok: false, reason: "auth" };
+      }
       if (!resp.ok) throw new Error("HTTP " + resp.status);
       const data = await resp.json();
       if (data && (data.ok || data.status === "ok" || data.success || data.nota !== undefined)) {
-        const q2 = getQueue();
-        delete q2[key];
-        saveQueue(q2);
-        if (inputEl) {
-          inputEl.classList.remove("pendiente-offline");
-          inputEl.classList.add("guardado-ok");
-        }
-      } else {
-        throw new Error("Respuesta no confirmada");
+        const q2 = getQueue(); delete q2[key];
+        const altKey = getQueueKey(estId, tipo, trimFinal);
+        if (altKey !== key) delete q2[altKey];
+        sesionExpiradaOffline = false; saveQueue(q2);
+        if (inputEl) { inputEl.classList.remove("pendiente-offline"); inputEl.classList.add("guardado-ok"); }
+        return { ok: true };
       }
+      throw new Error("Respuesta no confirmada");
     } catch (err) {
       const q = getQueue();
-      const _trimErr = (trimOverride || new URLSearchParams(window.location.search).get("trimestre") || (document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]') ? document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]').value : ""));
-      q[key] = { estudiante_id: estId, tipo: tipo, nota: nota, trimestre: _trimErr };
+      q[key] = { estudiante_id: estId, tipo: tipo, nota: nota, trimestre: trimFinal };
       saveQueue(q);
       if (inputEl) inputEl.classList.add("pendiente-offline");
+      return { ok: false, reason: "network" };
     }
   }
 
   async function sincronizarColaOffline(esManual) {
     const esClicManual = esManual === true;
     const btnSync = document.getElementById("btn-sincronizar-offline");
+    if (sincronizandoAhora) return;
     if (!navigator.onLine) {
       if (esClicManual) alert("No hay conexion a internet. Las notas siguen seguras en este navegador.");
       return;
     }
-    const q = getQueue();
-    const keys = Object.keys(q);
+    const keys = Object.keys(getQueue());
     if (keys.length === 0) {
       document.querySelectorAll(".inp-t3-celda.pendiente-offline").forEach(el => el.classList.remove("pendiente-offline"));
-      actualizarBadgeRed();
-      return;
+      actualizarBadgeRed(); return;
     }
-    if (btnSync) {
-      btnSync.disabled = true;
-      btnSync.textContent = "Sincronizando...";
-    }
-    let fallidos = 0;
-    for (const k of keys) {
-      const item = q[k];
-      if (!item || !item.estudiante_id || !item.tipo) {
-        const qClean = getQueue();
-        delete qClean[k];
-        saveQueue(qClean);
-        continue;
+    sincronizandoAhora = true;
+    let fallidos = 0, authFail = false;
+    const trimVista = getTrimestreActual();
+    try {
+      if (btnSync) { btnSync.disabled = true; btnSync.textContent = `Sincronizando 0/${keys.length}...`; }
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const item = getQueue()[k];
+        if (!item) continue;
+        if (!item.estudiante_id || !item.tipo) {
+          const qClean = getQueue(); delete qClean[k]; saveQueue(qClean); continue;
+        }
+        if (btnSync) btnSync.textContent = `Sincronizando ${i + 1}/${keys.length}...`;
+        const itemTrim = String(item.trimestre || "").trim();
+        const okTrim = !itemTrim || !trimVista || itemTrim === trimVista;
+        const inp = okTrim ? document.querySelector(`input[data-est-id="${item.estudiante_id}"][data-tipo="${item.tipo}"]`) : null;
+        const res = await enviarNotaServidor(item.estudiante_id, item.tipo, item.nota, inp, itemTrim, { queueKey: k });
+        if (res && res.reason === "auth") { authFail = true; fallidos += 1; break; }
+        if (res && !res.ok) fallidos += 1;
       }
-      const inp = document.querySelector(`input[data-est-id="${item.estudiante_id}"][data-tipo="${item.tipo}"]`);
-      await enviarNotaServidor(item.estudiante_id, item.tipo, item.nota, inp, item.trimestre || "");
-      if (getQueue()[k]) fallidos += 1;
+    } finally {
+      sincronizandoAhora = false;
+      if (btnSync) { btnSync.disabled = false; btnSync.textContent = "Sincronizar ahora"; }
     }
-    if (btnSync) {
-      btnSync.disabled = false;
-      btnSync.textContent = "Sincronizar ahora";
-    }
-    if (fallidos === 0) {
+    const restantes = Object.keys(getQueue()).length;
+    if (restantes === 0) {
       try { localStorage.removeItem(CACHE_VALS_KEY); } catch (e) {}
+      cacheLocal = {};
       document.querySelectorAll(".inp-t3-celda.pendiente-offline").forEach(el => el.classList.remove("pendiente-offline"));
-    } else if (esClicManual) {
-      alert("No se pudo confirmar la subida. Recarga la pagina con Ctrl+F5 e intenta de nuevo.");
+    } else if (authFail && esClicManual) {
+      alert(`Tu sesion vencio. Tus ${restantes} notas siguen seguras en este navegador. Abre otra pestana para iniciar sesion y vuelve a pulsar Sincronizar ahora.`);
+    } else if (fallidos > 0 && esClicManual) {
+      alert(`Quedaron ${restantes} notas pendientes (el servidor puede estar despertando o sin senal). Espera unos segundos y reintenta, o descarga un Respaldo (.json).`);
     }
     actualizarBadgeRed();
   }
@@ -1398,6 +1436,79 @@ document.addEventListener("DOMContentLoaded", function () {
   window.addEventListener("offline", actualizarBadgeRed);
   const btnSync = document.getElementById("btn-sincronizar-offline");
   if (btnSync) btnSync.addEventListener("click", function () { sincronizarColaOffline(true); });
+  function exportarRespaldoOffline() {
+    const q = getQueue();
+    if (Object.keys(q).length === 0) { alert("No hay notas pendientes de respaldar."); return; }
+    const payload = { version: 1, exported_at: new Date().toISOString(), queue: q, cache: getCacheLocal() };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const d = new Date(); const p = n => String(n).padStart(2, "0");
+    const a = document.createElement("a"); a.href = url;
+    a.download = `respaldo_notas_offline_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+  function importarRespaldoOffline(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      try {
+        const parsed = JSON.parse(String(reader.result || "{}"));
+        const qImp = (parsed && parsed.queue && typeof parsed.queue === "object") ? parsed.queue : parsed;
+        const cImp = (parsed && parsed.cache && typeof parsed.cache === "object") ? parsed.cache : {};
+        if (!qImp || typeof qImp !== "object") throw new Error("Formato invalido");
+        const qAct = getQueue(); const cAct = getCacheLocal(); const trimVista = getTrimestreActual();
+        let agregadas = 0;
+        Object.keys(qImp).forEach(k => {
+          const it = qImp[k];
+          if (!it || !it.estudiante_id || !it.tipo || it.nota === undefined) return;
+          qAct[k] = { estudiante_id: it.estudiante_id, tipo: it.tipo, nota: it.nota, trimestre: String(it.trimestre || "").trim() };
+          cAct[k] = cImp[k] !== undefined ? cImp[k] : it.nota;
+          agregadas += 1;
+          const itTrim = qAct[k].trimestre;
+          if (!itTrim || !trimVista || itTrim === trimVista) {
+            const inp = document.querySelector(`input[data-est-id="${it.estudiante_id}"][data-tipo="${it.tipo}"]`);
+            if (inp) {
+              inp.value = parseNum(it.nota); inp.dataset.valInicialFocus = String(parseNum(it.nota));
+              inp.classList.add("pendiente-offline");
+              const tr = inp.closest("tr"); if (tr) { tr.dataset.editadoManual = "1"; recalcularFilaT3(tr); }
+            }
+          }
+        });
+        cacheLocal = cAct;
+        try { localStorage.setItem(CACHE_VALS_KEY, JSON.stringify(cAct)); } catch (e) {}
+        saveQueue(qAct);
+        alert(`Se cargaron ${agregadas} notas pendientes desde el respaldo.`);
+      } catch (e) { alert("No se pudo leer el archivo JSON de respaldo."); }
+    };
+    reader.readAsText(file);
+  }
+  if (btnSync && !document.getElementById("btn-exportar-offline")) {
+    const btnExp = document.createElement("button");
+    btnExp.type = "button"; btnExp.id = "btn-exportar-offline"; btnExp.style.display = "none";
+    btnExp.className = "px-3 py-1 rounded-lg font-bold bg-sky-600 text-white hover:bg-sky-500 text-xs";
+    btnExp.textContent = "Respaldo (.json)";
+    btnExp.addEventListener("click", exportarRespaldoOffline);
+    const inpImp = document.createElement("input");
+    inpImp.type = "file"; inpImp.accept = ".json,application/json"; inpImp.style.display = "none";
+    inpImp.addEventListener("change", function () { if (inpImp.files && inpImp.files[0]) { importarRespaldoOffline(inpImp.files[0]); inpImp.value = ""; } });
+    const btnImp = document.createElement("button");
+    btnImp.type = "button"; btnImp.id = "btn-importar-offline";
+    btnImp.className = "px-3 py-1 rounded-lg font-bold bg-slate-700 text-slate-100 hover:bg-slate-600 text-xs";
+    btnImp.textContent = "Importar (.json)";
+    btnImp.addEventListener("click", function () { inpImp.click(); });
+    btnSync.insertAdjacentElement("afterend", inpImp);
+    btnSync.insertAdjacentElement("afterend", btnImp);
+    btnSync.insertAdjacentElement("afterend", btnExp);
+  }
+  window.addEventListener("pagehide", function () {
+    const ae = document.activeElement;
+    if (ae && ae.classList && ae.classList.contains("inp-t3-celda") && !ae.readOnly && String(ae.value).trim() !== "") {
+      const vAct = parseNum(ae.value), vPre = parseNum(ae.dataset.valInicialFocus ?? vAct);
+      if (vAct !== vPre) ae.dispatchEvent(new Event("change"));
+    }
+  });
+  actualizarBadgeRed();
 
 
   // 4. Candado de seguridad para evitar edicion accidental de notas
