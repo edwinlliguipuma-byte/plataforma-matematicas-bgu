@@ -429,3 +429,15 @@ def _registrar_rutas_etapa2():
             urlpatterns[idx].callback = _envolver_barra_e2(cb)
 
 _registrar_rutas_etapa2()
+
+
+# === NIVELACION FINAL 3RO BGU (PROMEDIO >= 7.00) ===
+def _registrar_rutas_nivelacion_3ero():
+    from django.urls import path as _p_n3
+    from cursos.nivelacion_3ero import vista_nivelacion_3ero, vista_nivelacion_3ero_csv
+    rutas_ex = {str(getattr(getattr(p, "pattern", None), "_route", "")) for p in urlpatterns}
+    if "docente/nivelacion-3ero/" not in rutas_ex:
+        urlpatterns.insert(0, _p_n3("docente/nivelacion-3ero/csv/", vista_nivelacion_3ero_csv, name="vista_nivelacion_3ero_csv"))
+        urlpatterns.insert(0, _p_n3("docente/nivelacion-3ero/", vista_nivelacion_3ero, name="vista_nivelacion_3ero"))
+
+_registrar_rutas_nivelacion_3ero()

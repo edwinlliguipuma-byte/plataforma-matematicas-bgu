@@ -468,6 +468,7 @@ def inyectar_barra_trimestres_docente(html_str, request):
     </form>
     <a href="/docente/importar-excel-trimestres/" style="padding:6px 12px;border-radius:8px;background:#d97706;color:#fff;text-decoration:none;font-weight:800;font-size:12px;">&#128229; Importar Excel (I y II Trim.)</a>
     <a href="/docente/promocion-cursos/" style="padding:6px 12px;border-radius:8px;background:#059669;color:#fff;text-decoration:none;font-weight:800;font-size:12px;">&#127891; Promoci&oacute;n de A&ntilde;o</a>
+    <a href="/docente/nivelacion-3ero/" style="padding:6px 12px;border-radius:8px;background:#7c3aed;color:#fff;text-decoration:none;font-weight:800;font-size:12px;">&#127919; Nivelaci&oacute;n 3.&ordm;</a>
   </div>
 </div>
 <div id="barra-etapa2-spacer" style="height:54px;"></div>
