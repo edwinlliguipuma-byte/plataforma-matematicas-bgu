@@ -397,6 +397,9 @@ def _obtener_partes_muestra_materia(tarea):
 
 
 def reevaluar_entrega_individual_ia(entrega):
+    import os as _os_sw
+    if _os_sw.environ.get('IA_HABILITADA', '0').strip().lower() not in ('1', 'true', 'si', 'yes', 'on'):
+        return False
     archivos_ent = _leer_archivos_entrega(entrega)
     if not archivos_ent:
         return False
@@ -418,6 +421,9 @@ def reevaluar_entrega_individual_ia(entrega):
 
 
 def reevaluar_entregas_tarea_ia(tarea, excluir_estudiante_id=None):
+    import os as _os_sw
+    if _os_sw.environ.get('IA_HABILITADA', '0').strip().lower() not in ('1', 'true', 'si', 'yes', 'on'):
+        return 0
     qs = EntregaTarea.objects.select_related('tarea', 'estudiante').filter(tarea=tarea)
     if excluir_estudiante_id:
         qs = qs.exclude(estudiante_id=excluir_estudiante_id)
@@ -431,6 +437,16 @@ def reevaluar_entregas_tarea_ia(tarea, excluir_estudiante_id=None):
 def calificar_cuaderno_con_gemini(tarea, archivos, estudiante=None):
     api_key = os.environ.get('GEMINI_API_KEY', '').strip()
     tipo = (tarea.tipo_tarea or '').lower().strip()
+
+    import os as _os_sw
+    if _os_sw.environ.get('IA_HABILITADA', '0').strip().lower() not in ('1', 'true', 'si', 'yes', 'on'):
+        return {
+            'nota': 0.0,
+            'estado_materia': None,
+            'sellos_completos': 0,
+            'sellos_atrasados': 0,
+            'observacion': 'Archivo recibido y pendiente de revisi\u00f3n manual (IA desactivada para mantener costo $0.00).'
+        }
 
     if not api_key:
         return {

@@ -102,6 +102,9 @@ def _extraer_prompt_y_sistema(args, kwargs):
 
 
 def _post_json_http(url, headers, payload, timeout=90):
+    import os as _os_sw
+    if _os_sw.environ.get('IA_HABILITADA', '0').strip().lower() not in ('1', 'true', 'si', 'yes', 'on'):
+        raise RuntimeError('Llamada HTTP IA desactivada (IA_HABILITADA=0) para mantener costo $0.00.')
     data = _json_fb.dumps(payload).encode("utf-8")
     req = _urlreq_fb.Request(url, data=data, headers=headers, method="POST")
     with _urlreq_fb.urlopen(req, timeout=timeout) as resp:
@@ -206,6 +209,9 @@ def _llamar_openrouter(prompt_text, sys_text):
 
 
 def _llamar_gemini_con_reintentos(fn_llamada, *args, **kwargs):
+    import os as _os_sw
+    if _os_sw.environ.get('IA_HABILITADA', '0').strip().lower() not in ('1', 'true', 'si', 'yes', 'on'):
+        raise RuntimeError('Generaci\u00f3n con IA desactivada temporalmente (IA_HABILITADA=0) para mantener costo $0.00.')
     args, kwargs = _aplicar_instruccion_nee_a_llamada(args, kwargs)
     esperas = [3, 6]
     ultimo_error = None
@@ -227,6 +233,9 @@ def _llamar_gemini_con_reintentos(fn_llamada, *args, **kwargs):
                     kwargs["model"] = "gemini-2.5-flash"
                 _time_fb.sleep(esperas[intento])
 
+    import os as _os_sw
+    if _os_sw.environ.get('IA_HABILITADA', '0').strip().lower() not in ('1', 'true', 'si', 'yes', 'on'):
+        raise ultimo_error
     prompt_text, sys_text = _extraer_prompt_y_sistema(args, kwargs)
     for proveedor in (_llamar_groq_qwen_llama, _llamar_claude_directo, _llamar_openrouter):
         try:
@@ -1076,7 +1085,7 @@ def _gemini_url(k):
     ]
     try:
         u = f"https://generativelanguage.googleapis.com/v1beta/models?key={k}"
-        d = _json_loads_sanitizado_ia(urllib.request.urlopen(u, timeout=15).read().decode("utf-8"))
+        d = ({} if __import__('os').environ.get('IA_HABILITADA', '0').strip().lower() not in ('1', 'true', 'si', 'yes', 'on') else _json_loads_sanitizado_ia(urllib.request.urlopen(u, timeout=15).read().decode("utf-8")))
         ms = [
             m["name"] for m in d.get("models", [])
             if "generateContent" in m.get("supportedGenerationMethods", [])
@@ -1110,6 +1119,9 @@ def _extraer_json_de_texto_ia(raw_text):
 
 
 def _llamar_gemini_json(api_key, base_url, parts):
+    import os as _os_sw
+    if _os_sw.environ.get('IA_HABILITADA', '0').strip().lower() not in ('1', 'true', 'si', 'yes', 'on'):
+        raise RuntimeError('Generaci\u00f3n con IA desactivada temporalmente (IA_HABILITADA=0) para mantener costo $0.00.')
     base_part, q_part = base_url.split("?", 1) if "?" in base_url else (base_url, "")
     k = ""
     for seg in q_part.split("&"):
