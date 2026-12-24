@@ -15,7 +15,7 @@
 </style>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sábana III Trimestre — Asistencia y Promedio de Pizarra</title>
+    <title>Sábana {{ trimestre_label }} — Control Trimestral</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -24,7 +24,6 @@
             color: #0f172a;
             margin: 0;
         }
-
         .topbar {
             background: #ffffff;
             border-bottom: 1px solid #e2e8f0;
@@ -43,11 +42,7 @@
             align-items: center;
             gap: 8px;
         }
-        .nav-links {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
+        .nav-links { display: flex; flex-wrap: wrap; gap: 10px; }
         .nav-links a {
             text-decoration: none;
             color: #334155;
@@ -58,17 +53,8 @@
             background: #f8fafc;
             border: 1px solid #e2e8f0;
         }
-        .nav-links a:hover {
-            background: #e2e8f0;
-            color: #0f172a;
-        }
-
-        .main {
-            max-width: 1450px;
-            margin: 20px auto;
-            padding: 0 18px 30px;
-        }
-
+        .nav-links a:hover { background: #e2e8f0; color: #0f172a; }
+        .main { max-width: 1450px; margin: 20px auto; padding: 0 18px 30px; }
         .header {
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
             color: #fff;
@@ -84,24 +70,19 @@
         }
         .header h1 { margin: 0; font-size: 1.38rem; font-weight: 800; }
         .header p { margin: 5px 0 0; color: #94a3b8; font-size: 0.9rem; }
-
-        .controles {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            align-items: center;
-        }
+        .controles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
         select {
             padding: 10px 14px;
             border-radius: 10px;
             border: 2px solid #38bdf8;
-            font-size: 0.98rem;
+            font-size: 0.95rem;
             font-weight: 700;
             background: #0f172a;
             color: #fff;
             cursor: pointer;
-            min-width: 260px;
+            min-width: 220px;
         }
+        select.select-parcial { min-width: 165px; border-color: #818cf8; }
         .btn {
             padding: 10px 16px;
             border-radius: 10px;
@@ -113,17 +94,17 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            transition: filter 0.15s ease;
         }
         .btn:hover { filter: brightness(1.06); }
         .btn-green { background: #10b981; color: #fff; }
         .btn-indigo { background: #4f46e5; color: #fff; }
+        .btn-teal { background: #0d9488; color: #fff; }
+        .btn-pink { background: #db2777; color: #fff; }
         .btn-blue { background: #2563eb; color: #fff; }
         .btn-dark { background: #334155; color: #fff; }
-
         .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
             gap: 14px;
             margin-bottom: 20px;
         }
@@ -138,22 +119,13 @@
             display: block;
             color: #64748b;
             font-weight: 700;
-            font-size: 0.78rem;
+            font-size: 0.75rem;
             text-transform: uppercase;
             letter-spacing: 0.4px;
             margin-bottom: 4px;
         }
-        .kpi-card .valor {
-            font-size: 1.55rem;
-            font-weight: 800;
-            color: #0f172a;
-        }
-        .kpi-card .detalle {
-            font-size: 0.82rem;
-            color: #475569;
-            margin-top: 2px;
-        }
-
+        .kpi-card .valor { font-size: 1.5rem; font-weight: 800; color: #0f172a; }
+        .kpi-card .detalle { font-size: 0.8rem; color: #475569; margin-top: 2px; }
         .card {
             background: #fff;
             border-radius: 16px;
@@ -179,31 +151,20 @@
             font-weight: 700;
             margin-top: 6px;
         }
-        .leyenda span {
-            padding: 3px 9px;
-            border-radius: 6px;
-        }
-
-        .table-wrap {
-            overflow-x: auto;
-            border: 1px solid #cbd5e1;
-            border-radius: 12px;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.88rem;
-            white-space: nowrap;
-        }
-        th, td {
-            border: 1px solid #e2e8f0;
-            padding: 8px 10px;
-            text-align: center;
-        }
-        th {
-            background: #1e293b;
-            color: #fff;
-            font-weight: 700;
+        .leyenda span { padding: 3px 9px; border-radius: 6px; }
+        .table-wrap { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.88rem; white-space: nowrap; }
+        th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: center; }
+        th { background: #1e293b; color: #fff; font-weight: 700; }
+        th small.col-sub {
+            display: block;
+            font-size: 0.68rem;
+            font-weight: 600;
+            color: #94a3b8;
+            margin-top: 2px;
+            max-width: 110px;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         td.nombre {
             text-align: left;
@@ -213,15 +174,9 @@
             background: #fff;
             z-index: 1;
         }
-        th.nombre {
-            text-align: left;
-            position: sticky;
-            left: 0;
-            z-index: 2;
-        }
+        th.nombre { text-align: left; position: sticky; left: 0; z-index: 2; }
         tr:hover td { background-color: #f8fafc; }
         tr.fila-retirada { opacity: 0.65; background-color: #f8fafc; }
-
         .tag-retirado {
             background: #fef3c7;
             color: #92400e;
@@ -232,13 +187,21 @@
             border-radius: 5px;
             margin-left: 6px;
         }
-
         .est-P { background: #dcfce7 !important; color: #166534; font-weight: 800; }
         .est-F { background: #fee2e2 !important; color: #991b1b; font-weight: 800; }
         .est-A { background: #fef3c7 !important; color: #92400e; font-weight: 800; }
         .est-J { background: #dbeafe !important; color: #1e40af; font-weight: 800; }
         .est-FG { background: #f3e8ff !important; color: #6b21a8; font-weight: 800; }
-
+        .deb-A { background: #dcfce7 !important; color: #166534; font-weight: 800; }
+        .deb-B { background: #d1fae5 !important; color: #065f46; font-weight: 800; }
+        .deb-C { background: #dbeafe !important; color: #1e40af; font-weight: 800; }
+        .deb-D { background: #fef3c7 !important; color: #92400e; font-weight: 800; }
+        .deb-E { background: #ffedd5 !important; color: #9a3412; font-weight: 800; }
+        .deb-NP { background: #fee2e2 !important; color: #991b1b; font-weight: 800; }
+        .ti-HA { background: #dcfce7 !important; color: #166534; font-weight: 800; }
+        .ti-AT { background: #fef3c7 !important; color: #92400e; font-weight: 800; }
+        .ti-NA { background: #ffedd5 !important; color: #9a3412; font-weight: 800; }
+        .ti-NH { background: #fee2e2 !important; color: #991b1b; font-weight: 800; }
         .nota-10 { background: #dcfce7 !important; color: #166534; font-weight: 800; }
         .nota-9 { background: #d1fae5 !important; color: #065f46; font-weight: 800; }
         .nota-8 { background: #dbeafe !important; color: #1e40af; font-weight: 800; }
@@ -247,12 +210,23 @@
         .nota-5 { background: #ffedd5 !important; color: #9a3412; font-weight: 800; }
         .nota-4 { background: #fee2e2 !important; color: #991b1b; font-weight: 800; }
         .nota-2 { background: #fee2e2 !important; color: #991b1b; font-weight: 800; }
-
+        .chip-grupo {
+            display: inline-block;
+            font-size: 0.68rem;
+            font-weight: 800;
+            background: #fce7f3;
+            color: #9d174d;
+            border: 1px solid #f9a8d4;
+            border-radius: 5px;
+            padding: 0 4px;
+            margin-right: 3px;
+        }
+        .marca-editada { color: #c2410c; font-weight: 900; font-size: 0.9rem; margin-left: 2px; }
+        .sub-num { display: block; font-size: 0.7rem; font-weight: 700; opacity: 0.8; }
         .resumen-col { background: #f8fafc; font-weight: 700; color: #334155; }
         .total-col { background: #f1f5f9; font-weight: 800; font-size: 0.96rem; color: #0f172a; }
         .bajo { color: #dc2626 !important; background: #fef2f2 !important; }
         .aprobado { color: #15803d !important; background: #f0fdf4 !important; }
-
         @media print {
             @page { size: landscape; margin: 10mm; }
             body { background: #fff; }
@@ -269,7 +243,7 @@
     <div class="nav-links">
         <a href="/admin/">🏠 Panel Admin</a>
         <a href="/docente/">📊 Panel Docente (Notas y Excel)</a>
-        <a href="/docente/asistencia-offline/">📱 App Asistencia y Pizarra</a>
+        <a href="/docente/asistencia-offline/">📱 Control de Clase (Offline)</a>
     </div>
 </div>
 
@@ -277,10 +251,11 @@
     <div class="header">
         <div>
             <h1>📊 Control Trimestral — {% if curso_actual %}{{ curso_actual.nombre }}{% endif %}</h1>
-            <p>U.E. "Dr. Enrique Noboa Arízaga" • III Trimestre • Msc. Edwin Lliguipuma E.</p>
+            <p>U.E. "Dr. Enrique Noboa Arízaga" • {{ trimestre_label }}{% if parcial_sel != "TODOS" %} • {{ parcial_sel }}{% endif %} • Msc. Edwin Lliguipuma E.</p>
         </div>
         <div class="controles no-print">
-            <form method="get" style="margin:0;">
+            <form method="get" style="margin:0; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                <input type="hidden" name="trimestre" value="{{ trimestre_sel }}">
                 <select name="curso" onchange="this.form.submit()">
                     {% for c in cursos %}
                         <option value="{{ c.id }}" {% if curso_actual and c.id == curso_actual.id %}selected{% endif %}>
@@ -288,9 +263,15 @@
                         </option>
                     {% endfor %}
                 </select>
+                <select name="parcial" class="select-parcial" onchange="this.form.submit()" title="Filtrar Deberes y Talleres por Parcial">
+                    <option value="TODOS" {% if parcial_sel == "TODOS" %}selected{% endif %}>Todo el Trimestre</option>
+                    <option value="P1" {% if parcial_sel == "P1" %}selected{% endif %}>Parcial 1</option>
+                    <option value="P2" {% if parcial_sel == "P2" %}selected{% endif %}>Parcial 2</option>
+                    <option value="P3" {% if parcial_sel == "P3" %}selected{% endif %}>Parcial 3</option>
+                </select>
             </form>
             {% if curso_actual %}
-            <a href="{% url 'exportar_sabana_csv' %}?curso={{ curso_actual.id }}&tipo=consolidado" class="btn btn-indigo">
+            <a href="{% url 'exportar_sabana_csv' %}?curso={{ curso_actual.id }}&tipo=consolidado&trimestre={{ trimestre_sel }}&parcial={{ parcial_sel }}" class="btn btn-indigo">
                 📑 Excel Consolidado Trimestre
             </a>
             {% endif %}
@@ -315,8 +296,24 @@
             <div class="valor">{{ fechas_pizarra|length }}</div>
             <div class="detalle">Promedio activos: <strong>{{ promedio_general_pizarra }} / 10</strong></div>
         </div>
+        <div class="kpi-card">
+            <small>Deberes ({% if parcial_sel == "TODOS" %}{{ trimestre_sel }}{% else %}{{ parcial_sel }}{% endif %})</small>
+            <div class="valor">{{ columnas_deberes|length }}</div>
+            <div class="detalle">Promedio curso: <strong>{{ promedio_general_deberes }} / 10</strong></div>
+        </div>
+        <div class="kpi-card">
+            <small>Talleres Individuales</small>
+            <div class="valor">{{ columnas_taller_ind|length }}</div>
+            <div class="detalle">Promedio curso: <strong>{{ promedio_general_taller_ind }} / 10</strong></div>
+        </div>
+        <div class="kpi-card">
+            <small>Talleres Grupales</small>
+            <div class="valor">{{ columnas_taller_grup|length }}</div>
+            <div class="detalle">Promedio curso: <strong>{{ promedio_general_taller_grup }} / 10</strong></div>
+        </div>
     </div>
 
+    <!-- 1. ASISTENCIA -->
     <div class="card">
         <div class="card-head">
             <div>
@@ -330,12 +327,11 @@
                 </div>
             </div>
             {% if curso_actual %}
-            <a href="{% url 'exportar_sabana_csv' %}?curso={{ curso_actual.id }}&tipo=asistencia" class="btn btn-green no-print">
+            <a href="{% url 'exportar_sabana_csv' %}?curso={{ curso_actual.id }}&tipo=asistencia&trimestre={{ trimestre_sel }}&parcial={{ parcial_sel }}" class="btn btn-green no-print">
                 📥 Excel Asistencia (.csv)
             </a>
             {% endif %}
         </div>
-
         <div class="table-wrap">
             <table>
                 <thead>
@@ -385,6 +381,7 @@
         </div>
     </div>
 
+    <!-- 2. PIZARRA -->
     <div class="card">
         <div class="card-head">
             <div>
@@ -400,12 +397,11 @@
                 </div>
             </div>
             {% if curso_actual %}
-            <a href="{% url 'exportar_sabana_csv' %}?curso={{ curso_actual.id }}&tipo=pizarra" class="btn btn-green no-print">
+            <a href="{% url 'exportar_sabana_csv' %}?curso={{ curso_actual.id }}&tipo=pizarra&trimestre={{ trimestre_sel }}&parcial={{ parcial_sel }}" class="btn btn-green no-print">
                 📥 Excel Pizarra (.csv)
             </a>
             {% endif %}
         </div>
-
         <div class="table-wrap">
             <table>
                 <thead>
@@ -448,342 +444,231 @@
             </table>
         </div>
     </div>
+
+    <!-- 3. DEBERES CUALITATIVOS -> CUANTITATIVOS -->
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>📚 3. Deberes (Cualitativo → Cuantitativo)</h2>
+                <div class="leyenda">
+                    <span class="deb-A">A = 10</span>
+                    <span class="deb-B">B = 9</span>
+                    <span class="deb-C">C = 8</span>
+                    <span class="deb-D">D = 7</span>
+                    <span class="deb-E">E = 5</span>
+                    <span class="deb-NP">NP = 0</span>
+                </div>
+            </div>
+            {% if curso_actual %}
+            <a href="{% url 'exportar_sabana_csv' %}?curso={{ curso_actual.id }}&tipo=deberes&trimestre={{ trimestre_sel }}&parcial={{ parcial_sel }}" class="btn btn-indigo no-print">
+                📥 Excel Deberes (.csv)
+            </a>
+            {% endif %}
+        </div>
+        <div class="table-wrap">
+            <table data-no-esquela="1">
+                <thead>
+                    <tr>
+                        <th>N°</th>
+                        <th class="nombre">Apellidos y Nombres</th>
+                        {% for col in columnas_deberes %}
+                            <th title="{{ col.titulo }} ({{ col.parcial }})">
+                                {{ col.fecha|date:"d/m" }}
+                                <small class="col-sub">{{ col.titulo }} · {{ col.parcial }}</small>
+                            </th>
+                        {% endfor %}
+                        {% if parcial_sel == "TODOS" %}
+                            <th>P1</th>
+                            <th>P2</th>
+                            <th>P3</th>
+                        {% endif %}
+                        <th>N° Deb.</th>
+                        <th>Promedio ({% if parcial_sel == "TODOS" %}Trim.{% else %}{{ parcial_sel }}{% endif %})</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fila in filas_deberes %}
+                    <tr>
+                        <td>{{ fila.num }}</td>
+                        <td class="nombre">{{ fila.estudiante.nombre_completo }}</td>
+                        {% for c in fila.celdas %}
+                            {% if c %}
+                                <td class="deb-{{ c.letra }}">
+                                    {{ c.letra }}
+                                    <span class="sub-num">({{ c.nota }})</span>
+                                </td>
+                            {% else %}
+                                <td>-</td>
+                            {% endif %}
+                        {% endfor %}
+                        {% if parcial_sel == "TODOS" %}
+                            <td class="resumen-col">{{ fila.prom_p1 }}</td>
+                            <td class="resumen-col">{{ fila.prom_p2 }}</td>
+                            <td class="resumen-col">{{ fila.prom_p3 }}</td>
+                        {% endif %}
+                        <td class="resumen-col">{{ fila.cantidad }}</td>
+                        <td class="total-col {% if fila.tiene_notas and fila.promedio_num < 7 %}bajo{% elif fila.tiene_notas %}aprobado{% endif %}">
+                            {{ fila.promedio }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" style="padding:20px; color:#64748b;">
+                            No hay deberes sincronizados en este curso/periodo todavía.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 4. TALLERES INDIVIDUALES (HA=10, AT=7, NA=2, NH=0) -->
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>📝 4. Talleres Individuales (Conteo, Suma y Promedio)</h2>
+                <div class="leyenda">
+                    <span class="ti-HA">HA = Hizo en aula (10)</span>
+                    <span class="ti-AT">AT = Afuera / atrasado (7)</span>
+                    <span class="ti-NA">NA = No hizo en aula (2)</span>
+                    <span class="ti-NH">NH = No hizo / no pres. (0)</span>
+                </div>
+            </div>
+            {% if curso_actual %}
+            <a href="{% url 'exportar_sabana_csv' %}?curso={{ curso_actual.id }}&tipo=talleres_ind&trimestre={{ trimestre_sel }}&parcial={{ parcial_sel }}" class="btn btn-teal no-print">
+                📥 Excel T. Individual (.csv)
+            </a>
+            {% endif %}
+        </div>
+        <div class="table-wrap">
+            <table data-no-esquela="1">
+                <thead>
+                    <tr>
+                        <th>N°</th>
+                        <th class="nombre">Apellidos y Nombres</th>
+                        {% for col in columnas_taller_ind %}
+                            <th title="{{ col.titulo }} ({{ col.parcial }})">
+                                {{ col.fecha|date:"d/m" }}
+                                <small class="col-sub">{{ col.titulo }} · {{ col.parcial }}</small>
+                            </th>
+                        {% endfor %}
+                        <th>HA</th>
+                        <th>AT</th>
+                        <th>NA</th>
+                        <th>NH</th>
+                        <th>Suma</th>
+                        <th>Promedio ({% if parcial_sel == "TODOS" %}Trim.{% else %}{{ parcial_sel }}{% endif %})</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fila in filas_taller_ind %}
+                    <tr>
+                        <td>{{ fila.num }}</td>
+                        <td class="nombre">{{ fila.estudiante.nombre_completo }}</td>
+                        {% for c in fila.celdas %}
+                            {% if c %}
+                                <td class="ti-{{ c.estado }}">
+                                    {{ c.estado }}
+                                    <span class="sub-num">({{ c.nota }})</span>
+                                </td>
+                            {% else %}
+                                <td>-</td>
+                            {% endif %}
+                        {% endfor %}
+                        <td class="resumen-col">{{ fila.cnt_ha }}</td>
+                        <td class="resumen-col">{{ fila.cnt_at }}</td>
+                        <td class="resumen-col">{{ fila.cnt_na }}</td>
+                        <td class="resumen-col">{{ fila.cnt_nh }}</td>
+                        <td class="resumen-col">{{ fila.suma_puntos }}</td>
+                        <td class="total-col {% if fila.tiene_notas and fila.promedio_num < 7 %}bajo{% elif fila.tiene_notas %}aprobado{% endif %}">
+                            {{ fila.promedio }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" style="padding:20px; color:#64748b;">
+                            No hay talleres individuales sincronizados en este curso/periodo todavía.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 5. TALLERES GRUPALES (SOBRE 10) -->
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>👥 5. Talleres Grupales (Sobre 10)</h2>
+                <div class="leyenda">
+                    <span style="background:#fce7f3;color:#9d174d;border:1px solid #f9a8d4;">G# = N° de Grupo</span>
+                    <span style="background:#ffedd5;color:#9a3412;border:1px solid #fdba74;">* = Nota individual ajustada</span>
+                </div>
+            </div>
+            {% if curso_actual %}
+            <a href="{% url 'exportar_sabana_csv' %}?curso={{ curso_actual.id }}&tipo=talleres_grup&trimestre={{ trimestre_sel }}&parcial={{ parcial_sel }}" class="btn btn-pink no-print">
+                📥 Excel T. Grupal (.csv)
+            </a>
+            {% endif %}
+        </div>
+        <div class="table-wrap">
+            <table data-no-esquela="1">
+                <thead>
+                    <tr>
+                        <th>N°</th>
+                        <th class="nombre">Apellidos y Nombres</th>
+                        {% for col in columnas_taller_grup %}
+                            <th title="{{ col.titulo }} ({{ col.parcial }})">
+                                {{ col.fecha|date:"d/m" }}
+                                <small class="col-sub">{{ col.titulo }} · {{ col.parcial }}</small>
+                            </th>
+                        {% endfor %}
+                        <th>N° Tall.</th>
+                        <th>Promedio ({% if parcial_sel == "TODOS" %}Trim.{% else %}{{ parcial_sel }}{% endif %})</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fila in filas_taller_grup %}
+                    <tr>
+                        <td>{{ fila.num }}</td>
+                        <td class="nombre">{{ fila.estudiante.nombre_completo }}</td>
+                        {% for c in fila.celdas %}
+                            {% if c %}
+                                <td class="{% if c.nota_num < 7 %}bajo{% else %}aprobado{% endif %}" {% if c.editada %}title="Nota base del grupo: {{ c.nota_grupal }} (ajustada individualmente)"{% endif %}>
+                                    <span class="chip-grupo">G{{ c.grupo }}</span>{{ c.nota }}{% if c.editada %}<span class="marca-editada">*</span>{% endif %}
+                                </td>
+                            {% else %}
+                                <td>-</td>
+                            {% endif %}
+                        {% endfor %}
+                        <td class="resumen-col">{{ fila.cantidad }}</td>
+                        <td class="total-col {% if fila.tiene_notas and fila.promedio_num < 7 %}bajo{% elif fila.tiene_notas %}aprobado{% endif %}">
+                            {{ fila.promedio }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" style="padding:20px; color:#64748b;">
+                            No hay talleres grupales sincronizados en este curso/periodo todavía.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 
-
-
-
-
-
-
-
-
-<!-- MEJORA LECTURA MOVIL VERTICAL (SIN CEDULA, NOMBRE 1 FILA, ASISTENCIA 2 FILAS, SIN INPUT NOTA Y SOLO OK DEL INPUT EN AMARILLO) -->
-<style>
-  html, body { max-width: 100vw !important; overflow-x: hidden !important; }
-  .cedula-estudiante-oculta, .input-nota-oculta { display: none !important; }
-  .fila-encabezado-estudiante {
-    display: flex !important; align-items: center !important;
-    justify-content: space-between !important; gap: 0.45rem !important; width: 100% !important;
-  }
-  .estado-tarjeta-compacto { flex-shrink: 0 !important; white-space: nowrap !important; font-size: 0.82rem !important; }
-  .nombre-estudiante-1fila {
-    display: block !important; flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important;
-    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
-    font-size: 1.65rem; line-height: 1.25 !important; font-weight: 900 !important;
-    color: #ffffff !important; letter-spacing: -0.01em !important;
-  }
-  .grupo-botones-tarjeta { gap: 0.5rem !important; max-width: 100% !important; box-sizing: border-box !important; }
-  .contenedor-ok-pizarra {
-    display: flex !important; align-items: center !important; justify-content: center !important;
-    width: 100% !important; max-width: 100% !important; margin-top: 0.45rem !important;
-    overflow: visible !important; box-sizing: border-box !important;
-  }
-  @media (max-width: 640px) {
-    .grupo-botones-pizarra-grid {
-      display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-      gap: 0.5rem !important; width: 100% !important; max-width: 100% !important;
-    }
-    .grupo-botones-asistencia-2filas {
-      display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-      gap: 0.55rem !important; width: 100% !important;
-    }
-    .grupo-botones-asistencia-2filas > button:nth-child(1),
-    .grupo-botones-asistencia-2filas > button:nth-child(2),
-    .grupo-botones-asistencia-2filas > button:nth-child(3) { grid-column: span 2 / span 2 !important; width: 100% !important; }
-    .grupo-botones-asistencia-2filas > button:nth-child(4),
-    .grupo-botones-asistencia-2filas > button:nth-child(5) { grid-column: span 3 / span 3 !important; width: 100% !important; }
-  }
-  .boton-tarjeta-grande {
-    min-height: 3.85rem !important; min-width: 3.1rem !important; padding: 0.65rem 0.45rem !important;
-    font-size: 1.25rem !important; font-weight: 900 !important; line-height: 1.15 !important;
-    border-radius: 0.85rem !important; display: inline-flex !important; flex-direction: column !important;
-    align-items: center !important; justify-content: center !important; box-sizing: border-box !important;
-  }
-  .boton-tarjeta-grande span, .boton-tarjeta-grande small { font-size: 0.82rem !important; font-weight: 700 !important; line-height: 1.1 !important; }
-  .boton-ok-amarillo-pizarra {
-    display: inline-flex !important; visibility: visible !important; opacity: 1 !important;
-    flex-direction: row !important; align-items: center !important; justify-content: center !important;
-    width: 100% !important; max-width: 100% !important; min-height: 3.7rem !important;
-    padding: 0.65rem 1rem !important; background: #eab308 !important; background-color: #eab308 !important;
-    color: #0f172a !important; border: 2px solid #fde047 !important; border-radius: 0.85rem !important;
-    font-size: 1.35rem !important; font-weight: 900 !important; letter-spacing: 0.05em !important;
-    box-shadow: 0 2px 8px rgba(234, 179, 8, 0.35) !important; grid-column: 1 / -1 !important; box-sizing: border-box !important;
-  }
-</style>
-<script>
-(function(){
-  if(window.__MOVIL_OK_AMARILLO_PIZARRA_V3__) return;
-  window.__MOVIL_OK_AMARILLO_PIZARRA_V3__ = true;
-
-  let ejecutando = false;
-  let rafPendiente = null;
-  let obs = null;
-
-  function ajustarTamanoUnaFila(el) {
-    if (!el || !el.offsetParent) return;
-    const maxPx = 27.0, minPx = 14.5;
-    el.style.setProperty('white-space', 'nowrap', 'important');
-    el.style.setProperty('font-size', maxPx + 'px', 'important');
-    let actual = maxPx, guard = 0;
-    while (el.scrollWidth > el.clientWidth + 1 && actual > minPx && guard < 35) {
-      actual -= 0.5;
-      el.style.setProperty('font-size', actual + 'px', 'important');
-      guard++;
-    }
-  }
-
-  function prepararEncabezadoNombre(el) {
-    if (!el) return;
-    el.classList.add('nombre-estudiante-1fila');
-    el.dataset.nombre1Fila = '1';
-    const parent = el.parentElement;
-    if (parent && parent.children.length <= 3) {
-      parent.classList.add('fila-encabezado-estudiante');
-      Array.from(parent.children).forEach(ch => {
-        if (ch !== el && ch.children.length <= 1) {
-          const t = (ch.textContent || '').trim();
-          if (/^[0-9]{9,13}$/.test(t)) ch.classList.add('cedula-estudiante-oculta');
-          else if (t.length > 0 && t.length <= 24) ch.classList.add('estado-tarjeta-compacto');
-        }
-      });
-    }
-    const sig = el.nextElementSibling;
-    if (sig && sig.children.length === 0 && /^[0-9]{9,13}$/.test((sig.textContent || '').trim())) {
-      sig.classList.add('cedula-estudiante-oculta');
-    }
-  }
-
-  function encontrarTarjetaEstudiante(el) {
-    let cur = el.parentElement;
-    for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
-      const btns = cur.querySelectorAll('button');
-      const cedulas = (cur.textContent || '').match(/[0-9]{10}/g) || [];
-      if (btns.length >= 2 && btns.length <= 30 && cedulas.length <= 1) return cur;
-      cur = cur.parentElement;
-    }
-    return null;
-  }
-
-  function esNumeroONotaGuardada(texto) {
-    const t = (texto || '').trim().replace(/\s+/g, ' ');
-    return /^[+-]?[0-9]+([.,][0-9]+)?$/.test(t) || /^(P|A|J|F|FG)/.test(t);
-  }
-
-  function esBotonConfirmarInput(btn) {
-    if (!btn) return false;
-    if (btn.dataset.esOkPizarra === '1') return true;
-    const raw = (btn.textContent || '').trim();
-    if (!raw || esNumeroONotaGuardada(raw)) return false;
-    if (/M?ltiples Notas|Asistencia|Todos \(P\)|Prom|Limpiar|Borrar|Eliminar/i.test(raw)) return false;
-
-    const prev = btn.previousElementSibling;
-    const next = btn.nextElementSibling;
-    const juntoAInput = (prev && prev.tagName === 'INPUT') || (next && next.tagName === 'INPUT');
-
-    if (juntoAInput && /^(ok|nota:?|guardar|agregar|?|?)$/i.test(raw)) return true;
-    if (/^(ok|nota:?)$/i.test(raw)) return true;
-    return false;
-  }
-
-  function aplicarEstiloBotonOk(btn) {
-    btn.dataset.esOkPizarra = '1';
-    if ((btn.textContent || '').trim() !== 'OK') {
-      btn.textContent = 'OK';
-    }
-    btn.classList.remove('boton-tarjeta-grande');
-    btn.classList.add('boton-ok-amarillo-pizarra');
-    if (btn.parentElement) {
-      const hermanos = Array.from(btn.parentElement.children).filter(
-        ch => ch !== btn && !ch.classList.contains('input-nota-oculta')
-      );
-      if (hermanos.length === 0) btn.parentElement.classList.add('contenedor-ok-pizarra');
-    }
-  }
-
-  function clasificarContenedorBotones(contenedor) {
-    if (!contenedor) return;
-    const btns = Array.from(contenedor.children).filter(c => c.tagName === 'BUTTON');
-    if (btns.length === 0) return;
-    if (btns.length === 1 && esBotonConfirmarInput(btns[0])) {
-      contenedor.classList.add('contenedor-ok-pizarra');
-      return;
-    }
-    contenedor.classList.add('grupo-botones-tarjeta');
-    if (btns.length === 5 && btns.every(b => /^(P|A|J|F|FG)/.test((b.innerText || '').trim()))) {
-      contenedor.classList.add('grupo-botones-asistencia-2filas');
-    } else if (btns.length >= 5) {
-      contenedor.classList.add('grupo-botones-pizarra-grid');
-    }
-  }
-
-  function configurarTarjeta(tarjeta) {
-    if (!tarjeta) return;
-    tarjeta.querySelectorAll('div, span, p').forEach(sub => {
-      if (sub.children.length === 0 && /^[0-9]{9,13}$/.test((sub.textContent || '').trim())) {
-        sub.classList.add('cedula-estudiante-oculta');
-      }
-    });
-
-    tarjeta.querySelectorAll('input').forEach(inp => {
-      inp.classList.add('input-nota-oculta');
-      const parent = inp.parentElement;
-      if (parent) {
-        const btnsEnParent = Array.from(parent.querySelectorAll(':scope > button'));
-        if (btnsEnParent.length === 1 && !esNumeroONotaGuardada(btnsEnParent[0].textContent)) {
-          aplicarEstiloBotonOk(btnsEnParent[0]);
-          parent.classList.add('contenedor-ok-pizarra');
-        } else if (parent.nextElementSibling && parent.nextElementSibling.tagName === 'BUTTON' && !esNumeroONotaGuardada(parent.nextElementSibling.textContent)) {
-          aplicarEstiloBotonOk(parent.nextElementSibling);
-        }
-      }
-    });
-
-    Array.from(tarjeta.querySelectorAll('button')).forEach(btn => {
-      if (esBotonConfirmarInput(btn)) {
-        aplicarEstiloBotonOk(btn);
-      } else {
-        const t = (btn.innerText || '').trim().replace(/\s+/g, ' ');
-        if (/^(10|[0-9]([.,][0-9]+)?|\+|-|\+0\.5|-0\.5|\+1|-1)$/.test(t) || /^(P|A|J|F|FG)/.test(t)) {
-          btn.classList.add('boton-tarjeta-grande');
-          clasificarContenedorBotones(btn.parentElement);
-        }
-      }
-    });
-  }
-
-  function optimizarVistaMovil() {
-    if (ejecutando) return;
-    ejecutando = true;
-    if (obs) obs.disconnect();
-    try {
-      document.querySelectorAll('h2, h3, h4, p, div, span, strong, td').forEach(el => {
-        if (el.children.length > 2) return;
-        if (['INPUT','SELECT','OPTION','BUTTON','TEXTAREA'].includes(el.tagName)) return;
-        const txt = (el.textContent || '').trim();
-        if (/^[0-9]{1,2}\.\s+[A-Z???????]{2,}(?:\s+[A-Z???????]{2,}){1,5}$/.test(txt)) {
-          prepararEncabezadoNombre(el);
-          ajustarTamanoUnaFila(el);
-          const tarjeta = encontrarTarjetaEstudiante(el);
-          if (tarjeta) configurarTarjeta(tarjeta);
-        } else if (el.children.length === 0 && /^[0-9]{9,13}$/.test(txt)) {
-          el.classList.add('cedula-estudiante-oculta');
-          const prev = el.previousElementSibling;
-          if (prev && prev.children.length <= 2 && (prev.textContent || '').trim().length >= 6) {
-            prepararEncabezadoNombre(prev);
-            ajustarTamanoUnaFila(prev);
-          }
-        }
-      });
-      document.querySelectorAll('[data-nombre-1-fila="1"]').forEach(ajustarTamanoUnaFila);
-      document.querySelectorAll('input').forEach(inp => {
-        const ph = (inp.getAttribute('placeholder') || '').trim();
-        const tp = (inp.getAttribute('type') || '').toLowerCase();
-        if (/^(nota:?|ok|0-10)$/i.test(ph) || tp === 'number') {
-          inp.classList.add('input-nota-oculta');
-          const parent = inp.parentElement;
-          if (parent) {
-            const btnsEnParent = Array.from(parent.querySelectorAll(':scope > button'));
-            if (btnsEnParent.length === 1 && !esNumeroONotaGuardada(btnsEnParent[0].textContent)) {
-              aplicarEstiloBotonOk(btnsEnParent[0]);
-              parent.classList.add('contenedor-ok-pizarra');
-            }
-          }
-        }
-      });
-      document.querySelectorAll('button').forEach(btn => {
-        const t = (btn.innerText || '').trim().replace(/\s+/g, ' ');
-        if (/Asistencia|Pizarra \(M|Todos \(P\)/i.test(t)) return;
-        if (esBotonConfirmarInput(btn)) {
-          aplicarEstiloBotonOk(btn);
-        } else if (/^(10|[0-9]([.,][0-9]+)?|\+|-|\+0\.5|-0\.5|\+1|-1)$/.test(t) || /^(P|A|J|F|FG)/.test(t)) {
-          btn.classList.add('boton-tarjeta-grande');
-          clasificarContenedorBotones(btn.parentElement);
-        }
-      });
-    } finally {
-      ejecutando = false;
-      if (obs && document.body) {
-        obs.observe(document.body, { childList: true, subtree: true });
-      }
-    }
-  }
-
-  function programarOptimizacion() {
-    if (rafPendiente !== null) return;
-    rafPendiente = requestAnimationFrame(() => {
-      rafPendiente = null;
-      optimizarVistaMovil();
-    });
-  }
-
-  obs = new MutationObserver(programarOptimizacion);
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', optimizarVistaMovil);
-  } else {
-    optimizarVistaMovil();
-  }
-  window.addEventListener('resize', () => document.querySelectorAll('[data-nombre-1-fila="1"]').forEach(ajustarTamanoUnaFila));
-})();
-</script>
 <!-- === INICIO COLUMNA ESQUELA EN SABANA TRIMESTRAL === -->
 <style id="estilo-esquela-sabana">
-  .col-esquela-sabana {
-    text-align: center !important;
-    white-space: nowrap !important;
-    min-width: 175px;
-    padding: 6px 8px !important;
-  }
-  .badge-esq-activa {
-    display: inline-block;
-    background: #fee2e2;
-    color: #b91c1c;
-    border: 1px solid #fca5a5;
-    font-weight: 700;
-    font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    margin-bottom: 4px;
-  }
-  .badge-esq-ok {
-    display: inline-block;
-    background: #dcfce7;
-    color: #15803d;
-    border: 1px solid #86efac;
-    font-weight: 700;
-    font-size: 11px;
-    padding: 3px 9px;
-    border-radius: 999px;
-  }
-  .acciones-esq-sabana {
-    display: flex;
-    gap: 4px;
-    justify-content: center;
-    margin-top: 2px;
-  }
-  .btn-esq-wa {
-    background: #16a34a;
-    color: #ffffff !important;
-    border: none;
-    border-radius: 6px;
-    padding: 3px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    text-decoration: none;
-  }
-  .btn-esq-pdf {
-    background: #1e293b;
-    color: #ffffff !important;
-    border: none;
-    border-radius: 6px;
-    padding: 3px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    text-decoration: none;
-  }
+  .col-esquela-sabana { text-align: center !important; white-space: nowrap !important; min-width: 175px; padding: 6px 8px !important; }
+  .badge-esq-activa { display: inline-block; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 999px; margin-bottom: 4px; }
+  .badge-esq-ok { display: inline-block; background: #dcfce7; color: #15803d; border: 1px solid #86efac; font-weight: 700; font-size: 11px; padding: 3px 9px; border-radius: 999px; }
+  .acciones-esq-sabana { display: flex; gap: 4px; justify-content: center; margin-top: 2px; }
+  .btn-esq-wa { background: #16a34a; color: #ffffff !important; border: none; border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: none; }
+  .btn-esq-pdf { background: #1e293b; color: #ffffff !important; border: none; border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: none; }
 </style>
 <script>
 function enviarEsquelaDesdeSabana(nombre, tipo, detalle) {
@@ -832,6 +717,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   const tablas = document.querySelectorAll("table");
   tablas.forEach(function (tabla) {
+    if (tabla.dataset.noEsquela === "1") return;
     const theadRow = tabla.querySelector("thead tr");
     const tbodyRows = tabla.querySelectorAll("tbody tr");
     if (!theadRow || tbodyRows.length === 0) return;
