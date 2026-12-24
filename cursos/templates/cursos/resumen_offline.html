@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resumen Offline (Pizarra, Talleres y Deberes)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4">
+  <div class="max-w-7xl mx-auto space-y-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg font-black text-white">Resumen Offline: Pizarra, Talleres y Deberes</h1>
+        <p class="text-xs text-slate-400">Trimestre: <strong class="text-cyan-300">{{ trimestre_sel }}</strong> &bull; Escala Opci&oacute;n 2 (A=10, B=9, C=7.5, D=6, E=4, NP=0) &bull; ATR={{ peso_atraso }}</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="/docente/asistencia-offline/" class="px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold">Ir a App Offline</a>
+        {% if curso_actual %}
+        <a href="?curso={{ curso_actual.id }}&trimestre={{ trimestre_sel }}&export=csv" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">Exportar CSV</a>
+        {% endif %}
+        <a href="/docente/" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold">Panel Docente</a>
+      </div>
+    </div>
+
+    <form method="get" class="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex flex-wrap items-center gap-3">
+      <label class="text-xs font-bold text-slate-400">Curso:</label>
+      <select name="curso" onchange="this.form.submit()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+        {% for c in cursos %}
+        <option value="{{ c.id }}" {% if curso_actual and c.id == curso_actual.id %}selected{% endif %}>{{ c.nombre }}</option>
+        {% endfor %}
+      </select>
+      <label class="text-xs font-bold text-slate-400">Trimestre:</label>
+      <select name="trimestre" onchange="this.form.submit()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+        <option value="T1" {% if trimestre_sel == 'T1' %}selected{% endif %}>T1</option>
+        <option value="T2" {% if trimestre_sel == 'T2' %}selected{% endif %}>T2</option>
+        <option value="T3" {% if trimestre_sel == 'T3' %}selected{% endif %}>T3</option>
+      </select>
+      <span class="text-[11px] text-amber-300 ml-auto">Solo lectura &bull; No modifica notas del III Trimestre</span>
+    </form>
+
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
+      <table class="w-full text-xs text-left border-collapse">
+        <thead class="bg-slate-800 text-slate-200 uppercase text-[10px]">
+          <tr>
+            <th class="p-2.5 border-b border-slate-700">#</th>
+            <th class="p-2.5 border-b border-slate-700">Estudiante</th>
+            <th class="p-2.5 border-b border-slate-700 text-center">Pizarra (Prom)</th>
+            <th class="p-2.5 border-b border-slate-700 text-center">T. Ind (S&Iacute;/ATR/NO/J)</th>
+            <th class="p-2.5 border-b border-slate-700 text-center">T. Ind (/10)</th>
+            <th class="p-2.5 border-b border-slate-700">Deberes (Semanas)</th>
+            <th class="p-2.5 border-b border-slate-700 text-center">Deberes (/10)</th>
+            <th class="p-2.5 border-b border-slate-700 text-center">T. Grup (/10)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in filas %}
+          <tr class="border-b border-slate-800/80 hover:bg-slate-800/40">
+            <td class="p-2.5 text-slate-400">{{ f.num }}</td>
+            <td class="p-2.5 font-bold text-white whitespace-nowrap">{{ f.nombre }}</td>
+            <td class="p-2.5 text-center font-black text-amber-300">{% if f.piz_prom != None %}{{ f.piz_prom }} <span class="text-[10px] text-slate-400">({{ f.piz_n }})</span>{% else %}-{% endif %}</td>
+            <td class="p-2.5 text-center font-mono">
+              <span class="text-emerald-300">{{ f.ti_si }}</span> /
+              <span class="text-amber-300">{{ f.ti_atr }}</span> /
+              <span class="text-red-300">{{ f.ti_no }}</span> /
+              <span class="text-blue-300">{{ f.ti_j }}</span>
+            </td>
+            <td class="p-2.5 text-center font-black text-emerald-300">{% if f.ti_nota != None %}{{ f.ti_nota }}{% else %}-{% endif %}</td>
+            <td class="p-2.5 text-indigo-200 font-mono text-[11px]">{{ f.deb_texto|default:"-" }}</td>
+            <td class="p-2.5 text-center font-black text-indigo-300">{% if f.deb_prom != None %}{{ f.deb_prom }}{% else %}-{% endif %}</td>
+            <td class="p-2.5 text-center font-black text-fuchsia-300">{% if f.tg_prom != None %}{{ f.tg_prom }} <span class="text-[10px] text-slate-400">({{ f.tg_n }}){% if f.tg_exc %}*{% endif %}</span>{% else %}-{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8" class="p-6 text-center text-slate-400">No hay registros en este curso/trimestre.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>
