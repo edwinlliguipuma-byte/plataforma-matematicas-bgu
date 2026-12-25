@@ -613,3 +613,91 @@ class PromedioTrimestralMatematica(models.Model):
 
     def __str__(self):
         return f"{self.apellidos_nombres} ({self.curso.nombre}) - T1:{self.trimestre_1 or '-'} T2:{self.trimestre_2 or '-'} T3:{self.trimestre_3 or '-'}"
+
+
+class RegistroDeberOffline(models.Model):
+    trimestre = models.CharField(
+        max_length=5,
+        choices=TRIMESTRE_CHOICES,
+        default=trimestre_actual_default,
+        db_index=True,
+        verbose_name="Trimestre",
+    )
+    estudiante = models.ForeignKey(
+        EstudiantePerfil,
+        on_delete=models.CASCADE,
+        related_name="deberes_offline",
+        verbose_name="Estudiante",
+    )
+    fecha = models.DateField(default=timezone.localdate, verbose_name="Fecha")
+    titulo = models.CharField(max_length=200, blank=True, default="", verbose_name="Título del Deber")
+    nota = models.DecimalField(max_digits=4, decimal_places=2, default=0, verbose_name="Calificación")
+    observacion = models.TextField(blank=True, default="", verbose_name="Observación")
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Registro de Deber Offline"
+        verbose_name_plural = "Registros de Deberes Offline"
+        ordering = ["-fecha", "-id"]
+
+    def __str__(self):
+        return f"{self.estudiante.nombre_completo} - {self.fecha}: {self.nota}"
+
+
+class RegistroTallerIndividualOffline(models.Model):
+    trimestre = models.CharField(
+        max_length=5,
+        choices=TRIMESTRE_CHOICES,
+        default=trimestre_actual_default,
+        db_index=True,
+        verbose_name="Trimestre",
+    )
+    estudiante = models.ForeignKey(
+        EstudiantePerfil,
+        on_delete=models.CASCADE,
+        related_name="talleres_individuales_offline",
+        verbose_name="Estudiante",
+    )
+    fecha = models.DateField(default=timezone.localdate, verbose_name="Fecha")
+    titulo = models.CharField(max_length=200, blank=True, default="", verbose_name="Título del Taller")
+    nota = models.DecimalField(max_digits=4, decimal_places=2, default=0, verbose_name="Calificación")
+    observacion = models.TextField(blank=True, default="", verbose_name="Observación")
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Registro de Taller Individual Offline"
+        verbose_name_plural = "Registros de Talleres Individuales Offline"
+        ordering = ["-fecha", "-id"]
+
+    def __str__(self):
+        return f"{self.estudiante.nombre_completo} - {self.fecha}: {self.nota}"
+
+
+class RegistroTallerGrupalOffline(models.Model):
+    trimestre = models.CharField(
+        max_length=5,
+        choices=TRIMESTRE_CHOICES,
+        default=trimestre_actual_default,
+        db_index=True,
+        verbose_name="Trimestre",
+    )
+    estudiante = models.ForeignKey(
+        EstudiantePerfil,
+        on_delete=models.CASCADE,
+        related_name="talleres_grupales_offline",
+        verbose_name="Estudiante",
+    )
+    grupo = models.CharField(max_length=100, blank=True, default="", verbose_name="Grupo / Equipo")
+    fecha = models.DateField(default=timezone.localdate, verbose_name="Fecha")
+    titulo = models.CharField(max_length=200, blank=True, default="", verbose_name="Título del Taller")
+    nota = models.DecimalField(max_digits=4, decimal_places=2, default=0, verbose_name="Calificación")
+    observacion = models.TextField(blank=True, default="", verbose_name="Observación")
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Registro de Taller Grupal Offline"
+        verbose_name_plural = "Registros de Talleres Grupales Offline"
+        ordering = ["-fecha", "-id"]
+
+    def __str__(self):
+        return f"{self.estudiante.nombre_completo} - {self.fecha}: {self.nota}"
