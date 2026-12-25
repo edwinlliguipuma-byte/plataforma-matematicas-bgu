@@ -131,15 +131,25 @@ JAZZMIN_SETTINGS = {
     "custom_css": "cursos/css/admin_pro.css",
 
     "topmenu_links": [
+        {"name": "📱 Control de Clase Offline", "url": "/docente/asistencia-offline/", "new_window": False},
         {"name": "📊 Panel Docente (Notas)", "url": "/docente/", "new_window": False},
-        {"name": "✨ Crear Módulo IA", "url": "/docente/crear-modulo-ia/", "new_window": False},
-        {"name": "📱 Asistencia Offline", "url": "/docente/asistencia-offline/", "new_window": False},
         {"name": "📋 Sábana Trimestral", "url": "/docente/sabana-asistencia/", "new_window": False},
+        {"name": "✨ Crear Módulo IA", "url": "/docente/crear-modulo-ia/", "new_window": False},
         {"name": "🎓 Aula Virtual", "url": "/aula/", "new_window": True},
     ],
 
     "custom_links": {
         "cursos": [
+            {
+                "name": "📱 Control de Clase Offline",
+                "url": "/docente/asistencia-offline/",
+                "icon": "fas fa-mobile-alt",
+            },
+            {
+                "name": "📋 Sábana Trimestral",
+                "url": "/docente/sabana-asistencia/",
+                "icon": "fas fa-table",
+            },
             {
                 "name": "📊 Panel Docente (Notas y Excel)",
                 "url": "/docente/",
@@ -149,16 +159,6 @@ JAZZMIN_SETTINGS = {
                 "name": "✨ Crear Módulo IA",
                 "url": "/docente/crear-modulo-ia/",
                 "icon": "fas fa-magic",
-            },
-            {
-                "name": "📱 App Asistencia y Pizarra",
-                "url": "/docente/asistencia-offline/",
-                "icon": "fas fa-mobile-alt",
-            },
-            {
-                "name": "📋 Sábana Asistencia y Pizarra",
-                "url": "/docente/sabana-asistencia/",
-                "icon": "fas fa-table",
             },
             {
                 "name": "📨 Centro de Esquelas",

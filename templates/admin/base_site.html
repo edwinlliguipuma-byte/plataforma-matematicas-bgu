@@ -243,4 +243,35 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 })();
 </script>
+
+<style id="fix-menu-control-clase">
+/* === AJUSTE CONTROL DE CLASE OFFLINE === */
+@media (min-width: 992px) {
+  .main-header .navbar-nav .nav-link {
+    white-space: nowrap !important;
+    font-size: 0.81rem !important;
+    padding-left: 0.52rem !important;
+    padding-right: 0.52rem !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.2rem;
+  }
+}
+.main-sidebar .nav-sidebar .nav-item > .nav-link {
+  padding: 0.42rem 0.62rem !important;
+}
+body:not(.sidebar-collapse) .main-sidebar .nav-sidebar .nav-link p,
+.main-sidebar:hover .nav-sidebar .nav-link p {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  line-height: 1.2 !important;
+  font-size: 0.83rem !important;
+  margin: 0 !important;
+}
+.main-sidebar .nav-sidebar .nav-link .nav-icon {
+  margin-right: 0.25rem !important;
+}
+/* === FIN AJUSTE CONTROL DE CLASE OFFLINE === */
+</style>
 {% endblock %}

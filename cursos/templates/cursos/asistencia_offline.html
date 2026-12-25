@@ -27,20 +27,37 @@
   @media (max-width: 768px) {
     [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   }
+  @media (min-width: 1024px) {
+    .ctrl-grid { grid-template-columns: minmax(290px, 2.3fr) minmax(165px, 1.05fr) minmax(125px, 0.85fr) minmax(165px, 1fr) !important; gap: 0.65rem !important; }
+    .tab-btn { flex-direction: row !important; gap: 0.45rem !important; min-height: 44px !important; font-size: 0.85rem !important; }
+    .pc-row { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 1rem !important; }
+    .pc-info { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 0.75rem !important; }
+    .pc-actions { flex: 0 0 auto !important; margin-top: 0 !important; padding-top: 0 !important; border-top: none !important; }
+    .asist-grid { grid-template-columns: repeat(5, minmax(66px, 76px)) !important; gap: 0.35rem !important; }
+    .deb-grid { grid-template-columns: repeat(6, minmax(54px, 60px)) !important; gap: 0.35rem !important; }
+    .ti-grid { grid-template-columns: repeat(4, minmax(76px, 88px)) !important; gap: 0.35rem !important; }
+    .btn-touch-lg { min-height: 42px !important; padding: 0.2rem 0.35rem !important; }
+    .piz-actions-wrap { display: flex !important; align-items: center !important; gap: 0.5rem !important; flex-wrap: nowrap !important; }
+    .piz-quick-grid { display: grid !important; grid-template-columns: repeat(7, 38px) !important; gap: 0.28rem !important; }
+    .piz-quick-grid button { min-height: 38px !important; height: 38px !important; padding: 0 !important; font-size: 0.85rem !important; }
+    .piz-input-wrap { margin-top: 0 !important; width: 162px !important; flex-shrink: 0 !important; }
+    .piz-input-wrap input, .piz-input-wrap button { min-height: 38px !important; height: 38px !important; }
+    .tg-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0.75rem !important; }
+  }
 </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-32">
-  <div class="max-w-3xl mx-auto px-2.5 sm:px-4 py-3 sm:py-4">
+  <div class="w-full max-w-[1440px] mx-auto px-2.5 sm:px-4 lg:px-6 py-3 sm:py-3.5">
     <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 border border-blue-800/60 rounded-2xl p-3 sm:p-4 mb-3 shadow-xl">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <p class="text-[10px] font-extrabold tracking-widest text-amber-400 uppercase truncate">U.E. T&eacute;cnica &ldquo;Dr. Enrique Noboa&rdquo;</p>
           <h1 class="text-base sm:text-lg font-black text-white leading-tight">&#128241; Control de Clase <span class="text-cyan-300 font-bold text-xs sm:text-sm">Offline</span></h1>
         </div>
-        <span id="badgeConexion" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-700 whitespace-nowrap">&#128994; En l&iacute;nea</span>
+        <div class="flex items-center gap-2 shrink-0"><a href="/admin/" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 whitespace-nowrap" style="min-height:32px;">&#127968; <span class="hidden sm:inline">Inicio</span></a><div class="flex items-center gap-2 shrink-0"><a href="/admin/" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 whitespace-nowrap" style="min-height:32px;">&#127968; <span class="hidden sm:inline">Inicio</span></a><span id="badgeConexion" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-700 whitespace-nowrap">&#128994; En l&iacute;nea</span></div></div>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
+      <div class="ctrl-grid grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
         <div class="col-span-2 sm:col-span-1">
           <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Curso</label>
           <select id="selectCurso" onchange="alCambiarContexto()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white"></select>
@@ -68,11 +85,11 @@
       </div>
 
       <div class="grid grid-cols-5 gap-1.5 mt-3">
-        <button type="button" id="tab_asistencia" onclick="cambiarModo('asistencia')" class="tab-btn rounded-xl text-[11px] font-extrabold bg-cyan-600 text-white shadow cursor-pointer"><span class="text-base leading-none">&#128203;</span><span>Asist.</span></button>
+        <button type="button" id="tab_asistencia" onclick="cambiarModo('asistencia')" class="tab-btn rounded-xl text-[11px] font-extrabold bg-cyan-600 text-white shadow cursor-pointer"><span class="text-base leading-none">&#128203;</span><span class="lg:hidden">Asist.</span><span class="hidden lg:inline">Asistencia</span></button>
         <button type="button" id="tab_pizarra" onclick="cambiarModo('pizarra')" class="tab-btn rounded-xl text-[11px] font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer"><span class="text-base leading-none">&#9999;&#65039;</span><span>Pizarra</span></button>
         <button type="button" id="tab_deberes" onclick="cambiarModo('deberes')" class="tab-btn rounded-xl text-[11px] font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer"><span class="text-base leading-none">&#128218;</span><span>Deberes</span></button>
-        <button type="button" id="tab_taller_ind" onclick="cambiarModo('taller_ind')" class="tab-btn rounded-xl text-[11px] font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer"><span class="text-base leading-none">&#128221;</span><span>T. Ind.</span></button>
-        <button type="button" id="tab_taller_grp" onclick="cambiarModo('taller_grp')" class="tab-btn rounded-xl text-[11px] font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer"><span class="text-base leading-none">&#128101;</span><span>T. Grup.</span></button>
+        <button type="button" id="tab_taller_ind" onclick="cambiarModo('taller_ind')" class="tab-btn rounded-xl text-[11px] font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer"><span class="text-base leading-none">&#128221;</span><span class="lg:hidden">T. Ind.</span><span class="hidden lg:inline">Taller Ind.</span></button>
+        <button type="button" id="tab_taller_grp" onclick="cambiarModo('taller_grp')" class="tab-btn rounded-xl text-[11px] font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer"><span class="text-base leading-none">&#128101;</span><span class="lg:hidden">T. Grup.</span><span class="hidden lg:inline">Taller Grup.</span></button>
       </div>
     </div>
 
@@ -82,8 +99,9 @@
       <button type="button" id="btnTodosHA" onclick="alternarTodosHA()" class="hidden bg-teal-700 hover:bg-teal-600 text-white font-extrabold px-3 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer shrink-0">&#9989; Todos (HA)</button>
     </div>
 
-    <div id="ayuda_asistencia" class="bg-cyan-950/35 border border-cyan-800/60 rounded-xl px-3 py-2 mb-3 text-xs text-cyan-200 leading-snug">
-      &#128161; Toca <strong>P</strong> (Presente), <strong>A</strong> (Atraso), <strong>J</strong> (Justificado), <strong>F</strong> (Falta) o <strong>FG</strong> (Fuga). Al marcar <strong>FG</strong> se activa la <strong>Esquela de Fuga</strong> para enviar al Tutor.
+    <div id="ayuda_asistencia" class="bg-cyan-950/35 border border-cyan-800/60 rounded-xl px-3 py-2 mb-3 text-xs text-cyan-200 leading-snug flex flex-wrap items-center justify-between gap-2">
+      <span>&#128161; Toca <strong>P</strong> (Presente), <strong>A</strong> (Atraso), <strong>J</strong> (Justificado), <strong>F</strong> (Falta) o <strong>FG</strong> (Fuga). Al marcar <strong>FG</strong> se activa la <strong>Esquela de Fuga</strong> para enviar al Tutor.</span>
+      <span id="resumenAsistPC" class="flex flex-wrap gap-1 font-extrabold shrink-0"></span>
     </div>
 
     <div id="ayuda_pizarra" class="hidden bg-amber-950/40 border border-amber-700/60 rounded-xl px-3 py-2 mb-3 text-xs text-amber-200 leading-snug">
@@ -146,11 +164,11 @@
   </div>
 
   <div class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-3 py-2.5 z-40">
-    <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2">
+    <div class="w-full max-w-[1440px] mx-auto px-0 lg:px-3 flex flex-wrap items-center justify-between gap-2">
       <div class="text-xs leading-tight"><span class="text-slate-400">Pendientes:</span><strong id="contadorPendientes" class="text-amber-400 ml-1">0 registros</strong></div>
       <div class="flex items-center gap-1.5">
-        <a id="linkControlTrimestral" href="/docente/sabana-asistencia/" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold px-2.5 py-2.5 rounded-xl text-xs border border-slate-700 whitespace-nowrap">S&aacute;bana</a>
-        <a href="/docente/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-2.5 py-2.5 rounded-xl text-xs border border-slate-700 whitespace-nowrap">Panel</a>
+        <a id="linkControlTrimestral" href="/docente/sabana-asistencia/" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold px-2.5 py-2.5 rounded-xl text-xs border border-slate-700 whitespace-nowrap">&#128203; S&aacute;bana</a>
+        <a href="/docente/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-2.5 py-2.5 rounded-xl text-xs border border-slate-700 whitespace-nowrap">&#128202; Panel</a>
         <button type="button" onclick="sincronizarTodo()" id="btnSync" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-3.5 py-2.5 rounded-xl text-xs shadow-lg cursor-pointer whitespace-nowrap">&#128260; Sincronizar</button>
       </div>
     </div>
@@ -701,6 +719,7 @@ function renderTalleresGrupales(filtro, cont) {
       : '<span class="text-emerald-300 font-bold">&bull; Sincronizado</span>';
     infoEl.innerHTML = `${ses.grupos.length} grupos (${escHtml(ses.aviso || '')}) ${tag}`;
   }
+  cont.className = 'tg-grid space-y-2.5 lg:space-y-0';
   ses.grupos.forEach((g, gIdx) => {
     if (filtro && !g.miembros.some(m => m.nombre.toLowerCase().includes(filtro))) return;
     const card = document.createElement('div');
@@ -745,6 +764,7 @@ function renderLista() {
   const filtro = (document.getElementById('buscarAlumno').value || '').trim().toLowerCase();
   const cont = document.getElementById('contenedorEstudiantes');
   cont.innerHTML = '';
+  cont.className = 'space-y-2.5 lg:space-y-1.5';
   if (!curso) { cont.innerHTML = '<div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">No hay cursos disponibles.</div>'; return; }
   if (modoActual === 'asistencia') actualizarBotonTodosP();
   if (modoActual === 'taller_grp') { renderTalleresGrupales(filtro, cont); return; }
@@ -774,10 +794,27 @@ function renderLista() {
     'FG': { txt: 'FUGA', badge: 'bg-rose-950 text-rose-200 border-rose-500 animate-pulse' },
   };
 
+  if (modoActual === 'asistencia') {
+    const cnt = { P: 0, A: 0, J: 0, F: 0, FG: 0 };
+    curso.estudiantes.forEach(e => {
+      const st = (colaAsistencia[`${e.id}_${fecha}`] || {}).estado;
+      if (st && st in cnt) cnt[st]++;
+    });
+    const resEl = document.getElementById('resumenAsistPC');
+    if (resEl) {
+      resEl.innerHTML =
+        `<span class="px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700">P:${cnt.P}</span>` +
+        `<span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700">A:${cnt.A}</span>` +
+        `<span class="px-1.5 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-700">J:${cnt.J}</span>` +
+        `<span class="px-1.5 py-0.5 rounded bg-red-950 text-red-300 border border-red-700">F:${cnt.F}</span>` +
+        `<span class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-200 border border-rose-600">FG:${cnt.FG}</span>`;
+    }
+  }
+
   curso.estudiantes.forEach((est, idx) => {
     if (filtro && !est.nombre.toLowerCase().includes(filtro) && !String(est.cedula || '').includes(filtro)) return;
     const card = document.createElement('div');
-    card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-3';
+    card.className = 'pc-card bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-3 lg:px-4 lg:py-2.5 transition-colors';
 
     if (modoActual === 'asistencia') {
       const actual = (colaAsistencia[`${est.id}_${fecha}`] || {}).estado || '';
@@ -788,7 +825,7 @@ function renderLista() {
         { cod: 'J', sub: 'Just.', color: 'bg-blue-600 text-white border-blue-300' },
         { cod: 'F', sub: 'Falta', color: 'bg-red-600 text-white border-red-300' },
         { cod: 'FG', sub: 'Fuga', color: 'bg-rose-600 text-white border-rose-300' },
-      ].map(b => `<button type="button" onclick="setAsistencia(${est.id}, '${b.cod}')" class="btn-touch-lg rounded-xl border text-center cursor-pointer ${actual === b.cod ? b.color + ' font-black shadow-lg' : 'bg-slate-950 text-slate-200 border-slate-700 hover:bg-slate-800'}"><div class="text-base font-black">${b.cod}</div><div class="text-[10px] opacity-85 mt-0.5">${b.sub}</div></button>`).join('');
+      ].map(b => `<button type="button" onclick="setAsistencia(${est.id}, '${b.cod}')" class="btn-touch-lg rounded-xl border text-center cursor-pointer ${actual === b.cod ? b.color + ' font-black shadow-lg' : 'bg-slate-950 text-slate-200 border-slate-700 hover:bg-slate-800'}"><div class="text-sm lg:text-[13px] font-black">${b.cod}</div><div class="text-[10px] opacity-85 mt-0.5">${b.sub}</div></button>`).join('');
       const fugaHtml = actual === 'FG'
         ? `<div class="mt-2.5 p-2.5 rounded-xl bg-rose-950/60 border border-rose-600/80 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-1"><span class="text-xs font-black text-rose-200">&#128680; ESQUELA ACTIVADA POR FUGA</span><span class="text-[10px] text-rose-300">${est.telefono ? 'Rep: ' + escHtml(est.telefono) : 'Enviar al Tutor'}</span></div>
@@ -796,22 +833,22 @@ function renderLista() {
               <a href="${construirUrlWhatsappFuga(est, curso.nombre, fecha)}" target="_blank" onclick="marcarEsquelaEnviada(${est.id})" class="text-center bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2 px-2 rounded-xl text-xs shadow">&#128242; Enviar WhatsApp</a>
               <a href="/docente/esquela/imprimir/${est.id}/" target="_blank" onclick="marcarEsquelaEnviada(${est.id})" class="text-center bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-2 rounded-xl text-xs border border-slate-600">&#128424; Esquela Oficial</a>
             </div></div>` : '';
-      card.innerHTML = `<div class="flex items-center justify-between gap-2"><div class="min-w-0 flex-1"><p class="text-sm sm:text-base font-black text-white nom-1fila">${idx + 1}. ${escHtml(est.nombre)}</p><p class="hidden sm:block text-[11px] font-mono text-slate-400">${escHtml(est.cedula)}</p></div>${infoB ? `<span class="px-2 py-0.5 rounded-full border text-[11px] font-black shrink-0 ${infoB.badge}">${infoB.txt}</span>` : '<span class="text-[11px] text-slate-500 shrink-0">--</span>'}</div><div class="asist-grid mt-2.5 pt-2 border-t border-slate-800/80">${botones}</div>${fugaHtml}`;
+      card.innerHTML = `<div class="pc-row"><div class="pc-info min-w-0 flex-1 flex items-center justify-between gap-2"><div class="min-w-0 flex-1"><p class="text-sm sm:text-base lg:text-[15px] font-black text-white nom-1fila" title="${escHtml(est.nombre)}">${idx + 1}. ${escHtml(est.nombre)}</p><p class="hidden sm:block text-[11px] font-mono text-slate-400 leading-tight">${escHtml(est.cedula)}</p></div>${infoB ? `<span class="px-2 py-0.5 rounded-full border text-[11px] font-black shrink-0 ${infoB.badge}">${infoB.txt}</span>` : '<span class="text-[11px] text-slate-500 shrink-0">--</span>'}</div><div class="pc-actions asist-grid mt-2.5 pt-2 border-t border-slate-800/80 lg:mt-0 lg:pt-0 lg:border-t-0">${botones}</div></div>${fugaHtml}`;
     } else if (modoActual === 'pizarra') {
       const regP = colaPizarra[`${est.id}_${fecha}`];
       const notas = regP ? regP.notas : [];
       const prom = notas.length ? (notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(2) : null;
-      const chips = notas.map((n, i) => `<button type="button" onclick="quitarNotaPizarra(${est.id}, ${i})" class="px-2 py-0.5 rounded-lg bg-amber-950 text-amber-200 border border-amber-600 text-xs font-extrabold cursor-pointer" style="min-height:32px;">${n} &times;</button>`).join('');
-      const btnsN = [10, 9, 8, 7, 6, 5, 2].map(n => `<button type="button" onclick="agregarNotaPizarra(${est.id}, ${n})" class="py-2 rounded-xl bg-slate-950 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 text-sm font-black text-slate-100 cursor-pointer">${n}</button>`).join('');
-      card.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="min-w-0 flex-1"><p class="text-sm sm:text-base font-black text-white nom-1fila">${idx + 1}. ${escHtml(est.nombre)}</p><div class="flex flex-wrap items-center gap-1.5 mt-1">${chips || '<span class="text-[11px] text-slate-500">Sin notas hoy</span>'}</div></div>${prom !== null ? `<span class="px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-600 text-xs font-black shrink-0">${prom}</span>` : ''}</div><div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5 mt-2.5 pt-2 border-t border-slate-800/80">${btnsN}</div><div class="flex items-center gap-2 mt-2"><input type="number" inputmode="decimal" id="inpNota_${est.id}" step="0.1" min="0" max="10" placeholder="Otra (0-10)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); agregarNotaDigitada(${est.id}); }" class="flex-1 px-3 py-1.5 rounded-xl bg-slate-950 border border-amber-700/70 text-sm font-bold text-white text-center focus:border-amber-400 focus:outline-none"><button type="button" onclick="agregarNotaDigitada(${est.id})" class="px-5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm cursor-pointer border-2 border-yellow-200">OK</button></div>`;
+      const chips = notas.map((n, i) => `<button type="button" onclick="quitarNotaPizarra(${est.id}, ${i})" class="px-2 py-0.5 rounded-lg bg-amber-950 text-amber-200 border border-amber-600 text-xs font-extrabold cursor-pointer" style="min-height:30px;">${n} &times;</button>`).join('');
+      const btnsN = [10, 9, 8, 7, 6, 5, 2].map(n => `<button type="button" onclick="agregarNotaPizarra(${est.id}, ${n})" class="py-2 lg:py-0 rounded-xl bg-slate-950 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 text-sm font-black text-slate-100 cursor-pointer">${n}</button>`).join('');
+      card.innerHTML = `<div class="pc-row"><div class="pc-info flex items-start lg:items-center justify-between gap-2 min-w-0 flex-1"><div class="min-w-0 flex-1"><p class="text-sm sm:text-base lg:text-[15px] font-black text-white nom-1fila" title="${escHtml(est.nombre)}">${idx + 1}. ${escHtml(est.nombre)}</p><div class="flex flex-wrap items-center gap-1.5 mt-1">${chips || '<span class="text-[11px] text-slate-500">Sin notas hoy</span>'}</div></div>${prom !== null ? `<span class="px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-600 text-xs font-black shrink-0">${prom}</span>` : ''}</div><div class="pc-actions piz-actions-wrap mt-2.5 pt-2 border-t border-slate-800/80 lg:mt-0 lg:pt-0 lg:border-t-0"><div class="piz-quick-grid grid grid-cols-4 sm:grid-cols-7 gap-1.5">${btnsN}</div><div class="piz-input-wrap flex items-center gap-2 mt-2 lg:mt-0"><input type="number" inputmode="decimal" id="inpNota_${est.id}" step="0.1" min="0" max="10" placeholder="0-10" onkeydown="if(event.key==='Enter'){ event.preventDefault(); agregarNotaDigitada(${est.id}); }" class="flex-1 lg:w-20 min-w-0 px-2.5 py-1.5 lg:py-0 rounded-xl bg-slate-950 border border-amber-700/70 text-sm font-bold text-white text-center focus:border-amber-400 focus:outline-none"><button type="button" onclick="agregarNotaDigitada(${est.id})" class="px-5 lg:px-3.5 py-1.5 lg:py-0 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm cursor-pointer border-2 border-yellow-200 shrink-0">OK</button></div></div></div>`;
     } else if (modoActual === 'deberes') {
       const actual = (colaDeberes[`${est.id}_${infoDeb.clave}`] || {}).letra || '';
-      const btns = ORDEN_DEBERES.map(l => `<button type="button" onclick="setDeber(${est.id}, '${l}')" class="btn-touch-lg rounded-xl border text-center cursor-pointer ${actual === l ? CLS_DEBER_ACT[l] + ' font-black shadow-lg' : 'bg-slate-950 text-slate-200 border-slate-700 hover:bg-slate-800'}"><div class="text-sm font-black">${l}</div><div class="text-[10px] opacity-85 mt-0.5">${ESCALA_DEBERES[l]}</div></button>`).join('');
-      card.innerHTML = `<div class="flex items-center justify-between gap-2"><p class="text-sm sm:text-base font-black text-white nom-1fila flex-1 min-w-0">${idx + 1}. ${escHtml(est.nombre)}</p><span class="px-2 py-0.5 rounded-full text-[11px] font-black shrink-0 ${actual ? 'bg-indigo-950 text-indigo-200 border border-indigo-500' : 'text-slate-500'}">${actual ? `${actual} (${ESCALA_DEBERES[actual]})` : '--'}</span></div><div class="grid grid-cols-6 gap-1.5 mt-2.5 pt-2 border-t border-slate-800/80">${btns}</div>`;
+      const btns = ORDEN_DEBERES.map(l => `<button type="button" onclick="setDeber(${est.id}, '${l}')" class="btn-touch-lg rounded-xl border text-center cursor-pointer ${actual === l ? CLS_DEBER_ACT[l] + ' font-black shadow-lg' : 'bg-slate-950 text-slate-200 border-slate-700 hover:bg-slate-800'}"><div class="text-sm lg:text-[13px] font-black">${l}</div><div class="text-[10px] opacity-85 mt-0.5">${ESCALA_DEBERES[l]}</div></button>`).join('');
+      card.innerHTML = `<div class="pc-row"><div class="pc-info flex items-center justify-between gap-2 min-w-0 flex-1"><p class="text-sm sm:text-base lg:text-[15px] font-black text-white nom-1fila flex-1 min-w-0" title="${escHtml(est.nombre)}">${idx + 1}. ${escHtml(est.nombre)}</p><span class="px-2 py-0.5 rounded-full text-[11px] font-black shrink-0 ${actual ? 'bg-indigo-950 text-indigo-200 border border-indigo-500' : 'text-slate-500'}">${actual ? `${actual} (${ESCALA_DEBERES[actual]})` : '--'}</span></div><div class="pc-actions deb-grid grid grid-cols-6 gap-1.5 mt-2.5 pt-2 border-t border-slate-800/80 lg:mt-0 lg:pt-0 lg:border-t-0">${btns}</div></div>`;
     } else if (modoActual === 'taller_ind') {
       const actual = (colaTI[`${est.id}_${infoTI.clave}`] || {}).estado || '';
-      const btns = DEFS_TI.map(b => `<button type="button" onclick="setTallerInd(${est.id}, '${b.cod}')" class="btn-touch-lg rounded-xl border text-center cursor-pointer ${actual === b.cod ? b.act + ' font-black shadow-lg' : 'bg-slate-950 text-slate-200 border-slate-700 hover:bg-slate-800'}"><div class="text-sm font-black">${b.cod}</div><div class="text-[10px] opacity-85 mt-0.5">${b.sub}</div></button>`).join('');
-      card.innerHTML = `<div class="flex items-center justify-between gap-2"><p class="text-sm sm:text-base font-black text-white nom-1fila flex-1 min-w-0">${idx + 1}. ${escHtml(est.nombre)}</p><span class="px-2 py-0.5 rounded-full text-[11px] font-black shrink-0 ${actual ? 'bg-teal-950 text-teal-200 border border-teal-500' : 'text-slate-500'}">${actual ? `${actual} (${ESCALA_TI[actual]})` : '--'}</span></div><div class="grid grid-cols-4 gap-1.5 mt-2.5 pt-2 border-t border-slate-800/80">${btns}</div>`;
+      const btns = DEFS_TI.map(b => `<button type="button" onclick="setTallerInd(${est.id}, '${b.cod}')" class="btn-touch-lg rounded-xl border text-center cursor-pointer ${actual === b.cod ? b.act + ' font-black shadow-lg' : 'bg-slate-950 text-slate-200 border-slate-700 hover:bg-slate-800'}"><div class="text-sm lg:text-[13px] font-black">${b.cod}</div><div class="text-[10px] opacity-85 mt-0.5">${b.sub}</div></button>`).join('');
+      card.innerHTML = `<div class="pc-row"><div class="pc-info flex items-center justify-between gap-2 min-w-0 flex-1"><p class="text-sm sm:text-base lg:text-[15px] font-black text-white nom-1fila flex-1 min-w-0" title="${escHtml(est.nombre)}">${idx + 1}. ${escHtml(est.nombre)}</p><span class="px-2 py-0.5 rounded-full text-[11px] font-black shrink-0 ${actual ? 'bg-teal-950 text-teal-200 border border-teal-500' : 'text-slate-500'}">${actual ? `${actual} (${ESCALA_TI[actual]})` : '--'}</span></div><div class="pc-actions ti-grid grid grid-cols-4 gap-1.5 mt-2.5 pt-2 border-t border-slate-800/80 lg:mt-0 lg:pt-0 lg:border-t-0">${btns}</div></div>`;
     }
     cont.appendChild(card);
   });
