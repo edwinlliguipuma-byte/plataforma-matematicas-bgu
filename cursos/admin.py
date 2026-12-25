@@ -813,38 +813,44 @@ from .models import (
 
 @admin.register(RegistroDeberOffline)
 class RegistroDeberOfflineAdmin(admin.ModelAdmin):
-    list_display = ("estudiante", "curso_nombre", "trimestre", "fecha", "titulo", "nota", "actualizado_en")
-    list_filter = ("trimestre", "estudiante__curso", "fecha")
+    list_display = (
+        "estudiante", "curso_nombre", "trimestre", "parcial",
+        "fecha", "titulo", "letra", "nota", "actualizado_en",
+    )
+    list_filter = ("trimestre", "parcial", "letra", "estudiante__curso", "fecha")
     search_fields = ("estudiante__apellidos_nombres", "estudiante__cedula", "titulo")
     ordering = ("-fecha", "-id")
 
     def curso_nombre(self, obj):
         return obj.estudiante.curso.nombre
-
     curso_nombre.short_description = "Curso"
 
 
 @admin.register(RegistroTallerIndividualOffline)
 class RegistroTallerIndividualOfflineAdmin(admin.ModelAdmin):
-    list_display = ("estudiante", "curso_nombre", "trimestre", "fecha", "titulo", "nota", "actualizado_en")
-    list_filter = ("trimestre", "estudiante__curso", "fecha")
+    list_display = (
+        "estudiante", "curso_nombre", "trimestre", "parcial",
+        "fecha", "titulo", "estado", "nota", "actualizado_en",
+    )
+    list_filter = ("trimestre", "parcial", "estado", "estudiante__curso", "fecha")
     search_fields = ("estudiante__apellidos_nombres", "estudiante__cedula", "titulo")
     ordering = ("-fecha", "-id")
 
     def curso_nombre(self, obj):
         return obj.estudiante.curso.nombre
-
     curso_nombre.short_description = "Curso"
 
 
 @admin.register(RegistroTallerGrupalOffline)
 class RegistroTallerGrupalOfflineAdmin(admin.ModelAdmin):
-    list_display = ("estudiante", "curso_nombre", "grupo", "trimestre", "fecha", "titulo", "nota", "actualizado_en")
-    list_filter = ("trimestre", "estudiante__curso", "fecha")
+    list_display = (
+        "estudiante", "curso_nombre", "trimestre", "parcial", "fecha",
+        "titulo", "grupo", "nota_grupal", "nota", "editada_individual", "actualizado_en",
+    )
+    list_filter = ("trimestre", "parcial", "editada_individual", "estudiante__curso", "fecha")
     search_fields = ("estudiante__apellidos_nombres", "estudiante__cedula", "titulo", "grupo")
     ordering = ("-fecha", "-id")
 
     def curso_nombre(self, obj):
         return obj.estudiante.curso.nombre
-
     curso_nombre.short_description = "Curso"

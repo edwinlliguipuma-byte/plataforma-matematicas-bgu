@@ -1,914 +1,883 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<!-- perf-opt-head -->
-<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Control de Clase (Offline) - U.E. Dr. Enrique Noboa</title>
 <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+<script src="https://cdn.tailwindcss.com"></script>
 <style>
+  html, body { max-width: 100vw; overflow-x: hidden; -webkit-text-size-adjust: 100%; font-size: 16px; }
   html, body, input, select, textarea, button { touch-action: manipulation; }
-  input, select, textarea { transition: none !important; }
+  button { min-height: 44px; }
+  select, input[type="text"], input[type="date"], input[type="number"] { min-height: 42px; transition: none !important; }
+  .tab-btn { min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.05; }
+  .asist-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.45rem; }
+  .asist-grid > button:nth-child(1),
+  .asist-grid > button:nth-child(2),
+  .asist-grid > button:nth-child(3) { grid-column: span 2 / span 2; }
+  .asist-grid > button:nth-child(4),
+  .asist-grid > button:nth-child(5) { grid-column: span 3 / span 3; }
+  @media (min-width: 640px) {
+    .asist-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .asist-grid > button:nth-child(n) { grid-column: auto; }
+  }
+  .btn-touch-lg { min-height: 50px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+  .nom-1fila { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 768px) {
     [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   }
 </style>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Asistencia y Pizarra Offline - U.E. Dr. Enrique Noboa</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-
-<!-- === INICIO AUMENTO LETRA ASISTENCIA Y PIZARRA === -->
-<style id="asistencia-pizarra-font-boost">
-  html {
-    font-size: 18.5px !important;
-    -webkit-text-size-adjust: 100%;
-  }
-  body {
-    font-size: 1.06rem !important;
-    line-height: 1.45 !important;
-  }
-  h1, h2, .titulo, [class*="title"], [class*="header"] h1 {
-    font-size: 1.42rem !important;
-  }
-  select, input[type="text"], input[type="search"], input[type="date"], input[type="number"] {
-    font-size: 1.08rem !important;
-    min-height: 46px !important;
-  }
-  button, .btn, [role="button"] {
-    font-size: 1.05rem !important;
-  }
-  /* Tarjetas y nombres de estudiantes en Asistencia y Pizarra */
-  [class*="student"], [class*="estudiante"], [class*="card"], [class*="fila"], [class*="row"], li {
-    font-size: 1.08rem !important;
-  }
-  [class*="student"] strong, [class*="student"] b,
-  [class*="estudiante"] strong, [class*="estudiante"] b,
-  [class*="nombre"], [class*="name"] {
-    font-size: 1.20rem !important;
-    letter-spacing: 0.01em;
-  }
-  /* Botones P, A, J, F, FG y casilleros de Pizarra */
-  [class*="student"] button, [class*="estudiante"] button, [class*="card"] button {
-    min-height: 50px !important;
-    padding-top: 8px !important;
-    padding-bottom: 8px !important;
-  }
-  [class*="student"] button strong, [class*="estudiante"] button strong,
-  [class*="card"] button strong, [class*="btn-asist"] strong {
-    font-size: 1.26rem !important;
-  }
-  [class*="student"] button small, [class*="estudiante"] button small,
-  [class*="card"] button small, [class*="btn-asist"] small {
-    font-size: 0.90rem !important;
-  }
-  @media (max-width: 768px) {
-    html {
-      font-size: 19px !important;
-    }
-    [class*="nombre"], [class*="name"] {
-      font-size: 1.24rem !important;
-    }
-  }
-</style>
-<!-- === FIN AUMENTO LETRA ASISTENCIA Y PIZARRA === -->
-
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen pb-24">
-    <div class="max-w-3xl mx-auto px-3 py-4">
-
-        <!-- CABECERA MOVIL -->
-        <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 border border-blue-800/60 rounded-2xl p-4 mb-4 shadow-xl">
-            <div class="flex items-center justify-between gap-2">
-                <div>
-                    <p class="text-[10px] font-extrabold tracking-widest text-amber-400 uppercase">U.E. T&eacute;cnica "Dr. Enrique Noboa"</p>
-                    <h1 class="text-lg font-black text-white">&#128241; Asistencia y Pizarra en Clase</h1>
-                </div>
-                <span id="badgeConexion" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-700">
-                    &#128994; En l&iacute;nea
-                </span>
-            </div>
-
-            <!-- SELECTORES CURSO Y FECHA -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Curso</label>
-                    <select id="selectCurso" onchange="renderLista()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white"></select>
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Fecha de Clase</label>
-                    <input type="date" id="inputFecha" onchange="renderLista()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white">
-                </div>
-            </div>
-
-            <!-- PESTANAS ASISTENCIA / PIZARRA -->
-            <div class="grid grid-cols-2 gap-2 mt-3">
-                <button type="button" id="tabAsistencia" onclick="cambiarModo('asistencia')" class="py-2.5 rounded-xl text-xs font-extrabold bg-cyan-600 text-white shadow cursor-pointer">
-                    &#128203; Asistencia
-                </button>
-                <button type="button" id="tabPizarra" onclick="cambiarModo('pizarra')" class="py-2.5 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">
-                    &#128104;&#8205;&#127979; Pizarra (M&uacute;ltiples Notas)
-                </button>
-            </div>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-32">
+  <div class="max-w-3xl mx-auto px-2.5 sm:px-4 py-3 sm:py-4">
+    <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 border border-blue-800/60 rounded-2xl p-3 sm:p-4 mb-3 shadow-xl">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-[10px] font-extrabold tracking-widest text-amber-400 uppercase truncate">U.E. T&eacute;cnica &ldquo;Dr. Enrique Noboa&rdquo;</p>
+          <h1 class="text-base sm:text-lg font-black text-white leading-tight">&#128241; Control de Clase <span class="text-cyan-300 font-bold text-xs sm:text-sm">Offline</span></h1>
         </div>
+        <span id="badgeConexion" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-700 whitespace-nowrap">&#128994; En l&iacute;nea</span>
+      </div>
 
-        <!-- BARRA ACCIONES RAPIDAS -->
-        <div class="flex items-center justify-between gap-2 mb-3">
-            <input type="text" id="buscarAlumno" oninput="renderLista()" placeholder="Filtrar estudiante por nombre o c&eacute;dula..." class="input-filtro-asistencia-movil bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white flex-1">
-            <button type="button" id="btnTodosP" onclick="alternarTodosPresentes()" class="btn-todos-p-movil bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer transition">
-                &#9989; Todos (P)
-            </button>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
+        <div class="col-span-2 sm:col-span-1">
+          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Curso</label>
+          <select id="selectCurso" onchange="alCambiarContexto()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white"></select>
         </div>
-
-        <div id="ayudaAsistencia" class="bg-cyan-950/30 border border-cyan-800/50 rounded-xl px-3 py-2 mb-3 text-[11px] text-cyan-200">
-            &#128161; Toca <strong>P</strong> (Presente), <strong>A</strong> (Atraso), <strong>J</strong> (Justificado), <strong>F</strong> (Falta) o <strong>FG</strong> (Fuga). Al marcar <strong>FG</strong> se activa de inmediato la <strong>Esquela de Fuga (Matemática - MSc. Edwin Lliguipuma) para enviar al Tutor</strong>.
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Fecha</label>
+          <input type="date" id="inputFecha" onchange="alCambiarContexto()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white">
         </div>
-
-        <div id="barraPizarra" class="hidden bg-amber-950/40 border border-amber-700/60 rounded-xl p-3 mb-3 text-xs text-amber-200">
-            &#128161; <strong>Varias notas el mismo d&iacute;a:</strong> Toca los botones r&aacute;pidos o digita la nota (ej. <strong>7</strong> y <strong>10</strong>). El celular calcula el promedio (<strong>8.50</strong>) autom&aacute;ticamente sin internet.
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Trimestre</label>
+          <select id="selectTrimestre" onchange="alCambiarContexto()" class="w-full bg-slate-950 border border-cyan-700/80 rounded-xl px-2 py-1.5 text-sm font-bold text-cyan-200">
+            <option value="I">I Trim.</option>
+            <option value="II">II Trim.</option>
+            <option value="III">III Trim.</option>
+          </select>
         </div>
+        <div class="col-span-2 sm:col-span-1">
+          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Parcial</label>
+          <select id="selectParcial" onchange="alCambiarContexto()" class="w-full bg-slate-950 border border-indigo-600/80 rounded-xl px-2.5 py-1.5 text-sm font-bold text-indigo-200">
+            <option value="P1">Parcial 1 (P1)</option>
+            <option value="P2">Parcial 2 (P2)</option>
+            <option value="P3">Parcial 3 (P3)</option>
+          </select>
+        </div>
+      </div>
 
-        <!-- LISTA DE ESTUDIANTES -->
-        <div id="contenedorEstudiantes" class="space-y-2.5"></div>
+      <div class="grid grid-cols-5 gap-1.5 mt-3">
+        <button type="button" id="tab_asistencia" onclick="cambiarModo('asistencia')" class="tab-btn rounded-xl text-[11px] font-extrabold bg-cyan-600 text-white shadow cursor-pointer"><span class="text-base leading-none">&#128203;</span><span>Asist.</span></button>
+        <button type="button" id="tab_pizarra" onclick="cambiarModo('pizarra')" class="tab-btn rounded-xl text-[11px] font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer"><span class="text-base leading-none">&#9999;&#65039;</span><span>Pizarra</span></button>
+        <button type="button" id="tab_deberes" onclick="cambiarModo('deberes')" class="tab-btn rounded-xl text-[11px] font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer"><span class="text-base leading-none">&#128218;</span><span>Deberes</span></button>
+        <button type="button" id="tab_taller_ind" onclick="cambiarModo('taller_ind')" class="tab-btn rounded-xl text-[11px] font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer"><span class="text-base leading-none">&#128221;</span><span>T. Ind.</span></button>
+        <button type="button" id="tab_taller_grp" onclick="cambiarModo('taller_grp')" class="tab-btn rounded-xl text-[11px] font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer"><span class="text-base leading-none">&#128101;</span><span>T. Grup.</span></button>
+      </div>
     </div>
 
-    <!-- BARRA FLOTANTE SINCRONIZACION -->
-    <div class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 p-3 z-40">
-        <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
-            <div class="text-xs">
-                <span class="text-slate-400">Guardados en celular:</span>
-                <strong id="contadorPendientes" class="text-amber-400 ml-1">0 registros</strong>
-            </div>
-            <div class="flex gap-2">
-                <a href="/docente/" class="bg-slate-800 text-slate-300 font-bold px-3 py-2.5 rounded-xl text-xs border border-slate-700">Panel</a>
-                <button type="button" onclick="sincronizarTodo()" id="btnSync" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs shadow-lg cursor-pointer">
-                    &#128260; Sincronizar con Plataforma
-                </button>
-            </div>
-        </div>
+    <div class="flex items-center gap-2 mb-2.5">
+      <input type="text" id="buscarAlumno" oninput="filtrarConDebounce()" autocorrect="off" spellcheck="false" placeholder="Filtrar estudiante por nombre..." class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white flex-1 min-w-0">
+      <button type="button" id="btnTodosP" onclick="alternarTodosPresentes()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold px-3 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer shrink-0">&#9989; Todos (P)</button>
+      <button type="button" id="btnTodosHA" onclick="alternarTodosHA()" class="hidden bg-teal-700 hover:bg-teal-600 text-white font-extrabold px-3 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer shrink-0">&#9989; Todos (HA)</button>
     </div>
 
-    <script>
-        const CURSOS_DATA = {{ cursos_json|safe }};
-        const STORAGE_KEY_ASIST = 'bgu_offline_asistencia_v2';
-        const STORAGE_KEY_PIZ = 'bgu_offline_pizarra_multi_v2';
+    <div id="ayuda_asistencia" class="bg-cyan-950/35 border border-cyan-800/60 rounded-xl px-3 py-2 mb-3 text-xs text-cyan-200 leading-snug">
+      &#128161; Toca <strong>P</strong> (Presente), <strong>A</strong> (Atraso), <strong>J</strong> (Justificado), <strong>F</strong> (Falta) o <strong>FG</strong> (Fuga). Al marcar <strong>FG</strong> se activa la <strong>Esquela de Fuga</strong> para enviar al Tutor.
+    </div>
 
-        let modoActual = 'asistencia';
-        let colaAsistencia = JSON.parse(localStorage.getItem(STORAGE_KEY_ASIST) || '{}');
-        let colaPizarra = JSON.parse(localStorage.getItem(STORAGE_KEY_PIZ) || '{}');
+    <div id="ayuda_pizarra" class="hidden bg-amber-950/40 border border-amber-700/60 rounded-xl px-3 py-2 mb-3 text-xs text-amber-200 leading-snug">
+      &#128161; <strong>Varias notas el mismo d&iacute;a:</strong> toca botones r&aacute;pidos o digita (0&ndash;10) y pulsa <strong>OK</strong>. El promedio se calcula solo sin internet.
+    </div>
 
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/sw-asistencia.js').catch(() => {});
-        }
+    <div id="ayuda_deberes" class="hidden bg-indigo-950/40 border border-indigo-700/70 rounded-xl p-3 mb-3 text-xs text-indigo-100 space-y-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="text" id="tituloDeber" oninput="alEditarTituloAct()" placeholder="Ej: Deber #1" class="flex-1 min-w-[140px] bg-slate-950 border border-indigo-600/80 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white">
+        <button type="button" onclick="nuevaActividad('deberes')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs whitespace-nowrap cursor-pointer">+ Nuevo</button>
+      </div>
+      <div id="wrapHistDeberes" class="hidden"><select id="histDeberes" onchange="seleccionarActividadHist('deberes', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1 text-xs font-bold text-indigo-200"></select></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <span class="text-indigo-200"><strong>A</strong>=10 &middot; <strong>B</strong>=9 &middot; <strong>C</strong>=8 &middot; <strong>D</strong>=7 &middot; <strong>E</strong>=5 &middot; <strong>NP</strong>=0</span>
+        <span id="resumenDeberes" class="font-black text-indigo-200 bg-indigo-900/60 px-2 py-0.5 rounded-lg">0 / 0</span>
+      </div>
+    </div>
 
-        function actualizarEstadoRed() {
-            const badge = document.getElementById('badgeConexion');
-            if (navigator.onLine) {
-                badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-700';
-                badge.innerHTML = '&#128994; En l&iacute;nea';
-            } else {
-                badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-950 text-amber-300 border border-amber-700';
-                badge.innerHTML = '&#128244; Sin internet (Offline)';
-            }
-        }
-        window.addEventListener('online', actualizarEstadoRed);
-        window.addEventListener('offline', actualizarEstadoRed);
+    <div id="ayuda_taller_ind" class="hidden bg-teal-950/40 border border-teal-700/70 rounded-xl p-3 mb-3 text-xs text-teal-100 space-y-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="text" id="tituloTI" oninput="alEditarTituloAct()" placeholder="Ej: Taller Ind. #1" class="flex-1 min-w-[140px] bg-slate-950 border border-teal-600/80 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white">
+        <button type="button" onclick="nuevaActividad('taller_ind')" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs whitespace-nowrap cursor-pointer">+ Nuevo</button>
+      </div>
+      <div id="wrapHistTI" class="hidden"><select id="histTI" onchange="seleccionarActividadHist('taller_ind', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1 text-xs font-bold text-teal-200"></select></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <span class="text-teal-200"><strong>HA</strong>=10 &middot; <strong>AT</strong>=7 &middot; <strong>NA</strong>=2 &middot; <strong>NH</strong>=0</span>
+        <div id="resumenTI" class="flex flex-wrap gap-1 font-extrabold"></div>
+      </div>
+    </div>
 
-        function inicializar() {
-            const sel = document.getElementById('selectCurso');
-            CURSOS_DATA.forEach(c => {
-                const opt = document.createElement('option');
-                opt.value = c.id;
-                opt.textContent = c.nombre;
-                sel.appendChild(opt);
-            });
+    <div id="ayuda_taller_grp" class="hidden bg-pink-950/40 border border-pink-700/70 rounded-xl p-3 mb-3 text-xs text-pink-100 space-y-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="text" id="tituloTG" oninput="alEditarTituloAct()" placeholder="Ej: T. Grupal #1" class="flex-1 min-w-[140px] bg-slate-950 border border-pink-600/80 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white">
+        <button type="button" onclick="nuevaActividad('taller_grp')" class="px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-black text-xs whitespace-nowrap cursor-pointer">+ Nuevo</button>
+      </div>
+      <div id="wrapHistTG" class="hidden"><select id="histTG" onchange="seleccionarActividadHist('taller_grp', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1 text-xs font-bold text-pink-200"></select></div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <span class="font-bold text-pink-200 text-[11px]">De:</span>
+          <button type="button" id="btnTam2" onclick="setTamanoGrupo(2)" class="px-3 py-1 rounded-lg bg-slate-900 border border-pink-700 font-black text-white cursor-pointer">2</button>
+          <button type="button" id="btnTam3" onclick="setTamanoGrupo(3)" class="px-3 py-1 rounded-lg bg-pink-600 border border-pink-300 font-black text-white cursor-pointer">3</button>
+          <button type="button" id="btnTam4" onclick="setTamanoGrupo(4)" class="px-3 py-1 rounded-lg bg-slate-900 border border-pink-700 font-black text-white cursor-pointer">4</button>
+        </div>
+        <button type="button" onclick="generarGruposTaller()" class="px-3.5 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-black text-xs cursor-pointer shadow">&#127922; Agrupar al azar</button>
+      </div>
+      <label class="flex items-center gap-2 text-[11px] font-bold text-pink-100 cursor-pointer">
+        <input type="checkbox" id="chkSoloPA" checked class="w-4 h-4 accent-pink-500">
+        Solo P/A de hoy (si no tomaste lista, usa todos)
+      </label>
+      <div id="infoTG" class="text-[11px] text-pink-200/90">Escribe la nota sobre 10 en el grupo y se replica sola. Usa <strong>Indiv.</strong> para ajustar a un estudiante puntual.</div>
+    </div>
 
-            const hoy = new Date();
-            const yyyy = hoy.getFullYear();
-            const mm = String(hoy.getMonth() + 1).padStart(2, '0');
-            const dd = String(hoy.getDate()).padStart(2, '0');
-            document.getElementById('inputFecha').value = `${yyyy}-${mm}-${dd}`;
+    <div id="contenedorEstudiantes" class="space-y-2.5"></div>
 
-            actualizarEstadoRed();
-            actualizarContador();
-            renderLista();
-        }
+    <div id="bloque-institucional-esquela" class="mt-5 p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 text-xs text-slate-300 leading-relaxed space-y-1">
+      <p><strong class="text-slate-100">Asignatura:</strong> Matem&aacute;tica &nbsp;|&nbsp; <strong class="text-slate-100">Docente:</strong> MSc. Edwin Lliguipuma</p>
+      <p><strong class="text-slate-100">Canal de notificaci&oacute;n (Fuga):</strong> Env&iacute;o v&iacute;a Docente Tutor/a para remitir al Representante Legal / Estudiante.</p>
+      <p><strong class="text-slate-100">Horario de atenci&oacute;n a padres de familia:</strong> Siempre los d&iacute;as martes de 13:30 a 14:30 p.m.</p>
+    </div>
+  </div>
 
-        function cambiarModo(nuevoModo) {
-            modoActual = nuevoModo;
-            const tabA = document.getElementById('tabAsistencia');
-            const tabP = document.getElementById('tabPizarra');
-            const barP = document.getElementById('barraPizarra');
-            const ayuA = document.getElementById('ayudaAsistencia');
-            const btnTodos = document.getElementById('btnTodosP');
+  <div class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-3 py-2.5 z-40">
+    <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="text-xs leading-tight"><span class="text-slate-400">Pendientes:</span><strong id="contadorPendientes" class="text-amber-400 ml-1">0 registros</strong></div>
+      <div class="flex items-center gap-1.5">
+        <a id="linkControlTrimestral" href="/docente/sabana-asistencia/" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold px-2.5 py-2.5 rounded-xl text-xs border border-slate-700 whitespace-nowrap">S&aacute;bana</a>
+        <a href="/docente/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-2.5 py-2.5 rounded-xl text-xs border border-slate-700 whitespace-nowrap">Panel</a>
+        <button type="button" onclick="sincronizarTodo()" id="btnSync" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-3.5 py-2.5 rounded-xl text-xs shadow-lg cursor-pointer whitespace-nowrap">&#128260; Sincronizar</button>
+      </div>
+    </div>
+  </div>
 
-            if (nuevoModo === 'asistencia') {
-                tabA.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-cyan-600 text-white shadow cursor-pointer';
-                tabP.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer';
-                barP.classList.add('hidden');
-                ayuA.classList.remove('hidden');
-                btnTodos.classList.remove('hidden');
-            } else {
-                tabP.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 shadow cursor-pointer';
-                tabA.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer';
-                barP.classList.remove('hidden');
-                ayuA.classList.add('hidden');
-                btnTodos.classList.add('hidden');
-            }
-            renderLista();
-        }
-
-        function guardarStorage() {
-            localStorage.setItem(STORAGE_KEY_ASIST, JSON.stringify(colaAsistencia));
-            localStorage.setItem(STORAGE_KEY_PIZ, JSON.stringify(colaPizarra));
-            actualizarContador();
-        }
-
-        function actualizarContador() {
-            const total = Object.keys(colaAsistencia).length + Object.keys(colaPizarra).length;
-            document.getElementById('contadorPendientes').innerText = `${total} registros`;
-        }
-
-        function actualizarBotonTodosP() {
-            const btn = document.getElementById('btnTodosP');
-            if (!btn) return;
-            const cursoId = parseInt(document.getElementById('selectCurso').value, 10);
-            const fecha = document.getElementById('inputFecha').value;
-            const curso = CURSOS_DATA.find(c => c.id === cursoId);
-            if (!curso || curso.estudiantes.length === 0) return;
-
-            const todosMarcadosP = curso.estudiantes.every(e => {
-                const reg = colaAsistencia[`${e.id}_${fecha}`];
-                return reg && reg.estado === 'P';
-            });
-
-            if (todosMarcadosP) {
-                btn.className = 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer shadow-lg transition';
-                btn.innerHTML = '&#10006; Quitar Todos (P)';
-            } else {
-                btn.className = 'bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer transition';
-                btn.innerHTML = '&#9989; Todos (P)';
-            }
-        }
-
-        function alternarTodosPresentes() {
-            const cursoId = parseInt(document.getElementById('selectCurso').value, 10);
-            const fecha = document.getElementById('inputFecha').value;
-            const curso = CURSOS_DATA.find(c => c.id === cursoId);
-            if (!curso || curso.estudiantes.length === 0) return;
-
-            const todosMarcadosP = curso.estudiantes.every(e => {
-                const reg = colaAsistencia[`${e.id}_${fecha}`];
-                return reg && reg.estado === 'P';
-            });
-
-            if (todosMarcadosP) {
-                curso.estudiantes.forEach(e => {
-                    const key = `${e.id}_${fecha}`;
-                    if (colaAsistencia[key] && colaAsistencia[key].estado === 'P') {
-                        delete colaAsistencia[key];
-                    }
-                });
-            } else {
-                curso.estudiantes.forEach(e => {
-                    colaAsistencia[`${e.id}_${fecha}`] = { estudiante_id: e.id, fecha: fecha, estado: 'P' };
-                });
-            }
-            guardarStorage();
-            renderLista();
-        }
-
-        function setAsistencia(estId, estado) {
-            const fecha = document.getElementById('inputFecha').value;
-            const key = `${estId}_${fecha}`;
-            const actual = (colaAsistencia[key] || {}).estado || '';
-
-            if (actual === estado) {
-                delete colaAsistencia[key];
-            } else {
-                colaAsistencia[key] = {
-                    estudiante_id: estId,
-                    fecha: fecha,
-                    estado: estado,
-                    esquela_enviada: false,
-                };
-                if (estado === 'FG' && navigator.onLine) {
-                    registrarFugaInmediataServidor(estId, fecha, false);
-                }
-            }
-            guardarStorage();
-            renderLista();
-        }
-
-        function registrarFugaInmediataServidor(estId, fecha, enviadaWa) {
-            fetch('/api/sincronizar-asistencia/', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    asistencias: [{
-                        estudiante_id: estId,
-                        fecha: fecha,
-                        estado: 'FG',
-                        esquela_enviada: enviadaWa,
-                    }],
-                    pizarras: [],
-                }),
-            }).catch(() => {});
-        }
-
-        function formatearTelefonoEcuador(tel) {
-            const limpio = (tel || '').replace(/\D/g, '');
-            if (!limpio) return '';
-            if (limpio.startsWith('0') && limpio.length === 10) return '593' + limpio.slice(1);
-            if (limpio.startsWith('593')) return limpio;
-            return limpio;
-        }
-
-        function construirUrlWhatsappFuga(est, cursoNombre, fecha) {
-            const partes = fecha.split('-');
-            const fechaFmt = partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : fecha;
-            const mensaje =
-                'UNIDAD EDUCATIVA T\u00c9CNICA "DR. ENRIQUE NOBOA" - LA TRONCAL\n' +
-                'ESQUELA DE NOTIFICACI\u00d3N URGENTE POR FUGA DE CLASES\n\n' +
-                `Estimado/a Representante Legal de *${est.nombre}* (${cursoNombre}):\n` +
-                `Le informamos de manera inmediata que su representado/a registr\u00f3 *FUGA DE CLASES* en la fecha *${fechaFmt}*.\n\n` +
-                'Solicitamos su presencia o comunicaci\u00f3n urgente con la instituci\u00f3n en un plazo m\u00e1ximo de 24 horas h\u00e1biles.\n' +
-                'Asignatura: Matemática | Docente: MSc. Edwin Lliguipuma.';
-
-            const waNum = formatearTelefonoEcuador(est.telefono);
-            const textoCod = encodeURIComponent(mensaje);
-            if (waNum) {
-                return `https://api.whatsapp.com/send?text=${textoCod}`;
-            }
-            return `https://api.whatsapp.com/send?text=${textoCod}`;
-        }
-
-        function marcarEsquelaEnviada(estId) {
-            const fecha = document.getElementById('inputFecha').value;
-            const key = `${estId}_${fecha}`;
-            if (colaAsistencia[key]) {
-                colaAsistencia[key].esquela_enviada = true;
-                guardarStorage();
-            }
-            if (navigator.onLine) {
-                registrarFugaInmediataServidor(estId, fecha, true);
-            }
-        }
-
-        function agregarNotaPizarra(estId, nota) {
-            const num = Number(nota);
-            if (isNaN(num) || num < 0 || num > 10) return;
-            const fecha = document.getElementById('inputFecha').value;
-            const key = `${estId}_${fecha}`;
-            if (!colaPizarra[key]) {
-                colaPizarra[key] = { estudiante_id: estId, fecha: fecha, notas: [] };
-            }
-            colaPizarra[key].notas.push(Number(num.toFixed(2)));
-            guardarStorage();
-            renderLista();
-        }
-
-        function agregarNotaDigitada(estId) {
-            const inp = document.getElementById(`inpNota_${estId}`);
-            if (!inp) return;
-            const val = (inp.value || '').replace(',', '.').trim();
-            if (!val) return;
-            const num = parseFloat(val);
-            if (isNaN(num) || num < 0 || num > 10) {
-                alert('Ingresa una nota v\u00e1lida entre 0 y 10.');
-                return;
-            }
-            agregarNotaPizarra(estId, num);
-        }
-
-        function quitarNotaPizarra(estId, idx) {
-            const fecha = document.getElementById('inputFecha').value;
-            const key = `${estId}_${fecha}`;
-            if (!colaPizarra[key]) return;
-            colaPizarra[key].notas.splice(idx, 1);
-            if (colaPizarra[key].notas.length === 0) {
-                delete colaPizarra[key];
-            }
-            guardarStorage();
-            renderLista();
-        }
-
-        function renderLista() {
-            const cursoId = parseInt(document.getElementById('selectCurso').value, 10);
-            const fecha = document.getElementById('inputFecha').value;
-            const filtro = (document.getElementById('buscarAlumno').value || '').trim().toLowerCase();
-            const cont = document.getElementById('contenedorEstudiantes');
-            cont.innerHTML = '';
-
-            const curso = CURSOS_DATA.find(c => c.id === cursoId);
-            if (!curso) return;
-
-            actualizarBotonTodosP();
-
-            const etiquetasAsist = {
-                'P': { txt: 'Presente', badge: 'bg-emerald-950 text-emerald-300 border-emerald-600' },
-                'A': { txt: 'Atraso', badge: 'bg-amber-950 text-amber-300 border-amber-600' },
-                'J': { txt: 'Justificado', badge: 'bg-blue-950 text-blue-300 border-blue-600' },
-                'F': { txt: 'Falta', badge: 'bg-red-950 text-red-300 border-red-600' },
-                'FG': { txt: 'FUGA', badge: 'bg-rose-950 text-rose-200 border-rose-500 animate-pulse' },
-            };
-
-            curso.estudiantes.forEach((est, idx) => {
-                if (filtro && !est.nombre.toLowerCase().includes(filtro) && !est.cedula.includes(filtro)) {
-                    return;
-                }
-
-                const card = document.createElement('div');
-                card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-3.5';
-
-                if (modoActual === 'asistencia') {
-                    const actual = (colaAsistencia[`${est.id}_${fecha}`] || {}).estado || '';
-                    const infoBadge = etiquetasAsist[actual];
-
-                    const botones = [
-                        { cod: 'P', label: 'P', sub: 'Pres.', color: 'bg-emerald-600 text-white border-emerald-400' },
-                        { cod: 'A', label: 'A', sub: 'Atraso', color: 'bg-amber-500 text-slate-950 border-amber-300' },
-                        { cod: 'J', label: 'J', sub: 'Just.', color: 'bg-blue-600 text-white border-blue-400' },
-                        { cod: 'F', label: 'F', sub: 'Falta', color: 'bg-red-600 text-white border-red-400' },
-                        { cod: 'FG', label: 'FG', sub: 'Fuga', color: 'bg-rose-600 text-white border-rose-300' },
-                    ].map(b => {
-                        const activo = actual === b.cod;
-                        const cls = activo
-                            ? `${b.color} font-black shadow-lg scale-[1.03]`
-                            : 'bg-slate-950 text-slate-300 border-slate-700 hover:bg-slate-800';
-                        return `
-                            <button type="button" onclick="setAsistencia(${est.id}, '${b.cod}')" class="py-2 rounded-xl border text-center transition cursor-pointer ${cls}">
-                                <div class="text-xs font-black leading-none">${b.label}</div>
-                                <div class="text-[9px] opacity-80 mt-0.5 leading-none">${b.sub}</div>
-                            </button>
-                        `;
-                    }).join('');
-
-                    let bloqueFugaHtml = '';
-                    if (actual === 'FG') {
-                        const urlWa = construirUrlWhatsappFuga(est, curso.nombre, fecha);
-                        const telInfo = est.telefono ? `Rep: ${est.telefono}` : 'Sin celular registrado (se abrir\u00e1 selector WhatsApp)';
-                        bloqueFugaHtml = `
-                            <div class="mt-3 p-3 rounded-xl bg-rose-950/60 border border-rose-600/80 space-y-2">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="text-xs font-black text-rose-200">&#128680; ESQUELA ACTIVADA POR FUGA</span>
-                                    <span class="text-[10px] text-rose-300">${telInfo}</span>
-                                </div>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <a href="${urlWa}" target="_blank" onclick="marcarEsquelaEnviada(${est.id})" class="text-center bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2 px-2.5 rounded-xl text-xs shadow">
-                                        &#128242; Enviar WhatsApp
-                                    </a>
-                                    <a href="/docente/esquela/${est.id}/" target="_blank" onclick="marcarEsquelaEnviada(${est.id})" class="text-center bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-2.5 rounded-xl text-xs border border-slate-600">
-                                        &#128424; Esquela Oficial
-                                    </a>
-                                </div>
-                            </div>
-                        `;
-                    }
-
-                    card.innerHTML = `
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <p class="text-xs font-extrabold text-white">${idx + 1}. ${est.nombre}</p>
-                                <p class="text-[11px] font-mono text-slate-400 mt-0.5">${est.cedula}</p>
-                            </div>
-                            ${infoBadge ? `<span class="px-2.5 py-1 rounded-full border text-[11px] font-black shrink-0 ${infoBadge.badge}">${infoBadge.txt}</span>` : '<span class="text-[11px] text-slate-500">Sin marcar</span>'}
-                        </div>
-                        <div class="grid grid-cols-5 gap-1.5 mt-2.5 pt-2.5 border-t border-slate-800/80">
-                            ${botones}
-                        </div>
-                        ${bloqueFugaHtml}
-                    `;
-                } else {
-                    const regPiz = colaPizarra[`${est.id}_${fecha}`];
-                    const notas = regPiz ? regPiz.notas : [];
-                    const prom = notas.length > 0
-                        ? (notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(2)
-                        : null;
-
-                    const chipsHtml = notas.map((n, i) => `
-                        <button type="button" onclick="quitarNotaPizarra(${est.id}, ${i})" title="Toca para eliminar esta nota" class="px-2 py-0.5 rounded-lg bg-amber-950 text-amber-200 border border-amber-600 text-xs font-extrabold cursor-pointer">
-                            ${n} &times;
-                        </button>
-                    `).join('');
-
-                    const btnsNotas = [10, 9, 8, 7, 6, 5, 2].map(n => `
-                        <button type="button" onclick="agregarNotaPizarra(${est.id}, ${n})" class="px-2.5 py-1.5 rounded-xl bg-slate-950 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 text-xs font-extrabold text-slate-200 transition cursor-pointer">
-                            +${n}
-                        </button>
-                    `).join('');
-
-                    card.innerHTML = `
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <p class="text-xs font-extrabold text-white">${idx + 1}. ${est.nombre}</p>
-                                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                                    ${chipsHtml || '<span class="text-[11px] text-slate-500">Sin notas hoy</span>'}
-                                </div>
-                            </div>
-                            ${prom !== null ? `<span class="px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-600 text-xs font-black shrink-0">Prom: ${prom}</span>` : ''}
-                        </div>
-                        <div class="flex flex-wrap items-center gap-1.5 mt-2.5 pt-2 border-t border-slate-800/80">
-                            ${btnsNotas}
-                            <div class="flex items-center gap-1 ml-auto">
-                                <input
-                                    type="number"
-                                    id="inpNota_${est.id}"
-                                    step="0.01"
-                                    min="0"
-                                    max="10"
-                                    placeholder="Nota"
-                                    onkeydown="if(event.key==='Enter'){ event.preventDefault(); agregarNotaDigitada(${est.id}); }"
-                                    class="w-16 px-2 py-1.5 rounded-xl bg-slate-950 border border-amber-700/70 text-xs font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-                                >
-                                <button type="button" onclick="agregarNotaDigitada(${est.id})" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-slate-950 font-black text-xs cursor-pointer">
-                                    OK
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                }
-
-                cont.appendChild(card);
-            });
-        }
-
-        async function sincronizarTodo() {
-            const asistList = Object.values(colaAsistencia);
-            const pizList = Object.values(colaPizarra).map(item => {
-                const prom = item.notas.reduce((a, b) => a + b, 0) / item.notas.length;
-                return {
-                    estudiante_id: item.estudiante_id,
-                    fecha: item.fecha,
-                    notas: item.notas,
-                    nota_cuanti: Number(prom.toFixed(2)),
-                };
-            });
-
-            if (asistList.length === 0 && pizList.length === 0) {
-                alert('No hay registros nuevos pendientes por sincronizar.');
-                return;
-            }
-
-            if (!navigator.onLine) {
-                alert('No tienes conexi\u00f3n a internet en este momento. Tus notas est\u00e1n seguras en el celular; sincroniza cuando tengas se\u00f1al.');
-                return;
-            }
-
-            const btn = document.getElementById('btnSync');
-            btn.disabled = true;
-            btn.innerText = 'Sincronizando...';
-
-            try {
-                const resp = await fetch('/api/sincronizar-asistencia/', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ asistencias: asistList, pizarras: pizList }),
-                });
-                const data = await resp.json();
-                if (data.ok) {
-                    colaAsistencia = {};
-                    colaPizarra = {};
-                    guardarStorage();
-                    renderLista();
-                    alert(data.mensaje);
-                } else {
-                    alert(data.mensaje || 'Error al sincronizar');
-                }
-            } catch (err) {
-                alert('Error de red al sincronizar. Tus datos siguen guardados en el celular.');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '&#128260; Sincronizar con Plataforma';
-            }
-        }
-
-        inicializar();
-    </script>
-
-
-
-
-
-
-
-
-<!-- MEJORA LECTURA MOVIL VERTICAL (SIN CEDULA, NOMBRE 1 FILA, ASISTENCIA 2 FILAS, SIN INPUT NOTA Y SOLO OK DEL INPUT EN AMARILLO) -->
-<style>
-  html, body { max-width: 100vw !important; overflow-x: hidden !important; }
-  .cedula-estudiante-oculta, .input-nota-oculta { display: none !important; }
-  .fila-encabezado-estudiante {
-    display: flex !important; align-items: center !important;
-    justify-content: space-between !important; gap: 0.45rem !important; width: 100% !important;
-  }
-  .estado-tarjeta-compacto { flex-shrink: 0 !important; white-space: nowrap !important; font-size: 0.82rem !important; }
-  .nombre-estudiante-1fila {
-    display: block !important; flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important;
-    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
-    font-size: 1.65rem; line-height: 1.25 !important; font-weight: 900 !important;
-    color: #ffffff !important; letter-spacing: -0.01em !important;
-  }
-  .grupo-botones-tarjeta { gap: 0.5rem !important; max-width: 100% !important; box-sizing: border-box !important; }
-  .contenedor-ok-pizarra {
-    display: flex !important; align-items: center !important; justify-content: center !important;
-    width: 100% !important; max-width: 100% !important; margin-top: 0.45rem !important;
-    overflow: visible !important; box-sizing: border-box !important;
-  }
-  @media (max-width: 640px) {
-    .grupo-botones-pizarra-grid {
-      display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-      gap: 0.5rem !important; width: 100% !important; max-width: 100% !important;
-    }
-    .grupo-botones-asistencia-2filas {
-      display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-      gap: 0.55rem !important; width: 100% !important;
-    }
-    .grupo-botones-asistencia-2filas > button:nth-child(1),
-    .grupo-botones-asistencia-2filas > button:nth-child(2),
-    .grupo-botones-asistencia-2filas > button:nth-child(3) { grid-column: span 2 / span 2 !important; width: 100% !important; }
-    .grupo-botones-asistencia-2filas > button:nth-child(4),
-    .grupo-botones-asistencia-2filas > button:nth-child(5) { grid-column: span 3 / span 3 !important; width: 100% !important; }
-  }
-  .boton-tarjeta-grande {
-    min-height: 3.85rem !important; min-width: 3.1rem !important; padding: 0.65rem 0.45rem !important;
-    font-size: 1.25rem !important; font-weight: 900 !important; line-height: 1.15 !important;
-    border-radius: 0.85rem !important; display: inline-flex !important; flex-direction: column !important;
-    align-items: center !important; justify-content: center !important; box-sizing: border-box !important;
-  }
-  .boton-tarjeta-grande span, .boton-tarjeta-grande small { font-size: 0.82rem !important; font-weight: 700 !important; line-height: 1.1 !important; }
-  .boton-ok-amarillo-pizarra {
-    display: inline-flex !important; visibility: visible !important; opacity: 1 !important;
-    flex-direction: row !important; align-items: center !important; justify-content: center !important;
-    width: 100% !important; max-width: 100% !important; min-height: 3.7rem !important;
-    padding: 0.65rem 1rem !important; background: #eab308 !important; background-color: #eab308 !important;
-    color: #0f172a !important; border: 2px solid #fde047 !important; border-radius: 0.85rem !important;
-    font-size: 1.35rem !important; font-weight: 900 !important; letter-spacing: 0.05em !important;
-    box-shadow: 0 2px 8px rgba(234, 179, 8, 0.35) !important; grid-column: 1 / -1 !important; box-sizing: border-box !important;
-  }
-</style>
 <script>
-(function(){
-  if(window.__MOVIL_OK_AMARILLO_PIZARRA_V3__) return;
-  window.__MOVIL_OK_AMARILLO_PIZARRA_V3__ = true;
+const CURSOS_DATA = {{ cursos_json|safe }};
+const TRIMESTRE_ACTIVO_SRV = "{{ trimestre_activo|default:'III' }}";
+const HOY_SRV = "{{ hoy|default:'' }}";
 
-  let ejecutando = false;
-  let rafPendiente = null;
-  let obs = null;
+const KEY_ASIST = 'bgu_offline_asistencia_v2';
+const KEY_PIZ = 'bgu_offline_pizarra_multi_v2';
+const KEY_DEB = 'bgu_offline_deberes_v1';
+const KEY_TIND = 'bgu_offline_taller_ind_v1';
+const KEY_TGRP = 'bgu_offline_taller_grp_v1';
+const KEY_PREFS = 'bgu_offline_prefs_v1';
 
-  function ajustarTamanoUnaFila(el) {
-    if (!el || !el.offsetParent) return;
-    const maxPx = 27.0, minPx = 14.5;
-    el.style.setProperty('white-space', 'nowrap', 'important');
-    el.style.setProperty('font-size', maxPx + 'px', 'important');
-    let actual = maxPx, guard = 0;
-    while (el.scrollWidth > el.clientWidth + 1 && actual > minPx && guard < 35) {
-      actual -= 0.5;
-      el.style.setProperty('font-size', actual + 'px', 'important');
-      guard++;
-    }
-  }
+const ESCALA_DEBERES = { 'A': 10, 'B': 9, 'C': 8, 'D': 7, 'E': 5, 'NP': 0 };
+const ORDEN_DEBERES = ['A', 'B', 'C', 'D', 'E', 'NP'];
+const CLS_DEBER_ACT = {
+  'A': 'bg-emerald-600 text-white border-emerald-300',
+  'B': 'bg-green-700 text-white border-green-300',
+  'C': 'bg-blue-600 text-white border-blue-300',
+  'D': 'bg-amber-500 text-slate-950 border-amber-300',
+  'E': 'bg-orange-600 text-white border-orange-300',
+  'NP': 'bg-red-600 text-white border-red-300',
+};
+const ESCALA_TI = { 'HA': 10, 'AT': 7, 'NA': 2, 'NH': 0 };
+const DEFS_TI = [
+  { cod: 'HA', sub: 'Aula 10', act: 'bg-emerald-600 text-white border-emerald-300' },
+  { cod: 'AT', sub: 'Atras. 7', act: 'bg-amber-500 text-slate-950 border-amber-300' },
+  { cod: 'NA', sub: 'No hizo 2', act: 'bg-orange-600 text-white border-orange-300' },
+  { cod: 'NH', sub: 'No pres. 0', act: 'bg-red-600 text-white border-red-300' },
+];
 
-  function prepararEncabezadoNombre(el) {
-    if (!el) return;
-    el.classList.add('nombre-estudiante-1fila');
-    el.dataset.nombre1Fila = '1';
-    const parent = el.parentElement;
-    if (parent && parent.children.length <= 3) {
-      parent.classList.add('fila-encabezado-estudiante');
-      Array.from(parent.children).forEach(ch => {
-        if (ch !== el && ch.children.length <= 1) {
-          const t = (ch.textContent || '').trim();
-          if (/^[0-9]{9,13}$/.test(t)) ch.classList.add('cedula-estudiante-oculta');
-          else if (t.length > 0 && t.length <= 24) ch.classList.add('estado-tarjeta-compacto');
-        }
-      });
-    }
-    const sig = el.nextElementSibling;
-    if (sig && sig.children.length === 0 && /^[0-9]{9,13}$/.test((sig.textContent || '').trim())) {
-      sig.classList.add('cedula-estudiante-oculta');
-    }
-  }
+function leerJSON(k, defVal) {
+  try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(defVal)); }
+  catch (e) { return defVal; }
+}
 
-  function encontrarTarjetaEstudiante(el) {
-    let cur = el.parentElement;
-    for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
-      const btns = cur.querySelectorAll('button');
-      const cedulas = (cur.textContent || '').match(/[0-9]{10}/g) || [];
-      if (btns.length >= 2 && btns.length <= 30 && cedulas.length <= 1) return cur;
-      cur = cur.parentElement;
-    }
-    return null;
-  }
+let colaAsistencia = leerJSON(KEY_ASIST, {});
+let colaPizarra = leerJSON(KEY_PIZ, {});
+let colaDeberes = leerJSON(KEY_DEB, {});
+let colaTI = leerJSON(KEY_TIND, {});
+let colaTG = leerJSON(KEY_TGRP, {});
+let prefs = leerJSON(KEY_PREFS, {});
+let modoActual = 'asistencia';
+let tamanoGrupoTG = prefs.tamanoGrupoTG || 3;
+let timerFiltro = null;
 
-  function esNumeroONotaGuardada(texto) {
-    const t = (texto || '').trim().replace(/\s+/g, ' ');
-    return /^[+-]?[0-9]+([.,][0-9]+)?$/.test(t) || /^(P|A|J|F|FG)/.test(t);
-  }
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw-asistencia.js').catch(() => {});
+}
 
-  function esBotonConfirmarInput(btn) {
-    if (!btn) return false;
-    if (btn.dataset.esOkPizarra === '1') return true;
-    const raw = (btn.textContent || '').trim();
-    if (!raw || esNumeroONotaGuardada(raw)) return false;
-    if (/M?ltiples Notas|Asistencia|Todos \(P\)|Prom|Limpiar|Borrar|Eliminar/i.test(raw)) return false;
+function escHtml(s) {
+  return String(s === undefined || s === null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
-    const prev = btn.previousElementSibling;
-    const next = btn.nextElementSibling;
-    const juntoAInput = (prev && prev.tagName === 'INPUT') || (next && next.tagName === 'INPUT');
+function slugCorto(txt) {
+  return String(txt || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'act';
+}
 
-    if (juntoAInput && /^(ok|nota:?|guardar|agregar|?|?)$/i.test(raw)) return true;
-    if (/^(ok|nota:?)$/i.test(raw)) return true;
-    return false;
-  }
+function ctxActual() {
+  const cursoId = parseInt(document.getElementById('selectCurso').value, 10) || 0;
+  const fecha = document.getElementById('inputFecha').value || HOY_SRV;
+  const trimestre = document.getElementById('selectTrimestre').value || TRIMESTRE_ACTIVO_SRV;
+  const parcial = document.getElementById('selectParcial').value || 'P1';
+  return { cursoId, fecha, trimestre, parcial, curso: CURSOS_DATA.find(c => c.id === cursoId) || null };
+}
 
-  function aplicarEstiloBotonOk(btn) {
-    btn.dataset.esOkPizarra = '1';
-    if ((btn.textContent || '').trim() !== 'OK') {
-      btn.textContent = 'OK';
-    }
-    btn.classList.remove('boton-tarjeta-grande');
-    btn.classList.add('boton-ok-amarillo-pizarra');
-    if (btn.parentElement) {
-      const hermanos = Array.from(btn.parentElement.children).filter(
-        ch => ch !== btn && !ch.classList.contains('input-nota-oculta')
-      );
-      if (hermanos.length === 0) btn.parentElement.classList.add('contenedor-ok-pizarra');
-    }
-  }
+function tituloActual(tipo) {
+  if (tipo === 'deberes') return (document.getElementById('tituloDeber').value || '').trim() || 'Deber #1';
+  if (tipo === 'taller_ind') return (document.getElementById('tituloTI').value || '').trim() || 'Taller Ind. #1';
+  return (document.getElementById('tituloTG').value || '').trim() || 'T. Grupal #1';
+}
 
-  function clasificarContenedorBotones(contenedor) {
-    if (!contenedor) return;
-    const btns = Array.from(contenedor.children).filter(c => c.tagName === 'BUTTON');
-    if (btns.length === 0) return;
-    if (btns.length === 1 && esBotonConfirmarInput(btns[0])) {
-      contenedor.classList.add('contenedor-ok-pizarra');
-      return;
-    }
-    contenedor.classList.add('grupo-botones-tarjeta');
-    if (btns.length === 5 && btns.every(b => /^(P|A|J|F|FG)/.test((b.innerText || '').trim()))) {
-      contenedor.classList.add('grupo-botones-asistencia-2filas');
-    } else if (btns.length >= 5) {
-      contenedor.classList.add('grupo-botones-pizarra-grid');
-    }
-  }
+function claveAct(tipo) {
+  const { fecha, trimestre, parcial } = ctxActual();
+  const tit = tituloActual(tipo);
+  return { titulo: tit, clave: `${trimestre}|${parcial}|${fecha}|${slugCorto(tit)}`.slice(0, 64) };
+}
 
-  function configurarTarjeta(tarjeta) {
-    if (!tarjeta) return;
-    tarjeta.querySelectorAll('div, span, p').forEach(sub => {
-      if (sub.children.length === 0 && /^[0-9]{9,13}$/.test((sub.textContent || '').trim())) {
-        sub.classList.add('cedula-estudiante-oculta');
-      }
-    });
+function guardarPrefs() {
+  const { cursoId, trimestre, parcial } = ctxActual();
+  prefs = {
+    cursoId, trimestre, parcial, tamanoGrupoTG,
+    titDeb: (document.getElementById('tituloDeber').value || '').trim(),
+    titTI: (document.getElementById('tituloTI').value || '').trim(),
+    titTG: (document.getElementById('tituloTG').value || '').trim(),
+  };
+  localStorage.setItem(KEY_PREFS, JSON.stringify(prefs));
+}
 
-    tarjeta.querySelectorAll('input').forEach(inp => {
-      inp.classList.add('input-nota-oculta');
-      const parent = inp.parentElement;
-      if (parent) {
-        const btnsEnParent = Array.from(parent.querySelectorAll(':scope > button'));
-        if (btnsEnParent.length === 1 && !esNumeroONotaGuardada(btnsEnParent[0].textContent)) {
-          aplicarEstiloBotonOk(btnsEnParent[0]);
-          parent.classList.add('contenedor-ok-pizarra');
-        } else if (parent.nextElementSibling && parent.nextElementSibling.tagName === 'BUTTON' && !esNumeroONotaGuardada(parent.nextElementSibling.textContent)) {
-          aplicarEstiloBotonOk(parent.nextElementSibling);
-        }
-      }
-    });
+function actualizarLinksBarra() {
+  const { cursoId, trimestre, parcial } = ctxActual();
+  const lnk = document.getElementById('linkControlTrimestral');
+  if (lnk) lnk.href = `/docente/sabana-asistencia/?curso=${cursoId}&trimestre=${encodeURIComponent(trimestre)}&parcial=${encodeURIComponent(parcial)}`;
+}
 
-    Array.from(tarjeta.querySelectorAll('button')).forEach(btn => {
-      if (esBotonConfirmarInput(btn)) {
-        aplicarEstiloBotonOk(btn);
-      } else {
-        const t = (btn.innerText || '').trim().replace(/\s+/g, ' ');
-        if (/^(10|[0-9]([.,][0-9]+)?|\+|-|\+0\.5|-0\.5|\+1|-1)$/.test(t) || /^(P|A|J|F|FG)/.test(t)) {
-          btn.classList.add('boton-tarjeta-grande');
-          clasificarContenedorBotones(btn.parentElement);
-        }
-      }
-    });
-  }
+function contarPendientesTG() {
+  let n = 0;
+  Object.values(colaTG).forEach(ses => {
+    if (!ses || !ses.pendiente_sync || !Array.isArray(ses.grupos)) return;
+    ses.grupos.forEach(g => (g.miembros || []).forEach(m => { if (m.nota !== null && m.nota !== undefined && m.nota !== '') n++; }));
+  });
+  return n;
+}
 
-  function optimizarVistaMovil() {
-    if (ejecutando) return;
-    ejecutando = true;
-    if (obs) obs.disconnect();
-    try {
-      document.querySelectorAll('h2, h3, h4, p, div, span, strong, td').forEach(el => {
-        if (el.children.length > 2) return;
-        if (['INPUT','SELECT','OPTION','BUTTON','TEXTAREA'].includes(el.tagName)) return;
-        const txt = (el.textContent || '').trim();
-        if (/^[0-9]{1,2}\.\s+[A-Z???????]{2,}(?:\s+[A-Z???????]{2,}){1,5}$/.test(txt)) {
-          prepararEncabezadoNombre(el);
-          ajustarTamanoUnaFila(el);
-          const tarjeta = encontrarTarjetaEstudiante(el);
-          if (tarjeta) configurarTarjeta(tarjeta);
-        } else if (el.children.length === 0 && /^[0-9]{9,13}$/.test(txt)) {
-          el.classList.add('cedula-estudiante-oculta');
-          const prev = el.previousElementSibling;
-          if (prev && prev.children.length <= 2 && (prev.textContent || '').trim().length >= 6) {
-            prepararEncabezadoNombre(prev);
-            ajustarTamanoUnaFila(prev);
-          }
-        }
-      });
-      document.querySelectorAll('[data-nombre-1-fila="1"]').forEach(ajustarTamanoUnaFila);
-      document.querySelectorAll('input').forEach(inp => {
-        const ph = (inp.getAttribute('placeholder') || '').trim();
-        const tp = (inp.getAttribute('type') || '').toLowerCase();
-        if (/^(nota:?|ok|0-10)$/i.test(ph) || tp === 'number') {
-          inp.classList.add('input-nota-oculta');
-          const parent = inp.parentElement;
-          if (parent) {
-            const btnsEnParent = Array.from(parent.querySelectorAll(':scope > button'));
-            if (btnsEnParent.length === 1 && !esNumeroONotaGuardada(btnsEnParent[0].textContent)) {
-              aplicarEstiloBotonOk(btnsEnParent[0]);
-              parent.classList.add('contenedor-ok-pizarra');
-            }
-          }
-        }
-      });
-      document.querySelectorAll('button').forEach(btn => {
-        const t = (btn.innerText || '').trim().replace(/\s+/g, ' ');
-        if (/Asistencia|Pizarra \(M|Todos \(P\)/i.test(t)) return;
-        if (esBotonConfirmarInput(btn)) {
-          aplicarEstiloBotonOk(btn);
-        } else if (/^(10|[0-9]([.,][0-9]+)?|\+|-|\+0\.5|-0\.5|\+1|-1)$/.test(t) || /^(P|A|J|F|FG)/.test(t)) {
-          btn.classList.add('boton-tarjeta-grande');
-          clasificarContenedorBotones(btn.parentElement);
-        }
-      });
-    } finally {
-      ejecutando = false;
-      if (obs && document.body) {
-        obs.observe(document.body, { childList: true, subtree: true });
-      }
-    }
-  }
+function actualizarContador() {
+  const total = Object.keys(colaAsistencia).length + Object.keys(colaPizarra).length + Object.keys(colaDeberes).length + Object.keys(colaTI).length + contarPendientesTG();
+  const el = document.getElementById('contadorPendientes');
+  if (el) el.textContent = `${total} registro${total === 1 ? '' : 's'}`;
+}
 
-  function programarOptimizacion() {
-    if (rafPendiente !== null) return;
-    rafPendiente = requestAnimationFrame(() => {
-      rafPendiente = null;
-      optimizarVistaMovil();
-    });
-  }
+function guardarStorage() {
+  localStorage.setItem(KEY_ASIST, JSON.stringify(colaAsistencia));
+  localStorage.setItem(KEY_PIZ, JSON.stringify(colaPizarra));
+  localStorage.setItem(KEY_DEB, JSON.stringify(colaDeberes));
+  localStorage.setItem(KEY_TIND, JSON.stringify(colaTI));
+  localStorage.setItem(KEY_TGRP, JSON.stringify(colaTG));
+  actualizarContador();
+}
 
-  obs = new MutationObserver(programarOptimizacion);
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', optimizarVistaMovil);
+function actualizarEstadoRed() {
+  const b = document.getElementById('badgeConexion');
+  if (!b) return;
+  if (navigator.onLine) {
+    b.className = 'shrink-0 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-700 whitespace-nowrap';
+    b.innerHTML = '&#128994; En l&iacute;nea';
   } else {
-    optimizarVistaMovil();
-  }
-  window.addEventListener('resize', () => document.querySelectorAll('[data-nombre-1-fila="1"]').forEach(ajustarTamanoUnaFila));
-})();
-</script>
-
-<!-- === AJUSTE POSICION BOTON TODOS (P) EN CELULAR === -->
-<style id="estilo-ajuste-todos-p">
-@media (max-width: 768px) {
-  .input-filtro-asistencia-movil {
-    flex: 0 1 56% !important;
-    max-width: 56% !important;
-    min-width: 0 !important;
-  }
-  .btn-todos-p-movil {
-    margin-left: 6px !important;
-    margin-right: auto !important;
-    flex-shrink: 0 !important;
+    b.className = 'shrink-0 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-950 text-amber-300 border border-amber-700 whitespace-nowrap';
+    b.innerHTML = '&#128244; Sin internet';
   }
 }
-</style>
-<!-- === FIN AJUSTE POSICION BOTON TODOS (P) === -->
+window.addEventListener('online', actualizarEstadoRed);
+window.addEventListener('offline', actualizarEstadoRed);
 
-<!-- === BLOQUE INSTITUCIONAL ESQUELA === -->
-<div id="bloque-institucional-esquela" style="margin-top: 14px; padding: 10px 14px; border-top: 1px solid #cbd5e1; font-size: 0.92rem; line-height: 1.5;">
-  <p style="margin: 2px 0;"><strong>Asignatura:</strong> Matemática &nbsp;|&nbsp; <strong>Docente:</strong> MSc. Edwin Lliguipuma</p>
-  <p style="margin: 2px 0;"><strong>Canal de notificación (Fuga):</strong> Envío vía Docente Tutor/a para remitir al Representante Legal / Estudiante.</p>
-  <p style="margin: 2px 0;"><strong>Horario de atención a padres de familia:</strong> Siempre los días martes de 13:30 a 14:30 p.m.</p>
-</div>
-<!-- === FIN BLOQUE INSTITUCIONAL ESQUELA === -->
-
-<!-- perf-opt-body -->
-<script>
-(function(){
-  if (window.__perfOptInit) return;
-  window.__perfOptInit = true;
-  if (typeof window.filtrarEstudiantesTabla === 'function') {
-    var origFilter = window.filtrarEstudiantesTabla;
-    var timer = null;
-    window.filtrarEstudiantesTabla = function() {
-      var ctx = this, args = arguments;
-      clearTimeout(timer);
-      timer = setTimeout(function() { origFilter.apply(ctx, args); }, 160);
-    };
+function inicializar() {
+  const selC = document.getElementById('selectCurso');
+  CURSOS_DATA.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = c.nombre;
+    selC.appendChild(o);
+  });
+  if (prefs.cursoId && CURSOS_DATA.some(c => c.id === prefs.cursoId)) selC.value = String(prefs.cursoId);
+  let fInit = HOY_SRV;
+  if (!fInit) {
+    const h = new Date();
+    fInit = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
   }
-  document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('input[type="text"], input[type="search"], input:not([type])').forEach(function(el) {
-      el.setAttribute('autocorrect', 'off');
-      el.setAttribute('spellcheck', 'false');
+  document.getElementById('inputFecha').value = fInit;
+  document.getElementById('selectTrimestre').value = ['I', 'II', 'III'].includes(prefs.trimestre) ? prefs.trimestre : (['I', 'II', 'III'].includes(TRIMESTRE_ACTIVO_SRV) ? TRIMESTRE_ACTIVO_SRV : 'III');
+  document.getElementById('selectParcial').value = ['P1', 'P2', 'P3'].includes(prefs.parcial) ? prefs.parcial : 'P1';
+  document.getElementById('tituloDeber').value = prefs.titDeb || 'Deber #1';
+  document.getElementById('tituloTI').value = prefs.titTI || 'Taller Ind. #1';
+  document.getElementById('tituloTG').value = prefs.titTG || 'T. Grupal #1';
+  setTamanoGrupo(tamanoGrupoTG, true);
+  actualizarEstadoRed();
+  actualizarLinksBarra();
+  actualizarContador();
+  actualizarHistoriales();
+  renderLista();
+}
+
+function alCambiarContexto() { guardarPrefs(); actualizarLinksBarra(); actualizarHistoriales(); renderLista(); }
+function alEditarTituloAct() { guardarPrefs(); renderLista(); }
+function filtrarConDebounce() { clearTimeout(timerFiltro); timerFiltro = setTimeout(renderLista, 120); }
+
+function cambiarModo(nuevoModo) {
+  modoActual = nuevoModo;
+  const activos = {
+    asistencia: 'tab-btn rounded-xl text-[11px] font-extrabold bg-cyan-600 text-white shadow cursor-pointer',
+    pizarra: 'tab-btn rounded-xl text-[11px] font-extrabold bg-amber-500 text-slate-950 shadow cursor-pointer',
+    deberes: 'tab-btn rounded-xl text-[11px] font-extrabold bg-indigo-600 text-white shadow cursor-pointer',
+    taller_ind: 'tab-btn rounded-xl text-[11px] font-extrabold bg-teal-600 text-white shadow cursor-pointer',
+    taller_grp: 'tab-btn rounded-xl text-[11px] font-extrabold bg-pink-600 text-white shadow cursor-pointer',
+  };
+  const inact = 'tab-btn rounded-xl text-[11px] font-extrabold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer';
+  Object.keys(activos).forEach(k => {
+    document.getElementById('tab_' + k).className = (k === nuevoModo) ? activos[k] : inact;
+    document.getElementById('ayuda_' + k).classList.toggle('hidden', k !== nuevoModo);
+  });
+  document.getElementById('btnTodosP').classList.toggle('hidden', nuevoModo !== 'asistencia');
+  document.getElementById('btnTodosHA').classList.toggle('hidden', nuevoModo !== 'taller_ind');
+  actualizarHistoriales();
+  renderLista();
+}
+
+function listarActividadesGuardadas(tipo) {
+  const { curso, trimestre, parcial } = ctxActual();
+  if (!curso) return [];
+  const estIds = new Set(curso.estudiantes.map(e => e.id));
+  const map = new Map();
+  if (tipo === 'deberes' || tipo === 'taller_ind') {
+    const cola = (tipo === 'deberes') ? colaDeberes : colaTI;
+    Object.values(cola).forEach(it => {
+      if (!it || !estIds.has(it.estudiante_id) || it.trimestre !== trimestre || it.parcial !== parcial) return;
+      if (!map.has(it.clave)) map.set(it.clave, { clave: it.clave, titulo: it.titulo, fecha: it.fecha });
+    });
+  } else {
+    Object.values(colaTG).forEach(ses => {
+      if (!ses || ses.curso_id !== curso.id || ses.trimestre !== trimestre || ses.parcial !== parcial) return;
+      if (!map.has(ses.clave)) map.set(ses.clave, { clave: ses.clave, titulo: ses.titulo, fecha: ses.fecha });
+    });
+  }
+  return Array.from(map.values()).sort((a, b) => (b.fecha + b.titulo).localeCompare(a.fecha + a.titulo));
+}
+
+function actualizarHistoriales() {
+  [
+    { tipo: 'deberes', wrap: 'wrapHistDeberes', sel: 'histDeberes' },
+    { tipo: 'taller_ind', wrap: 'wrapHistTI', sel: 'histTI' },
+    { tipo: 'taller_grp', wrap: 'wrapHistTG', sel: 'histTG' },
+  ].forEach(c => {
+    const wrap = document.getElementById(c.wrap), sel = document.getElementById(c.sel);
+    const lista = listarActividadesGuardadas(c.tipo);
+    if (!lista.length) { wrap.classList.add('hidden'); sel.innerHTML = ''; return; }
+    wrap.classList.remove('hidden');
+    sel.innerHTML = '<option value="">-- Guardados en este parcial (' + lista.length + ') --</option>' +
+      lista.map(it => `<option value="${escHtml(it.fecha + '||' + it.titulo)}">${escHtml(it.titulo)} (${escHtml(it.fecha)})</option>`).join('');
+  });
+}
+
+function seleccionarActividadHist(tipo, val) {
+  if (!val) return;
+  const parts = val.split('||');
+  if (parts[0]) document.getElementById('inputFecha').value = parts[0];
+  const id = tipo === 'deberes' ? 'tituloDeber' : (tipo === 'taller_ind' ? 'tituloTI' : 'tituloTG');
+  document.getElementById(id).value = parts.slice(1).join('||');
+  guardarPrefs();
+  renderLista();
+}
+
+function nuevaActividad(tipo) {
+  const lista = listarActividadesGuardadas(tipo);
+  const base = tipo === 'deberes' ? 'Deber' : (tipo === 'taller_ind' ? 'Taller Ind.' : 'T. Grupal');
+  const inp = document.getElementById(tipo === 'deberes' ? 'tituloDeber' : (tipo === 'taller_ind' ? 'tituloTI' : 'tituloTG'));
+  let maxN = lista.length;
+  const mc = (inp.value || '').match(/#(\d+)/);
+  if (mc) maxN = Math.max(maxN, parseInt(mc[1], 10));
+  lista.forEach(it => { const m = String(it.titulo || '').match(/#(\d+)/); if (m) maxN = Math.max(maxN, parseInt(m[1], 10)); });
+  inp.value = `${base} #${maxN + 1}`;
+  guardarPrefs();
+  renderLista();
+  inp.focus();
+}
+
+function actualizarBotonTodosP() {
+  const btn = document.getElementById('btnTodosP');
+  const { curso, fecha } = ctxActual();
+  if (!btn || !curso || !curso.estudiantes.length) return;
+  const todosP = curso.estudiantes.every(e => (colaAsistencia[`${e.id}_${fecha}`] || {}).estado === 'P');
+  btn.className = todosP
+    ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer shrink-0 shadow'
+    : 'bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold px-3 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer shrink-0';
+  btn.innerHTML = todosP ? '&#10006; Quitar (P)' : '&#9989; Todos (P)';
+}
+
+function alternarTodosPresentes() {
+  const { curso, fecha, trimestre } = ctxActual();
+  if (!curso || !curso.estudiantes.length) return;
+  const todosP = curso.estudiantes.every(e => (colaAsistencia[`${e.id}_${fecha}`] || {}).estado === 'P');
+  curso.estudiantes.forEach(e => {
+    const k = `${e.id}_${fecha}`;
+    if (todosP) { if (colaAsistencia[k] && colaAsistencia[k].estado === 'P') delete colaAsistencia[k]; }
+    else colaAsistencia[k] = { estudiante_id: e.id, fecha, trimestre, estado: 'P', esquela_enviada: false };
+  });
+  guardarStorage();
+  renderLista();
+}
+
+function setAsistencia(estId, estado) {
+  const { fecha, trimestre } = ctxActual();
+  const k = `${estId}_${fecha}`;
+  if ((colaAsistencia[k] || {}).estado === estado) delete colaAsistencia[k];
+  else {
+    colaAsistencia[k] = { estudiante_id: estId, fecha, trimestre, estado, esquela_enviada: false };
+    if (estado === 'FG' && navigator.onLine) registrarFugaInmediataServidor(estId, fecha, trimestre, false);
+  }
+  guardarStorage();
+  renderLista();
+}
+
+function registrarFugaInmediataServidor(estId, fecha, trimestre, enviadaWa) {
+  fetch('/api/sincronizar-asistencia/', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ trimestre, asistencias: [{ estudiante_id: estId, fecha, trimestre, estado: 'FG', esquela_enviada: enviadaWa }], pizarras: [] }),
+  }).catch(() => {});
+}
+
+function construirUrlWhatsappFuga(est, cursoNombre, fecha) {
+  const p = (fecha || '').split('-');
+  const fFmt = p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : fecha;
+  const msg = 'UNIDAD EDUCATIVA T\u00c9CNICA "DR. ENRIQUE NOBOA" - LA TRONCAL\n'
+    + 'ESQUELA DE NOTIFICACI\u00d3N URGENTE POR FUGA DE CLASES\n\n'
+    + `Estimado/a Representante Legal de *${est.nombre}* (${cursoNombre}):\n`
+    + `Le informamos de manera inmediata que su representado/a registr\u00f3 *FUGA DE CLASES* en la fecha *${fFmt}*.\n\n`
+    + 'Solicitamos su presencia o comunicaci\u00f3n urgente con la instituci\u00f3n en un plazo m\u00e1ximo de 24 horas h\u00e1biles.\n'
+    + 'Asignatura: Matem\u00e1tica | Docente: MSc. Edwin Lliguipuma.';
+  return `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+}
+
+function marcarEsquelaEnviada(estId) {
+  const { fecha, trimestre } = ctxActual();
+  const k = `${estId}_${fecha}`;
+  if (colaAsistencia[k]) { colaAsistencia[k].esquela_enviada = true; guardarStorage(); }
+  if (navigator.onLine) registrarFugaInmediataServidor(estId, fecha, trimestre, true);
+}
+
+function agregarNotaPizarra(estId, nota) {
+  const num = Number(nota);
+  if (isNaN(num) || num < 0 || num > 10) return;
+  const { fecha, trimestre } = ctxActual();
+  const k = `${estId}_${fecha}`;
+  if (!colaPizarra[k]) colaPizarra[k] = { estudiante_id: estId, fecha, trimestre, notas: [] };
+  colaPizarra[k].trimestre = trimestre;
+  colaPizarra[k].notas.push(Number(num.toFixed(2)));
+  guardarStorage();
+  renderLista();
+}
+
+function agregarNotaDigitada(estId) {
+  const inp = document.getElementById(`inpNota_${estId}`);
+  if (!inp) return;
+  const val = (inp.value || '').replace(',', '.').trim();
+  if (!val) return;
+  const num = parseFloat(val);
+  if (isNaN(num) || num < 0 || num > 10) { alert('Ingresa una nota v\u00e1lida entre 0 y 10.'); return; }
+  agregarNotaPizarra(estId, num);
+}
+
+function quitarNotaPizarra(estId, idx) {
+  const { fecha } = ctxActual();
+  const k = `${estId}_${fecha}`;
+  if (!colaPizarra[k]) return;
+  colaPizarra[k].notas.splice(idx, 1);
+  if (!colaPizarra[k].notas.length) delete colaPizarra[k];
+  guardarStorage();
+  renderLista();
+}
+
+function setDeber(estId, letra) {
+  const { fecha, trimestre, parcial } = ctxActual();
+  const { titulo, clave } = claveAct('deberes');
+  const k = `${estId}_${clave}`;
+  if (colaDeberes[k] && colaDeberes[k].letra === letra) delete colaDeberes[k];
+  else colaDeberes[k] = { estudiante_id: estId, fecha, trimestre, parcial, titulo, clave, letra, nota: ESCALA_DEBERES[letra] };
+  guardarStorage();
+  actualizarHistoriales();
+  renderLista();
+}
+
+function setTallerInd(estId, estado) {
+  const { fecha, trimestre, parcial } = ctxActual();
+  const { titulo, clave } = claveAct('taller_ind');
+  const k = `${estId}_${clave}`;
+  if (colaTI[k] && colaTI[k].estado === estado) delete colaTI[k];
+  else colaTI[k] = { estudiante_id: estId, fecha, trimestre, parcial, titulo, clave, estado, nota: ESCALA_TI[estado] };
+  guardarStorage();
+  actualizarHistoriales();
+  renderLista();
+}
+
+function actualizarBotonTodosHA() {
+  const btn = document.getElementById('btnTodosHA');
+  const { curso } = ctxActual();
+  if (!btn || !curso || !curso.estudiantes.length) return;
+  const { clave } = claveAct('taller_ind');
+  const todosHA = curso.estudiantes.every(e => (colaTI[`${e.id}_${clave}`] || {}).estado === 'HA');
+  btn.className = todosHA
+    ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer shrink-0 shadow'
+    : 'bg-teal-700 hover:bg-teal-600 text-white font-extrabold px-3 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer shrink-0';
+  btn.innerHTML = todosHA ? '&#10006; Quitar (HA)' : '&#9989; Todos (HA)';
+}
+
+function alternarTodosHA() {
+  const { curso, fecha, trimestre, parcial } = ctxActual();
+  if (!curso || !curso.estudiantes.length) return;
+  const { titulo, clave } = claveAct('taller_ind');
+  const todosHA = curso.estudiantes.every(e => (colaTI[`${e.id}_${clave}`] || {}).estado === 'HA');
+  curso.estudiantes.forEach(e => {
+    const k = `${e.id}_${clave}`;
+    if (todosHA) { if (colaTI[k] && colaTI[k].estado === 'HA') delete colaTI[k]; }
+    else colaTI[k] = { estudiante_id: e.id, fecha, trimestre, parcial, titulo, clave, estado: 'HA', nota: ESCALA_TI['HA'] };
+  });
+  guardarStorage();
+  actualizarHistoriales();
+  renderLista();
+}
+
+function setTamanoGrupo(tam, noSave) {
+  tamanoGrupoTG = tam;
+  [2, 3, 4].forEach(n => {
+    const b = document.getElementById('btnTam' + n);
+    if (!b) return;
+    b.className = n === tam
+      ? 'px-3 py-1 rounded-lg bg-pink-600 border border-pink-300 font-black text-white cursor-pointer'
+      : 'px-3 py-1 rounded-lg bg-slate-900 border border-pink-700 font-black text-white cursor-pointer';
+  });
+  if (!noSave) guardarPrefs();
+}
+
+function _sesKeyTG() {
+  const { cursoId, fecha, trimestre, parcial } = ctxActual();
+  const { titulo, clave } = claveAct('taller_grp');
+  return { sesKey: `${cursoId}_${clave}`, cursoId, fecha, trimestre, parcial, titulo, clave };
+}
+
+function _calcularTamanosEquilibrados(total, tam) {
+  if (total <= 0) return [];
+  if (total <= tam) return [total];
+  const sizes = Array(Math.floor(total / tam)).fill(tam);
+  const rem = total % tam;
+  if (rem === 1 && sizes.length > 0) {
+    if (tam === 2) sizes[sizes.length - 1] = 3;
+    else { sizes[sizes.length - 1] -= 1; sizes.push(2); }
+  } else if (rem >= 2) sizes.push(rem);
+  return sizes;
+}
+
+function _limpiarNota(val) {
+  const s = String(val === undefined || val === null ? '' : val).replace(',', '.').trim();
+  if (s === '') return null;
+  const num = parseFloat(s);
+  return isNaN(num) ? null : Number(Math.max(0, Math.min(10, num)).toFixed(2));
+}
+
+function generarGruposTaller() {
+  const { curso } = ctxActual();
+  if (!curso) return;
+  const { sesKey, cursoId, fecha, trimestre, parcial, titulo, clave } = _sesKeyTG();
+  const existing = colaTG[sesKey];
+  if (existing && Array.isArray(existing.grupos) && existing.grupos.length > 0) {
+    const tieneNotas = existing.grupos.some(g => (g.miembros || []).some(m => m.nota !== null && m.nota !== undefined && m.nota !== ''));
+    if (tieneNotas && !confirm('Ya hay notas en estos grupos. \u00bfVolver a sortear y borrarlas?')) return;
+  }
+  let pool = curso.estudiantes.slice();
+  let aviso = `${pool.length} est.`;
+  if (document.getElementById('chkSoloPA').checked) {
+    const hayAsist = pool.some(e => !!colaAsistencia[`${e.id}_${fecha}`]);
+    if (hayAsist) {
+      pool = pool.filter(e => { const est = (colaAsistencia[`${e.id}_${fecha}`] || {}).estado; return est === 'P' || est === 'A'; });
+      aviso = `Solo P/A: ${pool.length} est.`;
+    } else {
+      aviso = `Sin lista hoy: todos (${pool.length} est.)`;
+    }
+  }
+  if (!pool.length) { alert('No hay estudiantes presentes (P/A) hoy. Desmarca "Solo P/A" o toma asistencia primero.'); return; }
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+  }
+  const grupos = [];
+  let cursor = 0;
+  _calcularTamanosEquilibrados(pool.length, tamanoGrupoTG).forEach((sz, gIdx) => {
+    const miembros = pool.slice(cursor, cursor + sz).map(e => ({ estudiante_id: e.id, nombre: e.nombre, nota: null, indiv: false }));
+    cursor += sz;
+    grupos.push({ num: gIdx + 1, nota_grupo: '', miembros });
+  });
+  colaTG[sesKey] = { curso_id: cursoId, fecha, trimestre, parcial, titulo, clave, tamano: tamanoGrupoTG, aviso, grupos, pendiente_sync: false };
+  guardarStorage();
+  actualizarHistoriales();
+  renderLista();
+}
+
+function _badgeClsTG(notaNum) {
+  if (notaNum === null) return 'px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 border border-slate-700 text-xs font-bold shrink-0';
+  return notaNum < 7
+    ? 'px-2 py-0.5 rounded-md bg-red-950 text-red-300 border border-red-600 text-xs font-black shrink-0'
+    : 'px-2 py-0.5 rounded-md bg-emerald-950 text-emerald-300 border border-emerald-600 text-xs font-black shrink-0';
+}
+
+function aplicarNotaGrupo(gIdx, rawVal, reRender) {
+  const { sesKey } = _sesKeyTG();
+  const ses = colaTG[sesKey];
+  if (!ses || !ses.grupos[gIdx]) return;
+  const g = ses.grupos[gIdx];
+  g.nota_grupo = String(rawVal === undefined || rawVal === null ? '' : rawVal);
+  const notaNum = _limpiarNota(g.nota_grupo);
+  g.miembros.forEach((m, mIdx) => {
+    if (!m.indiv) {
+      m.nota = notaNum;
+      const b = document.getElementById(`tgNota_${gIdx}_${mIdx}`);
+      if (b) { b.textContent = notaNum !== null ? notaNum.toFixed(2) : '--'; b.className = _badgeClsTG(notaNum); }
+    }
+  });
+  ses.pendiente_sync = true;
+  guardarStorage();
+  if (reRender) renderLista();
+}
+
+function toggleIndivTG(gIdx, mIdx) {
+  const { sesKey } = _sesKeyTG();
+  const ses = colaTG[sesKey];
+  if (!ses || !ses.grupos[gIdx] || !ses.grupos[gIdx].miembros[mIdx]) return;
+  const m = ses.grupos[gIdx].miembros[mIdx];
+  m.indiv = !m.indiv;
+  if (!m.indiv) m.nota = _limpiarNota(ses.grupos[gIdx].nota_grupo);
+  ses.pendiente_sync = true;
+  guardarStorage();
+  renderLista();
+}
+
+function setNotaIndivTG(gIdx, mIdx, rawVal) {
+  const { sesKey } = _sesKeyTG();
+  const ses = colaTG[sesKey];
+  if (!ses || !ses.grupos[gIdx] || !ses.grupos[gIdx].miembros[mIdx]) return;
+  const m = ses.grupos[gIdx].miembros[mIdx];
+  const notaNum = _limpiarNota(rawVal);
+  m.nota = notaNum;
+  const b = document.getElementById(`tgNota_${gIdx}_${mIdx}`);
+  if (b) { b.textContent = notaNum !== null ? notaNum.toFixed(2) : '--'; b.className = _badgeClsTG(notaNum); }
+  ses.pendiente_sync = true;
+  guardarStorage();
+}
+
+function moverEstudianteTG(gIdx, mIdx, destIdxStr) {
+  const destIdx = parseInt(destIdxStr, 10);
+  if (isNaN(destIdx) || destIdx === gIdx) return;
+  const { sesKey } = _sesKeyTG();
+  const ses = colaTG[sesKey];
+  if (!ses || !ses.grupos[gIdx] || !ses.grupos[destIdx]) return;
+  const mov = ses.grupos[gIdx].miembros.splice(mIdx, 1)[0];
+  if (!mov) return;
+  if (!mov.indiv) mov.nota = _limpiarNota(ses.grupos[destIdx].nota_grupo);
+  ses.grupos[destIdx].miembros.push(mov);
+  ses.pendiente_sync = true;
+  guardarStorage();
+  renderLista();
+}
+
+function renderTalleresGrupales(filtro, cont) {
+  const { sesKey } = _sesKeyTG();
+  const ses = colaTG[sesKey];
+  const infoEl = document.getElementById('infoTG');
+  if (!ses || !Array.isArray(ses.grupos) || !ses.grupos.length) {
+    if (infoEl) infoEl.innerHTML = 'Elige <strong>2, 3 o 4</strong> y toca <strong>Agrupar al azar</strong>. Funciona 100% sin internet.';
+    cont.innerHTML = '<div class="bg-slate-900 border border-dashed border-pink-700/60 rounded-2xl p-6 text-center text-xs text-slate-300">A&uacute;n no hay grupos formados para este curso, parcial, fecha y t&iacute;tulo.</div>';
+    return;
+  }
+  if (infoEl) {
+    const tag = ses.pendiente_sync
+      ? '<span class="text-amber-300 font-bold">&bull; Pendiente de sincronizar</span>'
+      : '<span class="text-emerald-300 font-bold">&bull; Sincronizado</span>';
+    infoEl.innerHTML = `${ses.grupos.length} grupos (${escHtml(ses.aviso || '')}) ${tag}`;
+  }
+  ses.grupos.forEach((g, gIdx) => {
+    if (filtro && !g.miembros.some(m => m.nombre.toLowerCase().includes(filtro))) return;
+    const card = document.createElement('div');
+    card.className = 'bg-slate-900 border border-pink-800/70 rounded-2xl p-3 space-y-2.5';
+    const quick = [10, 9, 8, 7, 6, 5, 2].map(n =>
+      `<button type="button" onclick="aplicarNotaGrupo(${gIdx}, '${n}', true)" class="px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-pink-600 border border-slate-700 text-xs font-black text-white cursor-pointer">${n}</button>`
+    ).join('');
+    const membersHtml = g.miembros.map((m, mIdx) => {
+      if (filtro && !m.nombre.toLowerCase().includes(filtro)) return '';
+      const hasNota = (m.nota !== null && m.nota !== undefined && m.nota !== '');
+      const notaNum = hasNota ? Number(m.nota) : null;
+      const notaTxt = hasNota ? notaNum.toFixed(2) : '--';
+      const indCls = m.indiv
+        ? 'px-2 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-[11px] cursor-pointer shrink-0'
+        : 'px-2 py-1 rounded-lg bg-slate-800 text-slate-200 border border-slate-600 font-bold text-[11px] cursor-pointer shrink-0';
+      const optsMov = ses.grupos.map((og, oIdx) => (oIdx === gIdx ? '' : `<option value="${oIdx}">G${og.num}</option>`)).join('');
+      const editHtml = m.indiv
+        ? `<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+             <span class="text-[11px] text-amber-300 font-bold">Ajuste indiv.:</span>
+             <input type="number" inputmode="decimal" step="0.1" min="0" max="10" value="${hasNota ? notaTxt : ''}" oninput="setNotaIndivTG(${gIdx}, ${mIdx}, this.value)" placeholder="0-10" class="w-20 px-2 py-1 rounded-lg bg-slate-950 border border-amber-500 text-xs font-black text-white text-center">
+             <button type="button" onclick="setNotaIndivTG(${gIdx}, ${mIdx}, '0'); renderLista();" class="px-2.5 py-1 rounded-lg bg-red-900 text-red-200 border border-red-600 text-[11px] font-black cursor-pointer">0</button>
+             ${g.nota_grupo ? `<span class="text-[10px] text-slate-400">Base: ${escHtml(g.nota_grupo)}</span>` : ''}
+           </div>` : '';
+      return `<div class="bg-slate-950/75 border border-slate-800 rounded-xl px-2.5 py-2">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="text-xs sm:text-sm font-bold text-white nom-1fila flex-1 min-w-0">${escHtml(m.nombre)}</span>
+          <span id="tgNota_${gIdx}_${mIdx}" class="${_badgeClsTG(notaNum)}">${notaTxt}</span>
+          <button type="button" onclick="toggleIndivTG(${gIdx}, ${mIdx})" class="${indCls}" style="min-height:36px;">${m.indiv ? 'Lock*' : 'Indiv.'}</button>
+          ${ses.grupos.length > 1 ? `<select onchange="moverEstudianteTG(${gIdx}, ${mIdx}, this.value)" title="Mover" class="bg-slate-900 border border-slate-700 rounded-lg px-1 text-[11px] text-slate-200" style="min-height:36px;"><option value="">&rarr;</option>${optsMov}</select>` : ''}
+        </div>${editHtml}</div>`;
+    }).join('');
+    card.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2"><span class="px-2.5 py-1 rounded-xl bg-pink-700 text-white text-xs font-black">GRUPO ${g.num}</span><span class="text-[11px] text-slate-400 font-bold">${g.miembros.length} est.</span></div>
+      <div class="flex items-center gap-1.5"><input type="number" inputmode="decimal" step="0.1" min="0" max="10" value="${escHtml(g.nota_grupo || '')}" oninput="aplicarNotaGrupo(${gIdx}, this.value, false)" placeholder="0-10" class="w-20 px-2.5 py-1 rounded-xl bg-slate-950 border-2 border-pink-500 text-sm font-black text-white text-center focus:outline-none"><span class="text-xs text-slate-400 font-bold">/10</span></div>
+    </div><div class="flex flex-wrap items-center gap-1.5">${quick}</div><div class="space-y-1.5 pt-1 border-t border-slate-800/80">${membersHtml}</div>`;
+    cont.appendChild(card);
+  });
+}
+
+function renderLista() {
+  const { curso, fecha } = ctxActual();
+  const filtro = (document.getElementById('buscarAlumno').value || '').trim().toLowerCase();
+  const cont = document.getElementById('contenedorEstudiantes');
+  cont.innerHTML = '';
+  if (!curso) { cont.innerHTML = '<div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">No hay cursos disponibles.</div>'; return; }
+  if (modoActual === 'asistencia') actualizarBotonTodosP();
+  if (modoActual === 'taller_grp') { renderTalleresGrupales(filtro, cont); return; }
+
+  const infoDeb = claveAct('deberes');
+  const infoTI = claveAct('taller_ind');
+  if (modoActual === 'deberes') {
+    const rev = curso.estudiantes.filter(e => !!colaDeberes[`${e.id}_${infoDeb.clave}`]).length;
+    document.getElementById('resumenDeberes').textContent = `Revisados: ${rev} / ${curso.estudiantes.length}`;
+  }
+  if (modoActual === 'taller_ind') {
+    actualizarBotonTodosHA();
+    const c = { HA: 0, AT: 0, NA: 0, NH: 0 };
+    curso.estudiantes.forEach(e => { const st = (colaTI[`${e.id}_${infoTI.clave}`] || {}).estado; if (st && st in c) c[st]++; });
+    document.getElementById('resumenTI').innerHTML =
+      `<span class="px-1.5 py-0.5 rounded bg-emerald-900 text-emerald-200 border border-emerald-600">HA:${c.HA}</span>` +
+      `<span class="px-1.5 py-0.5 rounded bg-amber-900 text-amber-200 border border-amber-600">AT:${c.AT}</span>` +
+      `<span class="px-1.5 py-0.5 rounded bg-orange-900 text-orange-200 border border-orange-600">NA:${c.NA}</span>` +
+      `<span class="px-1.5 py-0.5 rounded bg-red-900 text-red-200 border border-red-600">NH:${c.NH}</span>`;
+  }
+
+  const etiqAsist = {
+    'P': { txt: 'Presente', badge: 'bg-emerald-950 text-emerald-300 border-emerald-600' },
+    'A': { txt: 'Atraso', badge: 'bg-amber-950 text-amber-300 border-amber-600' },
+    'J': { txt: 'Justif.', badge: 'bg-blue-950 text-blue-300 border-blue-600' },
+    'F': { txt: 'Falta', badge: 'bg-red-950 text-red-300 border-red-600' },
+    'FG': { txt: 'FUGA', badge: 'bg-rose-950 text-rose-200 border-rose-500 animate-pulse' },
+  };
+
+  curso.estudiantes.forEach((est, idx) => {
+    if (filtro && !est.nombre.toLowerCase().includes(filtro) && !String(est.cedula || '').includes(filtro)) return;
+    const card = document.createElement('div');
+    card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-3';
+
+    if (modoActual === 'asistencia') {
+      const actual = (colaAsistencia[`${est.id}_${fecha}`] || {}).estado || '';
+      const infoB = etiqAsist[actual];
+      const botones = [
+        { cod: 'P', sub: 'Pres.', color: 'bg-emerald-600 text-white border-emerald-300' },
+        { cod: 'A', sub: 'Atraso', color: 'bg-amber-500 text-slate-950 border-amber-300' },
+        { cod: 'J', sub: 'Just.', color: 'bg-blue-600 text-white border-blue-300' },
+        { cod: 'F', sub: 'Falta', color: 'bg-red-600 text-white border-red-300' },
+        { cod: 'FG', sub: 'Fuga', color: 'bg-rose-600 text-white border-rose-300' },
+      ].map(b => `<button type="button" onclick="setAsistencia(${est.id}, '${b.cod}')" class="btn-touch-lg rounded-xl border text-center cursor-pointer ${actual === b.cod ? b.color + ' font-black shadow-lg' : 'bg-slate-950 text-slate-200 border-slate-700 hover:bg-slate-800'}"><div class="text-base font-black">${b.cod}</div><div class="text-[10px] opacity-85 mt-0.5">${b.sub}</div></button>`).join('');
+      const fugaHtml = actual === 'FG'
+        ? `<div class="mt-2.5 p-2.5 rounded-xl bg-rose-950/60 border border-rose-600/80 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1"><span class="text-xs font-black text-rose-200">&#128680; ESQUELA ACTIVADA POR FUGA</span><span class="text-[10px] text-rose-300">${est.telefono ? 'Rep: ' + escHtml(est.telefono) : 'Enviar al Tutor'}</span></div>
+            <div class="grid grid-cols-2 gap-2">
+              <a href="${construirUrlWhatsappFuga(est, curso.nombre, fecha)}" target="_blank" onclick="marcarEsquelaEnviada(${est.id})" class="text-center bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2 px-2 rounded-xl text-xs shadow">&#128242; Enviar WhatsApp</a>
+              <a href="/docente/esquela/imprimir/${est.id}/" target="_blank" onclick="marcarEsquelaEnviada(${est.id})" class="text-center bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-2 rounded-xl text-xs border border-slate-600">&#128424; Esquela Oficial</a>
+            </div></div>` : '';
+      card.innerHTML = `<div class="flex items-center justify-between gap-2"><div class="min-w-0 flex-1"><p class="text-sm sm:text-base font-black text-white nom-1fila">${idx + 1}. ${escHtml(est.nombre)}</p><p class="hidden sm:block text-[11px] font-mono text-slate-400">${escHtml(est.cedula)}</p></div>${infoB ? `<span class="px-2 py-0.5 rounded-full border text-[11px] font-black shrink-0 ${infoB.badge}">${infoB.txt}</span>` : '<span class="text-[11px] text-slate-500 shrink-0">--</span>'}</div><div class="asist-grid mt-2.5 pt-2 border-t border-slate-800/80">${botones}</div>${fugaHtml}`;
+    } else if (modoActual === 'pizarra') {
+      const regP = colaPizarra[`${est.id}_${fecha}`];
+      const notas = regP ? regP.notas : [];
+      const prom = notas.length ? (notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(2) : null;
+      const chips = notas.map((n, i) => `<button type="button" onclick="quitarNotaPizarra(${est.id}, ${i})" class="px-2 py-0.5 rounded-lg bg-amber-950 text-amber-200 border border-amber-600 text-xs font-extrabold cursor-pointer" style="min-height:32px;">${n} &times;</button>`).join('');
+      const btnsN = [10, 9, 8, 7, 6, 5, 2].map(n => `<button type="button" onclick="agregarNotaPizarra(${est.id}, ${n})" class="py-2 rounded-xl bg-slate-950 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 text-sm font-black text-slate-100 cursor-pointer">${n}</button>`).join('');
+      card.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="min-w-0 flex-1"><p class="text-sm sm:text-base font-black text-white nom-1fila">${idx + 1}. ${escHtml(est.nombre)}</p><div class="flex flex-wrap items-center gap-1.5 mt-1">${chips || '<span class="text-[11px] text-slate-500">Sin notas hoy</span>'}</div></div>${prom !== null ? `<span class="px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-600 text-xs font-black shrink-0">${prom}</span>` : ''}</div><div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5 mt-2.5 pt-2 border-t border-slate-800/80">${btnsN}</div><div class="flex items-center gap-2 mt-2"><input type="number" inputmode="decimal" id="inpNota_${est.id}" step="0.1" min="0" max="10" placeholder="Otra (0-10)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); agregarNotaDigitada(${est.id}); }" class="flex-1 px-3 py-1.5 rounded-xl bg-slate-950 border border-amber-700/70 text-sm font-bold text-white text-center focus:border-amber-400 focus:outline-none"><button type="button" onclick="agregarNotaDigitada(${est.id})" class="px-5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm cursor-pointer border-2 border-yellow-200">OK</button></div>`;
+    } else if (modoActual === 'deberes') {
+      const actual = (colaDeberes[`${est.id}_${infoDeb.clave}`] || {}).letra || '';
+      const btns = ORDEN_DEBERES.map(l => `<button type="button" onclick="setDeber(${est.id}, '${l}')" class="btn-touch-lg rounded-xl border text-center cursor-pointer ${actual === l ? CLS_DEBER_ACT[l] + ' font-black shadow-lg' : 'bg-slate-950 text-slate-200 border-slate-700 hover:bg-slate-800'}"><div class="text-sm font-black">${l}</div><div class="text-[10px] opacity-85 mt-0.5">${ESCALA_DEBERES[l]}</div></button>`).join('');
+      card.innerHTML = `<div class="flex items-center justify-between gap-2"><p class="text-sm sm:text-base font-black text-white nom-1fila flex-1 min-w-0">${idx + 1}. ${escHtml(est.nombre)}</p><span class="px-2 py-0.5 rounded-full text-[11px] font-black shrink-0 ${actual ? 'bg-indigo-950 text-indigo-200 border border-indigo-500' : 'text-slate-500'}">${actual ? `${actual} (${ESCALA_DEBERES[actual]})` : '--'}</span></div><div class="grid grid-cols-6 gap-1.5 mt-2.5 pt-2 border-t border-slate-800/80">${btns}</div>`;
+    } else if (modoActual === 'taller_ind') {
+      const actual = (colaTI[`${est.id}_${infoTI.clave}`] || {}).estado || '';
+      const btns = DEFS_TI.map(b => `<button type="button" onclick="setTallerInd(${est.id}, '${b.cod}')" class="btn-touch-lg rounded-xl border text-center cursor-pointer ${actual === b.cod ? b.act + ' font-black shadow-lg' : 'bg-slate-950 text-slate-200 border-slate-700 hover:bg-slate-800'}"><div class="text-sm font-black">${b.cod}</div><div class="text-[10px] opacity-85 mt-0.5">${b.sub}</div></button>`).join('');
+      card.innerHTML = `<div class="flex items-center justify-between gap-2"><p class="text-sm sm:text-base font-black text-white nom-1fila flex-1 min-w-0">${idx + 1}. ${escHtml(est.nombre)}</p><span class="px-2 py-0.5 rounded-full text-[11px] font-black shrink-0 ${actual ? 'bg-teal-950 text-teal-200 border border-teal-500' : 'text-slate-500'}">${actual ? `${actual} (${ESCALA_TI[actual]})` : '--'}</span></div><div class="grid grid-cols-4 gap-1.5 mt-2.5 pt-2 border-t border-slate-800/80">${btns}</div>`;
+    }
+    cont.appendChild(card);
+  });
+}
+
+async function sincronizarTodo() {
+  const { trimestre, parcial } = ctxActual();
+  const asistList = Object.values(colaAsistencia);
+  const pizList = Object.values(colaPizarra).map(item => ({
+    estudiante_id: item.estudiante_id, fecha: item.fecha, trimestre: item.trimestre || trimestre,
+    notas: item.notas, nota_cuanti: Number((item.notas.reduce((a, b) => a + b, 0) / item.notas.length).toFixed(2)),
+  }));
+  const debList = Object.values(colaDeberes);
+  const tiList = Object.values(colaTI);
+  const tgList = [];
+  Object.values(colaTG).forEach(ses => {
+    if (!ses || !ses.pendiente_sync || !Array.isArray(ses.grupos)) return;
+    ses.grupos.forEach(g => {
+      const ng = _limpiarNota(g.nota_grupo);
+      (g.miembros || []).forEach(m => {
+        if (m.nota !== null && m.nota !== undefined && m.nota !== '') {
+          const nVal = Number(Number(m.nota).toFixed(2));
+          tgList.push({
+            estudiante_id: m.estudiante_id, fecha: ses.fecha, trimestre: ses.trimestre || trimestre,
+            parcial: ses.parcial || parcial, titulo: ses.titulo, clave: ses.clave,
+            grupo: String(g.num), nota_grupal: (ng !== null ? ng : nVal), nota: nVal, editada_individual: Boolean(m.indiv),
+          });
+        }
+      });
     });
   });
-})();
+
+  if (!asistList.length && !pizList.length && !debList.length && !tiList.length && !tgList.length) {
+    alert('No hay registros nuevos pendientes por sincronizar.');
+    return;
+  }
+  if (!navigator.onLine) {
+    alert('Sin conexi\u00f3n a internet. Tus datos est\u00e1n seguros en el celular; sincroniza cuando tengas se\u00f1al.');
+    return;
+  }
+  const btn = document.getElementById('btnSync');
+  btn.disabled = true;
+  btn.textContent = 'Sincronizando...';
+  try {
+    const resp = await fetch('/api/sincronizar-asistencia/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trimestre, parcial, asistencias: asistList, pizarras: pizList, deberes: debList, talleres_ind: tiList, talleres_grp: tgList }),
+    });
+    const data = await resp.json();
+    if (data.ok) {
+      colaAsistencia = {}; colaPizarra = {}; colaDeberes = {}; colaTI = {};
+      Object.values(colaTG).forEach(ses => { if (ses && ses.pendiente_sync) ses.pendiente_sync = false; });
+      guardarStorage();
+      actualizarHistoriales();
+      renderLista();
+      alert(data.mensaje);
+    } else alert(data.mensaje || 'Error al sincronizar');
+  } catch (err) {
+    alert('Error de red al sincronizar. Tus datos siguen guardados en el celular.');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '&#128260; Sincronizar';
+  }
+}
+
+inicializar();
 </script>
 </body>
 </html>
