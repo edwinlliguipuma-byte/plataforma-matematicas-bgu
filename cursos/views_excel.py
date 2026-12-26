@@ -16,7 +16,6 @@ from .models import (
     RegistroPizarra,
 )
 
-
 def _normalizar_texto(texto):
     txt = (texto or "").strip().upper()
     txt = "".join(
@@ -24,15 +23,14 @@ def _normalizar_texto(texto):
     )
     return " ".join(txt.split())
 
-
 def _clave_alfabetica(est):
     return _normalizar_texto(est.nombre_completo)
 
-
-def _calcular_7_insumos_curso(curso):
+def _calcular_6_insumos_curso(curso):
     """
-    Calcula los insumos oficiales del Panel Docente (posicion 5 EIS en 0.0):
-    [materia, deberes, talleres, act_clase, lecc_pizarra, 0.0, eval_online]
+    Calcula los 6 insumos oficiales del Panel Docente (sin EIS):
+    [materia, deberes, talleres, asistencia_puntualidad, lecc_pizarra, eval_online]
+    Aplica para todos los trimestres (I, II y III) del curso.
     """
     estudiantes = sorted(
         EstudiantePerfil.objects.filter(curso=curso, retirado=False),
@@ -48,7 +46,7 @@ def _calcular_7_insumos_curso(curso):
         if tipo in notas_tareas.get(ent.estudiante_id, {}) and ent.nota_calculada is not None:
             notas_tareas[ent.estudiante_id][tipo].append(float(ent.nota_calculada))
 
-    # 2. Asistencia ponderada -> Actuación en clase
+    # 2. Asistencia y Puntualidad ponderada
     PESOS_ASISTENCIA = {
         "P": 1.0,
         "J": 0.9,
@@ -70,16 +68,13 @@ def _calcular_7_insumos_curso(curso):
         if reg.nota_cuanti is not None:
             notas_pizarra[reg.estudiante_id].append(float(reg.nota_cuanti))
 
-    # 4. EIS (Módulo trimestral único)
+    # 4. Evaluación Online (todas las evaluaciones no-EIS)
     filtro_eis = (
         Q(evaluacion__titulo__startswith="[EIS]")
         | Q(evaluacion__titulo__startswith="[Módulo IA]")
         | Q(evaluacion__titulo__startswith="[Modulo IA]")
         | Q(evaluacion__titulo__icontains="(EIS)")
     )
-    # EIS omitido: filtro_eis se conserva para excluir registros EIS de eval_online
-
-    # 5. Evaluación Online (todas las demás evaluaciones)
     notas_eval = {eid: [] for eid in est_ids}
     for reg in (
         ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids)
@@ -100,24 +95,17 @@ def _calcular_7_insumos_curso(curso):
         tal = _prom(notas_tareas[eid]["TALLER"])
 
         pts_a, tot_a = conteo_asist[eid]
-        act = round((pts_a / tot_a) * 10.0, 2) if tot_a > 0 else 0.0
+        act = round((pts_a / tot_a) * 10.0, 2) if tot_a > 0 else 0.0  # Asistencia y Puntualidad
 
         piz = _prom(notas_pizarra[eid])
-        eis = 0.0
         evl = _prom(notas_eval[eid])
 
+        # 6 Insumos: [Materia, Deberes, Talleres, Asist/Punt, Pizarra, Eval Online]
         resultado[_normalizar_texto(est.nombre_completo)] = [
-            mat,
-            deb,
-            tal,
-            act,
-            piz,
-            eis,
-            evl,
+            mat, deb, tal, act, piz, evl
         ]
 
     return resultado
-
 
 def _detectar_curso_desde_hoja(ws):
     nombres_excel = set()
@@ -125,10 +113,9 @@ def _detectar_curso_desde_hoja(ws):
         val = ws.cell(row=r, column=2).value
         if val:
             nombres_excel.add(_normalizar_texto(str(val)))
-
     if not nombres_excel:
         return None
-
+    
     mejor_curso = None
     mejor_coincidencias = 0
     for curso in CursoBGU.objects.all():
@@ -139,106 +126,111 @@ def _detectar_curso_desde_hoja(ws):
         if coincidencias > mejor_coincidencias:
             mejor_coincidencias = coincidencias
             mejor_curso = curso
-
     return mejor_curso if mejor_coincidencias >= 3 else None
-
 
 @staff_member_required(login_url="/admin/login/")
 def exportar_plantilla_xlsm(request):
     if request.method != "POST":
         return redirect("panel_docente")
-
+    
     archivo = request.FILES.get("archivo_xlsm")
     if not archivo:
         return redirect("panel_docente")
-
+    
     hoja_objetivo = (request.POST.get("trimestre") or "3er. Trim.").strip()
     curso_id = (request.POST.get("curso_id") or "").strip()
     omitir_sin_notas = request.POST.get("omitir_sin_notas") == "1"
-
     nombre_original = archivo.name or "Calificaciones_Actualizadas.xlsm"
     es_xlsm = nombre_original.lower().endswith(".xlsm")
-
+    
     wb = openpyxl.load_workbook(archivo, keep_vba=es_xlsm)
-
-    # Desproteger la estructura del libro y TODAS las hojas automáticamente
     wb.security = WorkbookProtection()
     for hoja in wb.worksheets:
         hoja.protection = SheetProtection(sheet=False)
-
+        
     if hoja_objetivo in wb.sheetnames:
         ws = wb[hoja_objetivo]
     elif "3er. Trim." in wb.sheetnames:
         ws = wb["3er. Trim."]
     else:
         ws = wb.active
-
+        
     curso = None
     if curso_id.isdigit():
         curso = CursoBGU.objects.filter(id=int(curso_id)).first()
     if not curso:
         curso = _detectar_curso_desde_hoja(ws)
-
+        
     if curso:
-        mapa_notas = _calcular_7_insumos_curso(curso)
-
+        mapa_notas = _calcular_6_insumos_curso(curso)
         for fila in range(10, 50):
             celda_nombre = ws.cell(row=fila, column=2).value
             if not celda_nombre:
                 continue
-
+            
             clave = _normalizar_texto(str(celda_nombre))
             insumos = mapa_notas.get(clave)
             if not insumos:
                 continue
-
+                
             def _escribir_solo_insumo(celda, val):
                 actual = celda.value
                 if isinstance(actual, str) and actual.strip().startswith("="):
                     return
                 celda.value = val
-
+                
             es_t3_hoja = ("3" in hoja_objetivo) or ("3" in str(getattr(ws, "title", "")))
+            
             if es_t3_hoja:
                 from cursos.tercer_trimestre import obtener_notas_manuales_t3 as _get_man_t3
                 from cursos.models import EstudiantePerfil as _EstPerfXlsm
+                
                 _ests_curso = list(_EstPerfXlsm.objects.filter(curso=curso, retirado=False))
                 _man_por_nombre = {}
                 _mapa_id_man = _get_man_t3([e.id for e in _ests_curso])
+                
                 for _e in _ests_curso:
                     _nom_k = _normalizar_texto(getattr(_e, "apellidos_nombres", "") or getattr(_e, "nombre_completo", ""))
                     if _nom_k:
                         _man_por_nombre[_nom_k] = _mapa_id_man.get(str(_e.id), {})
+                        
                 _man_est = _man_por_nombre.get(clave, {})
-                _orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+                
+                # Orden de los 6 insumos
+                _orden_6 = ("MATERIA", "DEBER", "TALLER", "ASISTENCIA", "LECCION", "EVAL")
                 insumos_final = list(insumos)
-                for _i7, _k7 in enumerate(_orden_7):
-                    if _k7 == "EIS":
-                        insumos_final[_i7] = 0.0
-                    elif _k7 == "EVAL" and _k7 in _man_est and _i7 < len(insumos_final):
-                        insumos_final[_i7] = max(float(insumos_final[_i7] or 0.0), float(_man_est[_k7] or 0.0))
-                    elif _k7 in _man_est and _i7 < len(insumos_final):
-                        insumos_final[_i7] = _man_est[_k7]
+                
+                for _i6, _k6 in enumerate(_orden_6):
+                    if _k6 == "EVAL" and _k6 in _man_est and _i6 < len(insumos_final):
+                        insumos_final[_i6] = max(float(insumos_final[_i6] or 0.0), float(_man_est[_k6] or 0.0))
+                    elif _k6 in _man_est and _i6 < len(insumos_final):
+                        insumos_final[_i6] = _man_est[_k6]
+                        
                 proy_v = _man_est.get("PROYECTO", 0.0)
                 exam_v = _man_est.get("EXAMEN", 0.0)
-                if omitir_sin_notas and all(v == 0.0 for i, v in enumerate(insumos_final) if i != 5) and proy_v == 0.0 and exam_v == 0.0:
+                
+                if omitir_sin_notas and all(v == 0.0 for v in insumos_final) and proy_v == 0.0 and exam_v == 0.0:
                     continue
-                for idx_col, valor in enumerate([v for i, v in enumerate(insumos_final) if i != 5], start=6):
+                    
+                # Escribir los 6 insumos directamente (columnas 6 a 11)
+                for idx_col, valor in enumerate(insumos_final, start=6):
                     _escribir_solo_insumo(ws.cell(row=fila, column=idx_col), valor)
+                    
                 if "PROYECTO" in _man_est:
                     _escribir_solo_insumo(ws.cell(row=fila, column=17), proy_v)
                 if "EXAMEN" in _man_est:
                     _escribir_solo_insumo(ws.cell(row=fila, column=22), exam_v)
             else:
-                if omitir_sin_notas and all(v == 0.0 for i, v in enumerate(insumos) if i != 5):
+                if omitir_sin_notas and all(v == 0.0 for v in insumos):
                     continue
-                for idx_col, valor in enumerate([v for i, v in enumerate(insumos) if i != 5], start=6):
+                # Escribir los 6 insumos directamente (columnas 6 a 11)
+                for idx_col, valor in enumerate(insumos, start=6):
                     _escribir_solo_insumo(ws.cell(row=fila, column=idx_col), valor)
 
     buffer = io.BytesIO()
     wb.save(buffer)
     buffer.seek(0)
-
+    
     content_type = (
         "application/vnd.ms-excel.sheet.macroEnabled.12"
         if es_xlsm

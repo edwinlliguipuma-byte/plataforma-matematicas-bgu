@@ -1,0 +1,462 @@
+=== panel_docente.html (1562 lineas) ===
+-- L1080..L1345 --
+1080:       tdTotal.innerHTML = `<span class="px-2.5 py-1 rounded-full font-extrabold text-xs ${total100 >= 7 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'}">${total100.toFixed(2).replace(".", ",")}</span>`;
+1081:     }
+1082: 
+1083:     const tdEq = tr.querySelector(".celda-equiv-t3");
+1084:     if (tdEq) {
+1085:       const eq = getEquiv(total100);
+1086:       tdEq.innerHTML = `<span class="badge-cuali-t3 ${eq.cls}">${eq.txt}</span>`;
+1087:     }
+1088:   }
+1089: 
+1090:   let cacheLocal = {};
+1091:   let pendingQueue = {};
+1092:   try { cacheLocal = JSON.parse(localStorage.getItem(CACHE_VALS_KEY) || "{}"); } catch (e) {}
+1093:   try { pendingQueue = JSON.parse(localStorage.getItem(OFFLINE_KEY) || "{}"); } catch (e) {}
+1094: 
+1095:   tbodyRows.forEach(tr => {
+1096:     const tds = Array.from(tr.children);
+1097:     const inpExist = tr.querySelector("input[data-est-id]");
+1098:     const estId = tr.getAttribute("data-est-row") || (inpExist ? inpExist.getAttribute("data-est-id") : null);
+1099:     if (!estId || tds.length < 11) return;
+1100: 
+1101:     const srvEst = serverManualMap[String(estId)] || {};
+1102: 
+1103:     TIPOS_7.forEach((tipo, idx) => {
+1104:       const td = tds[3 + idx];
+1105:       if (!td) return;
+1106:       let inp = td.querySelector("input");
+1107:       let valInicial = inp ? parseNum(inp.value) : parseNum(td.textContent);
+1108:       if (srvEst[tipo] !== undefined) {
+1109:         valInicial = parseNum(srvEst[tipo]);
+1110:       }
+1111:       const cacheKey = `${estId}_${tipo}`;
+1112:       if (pendingQueue[cacheKey] !== undefined && cacheLocal[cacheKey] !== undefined) {
+1113:         valInicial = parseNum(cacheLocal[cacheKey]);
+1114:       }
+1115:       if (!inp) {
+1116:         td.innerHTML = `<input type="text" inputmode="decimal" class="inp-t3-celda" data-est-id="${estId}" data-tipo="${tipo}" value="${valInicial}">`;
+1117:         inp = td.querySelector("input");
+1118:       } else {
+1119:         inp.setAttribute("type", "text");
+1120:         inp.setAttribute("inputmode", "decimal");
+1121:         inp.setAttribute("data-tipo", tipo);
+1122:         inp.classList.add("inp-t3-celda");
+1123:         inp.value = valInicial;
+1124:       }
+1125:     });
+1126: 
+1127:     const tdProm = tds[10];
+1128:     tdProm.classList.add("celda-prom-form", "font-bold", "text-slate-200");
+1129: 
+1130:     if (!tr.querySelector(".celda-prom-trim-100")) {
+1131:       let proyInit = srvEst["PROYECTO"] !== undefined ? parseNum(srvEst["PROYECTO"]) : 0;
+1132:       if (pendingQueue[`${estId}_PROYECTO`] !== undefined && cacheLocal[`${estId}_PROYECTO`] !== undefined) {
+1133:         proyInit = parseNum(cacheLocal[`${estId}_PROYECTO`]);
+1134:       }
+1135:       let examInit = srvEst["EXAMEN"] !== undefined ? parseNum(srvEst["EXAMEN"]) : 0;
+1136:       if (pendingQueue[`${estId}_EXAMEN`] !== undefined && cacheLocal[`${estId}_EXAMEN`] !== undefined) {
+1137:         examInit = parseNum(cacheLocal[`${estId}_EXAMEN`]);
+1138:       }
+1139: 
+1140:       const tdProy = document.createElement("td");
+1141:       tdProy.className = "py-2 px-2 text-center col-t3-compacta";
+1142:       tdProy.innerHTML = `<input type="text" inputmode="decimal" class="inp-t3-celda" data-est-id="${estId}" data-tipo="PROYECTO" value="${proyInit}">`;
+1143: 
+1144:       const tdExam = document.createElement("td");
+1145:       tdExam.className = "py-2 px-2 text-center col-t3-compacta";
+1146:       tdExam.innerHTML = `<input type="text" inputmode="decimal" class="inp-t3-celda" data-est-id="${estId}" data-tipo="EXAMEN" value="${examInit}">`;
+1147: 
+1148:       const tdTotal = document.createElement("td");
+1149:       tdTotal.className = "py-2 px-2 text-center col-t3-compacta celda-prom-trim-100";
+1150: 
+1151:       const tdEquiv = document.createElement("td");
+1152:       tdEquiv.className = "py-2 px-2 text-center col-t3-compacta celda-equiv-t3";
+1153: 
+1154:       const refNext = tdProm.nextElementSibling;
+1155:       tr.insertBefore(tdProy, refNext);
+1156:       tr.insertBefore(tdExam, refNext);
+1157:       tr.insertBefore(tdTotal, refNext);
+1158:       tr.insertBefore(tdEquiv, refNext);
+1159:     }
+1160: 
+1161:     recalcularFilaT3(tr);
+1162:   });
+1163: 
+1164:   function getQueue() {
+1165:     try { return JSON.parse(localStorage.getItem(OFFLINE_KEY) || "{}"); } catch (e) { return {}; }
+1166:   }
+1167:   function saveQueue(q) {
+1168:     try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(q)); } catch (e) {}
+1169:     actualizarBadgeRed();
+1170:   }
+1171:   function actualizarBadgeRed() {
+1172:     const badge = document.getElementById("estado-red-sabana");
+1173:     const btnSync = document.getElementById("btn-sincronizar-offline");
+1174:     if (!badge) return;
+1175:     const pendientes = Object.keys(getQueue()).length;
+1176:     if (!navigator.onLine) {
+1177:       badge.className = "px-3 py-1 rounded-full font-bold bg-amber-950 text-amber-300 border border-amber-600";
+1178:       badge.innerHTML = `&#128992; Sin internet (${pendientes} notas guardadas localmente)`;
+1179:       if (btnSync) btnSync.style.display = "none";
+1180:     } else if (pendientes > 0) {
+1181:       badge.className = "px-3 py-1 rounded-full font-bold bg-amber-950 text-amber-300 border border-amber-600";
+1182:       badge.innerHTML = `&#128993; ${pendientes} notas pendientes de subir`;
+1183:       if (btnSync) btnSync.style.display = "inline-block";
+1184:     } else {
+1185:       badge.className = "px-3 py-1 rounded-full font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60";
+1186:       badge.innerHTML = "&#128994; Conectado y sincronizado";
+1187:       if (btnSync) btnSync.style.display = "none";
+1188:     }
+1189:   }
+1190: 
+1191:   function getCsrf() {
+1192:     const m = document.cookie.match(/csrftoken=([^;]+)/);
+1193:     if (m && m[1]) return m[1];
+1194:     const inpCsrf = document.querySelector('input[name="csrfmiddlewaretoken"]');
+1195:     return inpCsrf ? inpCsrf.value : "";
+1196:   }
+1197: 
+1198:   async function enviarNotaServidor(estId, tipo, nota, inputEl) {
+1199:     const key = `${estId}_${tipo}`;
+1200:     try {
+1201:       cacheLocal[key] = nota;
+1202:       localStorage.setItem(CACHE_VALS_KEY, JSON.stringify(cacheLocal));
+1203:     } catch (e) {}
+1204: 
+1205:     if (!navigator.onLine) {
+1206:       const q = getQueue();
+1207:       q[key] = { estudiante_id: estId, tipo: tipo, nota: nota };
+1208:       saveQueue(q);
+1209:       if (inputEl) inputEl.classList.add("pendiente-offline");
+1210:       return;
+1211:     }
+1212: 
+1213:     try {
+1214:       const resp = await fetch("/docente/actualizar-nota-sabana/", {
+1215:         method: "POST",
+1216:         headers: {
+1217:           "Content-Type": "application/json",
+1218:           "X-CSRFToken": getCsrf(),
+1219:         },
+1220:         body: JSON.stringify({ estudiante_id: estId, tipo: tipo, nota: nota , trimestre: (new URLSearchParams(window.location.search).get("trimestre") || (document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]') ? document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]').value : ""))}),
+1221:       });
+1222:       if (!resp.ok) throw new Error("HTTP " + resp.status);
+1223:       const data = await resp.json();
+1224:       if (data && (data.ok || data.status === "ok" || data.success || data.nota !== undefined)) {
+1225:         const q2 = getQueue();
+1226:         delete q2[key];
+1227:         saveQueue(q2);
+1228:         if (inputEl) {
+1229:           inputEl.classList.remove("pendiente-offline");
+1230:           inputEl.classList.add("guardado-ok");
+1231:         }
+1232:       } else {
+1233:         throw new Error("Respuesta no confirmada");
+1234:       }
+1235:     } catch (err) {
+1236:       const q = getQueue();
+1237:       q[key] = { estudiante_id: estId, tipo: tipo, nota: nota };
+1238:       saveQueue(q);
+1239:       if (inputEl) inputEl.classList.add("pendiente-offline");
+1240:     }
+1241:   }
+1242: 
+1243:   async function sincronizarColaOffline(esManual) {
+1244:     const esClicManual = esManual === true;
+1245:     const btnSync = document.getElementById("btn-sincronizar-offline");
+1246:     if (!navigator.onLine) {
+1247:       if (esClicManual) alert("No hay conexion a internet. Las notas siguen seguras en este navegador.");
+1248:       return;
+1249:     }
+1250:     const q = getQueue();
+1251:     const keys = Object.keys(q);
+1252:     if (keys.length === 0) {
+1253:       document.querySelectorAll(".inp-t3-celda.pendiente-offline").forEach(el => el.classList.remove("pendiente-offline"));
+1254:       actualizarBadgeRed();
+1255:       return;
+1256:     }
+1257:     if (btnSync) {
+1258:       btnSync.disabled = true;
+1259:       btnSync.textContent = "Sincronizando...";
+1260:     }
+1261:     let fallidos = 0;
+1262:     for (const k of keys) {
+1263:       const item = q[k];
+1264:       if (!item || !item.estudiante_id || !item.tipo) {
+1265:         const qClean = getQueue();
+1266:         delete qClean[k];
+1267:         saveQueue(qClean);
+1268:         continue;
+1269:       }
+1270:       const inp = document.querySelector(`input[data-est-id="${item.estudiante_id}"][data-tipo="${item.tipo}"]`);
+1271:       await enviarNotaServidor(item.estudiante_id, item.tipo, item.nota, inp);
+1272:       if (getQueue()[k]) fallidos += 1;
+1273:     }
+1274:     if (btnSync) {
+1275:       btnSync.disabled = false;
+1276:       btnSync.textContent = "Sincronizar ahora";
+1277:     }
+1278:     if (fallidos === 0) {
+1279:       try { localStorage.removeItem(CACHE_VALS_KEY); } catch (e) {}
+1280:       document.querySelectorAll(".inp-t3-celda.pendiente-offline").forEach(el => el.classList.remove("pendiente-offline"));
+1281:     } else if (esClicManual) {
+1282:       alert("No se pudo confirmar la subida. Recarga la pagina con Ctrl+F5 e intenta de nuevo.");
+1283:     }
+1284:     actualizarBadgeRed();
+1285:   }
+1286: 
+1287:   const getFilasEstudiantes = () =>
+1288:     Array.from(tabla.querySelectorAll("tbody tr")).filter(r => r.querySelector(".inp-t3-celda"));
+1289: 
+1290:   const getCeldasVisiblesFila = (tr) =>
+1291:     Array.from(tr.querySelectorAll(".inp-t3-celda")).filter(el => el.offsetParent !== null);
+1292: 
+1293:   function moverFocoCelda(inpActual, dir) {
+1294:     const tr = inpActual.closest("tr");
+1295:     if (!tr) return;
+1296:     const filas = getFilasEstudiantes();
+1297:     const rowIdx = filas.indexOf(tr);
+1298:     if (rowIdx === -1) return;
+1299: 
+1300:     const celdasFila = getCeldasVisiblesFila(tr);
+1301:     const colIdx = celdasFila.indexOf(inpActual);
+1302:     let destino = null;
+1303: 
+1304:     if (dir === "right") {
+1305:       if (colIdx !== -1 && colIdx + 1 < celdasFila.length) {
+1306:         destino = celdasFila[colIdx + 1];
+1307:       } else if (rowIdx + 1 < filas.length) {
+1308:         const sigCeldas = getCeldasVisiblesFila(filas[rowIdx + 1]);
+1309:         if (sigCeldas.length > 0) destino = sigCeldas[0];
+1310:       }
+1311:     } else if (dir === "left") {
+1312:       if (colIdx > 0) {
+1313:         destino = celdasFila[colIdx - 1];
+1314:       } else if (rowIdx > 0) {
+1315:         const prevCeldas = getCeldasVisiblesFila(filas[rowIdx - 1]);
+1316:         if (prevCeldas.length > 0) destino = prevCeldas[prevCeldas.length - 1];
+1317:       }
+1318:     } else if (dir === "down") {
+1319:       if (rowIdx + 1 < filas.length) {
+1320:         const tipo = inpActual.getAttribute("data-tipo");
+1321:         destino = filas[rowIdx + 1].querySelector(`input[data-tipo="${tipo}"]`);
+1322:       }
+1323:     } else if (dir === "up") {
+1324:       if (rowIdx > 0) {
+1325:         const tipo = inpActual.getAttribute("data-tipo");
+1326:         destino = filas[rowIdx - 1].querySelector(`input[data-tipo="${tipo}"]`);
+1327:       }
+1328:     }
+1329: 
+1330:     if (destino) {
+1331:       const valActual = parseNum(inpActual.value);
+1332:       const valPrevio = parseNum(inpActual.dataset.valInicialFocus ?? inpActual.value);
+1333:       if (valActual !== valPrevio) {
+1334:         inpActual.dispatchEvent(new Event("change"));
+1335:       } else if (String(inpActual.value).trim() === "") {
+1336:         inpActual.value = String(valPrevio);
+1337:       }
+1338:       destino.focus();
+1339:     }
+1340:   }
+1341: 
+1342:   document.querySelectorAll(".inp-t3-celda").forEach(inp => {
+1343:     inp.onchange = null;
+1344:     inp.addEventListener("focus", function () {
+1345:       if (inp.readOnly) return;
+-- L1425..L1562 --
+1425:         badgeCandado.innerHTML = "&#128275; Edici&oacute;n manual ACTIVA (Clic aqu&iacute; para bloquear)";
+1426:         badgeCandado.style.background = "rgba(16, 185, 129, 0.22)";
+1427:         badgeCandado.style.color = "#6ee7b7";
+1428:         badgeCandado.style.border = "1px solid #10b981";
+1429:         badgeCandado.style.boxShadow = "0 0 12px rgba(16, 185, 129, 0.25)";
+1430:       } else {
+1431:         badgeCandado.innerHTML = "&#128274; Edici&oacute;n bloqueada (Clic aqu&iacute; para subir notas manuales)";
+1432:         badgeCandado.style.background = "rgba(120, 53, 15, 0.45)";
+1433:         badgeCandado.style.color = "#fcd34d";
+1434:         badgeCandado.style.border = "1px solid rgba(245, 158, 11, 0.55)";
+1435:         badgeCandado.style.boxShadow = "none";
+1436:       }
+1437:     }
+1438:   }
+1439: 
+1440:   if (badgeCandado && !badgeCandado.dataset.candadoListo) {
+1441:     badgeCandado.dataset.candadoListo = "1";
+1442:     badgeCandado.addEventListener("click", function () {
+1443:       aplicarEstadoCandado(!edicionManualActiva);
+1444:     });
+1445:     badgeCandado.addEventListener("keydown", function (e) {
+1446:       if (e.key === "Enter" || e.key === " ") {
+1447:         e.preventDefault();
+1448:         aplicarEstadoCandado(!edicionManualActiva);
+1449:       }
+1450:     });
+1451:   }
+1452: 
+1453:   document.querySelectorAll(".inp-t3-celda").forEach(cel => {
+1454:     cel.addEventListener("mousedown", function (e) {
+1455:       if (!edicionManualActiva) {
+1456:         e.preventDefault();
+1457:         if (badgeCandado) {
+1458:           badgeCandado.classList.remove("pulso-candado");
+1459:           void badgeCandado.offsetWidth;
+1460:           badgeCandado.classList.add("pulso-candado");
+1461:         }
+1462:       }
+1463:     });
+1464:   });
+1465: 
+1466:   aplicarEstadoCandado(false);
+1467: 
+1468:   actualizarBadgeRed();
+1469:   sincronizarColaOffline();
+1470: });
+1471: </script>
+1472: <!-- === FIN BLOQUE T3 COMPACTO OFFLINE === -->
+1473: 
+1474: 
+1475: <!-- === ACCESO DIRECTO A DESGLOSE POR INSUMO Y CURSO === -->
+1476: <script>
+1477: document.addEventListener("DOMContentLoaded", function () {
+1478:   if (document.getElementById("btn-abrir-desglose-insumos")) return;
+1479:   const selCurso = document.querySelector('select[name*="curso"], select[id*="curso"]');
+1480:   function getUrlDesglose(insumoKey) {
+1481:     const cid = selCurso && selCurso.value ? encodeURIComponent(selCurso.value) : "";
+1482:     return "/docente/desglose-insumos/?curso=" + cid + "&insumo=" + (insumoKey || "EVALUACION");
+1483:   }
+1484: 
+1485:   const btnCsv = Array.from(document.querySelectorAll("a, button")).find(el =>
+1486:     /descargar\s*csv/i.test(el.textContent || "")
+1487:   );
+1488:   if (btnCsv && btnCsv.parentElement) {
+1489:     const btnDesglose = document.createElement("a");
+1490:     btnDesglose.id = "btn-abrir-desglose-insumos";
+1491:     btnDesglose.href = getUrlDesglose("EVALUACION");
+1492:     btnDesglose.innerHTML = "&#128202; Desglose por Insumo";
+1493:     btnDesglose.title = "Ver columnas por actividad/modulo, editar notas pendientes y exportar por curso";
+1494:     btnDesglose.style.cssText = "display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:10px;background:#0284c7;color:#ffffff;font-weight:700;font-size:13.5px;text-decoration:none;border:1px solid #38bdf8;margin-left:8px;cursor:pointer;";
+1495:     btnDesglose.addEventListener("click", function () {
+1496:       this.href = getUrlDesglose("EVALUACION");
+1497:     });
+1498:     btnCsv.parentElement.appendChild(btnDesglose);
+1499:   }
+1500: 
+1501:   const mapHeaders = [
+1502:     { re: /MATERIA/i, key: "MATERIA" },
+1503:     { re: /DEBER/i, key: "DEBERES" },
+1504:     { re: /TALLER/i, key: "TALLERES" },
+1505:     { re: /ACTUACI/i, key: "ACTUACION" },
+1506:     { re: /LECCI|PIZARRA/i, key: "LECCION" },
+1507:     { re: /EVALUACI/i, key: "EVALUACION" }
+1508:   ];
+1509:   document.querySelectorAll("table thead th").forEach(th => {
+1510:     const txt = (th.textContent || "").trim();
+1511:     const match = mapHeaders.find(m => m.re.test(txt));
+1512:     if (match) {
+1513:       th.style.cursor = "pointer";
+1514:       th.title = "Clic para abrir el desglose en columnas de " + txt + " (editar o exportar)";
+1515:       th.addEventListener("click", function () {
+1516:         window.location.href = getUrlDesglose(match.key);
+1517:       });
+1518:     }
+1519:   });
+1520: });
+1521: </script>
+1522: 
+1523: <!-- perf-opt-body -->
+1524: <script>
+1525: (function(){
+1526:   if (window.__perfOptInit) return;
+1527:   window.__perfOptInit = true;
+1528:   if (typeof window.filtrarEstudiantesTabla === 'function') {
+1529:     var origFilter = window.filtrarEstudiantesTabla;
+1530:     var timer = null;
+1531:     window.filtrarEstudiantesTabla = function() {
+1532:       var ctx = this, args = arguments;
+1533:       clearTimeout(timer);
+1534:       timer = setTimeout(function() { origFilter.apply(ctx, args); }, 160);
+1535:     };
+1536:   }
+1537:   document.addEventListener('DOMContentLoaded', function() {
+1538:     document.querySelectorAll('input[type="text"], input[type="search"], input:not([type])').forEach(function(el) {
+1539:       el.setAttribute('autocorrect', 'off');
+1540:       el.setAttribute('spellcheck', 'false');
+1541:     });
+1542:   });
+1543: })();
+1544: </script>
+1545: <script id='portal-direct-cedula-js'>
+1546: (function(){
+1547:   var ced = '{{ estudiante.cedula|default:"" }}'.trim();
+1548:   if (!ced) {
+1549:     var m = document.body.innerText.match(/\b\d{10}\b/);
+1550:     if (m) ced = m[0];
+1551:   }
+1552:   if (!ced) return;
+1553:   document.querySelectorAll('a[href]').forEach(function(a){
+1554:     var h = a.getAttribute('href') || '';
+1555:     if (h && h.charAt(0) === '/' && h.indexOf('cedula=') === -1 && /evaluacion|modulo|resolver|abrir|visor/i.test(h)) {
+1556:       a.setAttribute('href', h + (h.indexOf('?') === -1 ? '?' : '&') + 'cedula=' + encodeURIComponent(ced));
+1557:     }
+1558:   });
+1559: })();
+1560: </script>
+1561: </body>
+1562: </html>
+
+=== BUSQUEDA notas-manuales-t3-data / PROM_TRIM / nth-child ===
+
+-- cursos\etapa2_trimestres.py (2) --
+  L 350: marcador = 'id="notas-manuales-t3-data"'
+  L 368: if t_vista in ("I", "II") and 'id="notas-manuales-t3-data"' in html_str:
+
+-- cursos\promedios_trimestrales.py (3) --
+  L 234: from cursos.tercer_trimestre import obtener_notas_manuales_t3, calcular_trimestre_3
+  L 273: t3_res = calcular_trimestre_3(*insumos, proy=proy_v, exam=exam_v) if tiene_datos else None
+  L 483: _set_safe(ws_cons.cell(row=fila, column=12), round(float(reg.supletorio), 2))
+
+-- cursos\templates\cursos\asistencia_offline.html (5) --
+  L 626: .grupo-botones-asistencia-2filas > button:nth-child(1),
+  L 627: .grupo-botones-asistencia-2filas > button:nth-child(2),
+  L 628: .grupo-botones-asistencia-2filas > button:nth-child(3) { grid-column: span 2 / span 2 !important; width: 100% !important; }
+  L 629: .grupo-botones-asistencia-2filas > button:nth-child(4),
+  L 630: .grupo-botones-asistencia-2filas > button:nth-child(5) { grid-column: span 3 / span 3 !important; width: 100% !important; }
+
+-- cursos\templates\cursos\panel_docente.html (18) --
+  L  22: table thead th:nth-child(3),
+  L  23: table tbody td:nth-child(3) {
+  L  27: table tbody td:nth-child(3),
+  L  28: table tbody td:nth-child(3) * {
+  L  34: table tbody td:nth-child(2) {
+  L  72: table thead th:nth-child(3),
+  L  73: table tbody td:nth-child(3) {
+  L  77: table tbody td:nth-child(3),
+  L  78: table tbody td:nth-child(3) * {
+  L  84: table tbody td:nth-child(2) {
+  L 256: table thead th:nth-child(1),
+  L 257: table tbody td:nth-child(1):not([colspan]) {
+  L 265: table thead th:nth-child(2),
+  L 266: table tbody td:nth-child(2):not([colspan]) {
+  L 273: table thead th:nth-child(3),
+  L 274: table tbody td:nth-child(3):not([colspan]) {
+  L 875: {{ notas_manuales_t3_json|json_script:"notas-manuales-t3-data" }}
+  L 923: const elJson = document.getElementById("notas-manuales-t3-data");
+
+-- cursos\templates\cursos\sabana_asistencia.html (5) --
+  L 491: .grupo-botones-asistencia-2filas > button:nth-child(1),
+  L 492: .grupo-botones-asistencia-2filas > button:nth-child(2),
+  L 493: .grupo-botones-asistencia-2filas > button:nth-child(3) { grid-column: span 2 / span 2 !important; width: 100% !important; }
+  L 494: .grupo-botones-asistencia-2filas > button:nth-child(4),
+  L 495: .grupo-botones-asistencia-2filas > button:nth-child(5) { grid-column: span 3 / span 3 !important; width: 100% !important; }
+
+-- cursos\tercer_trimestre.py (1) --
+  L  43: def calcular_trimestre_3(mat, deb, tal, act, lecc, eis, evl, proy=0.0, exam=0.0):
+
+-- cursos\views_excel.py (5) --
+  L 221: insumos_final = list(insumos)
+  L 223: if _k7 in _man_est and _i7 < len(insumos_final):
+  L 224: insumos_final[_i7] = _man_est[_k7]
+  L 227: if omitir_sin_notas and all(v == 0.0 for v in insumos_final) and proy_v == 0.0 and exam_v == 0.0:
+  L 229: for idx_col, valor in enumerate(insumos_final, start=6):

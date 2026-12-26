@@ -442,3 +442,5 @@ def _registrar_rutas_nivelacion_3ero():
         urlpatterns.insert(0, _p_n3("docente/nivelacion-3ero/", vista_nivelacion_3ero, name="vista_nivelacion_3ero"))
 
 _registrar_rutas_nivelacion_3ero()
+
+    path('docente/oficio/<int:estudiante_id>/', cursos.oficios.generar_oficio_word, name='vista_generar_oficio'),

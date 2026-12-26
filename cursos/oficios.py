@@ -1,0 +1,67 @@
+﻿from docx import Document
+from docx.shared import Pt
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+from django.contrib.admin.views.decorators import staff_member_required
+from cursos.models import EstudiantePerfil, ConfiguracionAcademica
+from cursos.views_excel import _calcular_6_insumos_curso, _normalizar_texto
+
+@staff_member_required(login_url="/admin/login/")
+def generar_oficio_word(request, estudiante_id):
+    estudiante = get_object_or_404(EstudiantePerfil, id=estudiante_id)
+    curso = estudiante.curso
+    config = ConfiguracionAcademica.obtener()
+    
+    insumos_dict = _calcular_6_insumos_curso(curso)
+    insumos_est = insumos_dict.get(_normalizar_texto(estudiante.nombre_completo), [0,0,0,0,0,0])
+    
+    doc = Document()
+    style = doc.styles['Normal']
+    style.font.name = 'Calibri'
+    style.font.size = Pt(11)
+
+    header = doc.add_paragraph()
+    header.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = header.add_run("UNIDAD EDUCATIVA DR. ENRIQUE NOBOA ARIZAGA\n")
+    run.bold = True; run.font.size = Pt(14)
+    run = header.add_run("INFORME ACADÉMICO DE INSUMOS - BGU\n")
+    run.bold = True; run.font.size = Pt(12)
+    run = header.add_run(f"Año Lectivo: {config.anio_lectivo}")
+    run.font.size = Pt(10)
+
+    doc.add_paragraph()
+    doc.add_paragraph(f"Estudiante: {estudiante.nombre_completo}", style='List Bullet')
+    doc.add_paragraph(f"Curso: {curso.nombre} - Paralelo: {curso.paralelo}", style='List Bullet')
+    doc.add_paragraph(f"Docente: Msc. Edwin Lliguipuma", style='List Bullet')
+    doc.add_paragraph()
+
+    tabla = doc.add_table(rows=1, cols=2)
+    tabla.style = 'Light Grid Accent 1'
+    hdr_cells = tabla.rows[0].cells
+    hdr_cells[0].text = 'Insumo Académico'
+    hdr_cells[1].text = 'Calificación (0-10)'
+    for cell in hdr_cells:
+        for paragraph in cell.paragraphs:
+            for run in paragraph.runs: run.bold = True
+
+    nombres_insumos = ["Tareas de Materia", "Deberes", "Talleres", "Asistencia y Puntualidad", "Lecciones / Pizarra", "Evaluaciones Online"]
+    for nombre, valor in zip(nombres_insumos, insumos_est):
+        row_cells = tabla.add_row().cells
+        row_cells[0].text = nombre
+        row_cells[1].text = f"{valor:.2f}"
+
+    doc.add_paragraph()
+    doc.add_paragraph("Observaciones del Docente:", style='Heading 3')
+    doc.add_paragraph("_________________________________________________________________________________")
+    doc.add_paragraph("_________________________________________________________________________________")
+
+    doc.add_paragraph(); doc.add_paragraph()
+    firmas = doc.add_table(rows=1, cols=2)
+    firmas.cells[0].text = "\n\n_________________________\nMsc. Edwin Lliguipuma\nDOCENTE"
+    firmas.cells[1].text = "\n\n_________________________\nRepresentante Legal"
+
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+    response['Content-Disposition'] = f'attachment; filename="Oficio_{estudiante.apellidos}_{curso.nombre}.docx"'
+    doc.save(response)
+    return response

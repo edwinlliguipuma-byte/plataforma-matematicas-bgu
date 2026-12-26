@@ -1,0 +1,1877 @@
+
+=== core_matematicas/settings.py (234 lineas) ===
+-- L142..L155 --
+ 142:             {
+ 143:                 "name": "📊 Panel Docente (Notas y Excel)",
+ 144:                 "url": "/docente/",
+ 145:                 "icon": "fas fa-chart-line",
+ 146:             },
+ 147:             {
+ 148:                 "name": "✨ Crear Módulo IA (EIS)",
+ 149:                 "url": "/docente/crear-modulo-ia/",
+ 150:                 "icon": "fas fa-magic",
+ 151:             },
+ 152:             {
+ 153:                 "name": "📱 App Asistencia y Pizarra",
+ 154:                 "url": "/docente/asistencia-offline/",
+ 155:                 "icon": "fas fa-mobile-alt",
+
+=== cursos/admin.py (790 lineas) ===
+-- L255..L270 --
+ 255: 
+ 256: 
+ 257: def _tema_limpio_evaluacion(ev):
+ 258:     if not ev:
+ 259:         return "-"
+ 260:     tit = (ev.titulo or "").strip()
+ 261:     tit = re.sub(r"^\[(?:m[oó]dulo\s*ia|eis|evaluaci[oó]n\s*ia)\]\s*", "", tit, flags=re.IGNORECASE).strip()
+ 262:     if ev.curso and ev.curso.nombre:
+ 263:         sufijo = f" - {ev.curso.nombre}"
+ 264:         if tit.endswith(sufijo):
+ 265:             tit = tit[: -len(sufijo)].strip()
+ 266:     tit = re.sub(r"\s*-\s*(?:1ro|2do|3ro)\s+BGU.*$", "", tit, flags=re.IGNORECASE).strip()
+ 267:     return tit or (ev.titulo or "-")
+ 268: 
+ 269: 
+ 270: class EvaluacionSoloTemaFilter(admin.SimpleListFilter):
+-- L415..L435 --
+ 415:         except Exception:
+ 416:             pass
+ 417:         return super().changelist_view(request, extra_context=extra_context)
+ 418: 
+ 419:     def tipo_columna_sabana(self, obj):
+ 420:         tit = (obj.evaluacion_vinculada.titulo if obj.evaluacion_vinculada else obj.titulo or "").upper()
+ 421:         if tit.startswith("[EIS]") or tit.startswith("[MÓDULO IA]") or tit.startswith("[MODULO IA]") or "(EIS)" in tit:
+ 422:             return format_html(
+ 423:                 '<span style="background:#f3e8ff;color:#6b21a8;padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;">{}</span>',
+ 424:                 "EIS (Trimestral)",
+ 425:             )
+ 426:         return format_html(
+ 427:             '<span style="background:#e0e7ff;color:#1e40af;padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;">{}</span>',
+ 428:             "Evaluación Online",
+ 429:         )
+ 430: 
+ 431:     tipo_columna_sabana.short_description = "Columna en Sábana"
+ 432: 
+ 433:     def enlace_modulo(self, obj):
+ 434:         if not obj or not obj.pk:
+ 435:             return "Guarda primero el módulo."
+-- L465..L485 --
+ 465:         obj.contenido_json = json.dumps(data, ensure_ascii=False)
+ 466:         super().save_model(request, obj, form, change)
+ 467: 
+ 468:         if obj.evaluacion_vinculada:
+ 469:             tit_actual = (obj.evaluacion_vinculada.titulo or "").strip()
+ 470:             es_eis = (
+ 471:                 tit_actual.upper().startswith("[EIS]")
+ 472:                 or tit_actual.upper().startswith("[MÓDULO IA]")
+ 473:                 or tit_actual.upper().startswith("[MODULO IA]")
+ 474:                 or "(EIS)" in tit_actual.upper()
+ 475:             )
+ 476:             prefijo = "[EIS]" if es_eis else "[Evaluación IA]"
+ 477:             obj.evaluacion_vinculada.titulo = f"{prefijo} {obj.titulo}"
+ 478:             obj.evaluacion_vinculada.curso = obj.curso
+ 479:             if url_gh:
+ 480:                 obj.evaluacion_vinculada.enlace_externo = url_gh
+ 481:                 obj.evaluacion_vinculada.save(update_fields=["titulo", "curso", "enlace_externo"])
+ 482:             else:
+ 483:                 obj.evaluacion_vinculada.save(update_fields=["titulo", "curso"])
+ 484:         else:
+ 485:             ev = Evaluacion.objects.create(
+
+=== cursos/desglose_insumos.py (2026 lineas) ===
+-- L125..L180 --
+ 125:             "cedula": str(est.cedula or "").strip(),
+ 126:         })
+ 127: 
+ 128:     activos.sort(key=lambda x: _norm_txt(x["nombre"]))
+ 129:     return activos
+ 130: 
+ 131: 
+ 132: INSUMOS_CONFIG = [
+ 133:     {"key": "EVALUACION", "label": "Evaluaciones Online / M&oacute;dulos IA", "plain": "Evaluaciones Online / Modulos IA"},
+ 134:     {"key": "EIS", "label": "EIS", "plain": "EIS"},
+ 135:     {"key": "LECCION", "label": "Lecci&oacute;n / Pizarra", "plain": "Leccion / Pizarra"},
+ 136:     {"key": "ACTUACION", "label": "Actuaci&oacute;n en Clase (Asistencia)", "plain": "Actuacion en Clase (Asistencia)"},
+ 137:     {"key": "MATERIA", "label": "Materia / Cuaderno", "plain": "Materia / Cuaderno"},
+ 138:     {"key": "DEBERES", "label": "Deberes", "plain": "Deberes"},
+ 139:     {"key": "TALLERES", "label": "Talleres", "plain": "Talleres"},
+ 140: ]
+ 141: 
+ 142: 
+ 143: def _es_exclusivo_cabrera_nee2_txt(titulo):
+ 144:     t = _norm_txt(titulo)
+ 145:     return any(k in t for k in ("CABRERA", "NEE2", "NEE 2", "NEE-2", "ADAPTACION", "DOUGLAS"))
+ 146: 
+ 147: 
+ 148: def _es_titulo_nota_manual_t3(titulo):
+ 149:     return _norm_txt(titulo).startswith("[NOTA MANUAL T3]")
+ 150: 
+ 151: 
+ 152: def _es_titulo_eis(titulo):
+ 153:     t = _norm_txt(titulo)
+ 154:     return bool(re.search(r"(^|[^A-Z0-9])EIS([^A-Z0-9]|$)", t))
+ 155: 
+ 156: 
+ 157: def _coincide_tipo_tarea(tipo_raw, insumo_key):
+ 158:     t = _norm_txt(tipo_raw)
+ 159:     if insumo_key == "MATERIA":
+ 160:         return "MATERIA" in t or "CUADERNO" in t
+ 161:     if insumo_key == "DEBERES":
+ 162:         return "DEBER" in t or (
+ 163:             "TAREA" in t and not any(k in t for k in ("MATERIA", "TALLER", "ACTUACION", "LECCION", "PIZARRA", "EVAL", "EIS"))
+ 164:         )
+ 165:     if insumo_key == "TALLERES":
+ 166:         return "TALLER" in t
+ 167:     if insumo_key == "ACTUACION":
+ 168:         return "ACTUACION" in t or "PARTICIPACION" in t
+ 169:     if insumo_key == "LECCION":
+ 170:         return "LECCION" in t or "PIZARRA" in t or "PRUEBA" in t
+ 171:     if insumo_key == "EIS":
+ 172:         return _es_titulo_eis(t)
+ 173:     return False
+ 174: 
+ 175: 
+ 176: def _nota_desde_estado_asistencia(estado):
+ 177:     e = _norm_txt(estado)
+ 178:     if e in ("A", "ASISTE", "P", "PRESENTE", "ASISTENCIA"):
+ 179:         return 10.0
+ 180:     if e in ("AT", "ATRASO", "T", "TARDANZA", "ATRASADO"):
+-- L222..L240 --
+ 222:         return None
+ 223:     key_candidates = {
+ 224:         "MATERIA": ("MATERIA", "CUADERNO"),
+ 225:         "DEBERES": ("DEBER", "DEBERES"),
+ 226:         "TALLERES": ("TALLER", "TALLERES"),
+ 227:         "ACTUACION": ("ACTUACION",),
+ 228:         "LECCION": ("LECCION", "PIZARRA"),
+ 229:         "EVALUACION": ("EVAL", "EVALUACION"),
+ 230:         "EIS": ("EIS",),
+ 231:     }.get(insumo_key, (insumo_key,))
+ 232:     for kc in key_candidates:
+ 233:         if kc in row and row[kc] is not None and str(row[kc]).strip() != "":
+ 234:             try:
+ 235:                 return round(float(row[kc]), 2)
+ 236:             except Exception:
+ 237:                 pass
+ 238:     return None
+ 239: 
+ 240: 
+-- L280..L345 --
+ 280:     notas_map = {}
+ 281:     mapa_t3 = _obtener_notas_manuales_sabana(est_ids)
+ 282: 
+ 283:     if insumo_key in ("EVALUACION", "EIS"):
+ 284:         EvalModel = modelos.get("evaluacion")
+ 285:         ResEvalModel = modelos.get("resultado_evaluacion")
+ 286:         ModIntModel = modelos.get("modulo_interactivo")
+ 287: 
+ 288:         evals_exclusivas_nee = set()
+ 289:         evals_eis_ids = set()
+ 290:         if ModIntModel is not None:
+ 291:             for mi in ModIntModel.objects.filter(curso=c_obj):
+ 292:                 if (
+ 293:                     mi.estudiante_nee_id is not None
+ 294:                     or _es_exclusivo_cabrera_nee2_txt(mi.nivel_nee)
+ 295:                     or _es_exclusivo_cabrera_nee2_txt(mi.titulo)
+ 296:                 ):
+ 297:                     if mi.evaluacion_vinculada_id:
+ 298:                         evals_exclusivas_nee.add(mi.evaluacion_vinculada_id)
+ 299:                 if _es_titulo_eis(mi.titulo) and mi.evaluacion_vinculada_id:
+ 300:                     evals_eis_ids.add(mi.evaluacion_vinculada_id)
+ 301: 
+ 302:         eval_ids_curso = set()
+ 303:         if EvalModel is not None:
+ 304:             _cfg_trim = ConfiguracionAcademica.objects.first()
+ 305:             _trim_act = getattr(_cfg_trim, 'trimestre_activo', None) or getattr(_cfg_trim, 'trimestre', None) or 'III'
+ 306:             _qs_eval = EvalModel.objects.filter(curso=c_obj)
+ 307:             if any(f.name == 'trimestre' for f in EvalModel._meta.get_fields()):
+ 308:                 _qs_eval = _qs_eval.filter(trimestre=_trim_act)
+ 309:             for ev in _qs_eval:
+ 310:                 eval_ids_curso.add(ev.pk)
+ 311:         if ResEvalModel is not None and est_ids:
+ 312:             for evid in ResEvalModel.objects.filter(estudiante_id__in=est_ids).values_list("evaluacion_id", flat=True).distinct():
+ 313:                 if evid:
+ 314:                     eval_ids_curso.add(evid)
+ 315: 
+ 316:         eval_ids_validos = []
+ 317:         if EvalModel is not None and eval_ids_curso:
+ 318:             _cfg_t = ConfiguracionAcademica.objects.first()
+ 319:             _trim_v = getattr(_cfg_t, "trimestre_activo", None) or getattr(_cfg_t, "trimestre", None) or "III"
+ 320:             qs_eval = EvalModel.objects.filter(pk__in=eval_ids_curso)
+ 321:             if any(f.name == "trimestre" for f in EvalModel._meta.get_fields()):
+ 322:                 qs_eval = qs_eval.filter(trimestre=_trim_v)
+ 323:             qs_eval = qs_eval.order_by("fecha_creacion", "id")
+ 324:             col_por_titulo = {}
+ 325:             eval_pk_to_col_id = {}
+ 326:             for ev in qs_eval:
+ 327:                 tit = str(ev.titulo or f"Evaluacion {ev.pk}").strip()
+ 328:                 if _es_titulo_nota_manual_t3(tit):
+ 329:                     continue
+ 330:                 if ev.pk in evals_exclusivas_nee or _es_exclusivo_cabrera_nee2_txt(tit):
+ 331:                     continue
+ 332:                 es_eis = (ev.pk in evals_eis_ids) or _es_titulo_eis(tit)
+ 333:                 if insumo_key == "EIS" and not es_eis:
+ 334:                     continue
+ 335:                 if insumo_key == "EVALUACION" and es_eis:
+ 336:                     continue
+ 337:                 tit_norm = " ".join(tit.upper().split())
+ 338:                 eval_ids_validos.append(ev.pk)
+ 339:                 if tit_norm in col_por_titulo:
+ 340:                     eval_pk_to_col_id[ev.pk] = col_por_titulo[tit_norm]
+ 341:                 else:
+ 342:                     col_id = f"EVAL_{ev.pk}"
+ 343:                     col_por_titulo[tit_norm] = col_id
+ 344:                     eval_pk_to_col_id[ev.pk] = col_id
+ 345:                     columnas.append({
+-- L545..L565 --
+ 545:         import cursos.tercer_trimestre as _t3
+ 546:         t3_key_map = {
+ 547:             "MATERIA": "MATERIA",
+ 548:             "DEBERES": "DEBER",
+ 549:             "TALLERES": "TALLER",
+ 550:             "ACTUACION": "ACTUACION",
+ 551:             "LECCION": "LECCION",
+ 552:             "EVALUACION": "EVAL",
+ 553:             "EIS": "EIS",
+ 554:         }
+ 555:         k_t3 = t3_key_map.get(insumo_key, insumo_key)
+ 556:         mapa_t3 = _t3.obtener_notas_manuales_t3([est_pk]) if hasattr(_t3, "obtener_notas_manuales_t3") else {}
+ 557:         notas_est = mapa_t3.get(str(int(est_pk))) or mapa_t3.get(int(est_pk)) or {}
+ 558: 
+ 559:         if forzar or k_t3 in notas_est or insumo_key in notas_est or k_t3 in ("MATERIA", "DEBER", "TALLER"):
+ 560:             for fn_name in ("guardar_nota_t3", "actualizar_nota_t3", "registrar_nota_t3"):
+ 561:                 fn_save = getattr(_t3, fn_name, None)
+ 562:                 if callable(fn_save):
+ 563:                     fn_save(est_pk, k_t3, nuevo_prom)
+ 564:                     return
+ 565: 
+-- L1098..L1122 --
+1098:         return False, "Curso no encontrado"
+1099: 
+1100:     titulo = str(titulo_nuevo or "").strip()
+1101:     if not titulo:
+1102:         return False, "Escribe un nombre para la actividad"
+1103: 
+1104:     c_obj = curso_sel["obj"]
+1105: 
+1106:     if insumo_key in ("EVALUACION", "EIS"):
+1107:         EvalModel = modelos.get("evaluacion")
+1108:         if EvalModel is None:
+1109:             return False, "Modelo Evaluacion no encontrado"
+1110:         tit_final = titulo if (insumo_key != "EIS" or _es_titulo_eis(titulo)) else f"{titulo} (EIS)"
+1111:         kwargs = {
+1112:             "titulo": tit_final,
+1113:             "curso": c_obj,
+1114:         }
+1115:         _rellenar_campos_requeridos(EvalModel, kwargs)
+1116:         EvalModel.objects.create(**kwargs)
+1117:         return True, "Evaluacion creada"
+1118:     else:
+1119:         TareaModel = modelos.get("tarea")
+1120:         if TareaModel is None:
+1121:             return False, "Modelo Tarea no encontrado"
+1122:         tipo_label_map = {
+
+=== cursos/modulo_ia.py (2841 lineas) ===
+-- L1060..L1075 --
+1060:         return limpio
+1061:     return limpio
+1062: 
+1063: 
+1064: def _es_titulo_eis(titulo):
+1065:     t = (titulo or "").strip().upper()
+1066:     return t.startswith("[EIS]") or t.startswith("[MÓDULO IA]") or t.startswith("[MODULO IA]") or "(EIS)" in t
+1067: 
+1068: 
+1069: def _gemini_url(k):
+1070:     k = (k or "").strip().strip('"').strip("'")
+1071:     pref = [
+1072:         "models/gemini-2.5-flash",
+1073:         "models/gemini-2.5-flash-lite",
+1074:         "models/gemini-flash-latest",
+1075:         "models/gemini-2.5-pro",
+-- L1275..L1390 --
+1275:         tipo = str(data.get("tipo", "")).strip().upper()
+1276:         nota_raw = str(data.get("nota", "0")).replace(",", ".").strip()
+1277:         nota = round(max(0.0, min(10.0, float(nota_raw))), 2)
+1278: 
+1279:         est = get_object_or_404(EstudiantePerfil, id=est_id)
+1280:         filtro_eis = (
+1281:             Q(evaluacion__titulo__startswith="[EIS]")
+1282:             | Q(evaluacion__titulo__startswith="[Módulo IA]")
+1283:             | Q(evaluacion__titulo__startswith="[Modulo IA]")
+1284:             | Q(evaluacion__titulo__icontains="(EIS)")
+1285:         )
+1286: 
+1287:         if tipo == "EIS":
+1288:             resultados = list(ResultadoEvaluacion.objects.filter(estudiante=est).filter(filtro_eis).order_by("id"))
+1289:             if resultados:
+1290:                 for r in resultados:
+1291:                     r.nota_obtenida = nota
+1292:                     r.nota_original = nota
+1293:                     r.save(update_fields=["nota_obtenida", "nota_original"])
+1294:             else:
+1295:                 ev = (
+1296:                     Evaluacion.objects.filter(curso=est.curso)
+1297:                     .filter(
+1298:                         Q(titulo__startswith="[EIS]")
+1299:                         | Q(titulo__startswith="[Módulo IA]")
+1300:                         | Q(titulo__startswith="[Modulo IA]")
+1301:                         | Q(titulo__icontains="(EIS)")
+1302:                     )
+1303:                     .order_by("-id")
+1304:                     .first()
+1305:                 )
+1306:                 if not ev:
+1307:                     ev = Evaluacion.objects.create(titulo="[EIS] Evaluación Manual en Hoja", curso=est.curso)
+1308:                 ResultadoEvaluacion.objects.create(
+1309:                     estudiante=est, evaluacion=ev, nota_obtenida=nota, nota_original=nota
+1310:                 )
+1311:         elif tipo == "EVALUACION":
+1312:             resultados = list(ResultadoEvaluacion.objects.filter(estudiante=est).exclude(filtro_eis).order_by("id"))
+1313:             if resultados:
+1314:                 for r in resultados:
+1315:                     r.nota_obtenida = nota
+1316:                     r.nota_original = nota
+1317:                     r.save(update_fields=["nota_obtenida", "nota_original"])
+1318:             else:
+1319:                 ev = (
+1320:                     Evaluacion.objects.filter(curso=est.curso)
+1321:                     .exclude(
+1322:                         Q(titulo__startswith="[EIS]")
+1323:                         | Q(titulo__startswith="[Módulo IA]")
+1324:                         | Q(titulo__startswith="[Modulo IA]")
+1325:                         | Q(titulo__icontains="(EIS)")
+1326:                     )
+1327:                     .order_by("-id")
+1328:                     .first()
+1329:                 )
+1330:                 if not ev:
+1331:                     ev = Evaluacion.objects.create(titulo="[Evaluación IA] Evaluación Manual en Hoja", curso=est.curso)
+1332:                 ResultadoEvaluacion.objects.create(
+1333:                     estudiante=est, evaluacion=ev, nota_obtenida=nota, nota_original=nota
+1334:                 )
+1335:         else:
+1336:             return JsonResponse({"ok": False, "error": "Tipo de columna inválido"}, status=400)
+1337: 
+1338:         p_ent = defaultdict(float)
+1339:         for row in (
+1340:             EntregaTarea.objects.filter(estudiante=est)
+1341:             .values("tarea__tipo_tarea")
+1342:             .annotate(p=Avg("nota_calculada"))
+1343:         ):
+1344:             p_ent[row["tarea__tipo_tarea"]] = float(row["p"] or 0)
+1345: 
+1346:         res_eis = (
+1347:             ResultadoEvaluacion.objects.filter(estudiante=est)
+1348:             .filter(filtro_eis)
+1349:             .order_by("fecha_registro", "id")
+1350:             .last()
+1351:         )
+1352:         nota_eis = float(res_eis.nota_obtenida or 0) if res_eis else 0.0
+1353: 
+1354:         p_eva_row = (
+1355:             ResultadoEvaluacion.objects.filter(estudiante=est)
+1356:             .exclude(filtro_eis)
+1357:             .aggregate(p=Avg("nota_obtenida"))
+1358:         )
+1359:         p_eva = float(p_eva_row["p"] or 0)
+1360: 
+1361:         PESOS_ASIST = {"P": 1.0, "J": 0.9, "A": 0.7, "F": 0.0, "FG": 0.0, "FUGA": 0.0}
+1362:         pts_a, marcadas = 0.0, 0
+1363:         for r_a in RegistroAsistencia.objects.filter(estudiante=est).values("estado"):
+1364:             c_a = (r_a["estado"] or "").strip().upper()
+1365:             if c_a in PESOS_ASIST:
+1366:                 marcadas += 1
+1367:                 pts_a += PESOS_ASIST[c_a]
+1368:         p_act = round((pts_a / marcadas) * 10.0, 2) if marcadas > 0 else 0.0
+1369: 
+1370:         p_piz_row = RegistroPizarra.objects.filter(estudiante=est).aggregate(p=Avg("nota_cuanti"))
+1371:         p_piz = float(p_piz_row["p"] or 0)
+1372: 
+1373:         activas = [
+1374:             n for n in (
+1375:                 p_ent.get("MATERIA", 0.0),
+1376:                 p_ent.get("DEBER", 0.0),
+1377:                 p_ent.get("TALLER", 0.0),
+1378:                 p_act,
+1379:                 p_piz,
+1380:                 nota_eis,
+1381:                 p_eva,
+1382:             ) if n > 0
+1383:         ]
+1384:         promedio_nuevo = round(sum(activas) / len(activas), 2) if activas else 0.0
+1385: 
+1386:         return JsonResponse({"ok": True, "nota": nota, "promedio": promedio_nuevo})
+1387:     except Exception as e:
+1388:         return JsonResponse({"ok": False, "error": str(e)}, status=400)
+1389: 
+1390: 
+-- L1418..L1585 --
+1418:         .values("estudiante_id", "tarea__tipo_tarea")
+1419:         .annotate(p=Avg("nota_calculada"))
+1420:     ):
+1421:         prom_entregas[row["estudiante_id"]][row["tarea__tipo_tarea"]] = float(row["p"] or 0)
+1422: 
+1423:     filtro_eis = (
+1424:         Q(evaluacion__titulo__startswith="[EIS]")
+1425:         | Q(evaluacion__titulo__startswith="[Módulo IA]")
+1426:         | Q(evaluacion__titulo__startswith="[Modulo IA]")
+1427:         | Q(evaluacion__titulo__icontains="(EIS)")
+1428:     )
+1429: 
+1430:     eis_nota_unica_map = {}
+1431:     for row in (
+1432:         ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {}))
+1433:         .filter(filtro_eis)
+1434:         .order_by("fecha_registro", "id")
+1435:         .values("estudiante_id", "nota_obtenida")
+1436:     ):
+1437:         eis_nota_unica_map[row["estudiante_id"]] = float(row["nota_obtenida"] or 0)
+1438: 
+1439:     prom_evals_online_map = {}
+1440:     for row in (
+1441:         ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {}))
+1442:         .exclude(filtro_eis)
+1443:         .exclude(evaluacion__titulo__startswith="[Nota Manual")
+1444:         .values("estudiante_id")
+1445:         .annotate(p=Avg("nota_obtenida"))
+1446:     ):
+1447:         prom_evals_online_map[row["estudiante_id"]] = float(row["p"] or 0)
+1448: 
+1449:     PESOS_ASISTENCIA = {
+1450:         "P": 1.0,
+1451:         "J": 0.9,
+1452:         "A": 0.7,
+1453:         "F": 0.0,
+1454:         "FG": 0.0,
+1455:         "FUGA": 0.0,
+1456:     }
+1457:     asist_stats = defaultdict(lambda: [0.0, 0])
+1458:     for row in RegistroAsistencia.objects.filter(estudiante_id__in=est_ids, **({"trimestre": trimestre_sel} if usar_filtro_trim else {})).values("estudiante_id", "estado"):
+1459:         est_code = (row["estado"] or "").strip().upper()
+1460:         if est_code in PESOS_ASISTENCIA:
+1461:             asist_stats[row["estudiante_id"]][1] += 1
+1462:             asist_stats[row["estudiante_id"]][0] += PESOS_ASISTENCIA[est_code]
+1463: 
+1464:     prom_pizarra_map = {}
+1465:     for row in (
+1466:         RegistroPizarra.objects.filter(estudiante_id__in=est_ids, **({"trimestre": trimestre_sel} if usar_filtro_trim else {}))
+1467:         .values("estudiante_id")
+1468:         .annotate(p=Avg("nota_cuanti"))
+1469:     ):
+1470:         prom_pizarra_map[row["estudiante_id"]] = float(row["p"] or 0)
+1471: 
+1472:     tareas_por_curso = defaultdict(int)
+1473:     for t in Tarea.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {})).values("id", "curso_id"):
+1474:         tareas_por_curso[t["curso_id"]] += 1
+1475: 
+1476:     evals_por_curso = defaultdict(int)
+1477:     for ev in Evaluacion.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {})).exclude(titulo__startswith="[Nota Manual").values("id", "curso_id"):
+1478:         evals_por_curso[ev["curso_id"]] += 1
+1479: 
+1480:     tareas_ok_por_est = defaultdict(set)
+1481:     for row in EntregaTarea.objects.filter(
+1482:         estudiante_id__in=est_ids, nota_calculada__gte=7, **({"tarea__trimestre": trimestre_sel} if usar_filtro_trim else {})
+1483:     ).values("estudiante_id", "tarea_id"):
+1484:         tareas_ok_por_est[row["estudiante_id"]].add(row["tarea_id"])
+1485: 
+1486:     evals_ok_por_est = defaultdict(set)
+1487:     for row in ResultadoEvaluacion.objects.filter(
+1488:         estudiante_id__in=est_ids, nota_obtenida__gte=7, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {})
+1489:     ).exclude(evaluacion__titulo__startswith="[Nota Manual").values("estudiante_id", "evaluacion_id"):
+1490:         evals_ok_por_est[row["estudiante_id"]].add(row["evaluacion_id"])
+1491: 
+1492:     filas = []
+1493:     total_con_pendientes = 0
+1494:     total_activos = 0
+1495: 
+1496:     for est in estudiantes:
+1497:         es_retirado = bool(est.retirado)
+1498:         if not es_retirado:
+1499:             total_activos += 1
+1500: 
+1501:         p_mat = prom_entregas[est.id].get("MATERIA", 0.0)
+1502:         p_deb = prom_entregas[est.id].get("DEBER", 0.0)
+1503:         p_tal = prom_entregas[est.id].get("TALLER", 0.0)
+1504:         nota_eis = eis_nota_unica_map.get(est.id, 0.0)
+1505:         p_eva = prom_evals_online_map.get(est.id, 0.0)
+1506: 
+1507:         puntos_asist, marcadas = asist_stats[est.id]
+1508:         p_actuacion = round((puntos_asist / marcadas) * 10.0, 2) if marcadas > 0 else 0.0
+1509:         p_pizarra = prom_pizarra_map.get(est.id, 0.0)
+1510: 
+1511:         notas_activas = [n for n in (p_mat, p_deb, p_tal, p_actuacion, p_pizarra, nota_eis, p_eva) if n > 0]
+1512:         promedio_final = round(sum(notas_activas) / len(notas_activas), 2) if notas_activas else 0.0
+1513: 
+1514:         if es_retirado:
+1515:             pendientes = 0
+1516:         else:
+1517:             tot_t = tareas_por_curso.get(est.curso_id, 0)
+1518:             ok_t = len(tareas_ok_por_est.get(est.id, set()))
+1519:             tot_e = evals_por_curso.get(est.curso_id, 0)
+1520:             ok_e = len(evals_ok_por_est.get(est.id, set()))
+1521:             pendientes = max(0, (tot_t - ok_t) + (tot_e - ok_e))
+1522:             if pendientes > 0:
+1523:                 total_con_pendientes += 1
+1524: 
+1525:         filas.append(
+1526:             {
+1527:                 "estudiante": est,
+1528:                 "retirado": es_retirado,
+1529:                 "materia": round(p_mat, 2),
+1530:                 "deberes": round(p_deb, 2),
+1531:                 "talleres": round(p_tal, 2),
+1532:                 "actuacion_clase": p_actuacion,
+1533:                 "leccion_pizarra": round(p_pizarra, 2),
+1534:                 "eis": round(nota_eis, 2),
+1535:                 "evaluaciones": round(p_eva, 2),
+1536:                 "promedio": promedio_final,
+1537:                 "pendientes": pendientes,
+1538:             }
+1539:         )
+1540: 
+1541:     if exportar == "csv":
+1542:         response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
+1543:         response["Content-Disposition"] = 'attachment; filename="Calificaciones_UE_Enrique_Noboa.csv"'
+1544:         writer = csv.writer(response, delimiter=";")
+1545:         writer.writerow(['UNIDAD EDUCATIVA TÉCNICA "DR. ENRIQUE NOBOA" - LA TRONCAL'])
+1546:         writer.writerow(
+1547:             [
+1548:                 "Cédula",
+1549:                 "Apellidos y Nombres",
+1550:                 "Curso",
+1551:                 "Estado",
+1552:                 "Materia",
+1553:                 "Deberes",
+1554:                 "Talleres",
+1555:                 "Actuación en Clase (/10)",
+1556:                 "Lección / Pizarra",
+1557:                 "EIS",
+1558:                 "Evaluación Online",
+1559:                 "Promedio General",
+1560:                 "Actividades Pendientes",
+1561:             ]
+1562:         )
+1563:         for f in filas:
+1564:             writer.writerow(
+1565:                 [
+1566:                     f["estudiante"].cedula,
+1567:                     f["estudiante"].nombre_completo,
+1568:                     f["estudiante"].curso.nombre,
+1569:                     "RETIRADO" if f["retirado"] else "ACTIVO",
+1570:                     f["materia"],
+1571:                     f["deberes"],
+1572:                     f["talleres"],
+1573:                     f["actuacion_clase"],
+1574:                     f["leccion_pizarra"],
+1575:                     f["eis"],
+1576:                     f["evaluaciones"],
+1577:                     f["promedio"],
+1578:                     "RETIRADO" if f["retirado"] else f["pendientes"],
+1579:                 ]
+1580:             )
+1581:         return response
+1582: 
+1583:     try:
+1584:         total_modulos = ModuloInteractivo.objects.count()
+1585:     except Exception:
+-- L1805..L1885 --
+1805:         migrar_evaluaciones_sin_sobrescribir()
+1806:     except Exception:
+1807:         pass
+1808:     cursos = CursoBGU.objects.all().order_by("nombre")
+1809:     tareas = Tarea.objects.all().order_by("-id")[:30]
+1810:     modulos_recientes = list(ModuloInteractivo.objects.select_related("curso", "evaluacion_vinculada")[:12])
+1811:     for m in modulos_recientes:
+1812:         tit_ev = m.evaluacion_vinculada.titulo if m.evaluacion_vinculada else m.titulo
+1813:         m.es_eis = _es_titulo_eis(tit_ev)
+1814: 
+1815:     error_msg = None
+1816: 
+1817:     _SUP_MOD_LOCAL.activo = False
+1818:     if request.method == "POST":
+1819:         _SUP_MOD_LOCAL.activo = (request.POST.get("solo_supletorio") == "1")
+1820:         _normalizar_curso_bgu_post(request)
+1821:         _raw_curso = (request.POST.get("curso") or request.POST.get("curso_id") or "").strip()
+1822:         if _raw_curso in ("2DO_BGU", "3ERO_BGU"):
+1823:             _pref = "2DO" if _raw_curso == "2DO_BGU" else "3RO"
+1824:             _esp_in = (request.POST.get("especialidad") or "").strip().lower()
+1825:             _par_in = (request.POST.get("paralelo") or "").strip().lower()
+1826:             _par_letra = re.sub(r"^paralelo\s+", "", _par_in).strip()
+1827: 
+1828:             def _es_nivel(nom):
+1829:                 low = (nom or "").strip().lower()
+1830:                 if _pref == "2DO":
+1831:                     return bool(re.match(r"^(2do|2°|segundo)\b", low))
+1832:                 return bool(re.match(r"^(3ro|3°|tercero)\b", low))
+1833: 
+1834:             _candidatos = [c for c in CursoBGU.objects.all().order_by("id") if _es_nivel(c.nombre)]
+1835:             _elegido = None
+1836:             for _c in _candidatos:
+1837:                 _cn = _c.nombre.lower()
+1838:                 if (_esp_in and _esp_in in _cn) and (_par_letra and re.search(rf"['\"\s]{re.escape(_par_letra)}(?:['\"\s]|$)", _cn)):
+1839:                     _elegido = _c
+1840:                     break
+1841:             if not _elegido and _esp_in:
+1842:                 for _c in _candidatos:
+1843:                     if _esp_in in _c.nombre.lower():
+1844:                         _elegido = _c
+1845:                         break
+1846:             if not _elegido and _candidatos:
+1847:                 _elegido = _candidatos[0]
+1848:             if _elegido:
+1849:                 _post_mut = request.POST.copy()
+1850:                 _post_mut["curso"] = str(_elegido.id)
+1851:                 _post_mut["curso_id"] = str(_elegido.id)
+1852:                 request.POST = _post_mut
+1853: 
+1854:         titulo = request.POST.get("titulo", "").strip()
+1855:         asignatura = request.POST.get("asignatura", "Matemática").strip()
+1856:         institucion = request.POST.get(
+1857:             "institucion", 'UNIDAD EDUCATIVA TÉCNICA "DR. ENRIQUE NOBOA" • LA TRONCAL'
+1858:         ).strip()
+1859:         curso_id = request.POST.get("curso_id")
+1860:         especialidad = request.POST.get("especialidad", "Informática")
+1861:         paralelo = request.POST.get("paralelo", "A")
+1862:         destreza = request.POST.get("destreza_indicadores", "").strip()
+1863:         tiempo_minutos = int(request.POST.get("tiempo_minutos") or 30)
+1864:         tarea_id = request.POST.get("tarea_id") or None
+1865:         destino_sabana = (request.POST.get("destino_sabana") or "EVALUACION").strip().upper()
+1866:         es_eis = (destino_sabana == "EIS")
+1867:         enlace_github = (request.POST.get("enlace_github") or "").strip()
+1868:         fotos = request.FILES.getlist("fotos_texto")
+1869: 
+1870:         api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+1871:         if not titulo or not curso_id:
+1872:             error_msg = "Debes ingresar el tema del módulo y seleccionar el curso."
+1873:         elif enlace_github:
+1874:             curso = get_object_or_404(CursoBGU, id=curso_id)
+1875:             prefijo_eval = "[EIS]" if es_eis else "[Evaluación IA]"
+1876:             titulo_eval_vinculada = f"{prefijo_eval} {titulo}"
+1877:             fecha_limite_dt = _parsear_fecha_limite_post(request)
+1878:             inst_texto = destreza or f"Desarrolla la actividad interactiva sobre {titulo}."
+1879:             tarea_obj = Tarea.objects.filter(id=tarea_id).first() if tarea_id else None
+1880: 
+1881:             def _nivel_grupo_ext(nombre_curso):
+1882:                 low = (nombre_curso or "").strip().lower()
+1883:                 if re.match(r"^(2do|2°|segundo)\b", low):
+1884:                     return "2DO"
+1885:                 if re.match(r"^(3ro|3°|tercero)\b", low):
+-- L2075..L2092 --
+2075:                     "notacion_general": res_1.get("formula_principal") or res_1.get("notacion_general", ""),
+2076:                     "materia_esencial": res_1.get("materia_esencial") or res_1.get("anatomia_pasos", []),
+2077:                     "ejercicios_resueltos": res_1.get("ejercicios_resueltos") or res_1.get("tarjetas_infografia", []),
+2078:                     "tarea_guiada": res_1.get("tarea_guiada", []),
+2079:                     "deber_casa": res_1.get("deber_casa", []),
+2080:                     "evaluacion_20": res_2.get("evaluacion_20", []),
+2081:                 }
+2082: 
+2083:                 prefijo_eval = "[EIS]" if es_eis else "[Evaluación IA]"
+2084:                 titulo_eval_vinculada = f"{prefijo_eval} {titulo}"
+2085: 
+2086:                 parsed = _normalizar_contenido_buho(parsed, titulo)
+2087:                 fecha_limite_dt = _parsear_fecha_limite_post(request)
+2088:                 tarea_obj = Tarea.objects.filter(id=tarea_id).first() if tarea_id else None
+2089: 
+2090:                 def _nivel_grupo(nombre_curso):
+2091:                     low = (nombre_curso or "").strip().lower()
+2092:                     if re.match(r"^(2do|2°|segundo)\b", low):
+-- L2512..L2530 --
+2512: 
+2513:         if not getattr(modulo, "evaluacion_vinculada", None):
+2514:             try:
+2515:                 EvalModel = modulo._meta.get_field("evaluacion_vinculada").related_model
+2516:                 ev_fields = {f.name for f in EvalModel._meta.fields}
+2517:                 ev_kwargs = {}
+2518:                 if "titulo" in ev_fields:
+2519:                     import re as _re_eis
+2520:                     _tit_mod = (modulo.titulo or "").strip()
+2521:                     _pref_ev = "[EIS]" if (_re_eis.search(r"\beis\b", _tit_mod, _re_eis.IGNORECASE) or "sexualidad" in _tit_mod.lower()) else "[Evaluacion IA]"
+2522:                     ev_kwargs["titulo"] = f"{_pref_ev} {_tit_mod}"[:180]
+2523:                     if "trimestre" in ev_fields and getattr(modulo, "trimestre", None):
+2524:                         ev_kwargs["trimestre"] = modulo.trimestre
+2525:                 if "curso" in ev_fields:
+2526:                     ev_kwargs["curso"] = getattr(modulo, "curso", None) or getattr(est, "curso", None)
+2527:                 if "asignatura" in ev_fields and getattr(modulo, "asignatura", None):
+2528:                     ev_kwargs["asignatura"] = modulo.asignatura
+2529:                 if "parcial" in ev_fields:
+2530:                     ev_kwargs["parcial"] = getattr(modulo, "parcial", 1) or 1
+
+=== cursos/promedios_trimestrales.py (948 lineas) ===
+-- L230..L285 --
+ 230: 
+ 231: 
+ 232: def _sincronizar_t3_desde_plataforma(curso):
+ 233:     from cursos.views_excel import _calcular_7_insumos_curso
+ 234:     from cursos.tercer_trimestre import obtener_notas_manuales_t3, calcular_trimestre_3
+ 235: 
+ 236:     estudiantes = list(
+ 237:         EstudiantePerfil.objects.filter(curso=curso, retirado=False).order_by("apellidos_nombres")
+ 238:     )
+ 239:     mapa_7 = _calcular_7_insumos_curso(curso)
+ 240:     mapa_man = obtener_notas_manuales_t3([e.id for e in estudiantes])
+ 241:     existentes = list(PromedioTrimestralMatematica.objects.filter(curso=curso))
+ 242:     por_est_id = {r.estudiante_id: r for r in existentes if r.estudiante_id}
+ 243:     por_nombre = {_normalizar_texto(r.apellidos_nombres): r for r in existentes}
+ 244:     orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+ 245: 
+ 246:     procesados = 0
+ 247:     with transaction.atomic():
+ 248:         for idx, est in enumerate(estudiantes, start=1):
+ 249:             nom_est = getattr(est, "apellidos_nombres", "") or getattr(est, "nombre_completo", "")
+ 250:             clave = _normalizar_texto(nom_est)
+ 251:             raw_7 = mapa_7.get(est.id)
+ 252:             if raw_7 is None:
+ 253:                 raw_7 = mapa_7.get(str(est.id)) or mapa_7.get(clave)
+ 254:             if isinstance(raw_7, dict):
+ 255:                 if "insumos" in raw_7:
+ 256:                     insumos = [float(x or 0.0) for x in raw_7["insumos"]][:7]
+ 257:                 else:
+ 258:                     insumos = [float(raw_7.get(k, 0.0) or 0.0) for k in ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")]
+ 259:             elif raw_7 is not None:
+ 260:                 insumos = [float(x or 0.0) for x in list(raw_7)][:7]
+ 261:             else:
+ 262:                 insumos = [0.0] * 7
+ 263:             while len(insumos) < 7:
+ 264:                 insumos.append(0.0)
+ 265:             man = mapa_man.get(str(est.id), {})
+ 266:             for i7, k7 in enumerate(orden_7):
+ 267:                 if k7 in man and i7 < len(insumos):
+ 268:                     insumos[i7] = man[k7]
+ 269:             proy_v = float(man.get("PROYECTO", 0.0) or 0.0)
+ 270:             exam_v = float(man.get("EXAMEN", 0.0) or 0.0)
+ 271: 
+ 272:             tiene_datos = any(float(v or 0) > 0 for v in insumos) or proy_v > 0 or exam_v > 0
+ 273:             t3_res = calcular_trimestre_3(*insumos, proy=proy_v, exam=exam_v) if tiene_datos else None
+ 274:             t3_val = t3_res.get("prom_trim_100") if isinstance(t3_res, dict) else t3_res
+ 275:             t3_dec = _a_decimal(t3_val) if tiene_datos else None
+ 276: 
+ 277:             reg = por_est_id.get(est.id) or por_nombre.get(clave)
+ 278:             if reg is None:
+ 279:                 reg = PromedioTrimestralMatematica(
+ 280:                     curso=curso,
+ 281:                     estudiante=est,
+ 282:                     orden_excel=idx,
+ 283:                     apellidos_nombres=nom_est,
+ 284:                     asignatura="Matem?tica",
+ 285:                 )
+-- L378..L460 --
+ 378:         if "consolidado" in low:
+ 379:             ws_cons = wb[sname]
+ 380: 
+ 381:     estudiantes = list(
+ 382:         EstudiantePerfil.objects.filter(curso=curso_activo, retirado=False).order_by("apellidos_nombres")
+ 383:     )
+ 384:     mapa_7 = _calcular_7_insumos_curso(curso_activo)
+ 385:     mapa_man = obtener_notas_manuales_t3([e.id for e in estudiantes])
+ 386:     orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+ 387: 
+ 388:     datos_t3_nombre = {}
+ 389:     datos_t3_tokens = {}
+ 390:     for est in estudiantes:
+ 391:         nom_est = getattr(est, "apellidos_nombres", "") or getattr(est, "nombre_completo", "")
+ 392:         clave = _normalizar_texto(nom_est)
+ 393:         toks = _tokens_nombre(nom_est)
+ 394:         raw_7 = mapa_7.get(est.id)
+ 395:         if raw_7 is None:
+ 396:             raw_7 = mapa_7.get(str(est.id)) or mapa_7.get(clave)
+ 397:         if isinstance(raw_7, dict):
+ 398:             if "insumos" in raw_7:
+ 399:                 ins = [float(x or 0.0) for x in raw_7["insumos"]][:7]
+ 400:             else:
+ 401:                 ins = [float(raw_7.get(k, 0.0) or 0.0) for k in orden_7]
+ 402:         elif raw_7 is not None:
+ 403:             ins = [float(x or 0.0) for x in list(raw_7)][:7]
+ 404:         else:
+ 405:             ins = [0.0] * 7
+ 406:         while len(ins) < 7:
+ 407:             ins.append(0.0)
+ 408: 
+ 409:         man = mapa_man.get(str(est.id), {})
+ 410:         for i7, k7 in enumerate(orden_7):
+ 411:             if k7 in man and i7 < 7:
+ 412:                 ins[i7] = float(man[k7] or 0.0)
+ 413:         proy_v = float(man.get("PROYECTO", 0.0) or 0.0)
+ 414:         exam_v = float(man.get("EXAMEN", 0.0) or 0.0)
+ 415:         tiene = any(v > 0 for v in ins) or ("PROYECTO" in man) or ("EXAMEN" in man) or proy_v > 0 or exam_v > 0
+ 416:         payload = {
+ 417:             "insumos": ins,
+ 418:             "proy": proy_v,
+ 419:             "has_proy": ("PROYECTO" in man) or proy_v > 0,
+ 420:             "exam": exam_v,
+ 421:             "has_exam": ("EXAMEN" in man) or exam_v > 0,
+ 422:             "tiene": tiene,
+ 423:         }
+ 424:         if clave:
+ 425:             datos_t3_nombre[clave] = payload
+ 426:         if toks:
+ 427:             datos_t3_tokens[toks] = payload
+ 428: 
+ 429:     def _set_safe(cell, val):
+ 430:         cur = cell.value
+ 431:         if isinstance(cur, str) and cur.strip().startswith("="):
+ 432:             return
+ 433:         cell.value = val
+ 434: 
+ 435:     nombres_por_fila = {}
+ 436:     if ws_t3 is not None:
+ 437:         for fila in range(10, 53):
+ 438:             celda_nom = ws_t3.cell(row=fila, column=2).value
+ 439:             if not celda_nom or str(celda_nom).strip().startswith("="):
+ 440:                 continue
+ 441:             nom_str = str(celda_nom).strip()
+ 442:             nombres_por_fila[fila] = nom_str
+ 443:             clave = _normalizar_texto(nom_str)
+ 444:             info = datos_t3_nombre.get(clave) or datos_t3_tokens.get(_tokens_nombre(nom_str))
+ 445:             if not info or not info["tiene"]:
+ 446:                 continue
+ 447:             for idx_col, v in enumerate(info["insumos"], start=6):
+ 448:                 _set_safe(ws_t3.cell(row=fila, column=idx_col), round(float(v), 2))
+ 449:             if info["has_proy"]:
+ 450:                 _set_safe(ws_t3.cell(row=fila, column=17), round(float(info["proy"]), 2))
+ 451:             if info["has_exam"]:
+ 452:                 _set_safe(ws_t3.cell(row=fila, column=22), round(float(info["exam"]), 2))
+ 453: 
+ 454:     if ws_cons is not None:
+ 455:         regs_nombre = {}
+ 456:         regs_tokens = {}
+ 457:         regs_orden = {}
+ 458:         for r in registros:
+ 459:             if r.orden_excel:
+ 460:                 regs_orden[int(r.orden_excel)] = r
+
+=== cursos/templates/cursos/generar_modulo_ia.html (732 lineas) ===
+-- L62..L100 --
+  62:         <!-- FORMULARIO UNIFICADO -->
+  63:         <form method="POST" enctype="multipart/form-data" onsubmit="mostrarCargandoIA()" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
+  64:             {% csrf_token %}
+  65: 
+  66:             <!-- SELECTOR PRINCIPAL: EIS vs EVALUACIÓN ONLINE -->
+  67:             <div class="bg-slate-950/90 border border-indigo-700/60 rounded-2xl p-4">
+  68:                 <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-400 mb-2">
+  69:                     1. ¿A qué columna de tu Sábana y Excel (.xlsm) irá la calificación de este módulo? *
+  70:                 </label>
+  71:                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+  72:                     <label class="flex items-start gap-3 p-3.5 rounded-xl border border-indigo-600 bg-indigo-950/50 cursor-pointer hover:bg-indigo-900/40 transition">
+  73:                         <input type="radio" name="destino_sabana" value="EVALUACION" checked class="mt-1 text-indigo-500">
+  74:                         <div>
+  75:                             <p class="font-extrabold text-sm text-white">📝 Evaluación Online (Matemática)</p>
+  76:                             <p class="text-xs text-slate-300 mt-0.5">Se conecta automático al Aula Virtual y promedia directo en la columna <strong>Evaluación Online</strong> (Columna <strong>L</strong> del Excel).</p>
+  77:                         </div>
+  78:                     </label>
+  79: 
+  80:                     <label class="flex items-start gap-3 p-3.5 rounded-xl border border-purple-600 bg-purple-950/40 cursor-pointer hover:bg-purple-900/30 transition">
+  81:                         <input type="radio" name="destino_sabana" value="EIS" class="mt-1 text-purple-500">
+  82:                         <div>
+  83:                             <p class="font-extrabold text-sm text-white">🧬 Módulo EIS (1 vez por trimestre)</p>
+  84:                             <p class="text-xs text-slate-300 mt-0.5">La nota del estudiante va <strong>directo y exclusivamente</strong> a la columna <strong>EIS</strong> de la Sábana (Columna <strong>K</strong> del Excel).</p>
+  85:                         </div>
+  86:                     </label>
+  87:                 </div>
+  88:             </div>
+  89: 
+  90:             <!-- ENLACE OPCIONAL DE GITHUB PAGES -->
+  91:             <div class="bg-slate-950/90 border border-emerald-700/60 rounded-2xl p-4">
+  92:                 <label class="block text-xs font-extrabold uppercase tracking-wider text-emerald-400 mb-1.5">
+  93:                     🌐 Enlace Externo de GitHub Pages (Opcional — déjalo vacío si deseas generar con IA)
+  94:                 </label>
+  95:                 <input
+  96:                     type="url"
+  97:                     name="enlace_github"
+  98:                     id="inputEnlaceGithub"
+  99:                     oninput="actualizarTextoBotonIA()"
+ 100:                     placeholder="https://usuario.github.io/evaluacion-matematica/ (Opcional)"
+-- L310..L330 --
+ 310:         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mt-6">
+ 311:             <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-300 mb-3">📚 Últimos Módulos Generados</h2>
+ 312:             <div class="divide-y divide-slate-800">
+ 313:                 {% for m in modulos_recientes %}
+ 314:                 <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+ 315:                     <div>
+ 316:                         {% if m.es_eis %}
+ 317:                         <span class="px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-700 font-bold mr-1.5">🧬 EIS</span>
+ 318:                         {% else %}
+ 319:                         <span class="px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-700 font-bold mr-1.5">📝 Eval. Online</span>
+ 320:                         {% endif %}
+ 321:                         <strong class="text-white">{{ m.titulo }}</strong>
+ 322:                         <span class="text-slate-400 ml-1">• {{ m.curso.nombre }}</span>
+ 323:                     </div>
+ 324:                     <div class="flex gap-2">
+ 325:                         <a href="{% url 'ver_modulo_interactivo' m.id %}" target="_blank" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-2.5 py-1 rounded-lg">Abrir Vista Alumno</a>
+ 326:                         <a href="/admin/cursos/modulointeractivo/{{ m.id }}/change/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-2.5 py-1 rounded-lg">Editar</a>
+ 327:                     </div>
+ 328:                 </div>
+ 329:                 {% endfor %}
+ 330:             </div>
+
+=== cursos/templates/cursos/panel_docente.html (1562 lineas) ===
+-- L325..L365 --
+ 325:                     <span class="bg-blue-900/80 text-blue-200 border border-blue-700/60 text-xs font-bold px-3 py-0.5 rounded-full">
+ 326:                         Autor: Msc. Edwin Lliguipuma
+ 327:                     </span>
+ 328:                 </div>
+ 329:                 <h1 class="text-2xl md:text-4xl font-black text-white mt-1.5 tracking-tight">📊 Panel Docente y Control Académico Integral</h1>
+ 330:                 <p class="text-slate-300 text-sm md:text-base mt-1">Gestión centralizada de módulos con IA (EIS), cuadernos sellados, asistencia ponderada, pizarra, evaluaciones y esquelas.</p>
+ 331:             </div>
+ 332:             <div class="flex flex-wrap gap-2.5">
+ 333:                 <a href="/docente/crear-modulo-ia/" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">✨ Crear Módulo IA (EIS)</a>
+ 334:                 <a href="/docente/asistencia-offline/" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📱 Tomar Asistencia</a>
+ 335:                 <a href="/docente/sabana-asistencia/{% if curso_id_actual %}?curso={{ curso_id_actual }}{% endif %}" class="bg-teal-600 hover:bg-teal-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📋 Sábana Asistencia</a>
+ 336:                 <a href="/docente/esquelas/" class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📨 Esquelas Padres</a>
+ 337:                 <a href="/admin/cursos/muestrasellofirma/" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-sm shadow transition">🏅 Sello / Firma</a>
+ 338:                 <a href="/aula/" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">🎓 Aula Virtual</a>
+ 339:                 <a href="/admin/" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm border border-slate-700 transition">⚙️ Administración</a>
+ 340:             </div>
+ 341:         </div>
+ 342: 
+ 343:         <!-- TARJETAS KPI -->
+ 344:         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+ 345:             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+ 346:                 <div>
+ 347:                     <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Estudiantes Activos</p>
+ 348:                     <p class="text-3xl md:text-4xl font-black text-white mt-1">{{ total_estudiantes }}</p>
+ 349:                 </div>
+ 350:                 <span class="text-4xl bg-slate-800 p-3 rounded-xl">👨‍🎓</span>
+ 351:             </div>
+ 352:             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+ 353:                 <div>
+ 354:                     <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Módulos Interactivos IA (EIS)</p>
+ 355:                     <p class="text-3xl md:text-4xl font-black text-blue-400 mt-1">{{ total_modulos }}</p>
+ 356:                 </div>
+ 357:                 <span class="text-4xl bg-blue-950/70 p-3 rounded-xl">🤖</span>
+ 358:             </div>
+ 359:             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+ 360:                 <div>
+ 361:                     <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Con Actividades Pendientes</p>
+ 362:                     <p class="text-3xl md:text-4xl font-black text-red-400 mt-1">{{ total_con_pendientes }}</p>
+ 363:                 </div>
+ 364:                 <a href="/docente/esquelas/" class="bg-red-950 hover:bg-red-900 border border-red-700 text-red-200 px-4 py-2.5 rounded-xl text-sm font-bold transition">Ver Esquelas →</a>
+ 365:             </div>
+-- L388..L478 --
+ 388:                 >
+ 389:             </div>
+ 390: 
+ 391:             <div class="flex flex-wrap gap-2.5 items-center">
+ 392:                 <span class="text-xs font-bold text-amber-300 bg-amber-950/60 border border-amber-700/60 px-3 py-2 rounded-xl">
+ 393:                     ✏️ Clic en EIS o Evaluación Online para editar nota manual
+ 394:                 </span>
+ 395:                 <a href="/admin/cursos/tarea/add/" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">+ Nueva Tarea / Cuaderno</a>
+ 396:                 <button type="button" onclick="abrirModalXlsm()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-sm shadow transition cursor-pointer">
+ 397:                     📤 Llenar Plantilla Oficial (.xlsm)
+ 398:                 </button>
+ 399:                 <a href="?curso_id={{ curso_id_actual }}&exportar=csv" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">📥 Descargar CSV</a>
+ 400:             </div>
+ 401:         </div>
+ 402: 
+ 403:         <!-- TABLA PANORÁMICA GRANDE A PANTALLA COMPLETA -->
+ 404:         <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto shadow-2xl">
+ 405:             <table id="tablaNotasDocente" class="w-full text-left border-collapse text-base">
+ 406:                 <thead class="bg-slate-950 text-slate-200 text-xs md:text-sm uppercase border-b border-slate-800 sticky top-0 z-10">
+ 407:                     <tr>
+ 408:                         <th class="py-3.5 px-3 text-center">#</th>
+ 409:                         <th class="py-3.5 px-3">Cédula</th>
+ 410:                         <th class="py-3.5 px-3">Apellidos y Nombres</th>
+ 411:                         <th class="py-3.5 px-2 text-center">Materia</th>
+ 412:                         <th class="py-3.5 px-2 text-center">Deberes</th>
+ 413:                         <th class="py-3.5 px-2 text-center">Talleres</th>
+ 414:                         <th class="py-3.5 px-2 text-center text-cyan-300 leading-tight">Actuación<br>en Clase</th>
+ 415:                         <th class="py-3.5 px-2 text-center text-amber-300 leading-tight">Lección /<br>Pizarra</th>
+ 416:                         <th class="py-3.5 px-2 text-center text-purple-300 leading-tight">EIS ✏️<br><span class="text-[10px] font-normal text-purple-400">(Editable)</span></th>
+ 417:                         <th class="py-3.5 px-2 text-center text-indigo-300 leading-tight">Evaluación ✏️<br><span class="text-[10px] font-normal text-indigo-400">(Editable)</span></th>
+ 418:                         <th class="py-3.5 px-3 text-center">Promedio</th>
+ 419:                         <th class="py-3.5 px-3 text-right">Seguimiento</th>
+ 420:                     </tr>
+ 421:                 </thead>
+ 422:                 <tbody class="divide-y divide-slate-800/80 text-base">
+ 423:                     {% for f in filas %}
+ 424:                     {% ifchanged f.estudiante.curso.nombre %}
+ 425:                     <tr class="fila-curso bg-indigo-950/90 border-y border-indigo-700/80">
+ 426:                         <td colspan="12" class="py-2.5 px-4 text-sm md:text-base font-extrabold uppercase tracking-wider text-indigo-200">
+ 427:                             📚 CURSO: {{ f.estudiante.curso.nombre }}
+ 428:                         </td>
+ 429:                     </tr>
+ 430:                     {% endifchanged %}
+ 431:                     <tr class="fila-estudiante {% if f.retirado %}opacity-65 bg-slate-950/70{% else %}hover:bg-slate-800/60{% endif %} transition-colors" data-busqueda="{{ f.estudiante.cedula }} {{ f.estudiante.nombre_completo|lower }}">
+ 432:                         <td class="py-3 px-3 text-center text-slate-400 font-bold">{{ forloop.counter }}</td>
+ 433:                         <td class="py-3 px-3 font-mono text-sm md:text-base text-slate-300 whitespace-nowrap">{{ f.estudiante.cedula }}</td>
+ 434:                         <td class="py-3 px-3 font-extrabold text-white text-base md:text-lg">
+ 435:                             <span>{{ f.estudiante.nombre_completo }}</span>
+ 436:                             {% if f.retirado %}
+ 437:                             <span class="ml-2 px-2 py-0.5 rounded text-xs font-extrabold uppercase bg-amber-950 text-amber-300 border border-amber-700 inline-block">🔒 Retirado</span>
+ 438:                             {% endif %}
+ 439:                         </td>
+ 440:                         <td class="py-3 px-2 text-center font-semibold">{{ f.materia }}</td>
+ 441:                         <td class="py-3 px-2 text-center font-semibold">{{ f.deberes }}</td>
+ 442:                         <td class="py-3 px-2 text-center font-semibold">{{ f.talleres }}</td>
+ 443:                         <td class="py-3 px-2 text-center font-bold text-cyan-200">{{ f.actuacion_clase }}</td>
+ 444:                         <td class="py-3 px-2 text-center font-bold text-amber-200">{{ f.leccion_pizarra }}</td>
+ 445:                         <td class="py-3 px-2 text-center">
+ 446:                             <input
+ 447:                                 type="number"
+ 448:                                 step="0.01"
+ 449:                                 min="0"
+ 450:                                 max="10"
+ 451:                                 value="{{ f.eis|stringformat:'g' }}"
+ 452:                                 data-est-id="{{ f.estudiante.id }}"
+ 453:                                 data-tipo="EIS"
+ 454:                                 onchange="guardarNotaManualSabana(this)"
+ 455:                                 onkeydown="if(event.key==='Enter'){this.blur();}"
+ 456:                                 title="Calificación EIS (puedes escribir la nota de evaluación en hoja)"
+ 457:                                 class="input-nota-sabana bg-purple-950/70 border border-purple-700/80 text-purple-100 focus:border-amber-400"
+ 458:                             >
+ 459:                         </td>
+ 460:                         <td class="py-3 px-2 text-center">
+ 461:                             <input
+ 462:                                 type="number"
+ 463:                                 step="0.01"
+ 464:                                 min="0"
+ 465:                                 max="10"
+ 466:                                 value="{{ f.evaluaciones|stringformat:'g' }}"
+ 467:                                 data-est-id="{{ f.estudiante.id }}"
+ 468:                                 data-tipo="EVALUACION"
+ 469:                                 onchange="guardarNotaManualSabana(this)"
+ 470:                                 onkeydown="if(event.key==='Enter'){this.blur();}"
+ 471:                                 title="Calificación Evaluación Online (puedes escribir la nota de evaluación en hoja)"
+ 472:                                 class="input-nota-sabana bg-indigo-950/70 border border-indigo-700/80 text-indigo-100 focus:border-amber-400"
+ 473:                             >
+ 474:                         </td>
+ 475:                         <td class="py-3 px-3 text-center">
+ 476:                             <span id="prom-est-{{ f.estudiante.id }}" class="px-3 py-1 rounded-full text-sm md:text-base font-black {% if f.retirado %}bg-slate-800 text-slate-300 border border-slate-600{% elif f.promedio >= 7 %}bg-emerald-950 text-emerald-300 border border-emerald-600{% else %}bg-red-950 text-red-300 border border-red-600{% endif %}">
+ 477:                                 {{ f.promedio }}
+ 478:                             </span>
+-- L505..L525 --
+ 505:         <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+ 506:             <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+ 507:                 <h2 class="text-xl font-black text-white">📤 Llenar Plantilla Oficial (.xlsm)</h2>
+ 508:                 <button type="button" onclick="cerrarModalXlsm()" class="text-slate-400 hover:text-white text-2xl font-bold cursor-pointer">&times;</button>
+ 509:             </div>
+ 510: 
+ 511:             <p class="text-sm text-slate-300 mb-4 leading-relaxed">
+ 512:                 Selecciona el archivo <strong>.xlsm</strong> de tu curso. El sistema escribirá <strong>únicamente los 7 insumos</strong> (columnas <strong>F</strong> a <strong>L</strong>: Materia, Deberes, Talleres, Act-Clase, Lecc-Pizarra, EIS y Evaluación Online) y te devolverá el mismo archivo con todas sus macros, logos y fórmulas intactos.
+ 513:             </p>
+ 514: 
+ 515:             <form action="{% url 'exportar_plantilla_xlsm' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
+ 516:                 {% csrf_token %}
+ 517: 
+ 518:                 <div>
+ 519:                     <label class="block text-xs font-bold uppercase text-slate-400 mb-1">1. Selecciona tu archivo Excel (.xlsm)</label>
+ 520:                     <input
+ 521:                         type="file"
+ 522:                         name="archivo_xlsm"
+ 523:                         accept=".xlsm,.xlsx"
+ 524:                         required
+ 525:                         class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-slate-950 hover:file:bg-amber-400"
+-- L912..L955 --
+ 912:   }
+ 913: </style>
+ 914: 
+ 915: <script>
+ 916: document.addEventListener("DOMContentLoaded", function () {
+ 917:   const OFFLINE_KEY = "sabana_t3_offline_queue_v1";
+ 918:   const CACHE_VALS_KEY = "sabana_t3_cache_vals_v1";
+ 919:   const TIPOS_7 = ["MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL"];
+ 920: 
+ 921:   let serverManualMap = {};
+ 922:   try {
+ 923:     const elJson = document.getElementById("notas-manuales-t3-data");
+ 924:     if (elJson && elJson.textContent) {
+ 925:       serverManualMap = JSON.parse(elJson.textContent) || {};
+ 926:     }
+ 927:   } catch (e) {}
+ 928: 
+ 929:   // 1. Barra superior de control Tercer Trimestre + Estado Offline
+ 930:   const btnXlsm = Array.from(document.querySelectorAll("button, a")).find(el => el.textContent && el.textContent.includes(".xlsm"));
+ 931:   if (btnXlsm && btnXlsm.parentElement && !document.getElementById("barra-control-t3")) {
+ 932:     const barra = document.createElement("div");
+ 933:     barra.id = "barra-control-t3";
+ 934:     barra.className = "w-full flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-slate-700/80 rounded-xl px-4 py-2.5 mb-3 text-xs text-slate-200";
+ 935:     barra.innerHTML = `
+ 936:       <div class="flex flex-wrap items-center gap-2">
+ 937:         <span class="font-extrabold text-cyan-300 uppercase tracking-wider">Periodo:</span>
+ 938:         <select id="selector-trimestre-sabana" class="bg-slate-950 border border-slate-600 rounded-lg px-2.5 py-1.5 font-bold text-white">
+ 939:           <option value="3" selected>3er Trimestre (Vista Compacta 70% / 15% / 15%)</option>
+ 940:           <option value="1">1er Trimestre (Solo 7 insumos)</option>
+ 941:           <option value="2">2do Trimestre (Solo 7 insumos)</option>
+ 942:         </select>
+ 943:         <span class="text-slate-400 hidden md:inline">| Todos los insumos son editables (funciona sin internet)</span>
+ 944:       </div>
+ 945:       <div class="flex items-center gap-2">
+ 946:         <span id="estado-red-sabana" class="px-3 py-1 rounded-full font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60">
+ 947:           &#128994; Conectado
+ 948:         </span>
+ 949:         <button type="button" id="btn-sincronizar-offline" style="display:none;" class="px-3 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 hover:bg-amber-400">
+ 950:           Sincronizar ahora
+ 951:         </button>
+ 952:       </div>
+ 953:     `;
+ 954:     btnXlsm.parentElement.parentElement.insertBefore(barra, btnXlsm.parentElement);
+ 955: 
+-- L1035..L1085 --
+1035:     const v = parseNum(raw);
+1036:     if (v <= 0) {
+1037:       inp.classList.add("nota-cero");
+1038:     } else if (v < 7.0) {
+1039:       inp.classList.add("nota-baja");
+1040:     } else if (v < 9.0) {
+1041:       inp.classList.add("nota-media");
+1042:     } else {
+1043:       inp.classList.add("nota-excelente");
+1044:     }
+1045:   }
+1046: 
+1047:   function recalcularFilaT3(tr) {
+1048:     tr.querySelectorAll(".inp-t3-celda").forEach(colorearCeldaNota);
+1049:     const inpAny = tr.querySelector("input[data-est-id]");
+1050:     const estIdFila = tr.dataset.estId || tr.getAttribute("data-est-row") || (inpAny ? inpAny.getAttribute("data-est-id") : "");
+1051:     const srvFila = (typeof serverManualMap !== "undefined" && estIdFila && serverManualMap[String(estIdFila)]) ? serverManualMap[String(estIdFila)] : {};
+1052: 
+1053:     const notas7 = TIPOS_7.map(t => {
+1054:       const inp = tr.querySelector(`input[data-tipo="${t}"]`);
+1055:       return inp ? parseNum(inp.value) : 0;
+1056:     });
+1057:     let prom7 = Math.round((notas7.reduce((a, b) => a + b, 0) / 7) * 100) / 100;
+1058:     if (prom7 === 0 && srvFila["PROM_FORM"] !== undefined && srvFila["PROM_FORM"] !== null) {
+1059:       prom7 = Math.round(parseNum(srvFila["PROM_FORM"]) * 100) / 100;
+1060:     }
+1061:     const inpProy = tr.querySelector('input[data-tipo="PROYECTO"]');
+1062:     const inpExam = tr.querySelector('input[data-tipo="EXAMEN"]');
+1063:     const proy = inpProy ? parseNum(inpProy.value) : 0;
+1064:     const exam = inpExam ? parseNum(inpExam.value) : 0;
+1065: 
+1066:     // 70% de los primeros 7 insumos + 15% proyecto + 15% examen = 100%
+1067:     const aporte70 = Math.round(prom7 * 0.70 * 100) / 100;
+1068:     const aporteProy = Math.round(proy * 0.15 * 100) / 100;
+1069:     const aporteExam = Math.round(exam * 0.15 * 100) / 100;
+1070:     let total100 = Math.round((aporte70 + aporteProy + aporteExam) * 100) / 100;
+1071:     if (!tr.dataset.editadoManual && srvFila["PROM_TRIM"] !== undefined && srvFila["PROM_TRIM"] !== null) {
+1072:       total100 = Math.round(parseNum(srvFila["PROM_TRIM"]) * 100) / 100;
+1073:     }
+1074: 
+1075:     const tdPromForm = tr.querySelector(".celda-prom-form");
+1076:     if (tdPromForm) tdPromForm.textContent = prom7.toFixed(2).replace(".", ",");
+1077: 
+1078:     const tdTotal = tr.querySelector(".celda-prom-trim-100");
+1079:     if (tdTotal) {
+1080:       tdTotal.innerHTML = `<span class="px-2.5 py-1 rounded-full font-extrabold text-xs ${total100 >= 7 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'}">${total100.toFixed(2).replace(".", ",")}</span>`;
+1081:     }
+1082: 
+1083:     const tdEq = tr.querySelector(".celda-equiv-t3");
+1084:     if (tdEq) {
+1085:       const eq = getEquiv(total100);
+-- L1395..L1425 --
+1395:     });
+1396:   });
+1397: 
+1398:   window.addEventListener("online", sincronizarColaOffline);
+1399:   window.addEventListener("offline", actualizarBadgeRed);
+1400:   const btnSync = document.getElementById("btn-sincronizar-offline");
+1401:   if (btnSync) btnSync.addEventListener("click", function () { sincronizarColaOffline(true); });
+1402: 
+1403: 
+1404:   // 4. Candado de seguridad para evitar edicion accidental de notas
+1405:   let edicionManualActiva = false;
+1406:   const badgeCandado = Array.from(document.querySelectorAll("span, div, button, a")).find(
+1407:     el => el.children.length === 0 && el.textContent && el.textContent.includes("Clic en EIS o Evaluaci")
+1408:   );
+1409: 
+1410:   function aplicarEstadoCandado(activa) {
+1411:     edicionManualActiva = !!activa;
+1412:     document.querySelectorAll(".inp-t3-celda").forEach(cel => {
+1413:       cel.readOnly = !edicionManualActiva;
+1414:       cel.tabIndex = edicionManualActiva ? 0 : -1;
+1415:       cel.classList.toggle("celda-bloqueada", !edicionManualActiva);
+1416:     });
+1417:     if (badgeCandado) {
+1418:       badgeCandado.id = "btn-toggle-edicion-manual";
+1419:       badgeCandado.setAttribute("role", "button");
+1420:       badgeCandado.setAttribute("tabindex", "0");
+1421:       badgeCandado.style.cursor = "pointer";
+1422:       badgeCandado.style.userSelect = "none";
+1423:       badgeCandado.style.transition = "all 0.2s ease";
+1424:       if (edicionManualActiva) {
+1425:         badgeCandado.innerHTML = "&#128275; Edici&oacute;n manual ACTIVA (Clic aqu&iacute; para bloquear)";
+
+=== cursos/templates/cursos/portal_estudiante.html (212 lineas) ===
+-- L110..L125 --
+ 110:         <form method="POST" class="id-row">
+ 111:           {% csrf_token %}
+ 112:           <input type="text" name="cedula" id="inputCedulaAula" class="id-input" inputmode="numeric" maxlength="15" required autofocus
+ 113:                  placeholder="Ingresa tu n&uacute;mero de c&eacute;dula (10 d&iacute;gitos) &mdash; Ej: 0944313485">
+ 114:           <button type="submit" class="btn-main">&#128269; Consultar mi avance</button>
+ 115:         </form>
+ 116:         <div class="helper-row">
+ 117:           <span class="helper-item">&#128202; Promedios Trimestrales Oficiales</span>
+ 118:           <span class="helper-item">&#9889; 7 Insumos en Tiempo Real</span>
+ 119:           <span class="helper-item">&#129504; M&oacute;dulos Interactivos y Cuadernos</span>
+ 120:         </div>
+ 121:       {% else %}
+ 122:         <div class="student-card">
+ 123:           <div>
+ 124:             <div class="st-tag">Estudiante Matriculado</div>
+ 125:             <div class="st-name">{{ estudiante.nombre_completo }}</div>
+
+=== cursos/tercer_trimestre.py (345 lineas) ===
+-- L1..L130 --
+   1: import json
+   2: 
+   3: INSUMOS_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+   4: TODOS_INSUMOS_T3 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL", "PROYECTO", "EXAMEN")
+   5: 
+   6: ALIASES_TIPO = {
+   7:     "MATERIA": "MATERIA",
+   8:     "MAT": "MATERIA",
+   9:     "DEBER": "DEBER",
+  10:     "DEBERES": "DEBER",
+  11:     "DEB": "DEBER",
+  12:     "TALLER": "TALLER",
+  13:     "TALLERES": "TALLER",
+  14:     "TAL": "TALLER",
+  15:     "ACTUACION": "ACTUACION",
+  16:     "ACT": "ACTUACION",
+  17:     "LECCION": "LECCION",
+  18:     "PIZARRA": "LECCION",
+  19:     "LECC": "LECCION",
+  20:     "EIS": "EIS",
+  21:     "EVAL": "EVAL",
+  22:     "EVALUACION": "EVAL",
+  23:     "PROYECTO": "PROYECTO",
+  24:     "PROY": "PROYECTO",
+  25:     "EXAMEN": "EXAMEN",
+  26:     "EXAM": "EXAMEN",
+  27: }
+  28: 
+  29: def normalizar_tipo_insumo(tipo):
+  30:     t = str(tipo or "").strip().upper()
+  31:     return ALIASES_TIPO.get(t, t)
+  32: 
+  33: def equivalencia_cualitativa_ecuador(nota):
+  34:     n = round(float(nota or 0.0), 2)
+  35:     if n >= 9.00:
+  36:         return "DAR"
+  37:     if n >= 7.00:
+  38:         return "AAR"
+  39:     if n > 4.00:
+  40:         return "PAAR"
+  41:     return "NAAR"
+  42: 
+  43: def calcular_trimestre_3(mat, deb, tal, act, lecc, eis, evl, proy=0.0, exam=0.0):
+  44:     vals_7 = [float(x or 0.0) for x in (mat, deb, tal, act, lecc, eis, evl)]
+  45:     prom_7 = round(sum(vals_7) / 7.0, 2)
+  46:     aporte_70 = round(prom_7 * 0.70, 2)
+  47:     aporte_proy = round(float(proy or 0.0) * 0.15, 2)
+  48:     aporte_exam = round(float(exam or 0.0) * 0.15, 2)
+  49:     total_100 = round(aporte_70 + aporte_proy + aporte_exam, 2)
+  50:     return {
+  51:         "prom_form_100": prom_7,
+  52:         "aporte_70": aporte_70,
+  53:         "aporte_proy_15": aporte_proy,
+  54:         "aporte_exam_15": aporte_exam,
+  55:         "prom_trim_100": total_100,
+  56:         "equiv_cuali": equivalencia_cualitativa_ecuador(total_100),
+  57:     }
+  58: 
+  59: def obtener_notas_manuales_t3(est_ids):
+  60:     from cursos.models import ResultadoEvaluacion
+  61:     mapa = {str(int(eid)): {} for eid in est_ids}
+  62:     if not mapa:
+  63:         return mapa
+  64:     qs = (
+  65:         ResultadoEvaluacion.objects
+  66:         .filter(estudiante_id__in=[int(k) for k in mapa.keys()], evaluacion__titulo__startswith="[Nota Manual T3] ")
+  67:         .select_related("evaluacion")
+  68:     )
+  69:     for r in qs:
+  70:         tipo_raw = r.evaluacion.titulo.replace("[Nota Manual T3] ", "", 1).strip()
+  71:         tipo = normalizar_tipo_insumo(tipo_raw)
+  72:         mapa[str(r.estudiante_id)][tipo] = round(float(r.nota_obtenida or 0.0), 2)
+  73:     return mapa
+  74: 
+  75: def guardar_nota_manual_t3_desde_request(request):
+  76:     from django.http import JsonResponse
+  77:     from cursos.models import EstudiantePerfil, Evaluacion, ResultadoEvaluacion
+  78:     try:
+  79:         data = json.loads(request.body or "{}")
+  80:     except Exception:
+  81:         return None
+  82:     est_id = data.get("estudiante_id")
+  83:     tipo = normalizar_tipo_insumo(data.get("tipo"))
+  84:     if not est_id or tipo not in TODOS_INSUMOS_T3:
+  85:         return None
+  86:     try:
+  87:         nota = float(str(data.get("nota", 0)).replace(",", "."))
+  88:     except Exception:
+  89:         nota = 0.0
+  90:     nota = max(0.0, min(10.0, round(nota, 2)))
+  91: 
+  92:     est = EstudiantePerfil.objects.select_related("curso").filter(id=est_id).first()
+  93:     if not est or not est.curso:
+  94:         return JsonResponse({"ok": False, "error": "Estudiante no encontrado"}, status=404)
+  95: 
+  96:     titulo_ev = f"[Nota Manual T3] {tipo}"
+  97:     ev_obj, _ = Evaluacion.objects.get_or_create(
+  98:         curso=est.curso,
+  99:         titulo=titulo_ev,
+ 100:         defaults={
+ 101:             "descripcion": f"Registro manual Tercer Trimestre ({tipo}) - habilitado para ingreso sin internet.",
+ 102:             "enlace_externo": "",
+ 103:         },
+ 104:     )
+ 105:     ResultadoEvaluacion.objects.update_or_create(
+ 106:         evaluacion=ev_obj,
+ 107:         estudiante=est,
+ 108:         defaults={
+ 109:             "nota_obtenida": nota,
+ 110:             "nota_original": nota,
+ 111:         },
+ 112:     )
+ 113:     return {
+ 114:         "est_id": est.id,
+ 115:         "tipo": tipo,
+ 116:         "nota": nota,
+ 117:         "es_nuevo_insumo": tipo not in ("EIS", "EVAL"),
+ 118:     }
+ 119: 
+ 120: 
+ 121: # === FILTRO ACTUALIZADO DE ESQUELA (EVAL ONLINE PLAZO/<7 + ACT-PIZARRA <7, SIN CABRERA NEE2 NI INSUMOS SIN SUBIR) ===
+ 122: def _norm_esquela_txt(txt):
+ 123:     import unicodedata as _ud
+ 124:     s = str(txt or "").strip().upper()
+ 125:     return "".join(c for c in _ud.normalize("NFD", s) if _ud.category(c) != "Mn")
+ 126: 
+ 127: 
+ 128: def _es_exclusivo_cabrera_nee2(texto, estudiante=None):
+ 129:     t = _norm_esquela_txt(texto)
+ 130:     if any(k in t for k in ("CABRERA", "NEE2", "NEE 2", "NEE-2", "ADAPTACION", "DOUGLAS")):
+-- L200..L230 --
+ 200:             plazo_vencido = getattr(it, "plazo_vencido", None)
+ 201: 
+ 202:         combinado = f"{tipo} {titulo} {novedad}"
+ 203:         norm_comb = _norm_esquela_txt(combinado)
+ 204:         norm_tit = _norm_esquela_txt(titulo)
+ 205:         norm_nov = _norm_esquela_txt(novedad)
+ 206: 
+ 207:         if _es_exclusivo_cabrera_nee2(combinado, estudiante=estudiante):
+ 208:             continue
+ 209: 
+ 210:         if "NOTA MANUAL T3" in norm_comb:
+ 211:             continue
+ 212:         if any(ins in norm_tit for ins in ("MATERIA", "DEBER", "TALLER", "EIS", "PROYECTO", "EXAMEN")):
+ 213:             continue
+ 214: 
+ 215:         nota_num = None
+ 216:         if nota is not None and str(nota).strip() != "":
+ 217:             try:
+ 218:                 nota_num = float(str(nota).replace(",", "."))
+ 219:             except Exception:
+ 220:                 nota_num = None
+ 221:         if nota_num is None:
+ 222:             m_n = _re_esq.search(r"\((\d+(?:[.,]\d+)?)\s*/\s*10\)", novedad)
+ 223:             if m_n:
+ 224:                 try:
+ 225:                     nota_num = float(m_n.group(1).replace(",", "."))
+ 226:                 except Exception:
+ 227:                     nota_num = None
+ 228: 
+ 229:         es_act_pizarra = any(k in norm_comb for k in ("ACTUACION", "PIZARRA", "ACT-PIZARRA", "ACT PIZARRA"))
+ 230:         if es_act_pizarra:
+
+=== cursos/views.py (2305 lineas) ===
+-- L1745..L1910 --
+1745:                     try:
+1746:                         return float(val)
+1747:                     except Exception:
+1748:                         pass
+1749:         return None
+1750:     b_mat, b_deb, b_tal, b_eis = [], [], [], []
+1751:     try:
+1752:         t_fields = [f.name for f in Tarea._meta.get_fields()]
+1753:         t_qs = Tarea.objects.filter(curso=curso) if "curso" in t_fields and curso else Tarea.objects.all()
+1754:         if trimestre in ("I", "II", "III") and "trimestre" in t_fields:
+1755:             t_qs = t_qs.filter(trimestre=trimestre)
+1756:         for t in t_qs:
+1757:             acc_t = _estado_acceso_portal(t)
+1758:             tipo = str(getattr(t, "tipo_tarea", "") or "").strip().upper()
+1759:             tit = str(getattr(t, "titulo", "") or "").strip().upper()
+1760:             ent = EntregaTarea.objects.filter(tarea=t, estudiante=estudiante).first()
+1761:             if not acc_t["publicado"] and ent is None:
+1762:                 continue
+1763:             if ent is not None:
+1764:                 nota_t = _num(ent, ("nota_calculada", "nota", "calificacion", "puntaje"))
+1765:                 if nota_t is None:
+1766:                     esp = float(getattr(t, "total_sellos_esperados", 0) or 0)
+1767:                     sd = float(getattr(ent, "sellos_deberes", 0) or 0)
+1768:                     st = float(getattr(ent, "sellos_talleres", 0) or 0)
+1769:                     sa = float(getattr(ent, "sellos_atrasados", 0) or 0)
+1770:                     so = float(getattr(ent, "sellos_detectados", 0) or getattr(ent, "sellos_validados", 0) or 0)
+1771:                     pts = (sd + st) * 1.0 + sa * 0.8 if (sd + st + sa) > 0 else so
+1772:                     nota_t = min(10.0, round((pts / esp) * 10.0, 2)) if esp > 0 else 0.0
+1773:                 if acc_t["rehab7"]:
+1774:                     nota_t = min(7.0, float(nota_t))
+1775:             else:
+1776:                 nota_t = 0.0
+1777:             if "EIS" in tipo or "EIS" in tit or "PROYECTO" in tipo:
+1778:                 b_eis.append(nota_t)
+1779:             elif "MATERIA" in tipo:
+1780:                 b_mat.append(nota_t)
+1781:             elif "DEBER" in tipo:
+1782:                 b_deb.append(nota_t)
+1783:             elif "TALLER" in tipo or "LECCION" in tipo:
+1784:                 b_tal.append(nota_t)
+1785:     except Exception:
+1786:         pass
+1787:     b_asi = []
+1788:     cnt_reg_asi = 0
+1789:     try:
+1790:         if _RegAsist is not None:
+1791:             ra_fields = [f.name for f in _RegAsist._meta.get_fields()]
+1792:             ra_qs = _RegAsist.objects.filter(estudiante=estudiante)
+1793:             if trimestre in ("I", "II", "III") and "trimestre" in ra_fields:
+1794:                 ra_qs = ra_qs.filter(trimestre=trimestre)
+1795:             if "curso" in ra_fields and curso:
+1796:                 ra_c = ra_qs.filter(curso=curso)
+1797:                 if ra_c.exists():
+1798:                     ra_qs = ra_c
+1799:             cnt_p = cnt_f = cnt_a = cnt_j = cnt_fg = 0
+1800:             for ra in ra_qs:
+1801:                 est_s = str(getattr(ra, "estado", None) or getattr(ra, "tipo", None) or getattr(ra, "asistencia", "")).strip().upper()
+1802:                 if est_s in ("P", "PRESENTE", "ASISTE", "ASISTIO"):
+1803:                     cnt_p += 1
+1804:                 elif est_s in ("J", "JUSTIFICADO", "JUSTIFICADA"):
+1805:                     cnt_j += 1
+1806:                 elif est_s in ("A", "ATRASO", "ATRASADO", "TARDANZA"):
+1807:                     cnt_a += 1
+1808:                 elif est_s in ("F", "FALTA", "INASISTENCIA", "AUSENTE"):
+1809:                     cnt_f += 1
+1810:                 elif est_s in ("FG", "FUGA"):
+1811:                     cnt_fg += 1
+1812:             marcadas = cnt_p + cnt_f + cnt_a + cnt_j + cnt_fg
+1813:             if marcadas > 0:
+1814:                 cnt_reg_asi = marcadas
+1815:                 asistidas = (cnt_p * 1.0) + (cnt_j * 0.9) + (cnt_a * 0.7)
+1816:                 nota_asi = round((asistidas / float(marcadas)) * 10.0, 2)
+1817:                 b_asi.append(nota_asi)
+1818:     except Exception:
+1819:         pass
+1820:     b_piz = []
+1821:     try:
+1822:         if _RegPiz is not None:
+1823:             rp_fields = [f.name for f in _RegPiz._meta.get_fields()]
+1824:             rp_qs = _RegPiz.objects.filter(estudiante=estudiante)
+1825:             if trimestre in ("I", "II", "III") and "trimestre" in rp_fields:
+1826:                 rp_qs = rp_qs.filter(trimestre=trimestre)
+1827:             if "curso" in rp_fields and curso:
+1828:                 rp_c = rp_qs.filter(curso=curso)
+1829:                 if rp_c.exists():
+1830:                     rp_qs = rp_c
+1831:             for rp in rp_qs:
+1832:                 vp = _num(rp, ("nota_cuanti", "nota", "calificacion", "puntaje", "valor", "nota_obtenida"))
+1833:                 if vp is not None:
+1834:                     b_piz.append(vp)
+1835:     except Exception:
+1836:         pass
+1837:     b_eva = []
+1838:     manual_map = {}
+1839:     try:
+1840:         ev_qs = ResultadoEvaluacion.objects.filter(estudiante=estudiante)
+1841:         if trimestre in ("I", "II", "III"):
+1842:             ev_qs = ev_qs.filter(evaluacion__trimestre=trimestre)
+1843:         for r in ev_qs:
+1844:             ev_obj = getattr(r, "evaluacion", None)
+1845:             tit_ev = str(getattr(ev_obj, "titulo", "") or "").strip()
+1846:             ve = _num(r, ("nota_obtenida", "nota", "calificacion"))
+1847:             if ve is None:
+1848:                 continue
+1849:             if tit_ev.startswith("[Nota Manual T3]"):
+1850:                 t_key = tit_ev.replace("[Nota Manual T3]", "", 1).strip().upper()
+1851:                 manual_map[t_key] = round(ve, 2)
+1852:             elif tit_ev.startswith("[Nota Manual"):
+1853:                 pass
+1854:             else:
+1855:                 b_eva.append(ve)
+1856:     except Exception:
+1857:         pass
+1858:     if "EIS" in manual_map:
+1859:         v_eis_m = manual_map["EIS"]
+1860:         if v_eis_m > 0 or not b_eis:
+1861:             b_eis = [v_eis_m]
+1862:     if "EVAL" in manual_map:
+1863:         v_eval_m = manual_map["EVAL"]
+1864:         if v_eval_m > 0 and not b_eva:
+1865:             b_eva = [v_eval_m]
+1866:         try:
+1867:             ev_done_ids = set(ev_qs.values_list('evaluacion_id', flat=True))
+1868:             for m_c in ModuloInteractivo.objects.filter(curso=curso, **({"trimestre": trimestre} if trimestre in ("I", "II", "III") else {})):
+1869:                 ev_v = getattr(m_c, 'evaluacion_vinculada', None)
+1870:                 if ev_v is None or ev_v.id in ev_done_ids:
+1871:                     continue
+1872:                 acc_m = _estado_acceso_portal(m_c, ev_v)
+1873:                 if acc_m['modo'] == 'locked_expired':
+1874:                     b_eva.append(0.0)
+1875:                     ev_done_ids.add(ev_v.id)
+1876:         except Exception:
+1877:             pass
+1878:     if "MATERIA" in manual_map and not b_mat:
+1879:         b_mat = [manual_map["MATERIA"]]
+1880:     if "DEBERES" in manual_map and not b_deb:
+1881:         b_deb = [manual_map["DEBERES"]]
+1882:     if "TALLERES" in manual_map and not b_tal:
+1883:         b_tal = [manual_map["TALLERES"]]
+1884:     raw_items = [
+1885:         ("1. Materia", "&#128216;", b_mat, "act.", len(b_mat)),
+1886:         ("2. Deberes", "&#128221;", b_deb, "act.", len(b_deb)),
+1887:         ("3. Talleres", "&#128736;", b_tal, "act.", len(b_tal)),
+1888:         ("4. Actuación", "&#128197;", b_asi, "clases", cnt_reg_asi),
+1889:         ("5. Lecc./Piz.", "&#129489;&#8205;&#127979;", b_piz, "reg.", len(b_piz)),
+1890:         ("6. EIS", "&#129513;", b_eis, "reg.", len(b_eis)),
+1891:         ("7. Evaluación", "&#128187;", b_eva, "eval.", len(b_eva)),
+1892:     ]
+1893:     insumos = []
+1894:     activos = []
+1895:     for nom, ico, arr, suf, cnt_d in raw_items:
+1896:         av = _avg(arr)
+1897:         tiene = av is not None
+1898:         if tiene:
+1899:             activos.append(av)
+1900:             niv = "ok" if av >= 7.0 else ("warn" if av >= 5.0 else "low")
+1901:             nota_s = f"{av:.2f}"
+1902:             det_s = f"{cnt_d} {suf}" if cnt_d > 0 else "Sábana"
+1903:         else:
+1904:             niv = "sin-dato"
+1905:             nota_s = "--"
+1906:             det_s = "Sin reg."
+1907:         insumos.append({"nombre": nom, "icono": ico, "nota": nota_s, "detalle": det_s, "tiene_datos": tiene, "nivel": niv})
+1908:     prom = round(sum(activos) / float(len(activos)), 2) if activos else 0.0
+1909:     niv_g = "ok" if prom >= 7.0 else ("warn" if prom >= 5.0 else "low") if activos else "sin-dato"
+1910:     return insumos, f"{prom:.2f}", niv_g
+-- L2295..L2305 --
+2295:             'estado': est_m,
+2296:             'etiqueta': etq_m,
+2297:             'url': reverse('ver_modulo_interactivo', args=[m.id]) + (f'?cedula={cedula}' if cedula else ''),
+2298:         'url_abrir': reverse('ver_modulo_interactivo', args=[m.id]) + (f'?cedula={cedula}' if cedula else ''),
+2299:         })
+2300:     modulos_items = [it for it in modulos_items if not str(it.get("titulo", "")).strip().upper().startswith("[NOTA MANUAL")]
+2301:     if "tareas_items" in locals():
+2302:         tareas_items = [it for it in tareas_items if not str(it.get("titulo", "")).strip().upper().startswith("[NOTA MANUAL")]
+2303:     insumos_7, promedio_general_7, nivel_general_7 = _calcular_7_insumos_portal(estudiante, curso, trimestre=trimestre_actual)
+2304:     motivacion_portal, total_atrasados_portal = _enriquecer_portal_pro(curso, estudiante, tareas_items, modulos_items, promedio_general_7)
+2305:     return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas_items, 'modulos_items': modulos_items, 'total_completados': tc, 'total_disponibles': td, 'insumos_7': insumos_7, 'promedio_general_7': promedio_general_7, 'nivel_general_7': nivel_general_7, 'motivacion_portal': motivacion_portal, 'total_atrasados_portal': total_atrasados_portal, 'trimestre_actual': trimestre_actual})
+
+=== cursos/views_excel.py (252 lineas) ===
+-- L1..L250 --
+   1: import io
+   2: import unicodedata
+   3: import openpyxl
+   4: from openpyxl.workbook.protection import WorkbookProtection
+   5: from openpyxl.worksheet.protection import SheetProtection
+   6: from django.contrib.admin.views.decorators import staff_member_required
+   7: from django.db.models import Q
+   8: from django.http import HttpResponse
+   9: from django.shortcuts import redirect
+  10: from .models import (
+  11:     CursoBGU,
+  12:     EstudiantePerfil,
+  13:     EntregaTarea,
+  14:     ResultadoEvaluacion,
+  15:     RegistroAsistencia,
+  16:     RegistroPizarra,
+  17: )
+  18: 
+  19: 
+  20: def _normalizar_texto(texto):
+  21:     txt = (texto or "").strip().upper()
+  22:     txt = "".join(
+  23:         c for c in unicodedata.normalize("NFD", txt) if unicodedata.category(c) != "Mn"
+  24:     )
+  25:     return " ".join(txt.split())
+  26: 
+  27: 
+  28: def _clave_alfabetica(est):
+  29:     return _normalizar_texto(est.nombre_completo)
+  30: 
+  31: 
+  32: def _calcular_7_insumos_curso(curso):
+  33:     """
+  34:     Calcula exactamente los 7 insumos oficiales del Panel Docente:
+  35:     [materia, deberes, talleres, act_clase, lecc_pizarra, eis, eval_online]
+  36:     """
+  37:     estudiantes = sorted(
+  38:         EstudiantePerfil.objects.filter(curso=curso, retirado=False),
+  39:         key=_clave_alfabetica,
+  40:     )
+  41:     est_ids = [e.id for e in estudiantes]
+  42: 
+  43:     # 1. Tareas (MATERIA, DEBER, TALLER)
+  44:     notas_tareas = {eid: {"MATERIA": [], "DEBER": [], "TALLER": []} for eid in est_ids}
+  45:     entregas = EntregaTarea.objects.select_related("tarea").filter(estudiante_id__in=est_ids)
+  46:     for ent in entregas:
+  47:         tipo = (ent.tarea.tipo_tarea or "").strip().upper()
+  48:         if tipo in notas_tareas.get(ent.estudiante_id, {}) and ent.nota_calculada is not None:
+  49:             notas_tareas[ent.estudiante_id][tipo].append(float(ent.nota_calculada))
+  50: 
+  51:     # 2. Asistencia ponderada -> Actuación en clase
+  52:     PESOS_ASISTENCIA = {
+  53:         "P": 1.0,
+  54:         "J": 0.9,
+  55:         "A": 0.7,
+  56:         "F": 0.0,
+  57:         "FG": 0.0,
+  58:         "FUGA": 0.0,
+  59:     }
+  60:     conteo_asist = {eid: [0.0, 0] for eid in est_ids}
+  61:     for reg in RegistroAsistencia.objects.filter(estudiante_id__in=est_ids):
+  62:         est_estado = (reg.estado or "").strip().upper()
+  63:         if est_estado in PESOS_ASISTENCIA:
+  64:             conteo_asist[reg.estudiante_id][1] += 1
+  65:             conteo_asist[reg.estudiante_id][0] += PESOS_ASISTENCIA[est_estado]
+  66: 
+  67:     # 3. Lección / Pizarra
+  68:     notas_pizarra = {eid: [] for eid in est_ids}
+  69:     for reg in RegistroPizarra.objects.filter(estudiante_id__in=est_ids):
+  70:         if reg.nota_cuanti is not None:
+  71:             notas_pizarra[reg.estudiante_id].append(float(reg.nota_cuanti))
+  72: 
+  73:     # 4. EIS (Módulo trimestral único)
+  74:     filtro_eis = (
+  75:         Q(evaluacion__titulo__startswith="[EIS]")
+  76:         | Q(evaluacion__titulo__startswith="[Módulo IA]")
+  77:         | Q(evaluacion__titulo__startswith="[Modulo IA]")
+  78:         | Q(evaluacion__titulo__icontains="(EIS)")
+  79:     )
+  80:     eis_map = {}
+  81:     for reg in (
+  82:         ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids)
+  83:         .filter(filtro_eis)
+  84:         .order_by("fecha_registro", "id")
+  85:     ):
+  86:         if reg.nota_obtenida is not None:
+  87:             eis_map[reg.estudiante_id] = float(reg.nota_obtenida)
+  88: 
+  89:     # 5. Evaluación Online (todas las demás evaluaciones)
+  90:     notas_eval = {eid: [] for eid in est_ids}
+  91:     for reg in (
+  92:         ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids)
+  93:         .exclude(filtro_eis)
+  94:         .exclude(evaluacion__titulo__startswith="[Nota Manual")
+  95:     ):
+  96:         if reg.nota_obtenida is not None:
+  97:             notas_eval[reg.estudiante_id].append(float(reg.nota_obtenida))
+  98: 
+  99:     def _prom(lista):
+ 100:         return round(sum(lista) / len(lista), 2) if lista else 0.0
+ 101: 
+ 102:     resultado = {}
+ 103:     for est in estudiantes:
+ 104:         eid = est.id
+ 105:         mat = _prom(notas_tareas[eid]["MATERIA"])
+ 106:         deb = _prom(notas_tareas[eid]["DEBER"])
+ 107:         tal = _prom(notas_tareas[eid]["TALLER"])
+ 108: 
+ 109:         pts_a, tot_a = conteo_asist[eid]
+ 110:         act = round((pts_a / tot_a) * 10.0, 2) if tot_a > 0 else 0.0
+ 111: 
+ 112:         piz = _prom(notas_pizarra[eid])
+ 113:         eis = round(eis_map.get(eid, 0.0), 2)
+ 114:         evl = _prom(notas_eval[eid])
+ 115: 
+ 116:         resultado[_normalizar_texto(est.nombre_completo)] = [
+ 117:             mat,
+ 118:             deb,
+ 119:             tal,
+ 120:             act,
+ 121:             piz,
+ 122:             eis,
+ 123:             evl,
+ 124:         ]
+ 125: 
+ 126:     return resultado
+ 127: 
+ 128: 
+ 129: def _detectar_curso_desde_hoja(ws):
+ 130:     nombres_excel = set()
+ 131:     for r in range(10, 50):
+ 132:         val = ws.cell(row=r, column=2).value
+ 133:         if val:
+ 134:             nombres_excel.add(_normalizar_texto(str(val)))
+ 135: 
+ 136:     if not nombres_excel:
+ 137:         return None
+ 138: 
+ 139:     mejor_curso = None
+ 140:     mejor_coincidencias = 0
+ 141:     for curso in CursoBGU.objects.all():
+ 142:         estudiantes = EstudiantePerfil.objects.filter(curso=curso, retirado=False)
+ 143:         coincidencias = sum(
+ 144:             1 for e in estudiantes if _normalizar_texto(e.nombre_completo) in nombres_excel
+ 145:         )
+ 146:         if coincidencias > mejor_coincidencias:
+ 147:             mejor_coincidencias = coincidencias
+ 148:             mejor_curso = curso
+ 149: 
+ 150:     return mejor_curso if mejor_coincidencias >= 3 else None
+ 151: 
+ 152: 
+ 153: @staff_member_required(login_url="/admin/login/")
+ 154: def exportar_plantilla_xlsm(request):
+ 155:     if request.method != "POST":
+ 156:         return redirect("panel_docente")
+ 157: 
+ 158:     archivo = request.FILES.get("archivo_xlsm")
+ 159:     if not archivo:
+ 160:         return redirect("panel_docente")
+ 161: 
+ 162:     hoja_objetivo = (request.POST.get("trimestre") or "3er. Trim.").strip()
+ 163:     curso_id = (request.POST.get("curso_id") or "").strip()
+ 164:     omitir_sin_notas = request.POST.get("omitir_sin_notas") == "1"
+ 165: 
+ 166:     nombre_original = archivo.name or "Calificaciones_Actualizadas.xlsm"
+ 167:     es_xlsm = nombre_original.lower().endswith(".xlsm")
+ 168: 
+ 169:     wb = openpyxl.load_workbook(archivo, keep_vba=es_xlsm)
+ 170: 
+ 171:     # Desproteger la estructura del libro y TODAS las hojas automáticamente
+ 172:     wb.security = WorkbookProtection()
+ 173:     for hoja in wb.worksheets:
+ 174:         hoja.protection = SheetProtection(sheet=False)
+ 175: 
+ 176:     if hoja_objetivo in wb.sheetnames:
+ 177:         ws = wb[hoja_objetivo]
+ 178:     elif "3er. Trim." in wb.sheetnames:
+ 179:         ws = wb["3er. Trim."]
+ 180:     else:
+ 181:         ws = wb.active
+ 182: 
+ 183:     curso = None
+ 184:     if curso_id.isdigit():
+ 185:         curso = CursoBGU.objects.filter(id=int(curso_id)).first()
+ 186:     if not curso:
+ 187:         curso = _detectar_curso_desde_hoja(ws)
+ 188: 
+ 189:     if curso:
+ 190:         mapa_notas = _calcular_7_insumos_curso(curso)
+ 191: 
+ 192:         for fila in range(10, 50):
+ 193:             celda_nombre = ws.cell(row=fila, column=2).value
+ 194:             if not celda_nombre:
+ 195:                 continue
+ 196: 
+ 197:             clave = _normalizar_texto(str(celda_nombre))
+ 198:             insumos = mapa_notas.get(clave)
+ 199:             if not insumos:
+ 200:                 continue
+ 201: 
+ 202:             def _escribir_solo_insumo(celda, val):
+ 203:                 actual = celda.value
+ 204:                 if isinstance(actual, str) and actual.strip().startswith("="):
+ 205:                     return
+ 206:                 celda.value = val
+ 207: 
+ 208:             es_t3_hoja = ("3" in hoja_objetivo) or ("3" in str(getattr(ws, "title", "")))
+ 209:             if es_t3_hoja:
+ 210:                 from cursos.tercer_trimestre import obtener_notas_manuales_t3 as _get_man_t3
+ 211:                 from cursos.models import EstudiantePerfil as _EstPerfXlsm
+ 212:                 _ests_curso = list(_EstPerfXlsm.objects.filter(curso=curso, retirado=False))
+ 213:                 _man_por_nombre = {}
+ 214:                 _mapa_id_man = _get_man_t3([e.id for e in _ests_curso])
+ 215:                 for _e in _ests_curso:
+ 216:                     _nom_k = _normalizar_texto(getattr(_e, "apellidos_nombres", "") or getattr(_e, "nombre_completo", ""))
+ 217:                     if _nom_k:
+ 218:                         _man_por_nombre[_nom_k] = _mapa_id_man.get(str(_e.id), {})
+ 219:                 _man_est = _man_por_nombre.get(clave, {})
+ 220:                 _orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+ 221:                 insumos_final = list(insumos)
+ 222:                 for _i7, _k7 in enumerate(_orden_7):
+ 223:                     if _k7 in _man_est and _i7 < len(insumos_final):
+ 224:                         insumos_final[_i7] = _man_est[_k7]
+ 225:                 proy_v = _man_est.get("PROYECTO", 0.0)
+ 226:                 exam_v = _man_est.get("EXAMEN", 0.0)
+ 227:                 if omitir_sin_notas and all(v == 0.0 for v in insumos_final) and proy_v == 0.0 and exam_v == 0.0:
+ 228:                     continue
+ 229:                 for idx_col, valor in enumerate(insumos_final, start=6):
+ 230:                     _escribir_solo_insumo(ws.cell(row=fila, column=idx_col), valor)
+ 231:                 if "PROYECTO" in _man_est:
+ 232:                     _escribir_solo_insumo(ws.cell(row=fila, column=17), proy_v)
+ 233:                 if "EXAMEN" in _man_est:
+ 234:                     _escribir_solo_insumo(ws.cell(row=fila, column=22), exam_v)
+ 235:             else:
+ 236:                 if omitir_sin_notas and all(v == 0.0 for v in insumos):
+ 237:                     continue
+ 238:                 for idx_col, valor in enumerate(insumos, start=6):
+ 239:                     _escribir_solo_insumo(ws.cell(row=fila, column=idx_col), valor)
+ 240: 
+ 241:     buffer = io.BytesIO()
+ 242:     wb.save(buffer)
+ 243:     buffer.seek(0)
+ 244: 
+ 245:     content_type = (
+ 246:         "application/vnd.ms-excel.sheet.macroEnabled.12"
+ 247:         if es_xlsm
+ 248:         else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+ 249:     )
+ 250:     response = HttpResponse(buffer.getvalue(), content_type=content_type)
+
+=== BUSQUEDA DE REFERENCIAS CRUZADAS ===
+
+-- cursos\importador_xlsm_t1_t2.py (10) --
+  L 136: # C15 (O): Promedio Parcial (100%) -> PROM_FORM
+  L 140: prom_form = _to_float_nota(ws.cell(row=r, column=15).value)
+  L 145: if any(v is not None for v in (prom_form, proyecto, examen, prom_trim)):
+  L 146: if prom_trim is None and prom_form is not None:
+  L 149: prom_trim = round((prom_form * 0.70) + (p_val * 0.15) + (e_val * 0.15), 2)
+  L 153: "prom_form": prom_form if prom_form is not None else 0.0,
+  L 181: for campo in ("PROM_FORM", "PROYECTO", "EXAMEN", "PROM_TRIM"):
+  L 213: "PROM_FORM": reg["prom_form"],
+  L 281: if not est_id or tipo not in ("PROM_FORM", "PROYECTO", "EXAMEN", "PROM_TRIM"):
+  L 309: pf = float(notas_est.get("PROM_FORM", 0.0))
+
+-- cursos\modulo_ia.py (1) --
+  L1575: f["eis"],
+
+-- cursos\promedios_trimestrales.py (6) --
+  L 233: from cursos.views_excel import _calcular_7_insumos_curso
+  L 234: from cursos.tercer_trimestre import obtener_notas_manuales_t3, calcular_trimestre_3
+  L 239: mapa_7 = _calcular_7_insumos_curso(curso)
+  L 273: t3_res = calcular_trimestre_3(*insumos, proy=proy_v, exam=exam_v) if tiene_datos else None
+  L 366: from cursos.views_excel import _calcular_7_insumos_curso
+  L 384: mapa_7 = _calcular_7_insumos_curso(curso_activo)
+
+-- cursos\templates\cursos\panel_docente.html (9) --
+  L 451: value="{{ f.eis|stringformat:'g' }}"
+  L 919: const TIPOS_7 = ["MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL"];
+  L1053: const notas7 = TIPOS_7.map(t => {
+  L1057: let prom7 = Math.round((notas7.reduce((a, b) => a + b, 0) / 7) * 100) / 100;
+  L1058: if (prom7 === 0 && srvFila["PROM_FORM"] !== undefined && srvFila["PROM_FORM"] !== null) {
+  L1059: prom7 = Math.round(parseNum(srvFila["PROM_FORM"]) * 100) / 100;
+  L1067: const aporte70 = Math.round(prom7 * 0.70 * 100) / 100;
+  L1076: if (tdPromForm) tdPromForm.textContent = prom7.toFixed(2).replace(".", ",");
+  L1103: TIPOS_7.forEach((tipo, idx) => {
+
+-- cursos\templates\cursos\portal_curso_unico.html (2) --
+  L 284: {% if insumos_7 %}
+  L 308: {% for ins in insumos_7 %}
+
+-- cursos\tercer_trimestre.py (5) --
+  L   3: INSUMOS_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+  L   4: TODOS_INSUMOS_T3 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL", "PROYECTO", "EXAMEN")
+  L  43: def calcular_trimestre_3(mat, deb, tal, act, lecc, eis, evl, proy=0.0, exam=0.0):
+  L  51: "prom_form_100": prom_7,
+  L  84: if not est_id or tipo not in TODOS_INSUMOS_T3:
+
+-- cursos\views.py (4) --
+  L1727: def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
+  L1859: v_eis_m = manual_map["EIS"]
+  L2303: insumos_7, promedio_general_7, nivel_general_7 = _calcular_7_insumos_portal(estudiante, curso, trimestre=trimestre_actual)
+  L2305: return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas
+
+-- cursos\views_excel.py (2) --
+  L  32: def _calcular_7_insumos_curso(curso):
+  L 190: mapa_notas = _calcular_7_insumos_curso(curso)
+
+-- colspan en panel_docente.html --
+  L 244: table tbody td:not([colspan]) {
+  L 250: table tbody td[colspan] {
+  L 257: table tbody td:nth-child(1):not([colspan]) {
+  L 266: table tbody td:nth-child(2):not([colspan]) {
+  L 274: table tbody td:nth-child(3):not([colspan]) {
+  L 426: <td colspan="12" class="py-2.5 px-4 text-sm md:text-base font-extrabold uppercase tracking-wider text-indigo-200">

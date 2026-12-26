@@ -1,0 +1,159 @@
+
+=== core_matematicas\settings.py (1) ===
+  L 148: "name": "✨ Crear Módulo IA (EIS)",
+
+=== cursos\admin.py (7) ===
+  L 261: tit = re.sub(r"^\[(?:m[oó]dulo\s*ia|eis|evaluaci[oó]n\s*ia)\]\s*", "", tit, flags=re.IGNORECASE).strip()
+  L 421: if tit.startswith("[EIS]") or tit.startswith("[MÓDULO IA]") or tit.startswith("[MODULO IA]") or "(EIS)" in tit:
+  L 424: "EIS (Trimestral)",
+  L 470: es_eis = (
+  L 471: tit_actual.upper().startswith("[EIS]")
+  L 474: or "(EIS)" in tit_actual.upper()
+  L 476: prefijo = "[EIS]" if es_eis else "[Evaluación IA]"
+
+=== cursos\desglose_insumos.py (17) ===
+  L 134: {"key": "EIS", "label": "EIS", "plain": "EIS"},
+  L 152: def _es_titulo_eis(titulo):
+  L 154: return bool(re.search(r"(^|[^A-Z0-9])EIS([^A-Z0-9]|$)", t))
+  L 163: "TAREA" in t and not any(k in t for k in ("MATERIA", "TALLER", "ACTUACION", "LECCION", "PIZARRA", "EVAL", "EIS"))
+  L 171: if insumo_key == "EIS":
+  L 172: return _es_titulo_eis(t)
+  L 230: "EIS": ("EIS",),
+  L 283: if insumo_key in ("EVALUACION", "EIS"):
+  L 289: evals_eis_ids = set()
+  L 299: if _es_titulo_eis(mi.titulo) and mi.evaluacion_vinculada_id:
+  L 300: evals_eis_ids.add(mi.evaluacion_vinculada_id)
+  L 332: es_eis = (ev.pk in evals_eis_ids) or _es_titulo_eis(tit)
+  L 333: if insumo_key == "EIS" and not es_eis:
+  L 335: if insumo_key == "EVALUACION" and es_eis:
+  L 553: "EIS": "EIS",
+  L1106: if insumo_key in ("EVALUACION", "EIS"):
+  L1110: tit_final = titulo if (insumo_key != "EIS" or _es_titulo_eis(titulo)) else f"{titulo} (EIS)"
+
+=== cursos\migracion_modulos.py (2) ===
+  L  36: txt = re.sub(r"^\[(?:m[o\u00f3]dulo\s*ia|eis|evaluaci[o\u00f3]n\s*ia)\]\s*", "", txt, flags=re.IGNORECASE)
+  L 140: r"^\[(?:m[o\u00f3]dulo\s*ia|eis|evaluaci[o\u00f3]n\s*ia)\]\s*",
+
+=== cursos\modulo_ia.py (36) ===
+  L1064: def _es_titulo_eis(titulo):
+  L1066: return t.startswith("[EIS]") or t.startswith("[MÓDULO IA]") or t.startswith("[MODULO IA]") or "(EIS)" in t
+  L1280: filtro_eis = (
+  L1281: Q(evaluacion__titulo__startswith="[EIS]")
+  L1284: | Q(evaluacion__titulo__icontains="(EIS)")
+  L1287: if tipo == "EIS":
+  L1288: resultados = list(ResultadoEvaluacion.objects.filter(estudiante=est).filter(filtro_eis).order_by("id"))
+  L1298: Q(titulo__startswith="[EIS]")
+  L1301: | Q(titulo__icontains="(EIS)")
+  L1307: ev = Evaluacion.objects.create(titulo="[EIS] Evaluación Manual en Hoja", curso=est.curso)
+  L1312: resultados = list(ResultadoEvaluacion.objects.filter(estudiante=est).exclude(filtro_eis).order_by("id"))
+  L1322: Q(titulo__startswith="[EIS]")
+  L1325: | Q(titulo__icontains="(EIS)")
+  L1346: res_eis = (
+  L1348: .filter(filtro_eis)
+  L1352: nota_eis = float(res_eis.nota_obtenida or 0) if res_eis else 0.0
+  L1356: .exclude(filtro_eis)
+  L1380: nota_eis,
+  L1423: filtro_eis = (
+  L1424: Q(evaluacion__titulo__startswith="[EIS]")
+  L1427: | Q(evaluacion__titulo__icontains="(EIS)")
+  L1430: eis_nota_unica_map = {}
+  L1433: .filter(filtro_eis)
+  L1437: eis_nota_unica_map[row["estudiante_id"]] = float(row["nota_obtenida"] or 0)
+  L1442: .exclude(filtro_eis)
+  L1504: nota_eis = eis_nota_unica_map.get(est.id, 0.0)
+  L1511: notas_activas = [n for n in (p_mat, p_deb, p_tal, p_actuacion, p_pizarra, nota_eis, p_eva) if n > 0]
+  L1534: "eis": round(nota_eis, 2),
+  L1557: "EIS",
+  L1575: f["eis"],
+  L1813: m.es_eis = _es_titulo_eis(tit_ev)
+  L1866: es_eis = (destino_sabana == "EIS")
+  L1875: prefijo_eval = "[EIS]" if es_eis else "[Evaluación IA]"
+  L2083: prefijo_eval = "[EIS]" if es_eis else "[Evaluación IA]"
+  L2519: import re as _re_eis
+  L2521: _pref_ev = "[EIS]" if (_re_eis.search(r"\beis\b", _tit_mod, _re_eis.IGNORECASE) or "sexualidad" in _tit_mod.lower()) else "[Evaluacion IA]"
+
+=== cursos\promedios_trimestrales.py (11) ===
+  L 239: mapa_7 = _calcular_7_insumos_curso(curso)
+  L 244: orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+  L 256: insumos = [float(x or 0.0) for x in raw_7["insumos"]][:7]
+  L 258: insumos = [float(raw_7.get(k, 0.0) or 0.0) for k in ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")]
+  L 260: insumos = [float(x or 0.0) for x in list(raw_7)][:7]
+  L 262: insumos = [0.0] * 7
+  L 263: while len(insumos) < 7:
+  L 384: mapa_7 = _calcular_7_insumos_curso(curso_activo)
+  L 386: orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+  L 399: ins = [float(x or 0.0) for x in raw_7["insumos"]][:7]
+  L 447: for idx_col, v in enumerate(info["insumos"], start=6):
+
+=== cursos\templates\cursos\generar_modulo_ia.html (6) ===
+  L  66: <!-- SELECTOR PRINCIPAL: EIS vs EVALUACIÓN ONLINE -->
+  L  81: <input type="radio" name="destino_sabana" value="EIS" class="mt-1 text-purple-500">
+  L  83: <p class="font-extrabold text-sm text-white">🧬 Módulo EIS (1 vez por trimestre)</p>
+  L  84: <p class="text-xs text-slate-300 mt-0.5">La nota del estudiante va <strong>directo y exclusivamente</strong> a la columna <strong>EIS</stron
+  L 316: {% if m.es_eis %}
+  L 317: <span class="px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-700 font-bold mr-1.5">🧬 EIS</span>
+
+=== cursos\templates\cursos\panel_docente.html (15) ===
+  L 330: <p class="text-slate-300 text-sm md:text-base mt-1">Gestión centralizada de módulos con IA (EIS), cuadernos sellados, asistencia ponderada, 
+  L 333: <a href="/docente/crear-modulo-ia/" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow tran
+  L 354: <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Módulos Interactivos IA (EIS)</p>
+  L 393: ✏️ Clic en EIS o Evaluación Online para editar nota manual
+  L 416: <th class="py-3.5 px-2 text-center text-purple-300 leading-tight">EIS ✏️<br><span class="text-[10px] font-normal text-purple-400">(Editable)
+  L 451: value="{{ f.eis|stringformat:'g' }}"
+  L 453: data-tipo="EIS"
+  L 456: title="Calificación EIS (puedes escribir la nota de evaluación en hoja)"
+  L 512: Selecciona el archivo <strong>.xlsm</strong> de tu curso. El sistema escribirá <strong>únicamente los 7 insumos</strong> (columnas <strong>F
+  L 919: const TIPOS_7 = ["MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL"];
+  L 940: <option value="1">1er Trimestre (Solo 7 insumos)</option>
+  L 941: <option value="2">2do Trimestre (Solo 7 insumos)</option>
+  L1057: let prom7 = Math.round((notas7.reduce((a, b) => a + b, 0) / 7) * 100) / 100;
+  L1066: // 70% de los primeros 7 insumos + 15% proyecto + 15% examen = 100%
+  L1407: el => el.children.length === 0 && el.textContent && el.textContent.includes("Clic en EIS o Evaluaci")
+
+=== cursos\templates\cursos\portal_curso_unico.html (3) ===
+  L 284: {% if insumos_7 %}
+  L 287: <div class="ins7-title">&#9889; ACTIVIDADES en Tiempo Real (7 Insumos) &bull; MATEM&Aacute;TICA</div>
+  L 308: {% for ins in insumos_7 %}
+
+=== cursos\templates\cursos\portal_estudiante.html (1) ===
+  L 118: <span class="helper-item">&#9889; 7 Insumos en Tiempo Real</span>
+
+=== cursos\tercer_trimestre.py (9) ===
+  L   3: INSUMOS_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+  L   4: TODOS_INSUMOS_T3 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL", "PROYECTO", "EXAMEN")
+  L  20: "EIS": "EIS",
+  L  43: def calcular_trimestre_3(mat, deb, tal, act, lecc, eis, evl, proy=0.0, exam=0.0):
+  L  44: vals_7 = [float(x or 0.0) for x in (mat, deb, tal, act, lecc, eis, evl)]
+  L  45: prom_7 = round(sum(vals_7) / 7.0, 2)
+  L 117: "es_nuevo_insumo": tipo not in ("EIS", "EVAL"),
+  L 121: # === FILTRO ACTUALIZADO DE ESQUELA (EVAL ONLINE PLAZO/<7 + ACT-PIZARRA <7, SIN CABRERA NEE2 NI INSUMOS SIN SUBIR) ===
+  L 212: if any(ins in norm_tit for ins in ("MATERIA", "DEBER", "TALLER", "EIS", "PROYECTO", "EXAMEN")):
+
+=== cursos\views.py (10) ===
+  L1750: b_mat, b_deb, b_tal, b_eis = [], [], [], []
+  L1777: if "EIS" in tipo or "EIS" in tit or "PROYECTO" in tipo:
+  L1778: b_eis.append(nota_t)
+  L1858: if "EIS" in manual_map:
+  L1859: v_eis_m = manual_map["EIS"]
+  L1860: if v_eis_m > 0 or not b_eis:
+  L1861: b_eis = [v_eis_m]
+  L1890: ("6. EIS", "&#129513;", b_eis, "reg.", len(b_eis)),
+  L2303: insumos_7, promedio_general_7, nivel_general_7 = _calcular_7_insumos_portal(estudiante, curso, trimestre=trimestre_actual)
+  L2305: return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas
+
+=== cursos\views_excel.py (15) ===
+  L  34: Calcula exactamente los 7 insumos oficiales del Panel Docente:
+  L  35: [materia, deberes, talleres, act_clase, lecc_pizarra, eis, eval_online]
+  L  73: # 4. EIS (Módulo trimestral único)
+  L  74: filtro_eis = (
+  L  75: Q(evaluacion__titulo__startswith="[EIS]")
+  L  78: | Q(evaluacion__titulo__icontains="(EIS)")
+  L  80: eis_map = {}
+  L  83: .filter(filtro_eis)
+  L  87: eis_map[reg.estudiante_id] = float(reg.nota_obtenida)
+  L  93: .exclude(filtro_eis)
+  L 113: eis = round(eis_map.get(eid, 0.0), 2)
+  L 122: eis,
+  L 220: _orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+  L 229: for idx_col, valor in enumerate(insumos_final, start=6):
+  L 238: for idx_col, valor in enumerate(insumos, start=6):
