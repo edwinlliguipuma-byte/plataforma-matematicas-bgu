@@ -24,7 +24,7 @@ from cursos.promedios_trimestrales import (
     _sincronizar_t3_desde_plataforma,
 )
 from cursos.tercer_trimestre import calcular_trimestre_3, obtener_notas_manuales_t3
-from cursos.views_excel import _calcular_7_insumos_curso
+from cursos.views_excel import _calcular_6_insumos_curso
 
 INSUMOS_6 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EVAL")
 INSUMOS_PE = ("PROYECTO", "EXAMEN")
@@ -242,7 +242,7 @@ def construir_simulacion(curso_id=None, incluir_proy_exam=False):
         for p in PromedioTrimestralMatematica.objects.filter(estudiante_id__in=eids):
             ptm_est.setdefault(p.estudiante_id, p)
 
-    mapa_7_c = {c.id: _calcular_7_insumos_curso(c) for c in filtrados}
+    mapa_7_c = {c.id: _calcular_6_insumos_curso(c) for c in filtrados}
     mapa_man = obtener_notas_manuales_t3(eids)
 
     por_niv, ya_ok, sin_t12 = [], [], []

@@ -230,13 +230,13 @@ def _recalcular_registro_consolidado(reg):
 
 
 def _sincronizar_t3_desde_plataforma(curso):
-    from cursos.views_excel import _calcular_7_insumos_curso
+    from cursos.views_excel import _calcular_6_insumos_curso
     from cursos.tercer_trimestre import obtener_notas_manuales_t3, calcular_trimestre_3
 
     estudiantes = list(
         EstudiantePerfil.objects.filter(curso=curso, retirado=False).order_by("apellidos_nombres")
     )
-    mapa_7 = _calcular_7_insumos_curso(curso)
+    mapa_7 = _calcular_6_insumos_curso(curso)
     mapa_man = obtener_notas_manuales_t3([e.id for e in estudiantes])
     existentes = list(PromedioTrimestralMatematica.objects.filter(curso=curso))
     por_est_id = {r.estudiante_id: r for r in existentes if r.estudiante_id}
@@ -367,7 +367,7 @@ def _tokens_nombre(texto):
 def _rellenar_plantilla_oficial_xlsm(raw_bytes, nombre_archivo, curso_activo, registros):
     import io
     import openpyxl
-    from cursos.views_excel import _calcular_7_insumos_curso
+    from cursos.views_excel import _calcular_6_insumos_curso
     from cursos.tercer_trimestre import obtener_notas_manuales_t3
 
     es_xlsm = str(nombre_archivo or "").lower().endswith(".xlsm")
@@ -385,7 +385,7 @@ def _rellenar_plantilla_oficial_xlsm(raw_bytes, nombre_archivo, curso_activo, re
     estudiantes = list(
         EstudiantePerfil.objects.filter(curso=curso_activo, retirado=False).order_by("apellidos_nombres")
     )
-    mapa_7 = _calcular_7_insumos_curso(curso_activo)
+    mapa_7 = _calcular_6_insumos_curso(curso_activo)
     mapa_man = obtener_notas_manuales_t3([e.id for e in estudiantes])
     orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
 

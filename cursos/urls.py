@@ -443,4 +443,12 @@ def _registrar_rutas_nivelacion_3ero():
 
 _registrar_rutas_nivelacion_3ero()
 
-    path('docente/oficio/<int:estudiante_id>/', cursos.oficios.generar_oficio_word, name='vista_generar_oficio'),
+# === OFICIOS WORD (6 INSUMOS) ===
+def _registrar_rutas_oficios():
+    from django.urls import path as _p_of
+    from cursos.oficios import generar_oficio_word as _vista_oficio
+    rutas_ex = {str(getattr(getattr(p, "pattern", None), "_route", "")) for p in urlpatterns}
+    if "docente/oficio/<int:estudiante_id>/" not in rutas_ex:
+        urlpatterns.insert(0, _p_of("docente/oficio/<int:estudiante_id>/", _vista_oficio, name="vista_generar_oficio"))
+
+_registrar_rutas_oficios()
