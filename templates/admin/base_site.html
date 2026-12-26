@@ -244,34 +244,128 @@ document.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 
-<style id="fix-menu-control-clase">
-/* === AJUSTE CONTROL DE CLASE OFFLINE === */
-@media (min-width: 992px) {
-  .main-header .navbar-nav .nav-link {
-    white-space: nowrap !important;
-    font-size: 0.81rem !important;
-    padding-left: 0.52rem !important;
-    padding-right: 0.52rem !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 0.2rem;
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style id="tema-nitido-admin">
+  html, body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+    text-rendering: optimizeLegibility !important;
   }
-}
-.main-sidebar .nav-sidebar .nav-item > .nav-link {
-  padding: 0.42rem 0.62rem !important;
-}
-body:not(.sidebar-collapse) .main-sidebar .nav-sidebar .nav-link p,
-.main-sidebar:hover .nav-sidebar .nav-link p {
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: unset !important;
-  line-height: 1.2 !important;
-  font-size: 0.83rem !important;
-  margin: 0 !important;
-}
-.main-sidebar .nav-sidebar .nav-link .nav-icon {
-  margin-right: 0.25rem !important;
-}
-/* === FIN AJUSTE CONTROL DE CLASE OFFLINE === */
+  html body:not(.dashboard):not(.nb-home) .main-sidebar,
+  html body:not(.dashboard):not(.nb-home) .main-sidebar .sidebar {
+    background: #ffffff !important;
+    background-image: none !important;
+    border-right: 1px solid #e2e8f0 !important;
+    box-shadow: none !important;
+  }
+  html body:not(.dashboard):not(.nb-home) .brand-link {
+    background: #ffffff !important;
+    color: #0a0f1c !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif !important;
+    font-weight: 800 !important;
+  }
+  html body:not(.dashboard):not(.nb-home) .brand-link .brand-text {
+    color: #0a0f1c !important;
+    font-weight: 800 !important;
+  }
+  html body:not(.dashboard):not(.nb-home) .main-sidebar .user-panel {
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+  html body:not(.dashboard):not(.nb-home) .main-sidebar .user-panel .info a {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+  }
+  html body:not(.dashboard):not(.nb-home) .main-sidebar .nav-header {
+    color: #64748b !important;
+    font-weight: 700 !important;
+    font-size: 0.72rem !important;
+    letter-spacing: 0.06em !important;
+    padding: 0.65rem 0.75rem 0.3rem !important;
+  }
+  html body:not(.dashboard):not(.nb-home) .main-sidebar .nav-sidebar .nav-item > .nav-link {
+    color: #1e293b !important;
+    border-radius: 10px !important;
+    margin: 2px 8px !important;
+    padding: 0.45rem 0.65rem !important;
+    font-weight: 500 !important;
+    transition: background 0.15s ease, color 0.15s ease !important;
+  }
+  html body:not(.dashboard):not(.nb-home) .main-sidebar .nav-sidebar .nav-item > .nav-link:hover {
+    background: #f1f5f9 !important;
+    color: #0a0f1c !important;
+  }
+  html body:not(.dashboard):not(.nb-home) .main-sidebar .nav-sidebar .nav-item > .nav-link.active {
+    background: #eaf4fb !important;
+    color: #1d4ed8 !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+  }
+  html body:not(.dashboard):not(.nb-home) .main-sidebar .nav-sidebar .nav-link .nav-icon {
+    color: #475569 !important;
+    margin-right: 0.35rem !important;
+  }
+  html body:not(.dashboard):not(.nb-home) .main-sidebar .nav-sidebar .nav-link.active .nav-icon {
+    color: #1d4ed8 !important;
+  }
+  body:not(.sidebar-collapse) .main-sidebar .nav-sidebar .nav-link p,
+  .main-sidebar:hover .nav-sidebar .nav-link p {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    line-height: 1.25 !important;
+    font-size: 0.84rem !important;
+    margin: 0 !important;
+  }
+  html body:not(.dashboard):not(.nb-home) .main-header {
+    background: #ffffff !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    box-shadow: none !important;
+  }
+  @media (min-width: 992px) {
+    html body .main-header .navbar-nav .nav-link {
+      white-space: nowrap !important;
+      font-size: 0.82rem !important;
+      font-weight: 600 !important;
+      color: #334155 !important;
+      padding-left: 0.55rem !important;
+      padding-right: 0.55rem !important;
+    }
+  }
+  html body:not(.dashboard):not(.nb-home) .content-wrapper {
+    background: #f8fafc !important;
+  }
+  html body.dashboard .main-sidebar,
+  html body.dashboard aside.main-sidebar,
+  html body.dashboard .main-header,
+  html body.dashboard .main-footer,
+  html body.dashboard .content-header,
+  html body.dashboard #content-related,
+  html body.dashboard .breadcrumbs,
+  html body.dashboard #sidebar-overlay,
+  html body.nb-home .main-sidebar,
+  html body.nb-home aside.main-sidebar,
+  html body.nb-home .main-header,
+  html body.nb-home .main-footer,
+  html body.nb-home .content-header,
+  html body.nb-home #content-related,
+  html body.nb-home .breadcrumbs,
+  html body.nb-home #sidebar-overlay {
+    display: none !important;
+    width: 0 !important;
+    visibility: hidden !important;
+  }
+  html body.dashboard .content-wrapper,
+  html body.nb-home .content-wrapper {
+    margin-left: 0 !important;
+    margin-top: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    min-height: 100vh !important;
+  }
 </style>
 {% endblock %}

@@ -120,7 +120,6 @@ SESSION_SAVE_EVERY_REQUEST = True
 
 # --- CONFIGURACIÓN VISUAL DE JAZZMIN (DISEÑO EJECUTIVO PANTALLA COMPLETA) ---
 JAZZMIN_SETTINGS = {
-    'custom_css': 'css/pro_admin_theme.css',
     'show_ui_builder': False,
     "site_title": "U.E. Dr. Enrique Noboa • Msc. Edwin Lliguipuma",
     "site_header": "U.E. Dr. Enrique Noboa",
@@ -201,7 +200,7 @@ JAZZMIN_UI_TWEAKS = {
     "footer_small_text": False,
     "body_small_text": False,
     "brand_small_text": False,
-    "brand_colour": "navbar-navy",
+    "brand_colour": "navbar-white",
     "accent": "accent-primary",
     "navbar": "navbar-white navbar-light",
     "no_navbar_border": False,
@@ -209,7 +208,7 @@ JAZZMIN_UI_TWEAKS = {
     "layout_boxed": False,
     "footer_fixed": False,
     "sidebar_fixed": True,
-    "sidebar": "sidebar-dark-primary",
+    "sidebar": "sidebar-light-primary",
     "sidebar_nav_small_text": False,
     "sidebar_disable_expand": False,
     "sidebar_nav_child_indent": True,

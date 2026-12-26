@@ -45,6 +45,156 @@
     .tg-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0.75rem !important; }
   }
 </style>
+<style id="tema-claro-offline">
+  html.theme-light { color-scheme: light; }
+  html:not(.theme-light) { color-scheme: dark; }
+  html.theme-light body {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    -webkit-font-smoothing: antialiased;
+  }
+  html.theme-light .bg-gradient-to-r.from-slate-900 {
+    background: #eaf4fb !important;
+    border-color: #bfd9eb !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
+  }
+  html.theme-light .bg-gradient-to-r.from-slate-900 h1 { color: #0a0f1c !important; }
+  html.theme-light .bg-gradient-to-r.from-slate-900 .text-amber-400 { color: #0369a1 !important; }
+  html.theme-light .bg-gradient-to-r.from-slate-900 .text-cyan-300 { color: #1d4ed8 !important; }
+  html.theme-light .bg-gradient-to-r.from-slate-900 label { color: #475569 !important; }
+
+  html.theme-light #badgeConexion.bg-emerald-950 { background: #ecfdf5 !important; color: #047857 !important; border-color: #6ee7b7 !important; }
+  html.theme-light #badgeConexion.bg-amber-950 { background: #fffbeb !important; color: #b45309 !important; border-color: #fcd34d !important; }
+  html.theme-light a.bg-slate-900,
+  html.theme-light button#btnTemaOffline {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.theme-light a.bg-slate-900:hover,
+  html.theme-light button#btnTemaOffline:hover { background: #f1f5f9 !important; }
+
+  html.theme-light select,
+  html.theme-light input[type="text"],
+  html.theme-light input[type="date"],
+  html.theme-light input[type="number"] {
+    background: #ffffff !important;
+    color: #0a0f1c !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.theme-light select:focus,
+  html.theme-light input:focus {
+    border-color: #1d4ed8 !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14) !important;
+  }
+  html.theme-light input::placeholder { color: #94a3b8 !important; }
+
+  html.theme-light button.tab-btn.bg-slate-800 {
+    background: #ffffff !important;
+    color: #334155 !important;
+    border-color: #c7dff0 !important;
+  }
+  html.theme-light button.tab-btn.bg-slate-800:hover {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+
+  html.theme-light #contenedorEstudiantes > div.bg-slate-900 {
+    background: #ffffff !important;
+    border-color: #e2e8f0 !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+  }
+  html.theme-light #contenedorEstudiantes > div.bg-slate-900:hover { border-color: #cbd5e1 !important; }
+  html.theme-light #contenedorEstudiantes p.text-white,
+  html.theme-light #contenedorEstudiantes span.text-white { color: #0a0f1c !important; }
+  html.theme-light #contenedorEstudiantes .text-slate-400,
+  html.theme-light #contenedorEstudiantes .text-slate-500 { color: #64748b !important; }
+  html.theme-light #contenedorEstudiantes .border-slate-800,
+  html.theme-light #contenedorEstudiantes .border-slate-800\/80 { border-color: #e2e8f0 !important; }
+
+  html.theme-light #contenedorEstudiantes .bg-slate-950\/75 {
+    background: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+  }
+  html.theme-light #contenedorEstudiantes .border-pink-800\/70 { border-color: #f9a8d4 !important; }
+  html.theme-light #contenedorEstudiantes .border-dashed { color: #475569 !important; }
+
+  html.theme-light #contenedorEstudiantes button.bg-slate-950 {
+    background: #f8fafc !important;
+    color: #1e293b !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.theme-light #contenedorEstudiantes button.bg-slate-950:hover {
+    background: #e2e8f0 !important;
+    color: #0a0f1c !important;
+  }
+  html.theme-light #contenedorEstudiantes button.bg-slate-800,
+  html.theme-light #contenedorEstudiantes a.bg-slate-800 {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.theme-light button.bg-slate-900.border-pink-700 {
+    background: #ffffff !important;
+    color: #9d174d !important;
+    border-color: #f472b6 !important;
+  }
+
+  html.theme-light .bg-emerald-950 { background: #ecfdf5 !important; color: #047857 !important; border-color: #6ee7b7 !important; }
+  html.theme-light .bg-amber-950 { background: #fffbeb !important; color: #b45309 !important; border-color: #fcd34d !important; }
+  html.theme-light .bg-blue-950 { background: #eff6ff !important; color: #1d4ed8 !important; border-color: #93c5fd !important; }
+  html.theme-light .bg-red-950 { background: #fef2f2 !important; color: #b91c1c !important; border-color: #fca5a5 !important; }
+  html.theme-light .bg-rose-950 { background: #fff1f2 !important; color: #be123c !important; border-color: #fda4af !important; }
+  html.theme-light .bg-indigo-950 { background: #eef2ff !important; color: #4338ca !important; border-color: #a5b4fc !important; }
+  html.theme-light .bg-teal-950 { background: #f0fdfa !important; color: #0f766e !important; border-color: #5eead4 !important; }
+  html.theme-light .bg-emerald-900 { background: #d1fae5 !important; color: #065f46 !important; border-color: #6ee7b7 !important; }
+  html.theme-light .bg-amber-900 { background: #fef3c7 !important; color: #92400e !important; border-color: #fcd34d !important; }
+  html.theme-light .bg-orange-900 { background: #ffedd5 !important; color: #9a3412 !important; border-color: #fdba74 !important; }
+  html.theme-light .bg-red-900 { background: #fee2e2 !important; color: #991b1b !important; border-color: #fca5a5 !important; }
+  html.theme-light #contenedorEstudiantes .bg-slate-800.text-slate-400 {
+    background: #f1f5f9 !important;
+    color: #475569 !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  html.theme-light #ayuda_asistencia { background: #eaf4fb !important; border-color: #bfd9eb !important; color: #0c4a6e !important; }
+  html.theme-light #ayuda_pizarra { background: #fffbeb !important; border-color: #fde68a !important; color: #78350f !important; }
+  html.theme-light #ayuda_deberes { background: #eef2ff !important; border-color: #c7d2fe !important; color: #312e81 !important; }
+  html.theme-light #ayuda_deberes .text-indigo-200 { color: #3730a3 !important; }
+  html.theme-light #ayuda_deberes .bg-indigo-900\/60 { background: #e0e7ff !important; color: #312e81 !important; }
+  html.theme-light #ayuda_taller_ind { background: #f0fdfa !important; border-color: #99f6e4 !important; color: #134e4a !important; }
+  html.theme-light #ayuda_taller_ind .text-teal-200 { color: #0f766e !important; }
+  html.theme-light #ayuda_taller_grp { background: #fdf2f8 !important; border-color: #fbcfe8 !important; color: #831843 !important; }
+  html.theme-light #ayuda_taller_grp .text-pink-100,
+  html.theme-light #ayuda_taller_grp .text-pink-200,
+  html.theme-light #ayuda_taller_grp .text-pink-200\/90 { color: #9d174d !important; }
+
+  html.theme-light .bg-rose-950\/60 { background: #fff1f2 !important; border-color: #fb7185 !important; }
+  html.theme-light .bg-rose-950\/60 .text-rose-200 { color: #9f1239 !important; }
+  html.theme-light .bg-rose-950\/60 .text-rose-300 { color: #be123c !important; }
+
+  html.theme-light #bloque-institucional-esquela {
+    background: #f1f5f9 !important;
+    border-color: #e2e8f0 !important;
+    color: #334155 !important;
+  }
+  html.theme-light #bloque-institucional-esquela .text-slate-100 { color: #0a0f1c !important; }
+  html.theme-light .fixed.bottom-0 {
+    background: rgba(255, 255, 255, 0.96) !important;
+    border-top-color: #e2e8f0 !important;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06) !important;
+  }
+  html.theme-light .fixed.bottom-0 .text-slate-400 { color: #475569 !important; }
+  html.theme-light .fixed.bottom-0 #contadorPendientes { color: #b45309 !important; }
+  html.theme-light .fixed.bottom-0 a.bg-slate-800 {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.theme-light .fixed.bottom-0 a#linkControlTrimestral { color: #0369a1 !important; }
+</style>
+<script id="js-tema-offline-init">(function(){try{if(localStorage.getItem("bgu_offline_theme")!=="dark"){document.documentElement.classList.add("theme-light");}}catch(e){document.documentElement.classList.add("theme-light");}})();</script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-32">
   <div class="w-full max-w-[1440px] mx-auto px-2.5 sm:px-4 lg:px-6 py-3 sm:py-3.5">
@@ -54,7 +204,7 @@
           <p class="text-[10px] font-extrabold tracking-widest text-amber-400 uppercase truncate">U.E. T&eacute;cnica &ldquo;Dr. Enrique Noboa&rdquo;</p>
           <h1 class="text-base sm:text-lg font-black text-white leading-tight">&#128241; Control de Clase <span class="text-cyan-300 font-bold text-xs sm:text-sm">Offline</span></h1>
         </div>
-        <div class="flex items-center gap-2 shrink-0"><a href="/admin/" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 whitespace-nowrap" style="min-height:32px;">&#127968; <span class="hidden sm:inline">Inicio</span></a><div class="flex items-center gap-2 shrink-0"><a href="/admin/" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 whitespace-nowrap" style="min-height:32px;">&#127968; <span class="hidden sm:inline">Inicio</span></a><span id="badgeConexion" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-700 whitespace-nowrap">&#128994; En l&iacute;nea</span></div></div>
+        <div class="flex items-center gap-2 shrink-0"><a href="/admin/" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 whitespace-nowrap" style="min-height:32px;">&#127968; <span class="hidden sm:inline">Inicio</span></a><div class="flex items-center gap-2 shrink-0"><a href="/admin/" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 whitespace-nowrap" style="min-height:32px;">&#127968; <span class="hidden sm:inline">Inicio</span></a><button type="button" id="btnTemaOffline" onclick="alternarTemaOffline()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 whitespace-nowrap cursor-pointer" style="min-height:32px;">&#127769; <span class="hidden sm:inline">Oscuro</span></button><span id="badgeConexion" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-700 whitespace-nowrap">&#128994; En l&iacute;nea</span></div></div>
       </div>
 
       <div class="ctrl-grid grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
@@ -915,6 +1065,23 @@ async function sincronizarTodo() {
 }
 
 inicializar();
+</script>
+<script id="js-tema-offline">
+(function () {
+  function syncBtnTema() {
+    var b = document.getElementById('btnTemaOffline');
+    if (!b) return;
+    var claro = document.documentElement.classList.contains('theme-light');
+    b.innerHTML = claro ? '&#127769; <span class="hidden sm:inline">Oscuro</span>' : '&#9728;&#65039; <span class="hidden sm:inline">Claro</span>';
+    b.title = claro ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro';
+  }
+  window.alternarTemaOffline = function () {
+    var claro = document.documentElement.classList.toggle('theme-light');
+    try { localStorage.setItem('bgu_offline_theme', claro ? 'light' : 'dark'); } catch (e) {}
+    syncBtnTema();
+  };
+  syncBtnTema();
+})();
 </script>
 </body>
 </html>
