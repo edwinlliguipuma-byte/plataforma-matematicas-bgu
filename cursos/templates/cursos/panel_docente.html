@@ -2199,6 +2199,22 @@ html.pd-claro footer strong.text-slate-200 {
 html.pd-claro footer strong.text-amber-400 {
   color: #b45309 !important;
 }
+
+/* PD_FIX_BARRA_SUPERIOR_V2 */
+html.pd-claro .pd-etapa2-bar {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: #ffffff !important;
+  background-image: none !important;
+  border-bottom: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08) !important;
+}
+html.pd-claro .pd-etapa2-bar > div {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
 </style>
 
 <script id="tema-blanco-nitido-pd-js">
@@ -2288,15 +2304,28 @@ html.pd-claro footer strong.text-amber-400 {
 
     var formTrim = document.querySelector('form[action="/docente/cambiar-trimestre/"]');
     if (formTrim) {
-      var bar = formTrim.parentElement;
-      while (bar && bar !== document.body) {
-        var csBar = window.getComputedStyle(bar);
-        if (csBar.position === "fixed" || (bar.id && bar.id.indexOf("barra-etapa2") === 0) || bar.querySelector('a[href="/docente/promocion-cursos/"]')) {
+      var bar = null;
+      var cur = formTrim.parentElement;
+      while (cur && cur !== document.body) {
+        var csCur = window.getComputedStyle(cur);
+        if (csCur.position === "fixed" || csCur.position === "sticky" || (cur.id && cur.id.indexOf("barra-etapa2") === 0 && cur.id !== "barra-etapa2-spacer")) {
+          bar = cur;
           break;
         }
-        bar = bar.parentElement;
+        cur = cur.parentElement;
+      }
+      if (!bar) {
+        cur = formTrim.parentElement;
+        while (cur && cur !== document.body) {
+          if ((cur.textContent || "").indexOf("Ver Trimestre") !== -1) {
+            bar = cur;
+            break;
+          }
+          cur = cur.parentElement;
+        }
       }
       if (bar && bar !== document.body) {
+        bar.querySelectorAll(".pd-etapa2-bar").forEach(function (el) { el.classList.remove("pd-etapa2-bar"); });
         bar.classList.add("pd-etapa2-bar");
         bar.querySelectorAll("span").forEach(function (sp) {
           var t = (sp.textContent || "").trim();
@@ -2312,13 +2341,17 @@ html.pd-claro footer strong.text-amber-400 {
             return;
           }
           if (!a.dataset.pdTrimTipo) {
-            var stBg = (a.style && a.style.background) ? a.style.background : (a.style ? a.style.backgroundColor : "");
+            var stRaw = (a.getAttribute("style") || "").toLowerCase();
             var csA = window.getComputedStyle(a);
-            var colorFuente = stBg || csA.backgroundColor || "";
-            var txt = (a.textContent || "").trim().toUpperCase();
-            if (esColorVivo(colorFuente) && !esOscuroColor(colorFuente)) {
+            var bgImg = (csA.backgroundImage || "").toLowerCase();
+            var txtA = (a.textContent || "").trim().toUpperCase();
+            var isBlueView = /#0284c7|#0ea5e9|#2563eb|#1d4ed8|#0369a1|#06b6d4|#38bdf8/.test(stRaw + " " + bgImg);
+            if (!isBlueView && typeof esColorVivo === "function" && typeof esOscuroColor === "function") {
+              isBlueView = esColorVivo(csA.backgroundColor) && !esOscuroColor(csA.backgroundColor);
+            }
+            if (isBlueView) {
               a.dataset.pdTrimTipo = "view";
-            } else if (txt.indexOf("ACTIVO") !== -1) {
+            } else if (txtA.indexOf("ACTIVO") !== -1) {
               a.dataset.pdTrimTipo = "activo";
             } else {
               a.dataset.pdTrimTipo = "off";
@@ -2327,6 +2360,10 @@ html.pd-claro footer strong.text-amber-400 {
           a.classList.remove("pd-trim-pill-off", "pd-trim-pill-activo", "pd-trim-pill-view");
           a.classList.add("pd-trim-pill-" + a.dataset.pdTrimTipo);
         });
+        var spacer = document.getElementById("barra-etapa2-spacer");
+        if (spacer && bar.offsetHeight > 0) {
+          spacer.style.height = (bar.offsetHeight + 4) + "px";
+        }
       }
     }
   }
@@ -2334,15 +2371,32 @@ html.pd-claro footer strong.text-amber-400 {
   function etiquetarDinamicos() {
     if (!document.documentElement.classList.contains("pd-claro")) return;
 
+    var _perCands = [];
     document.querySelectorAll("div").forEach(function (d) {
-      if (d.children.length >= 1 && d.children.length <= 8 && !d.closest("table")) {
-        var t = d.textContent || "";
-        if (t.length < 280 && t.indexOf("PERIODO:") !== -1 && t.indexOf("Conectado y sincronizado") !== -1) {
-          d.classList.add("pd-periodo-bar");
-        } else if (t.length < 280 && t.indexOf("Periodo:") !== -1 && d.querySelector("select")) {
-          d.classList.add("pd-periodo-bar");
+      if (d.children.length >= 1 && d.children.length <= 10 && !d.closest("table")) {
+        var t = (d.textContent || "").toUpperCase();
+        if (t.length < 320 && t.indexOf("PERIODO:") !== -1 && t.indexOf("CONECTADO Y SINCRONIZADO") !== -1) {
+          _perCands.push(d);
         }
       }
+    });
+    if (_perCands.length === 0) {
+      document.querySelectorAll("div").forEach(function (d) {
+        if (d.children.length >= 1 && d.children.length <= 8 && !d.closest("table")) {
+          var t = (d.textContent || "").toUpperCase();
+          if (t.length < 280 && t.indexOf("PERIODO:") !== -1 && d.querySelector("select")) {
+            _perCands.push(d);
+          }
+        }
+      });
+    }
+    _perCands.forEach(function (d) {
+      var hasInner = _perCands.some(function (o) { return o !== d && d.contains(o); });
+      if (!hasInner) d.classList.add("pd-periodo-bar");
+      else d.classList.remove("pd-periodo-bar");
+    });
+    document.querySelectorAll(".pd-periodo-bar .pd-periodo-bar").forEach(function (inner) {
+      inner.classList.remove("pd-periodo-bar");
     });
 
     document.querySelectorAll("span, div").forEach(function (el) {
