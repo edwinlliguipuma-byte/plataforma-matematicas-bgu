@@ -1095,7 +1095,6 @@
       <a href="/docente/" class="nb-nav-item"><span class="nb-nav-ico">&#128202;</span><span class="nb-nav-txt">Panel Docente (Notas)</span></a>
       <a href="/docente/sabana-asistencia/" class="nb-nav-item"><span class="nb-nav-ico">&#128203;</span><span class="nb-nav-txt">S&aacute;bana Trimestral</span></a>
       <a href="/docente/promedios-trimestrales/" class="nb-nav-item"><span class="nb-nav-ico">&#128200;</span><span class="nb-nav-txt">Promedios Trimestrales</span></a>
-      <a href="/docente/crear-modulo-ia/" class="nb-nav-item"><span class="nb-nav-ico">&#10024;</span><span class="nb-nav-txt">Crear M&oacute;dulo IA</span></a>
       <a href="/docente/esquelas/" class="nb-nav-item"><span class="nb-nav-ico">&#128232;</span><span class="nb-nav-txt">Centro de Esquelas</span></a>
       <a href="/aula/" target="_blank" rel="noopener" class="nb-nav-item"><span class="nb-nav-ico">&#127891;</span><span class="nb-nav-txt">Aula Virtual</span></a>
 
@@ -1106,10 +1105,12 @@
       <div class="nb-sys-list is-hidden" id="nbSysList">
         {% for app in app_list %}
           {% for model in app.models %}
+        {% if model.object_name != "ModuloInteractivo" and model.object_name != "MuestraSelloFirma" %}
             {% if model.admin_url %}
               <a href="{{ model.admin_url }}" class="nb-nav-item" data-model-name="{{ model.name|lower }}"><span class="nb-nav-ico">&#128193;</span><span class="nb-nav-txt">{{ model.name }}</span></a>
             {% endif %}
-          {% endfor %}
+          {% endif %}
+        {% endfor %}
         {% endfor %}
       </div>
     </nav>
@@ -1201,11 +1202,13 @@
     {% for app in app_list %}
       <div class="nb-dsec">{{ app.name }}</div>
       {% for model in app.models %}
+        {% if model.object_name != "ModuloInteractivo" and model.object_name != "MuestraSelloFirma" %}
         <div class="nb-drow js-nb-drow" data-name="{{ model.name|lower }}">
           {% if model.admin_url %}<a href="{{ model.admin_url }}" class="nb-dname">{{ model.name }}</a>{% else %}<span class="nb-dname">{{ model.name }}</span>{% endif %}
           {% if model.add_url %}<a href="{{ model.add_url }}" class="nb-dplus">+ A&ntilde;adir</a>{% endif %}
         </div>
-      {% endfor %}
+      {% endif %}
+        {% endfor %}
     {% endfor %}
     <div class="nb-dsec">Acciones Recientes</div>
     {% get_admin_log 8 as admin_log for_user user %}
@@ -1358,9 +1361,6 @@
     { emoji: '&#128101;', title: 'N\u00f3mina de Estudiantes', tag: 'B\u00fasqueda', desc: 'Consulta, edita o agrega estudiantes por nombre, c\u00e9dula o paralelo.', href: stuHref, bg: '#eef2ff' },
     { emoji: '&#127891;', title: 'Mis 10 Cursos BGU', tag: 'Portales', desc: 'Enlaces fijos de estudiantes y mensajes listos para compartir por WhatsApp.', href: findModelHref(['cursos bgu', 'curso'], '/admin/cursos/cursobgu/'), bg: '#eff6ff' },
     { emoji: '&#128200;', title: 'Promedios Trimestrales', tag: 'I, II y III Trim.', desc: 'Promedios oficiales de Matem\u00e1tica para el Portal del Estudiante.', href: '/docente/promedios-trimestrales/', bg: '#ecfdf5' },
-    { emoji: '&#10024;', title: 'Crear M\u00f3dulo IA', tag: 'Generador', desc: 'Crea nuevas clases y evaluaciones interactivas asistidas por IA.', href: '/docente/crear-modulo-ia/', bg: '#f5f3ff' },
-    { emoji: '&#128274;', title: 'M\u00f3dulos Interactivos IA', tag: 'Sem\u00e1foro', desc: 'Activa, bloquea y replica m\u00f3dulos a los 10 paralelos.', href: findModelHref(['m\u00f3dulos interactivos ia', 'm\u00f3dulos interactivos', 'modulos interactivos'], '/admin/cursos/modulointeractivo/'), bg: '#fdf2f8' },
-    { emoji: '&#9997;&#65039;', title: 'Sello y Firma', tag: 'Cuaderno', desc: 'Gestiona muestras de sello, firma, deberes y talleres del trimestre.', href: findModelHref(['muestras de sello y firma', 'muestras de sello', 'sello y firma'], '/admin/cursos/muestrasellofirma/'), bg: '#fffbeb' },
     { emoji: '&#128232;', title: 'Centro de Esquelas', tag: 'Notificaciones', desc: 'Revisa fugas e incumplimientos e imprime esquelas oficiales para el Tutor.', href: '/docente/esquelas/', bg: '#fff1f2' },
     { emoji: '&#128187;', title: 'Aula Virtual', tag: 'Vista Alumno', desc: 'Comprueba c\u00f3mo visualizan tus estudiantes sus m\u00f3dulos y calificaciones.', href: '/aula/', bg: '#f0f9ff', target: '_blank' }
   ];

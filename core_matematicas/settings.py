@@ -133,7 +133,6 @@ JAZZMIN_SETTINGS = {
         {"name": "📱 Control de Clase Offline", "url": "/docente/asistencia-offline/", "new_window": False},
         {"name": "📊 Panel Docente (Notas)", "url": "/docente/", "new_window": False},
         {"name": "📋 Sábana Trimestral", "url": "/docente/sabana-asistencia/", "new_window": False},
-        {"name": "✨ Crear Módulo IA", "url": "/docente/crear-modulo-ia/", "new_window": False},
         {"name": "🎓 Aula Virtual", "url": "/aula/", "new_window": True},
     ],
 
@@ -153,11 +152,6 @@ JAZZMIN_SETTINGS = {
                 "name": "📊 Panel Docente (Notas y Excel)",
                 "url": "/docente/",
                 "icon": "fas fa-chart-line",
-            },
-            {
-                "name": "✨ Crear Módulo IA",
-                "url": "/docente/crear-modulo-ia/",
-                "icon": "fas fa-magic",
             },
             {
                 "name": "📨 Centro de Esquelas",
@@ -183,9 +177,7 @@ JAZZMIN_SETTINGS = {
         "cursos.ResultadoEvaluacion": "fas fa-check-circle",
         "cursos.Tarea": "fas fa-file-alt",
         "cursos.EntregaTarea": "fas fa-clipboard-check",
-        "cursos.ModuloInteractivo": "fas fa-robot",
         "cursos.EsquelaIncumplimiento": "fas fa-file-invoice",
-        "cursos.MuestraSelloFirma": "fas fa-stamp",
         "cursos.RegistroAsistencia": "fas fa-user-check",
         "cursos.RegistroPizarra": "fas fa-chalkboard-teacher",
     },

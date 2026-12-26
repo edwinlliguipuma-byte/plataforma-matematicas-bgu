@@ -330,31 +330,22 @@ document.addEventListener('DOMContentLoaded', function(){
                 <p class="text-slate-300 text-sm md:text-base mt-1">Gestión centralizada de módulos con IA, cuadernos sellados, asistencia ponderada, pizarra, evaluaciones y esquelas.</p>
             </div>
             <div class="flex flex-wrap gap-2.5">
-                <a href="/docente/crear-modulo-ia/" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">✨ Crear Módulo IA</a>
                 <a href="/docente/asistencia-offline/" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📱 Tomar Asistencia</a>
                 <a href="/docente/sabana-asistencia/{% if curso_id_actual %}?curso={{ curso_id_actual }}{% endif %}" class="bg-teal-600 hover:bg-teal-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📋 Sábana Trimestral</a>
                 <a href="/docente/esquelas/" class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📨 Esquelas Padres</a>
-                <a href="/admin/cursos/muestrasellofirma/" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-sm shadow transition">🏅 Sello / Firma</a>
                 <a href="/aula/" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">🎓 Aula Virtual</a>
                 <a href="/admin/" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm border border-slate-700 transition">⚙️ Administración</a>
             </div>
         </div>
 
         <!-- TARJETAS KPI -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
                 <div>
                     <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Estudiantes Activos</p>
                     <p class="text-3xl md:text-4xl font-black text-white mt-1">{{ total_estudiantes }}</p>
                 </div>
                 <span class="text-4xl bg-slate-800 p-3 rounded-xl">👨‍🎓</span>
-            </div>
-            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
-                <div>
-                    <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Módulos Interactivos IA</p>
-                    <p class="text-3xl md:text-4xl font-black text-blue-400 mt-1">{{ total_modulos }}</p>
-                </div>
-                <span class="text-4xl bg-blue-950/70 p-3 rounded-xl">🤖</span>
             </div>
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
                 <div>

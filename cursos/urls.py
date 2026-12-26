@@ -1,3 +1,4 @@
+from django.views.generic import RedirectView
 from cursos.management.commands.sincronizar_sheets_evaluaciones import vista_sincronizar_sheets_admin
 from django.urls import path
 from cursos import views
@@ -26,7 +27,7 @@ urlpatterns = [
     path('docente/', panel_docente_institucional, name='panel_docente'),
     path('docente/actualizar-nota-sabana/', api_actualizar_nota_sabana, name='api_actualizar_nota_sabana'),
     path('docente/exportar-xlsm/', exportar_plantilla_xlsm, name='exportar_plantilla_xlsm'),
-    path('docente/crear-modulo-ia/', crear_modulo_ia, name='crear_modulo_ia'),
+    path('docente/crear-modulo-ia/', RedirectView.as_view(url='/docente/', permanent=False), name='crear_modulo_ia'),
     path('curso/<int:curso_id>/portal/', views.portal_curso_unico, name='portal_curso_unico'),
     path('modulo/<int:modulo_id>/', ver_modulo_interactivo, name='ver_modulo_interactivo'),
     path('api/estudiante/', api_buscar_estudiante, name='api_buscar_estudiante'),

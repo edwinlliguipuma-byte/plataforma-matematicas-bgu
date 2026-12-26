@@ -854,3 +854,13 @@ class RegistroTallerGrupalOfflineAdmin(admin.ModelAdmin):
     def curso_nombre(self, obj):
         return obj.estudiante.curso.nombre
     curso_nombre.short_description = "Curso"
+
+# === DESREGISTRAR_MODULOS_NO_USADOS_V1 ===
+from django.apps import apps as _apps_quitar_3
+for _nombre_m3 in ('MuestraSelloFirma', 'ModuloInteractivo'):
+    try:
+        _modelo_m3 = _apps_quitar_3.get_model('cursos', _nombre_m3)
+        if _modelo_m3 in admin.site._registry:
+            admin.site.unregister(_modelo_m3)
+    except Exception:
+        pass
