@@ -310,6 +310,20 @@ document.addEventListener('DOMContentLoaded', function(){
 }
 </style>
 
+<!-- PD_TEMA_HEAD_V1 -->
+<script>
+(function () {
+  try {
+    var pref = localStorage.getItem("pd_tema_v1");
+    if (pref !== "oscuro") {
+      document.documentElement.classList.add("pd-claro");
+    }
+  } catch (e) {
+    document.documentElement.classList.add("pd-claro");
+  }
+})();
+</script>
+<!-- /PD_TEMA_HEAD_V1 -->
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
     <div class="w-full max-w-full mx-auto px-3 md:px-6 py-5 flex-1">
@@ -327,7 +341,7 @@ document.addEventListener('DOMContentLoaded', function(){
                     </span>
                 </div>
                 <h1 class="text-2xl md:text-4xl font-black text-white mt-1.5 tracking-tight">📊 Panel Docente y Control Académico Integral</h1>
-                <p class="text-slate-300 text-sm md:text-base mt-1">Gestión centralizada de módulos con IA, cuadernos sellados, asistencia ponderada, pizarra, evaluaciones y esquelas.</p>
+                <p class="text-slate-300 text-sm md:text-base mt-1">Gestión centralizada de cuadernos sellados, asistencia ponderada, pizarra, evaluaciones y esquelas.</p>
             </div>
             <div class="flex flex-wrap gap-2.5">
                 <a href="/docente/asistencia-offline/" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📱 Tomar Asistencia</a>
@@ -1659,5 +1673,741 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 })();
 </script>
+<!-- PD_TEMA_BLANCO_NITIDO_V1 -->
+<style id="tema-blanco-nitido-pd-v1">
+/* === PANEL DOCENTE: MODO BLANCO NITIDO (por defecto) + TOGGLE CLARO/OSCURO === */
+html.pd-claro {
+  color-scheme: light !important;
+}
+html.pd-claro body {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* Boton toggle Claro/Oscuro */
+#btnToggleTemaPD {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  white-space: nowrap;
+}
+#btnToggleTemaPD:hover {
+  background: #334155;
+}
+html.pd-claro #btnToggleTemaPD {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+html.pd-claro #btnToggleTemaPD:hover {
+  background: #eff6ff !important;
+  border-color: #2563eb !important;
+  color: #1d4ed8 !important;
+}
+
+/* Cabecera institucional (Hero) */
+html.pd-claro .pd-hero-card {
+  background: #ffffff !important;
+  background-image: none !important;
+  border: 1px solid #e2e8f0 !important;
+  border-left: 5px solid #1d4ed8 !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06) !important;
+}
+html.pd-claro .pd-hero-card h1 {
+  color: #0f172a !important;
+}
+html.pd-claro .pd-hero-card p {
+  color: #475569 !important;
+}
+html.pd-claro .pd-hero-card .text-amber-400 {
+  color: #b45309 !important;
+}
+html.pd-claro .pd-hero-card .bg-blue-900\/80 {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border-color: #bfdbfe !important;
+}
+html.pd-claro .pd-hero-card a[href="/admin/"] {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+html.pd-claro .pd-hero-card a[href="/admin/"]:hover {
+  background: #eff6ff !important;
+  border-color: #2563eb !important;
+  color: #1d4ed8 !important;
+}
+/* Botones solidos nitidos */
+html.pd-claro a.bg-cyan-600,
+html.pd-claro a.bg-teal-600,
+html.pd-claro a.bg-red-600,
+html.pd-claro a.bg-emerald-600,
+html.pd-claro a.bg-blue-700,
+html.pd-claro a.bg-emerald-700,
+html.pd-claro button.bg-emerald-600,
+html.pd-claro button.bg-sky-600 {
+  color: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12) !important;
+}
+html.pd-claro button.bg-amber-500 {
+  color: #0f172a !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10) !important;
+}
+
+/* Tarjetas KPI */
+html.pd-claro .pd-kpi-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05) !important;
+}
+html.pd-claro .pd-kpi-card .text-slate-400 {
+  color: #64748b !important;
+}
+html.pd-claro .pd-kpi-card .text-white {
+  color: #0f172a !important;
+}
+html.pd-claro .pd-kpi-card .text-red-400 {
+  color: #dc2626 !important;
+}
+html.pd-claro .pd-kpi-card span.bg-slate-800 {
+  background: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+}
+html.pd-claro .pd-kpi-card a.bg-red-950 {
+  background: #fef2f2 !important;
+  color: #b91c1c !important;
+  border: 1.5px solid #fca5a5 !important;
+}
+html.pd-claro .pd-kpi-card a.bg-red-950:hover {
+  background: #fee2e2 !important;
+}
+
+/* Barra de filtros y buscador */
+html.pd-claro .pd-filter-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05) !important;
+}
+html.pd-claro .pd-filter-card label,
+html.pd-claro .pd-filter-card .text-slate-200 {
+  color: #1e293b !important;
+}
+html.pd-claro .pd-filter-card select,
+html.pd-claro .pd-filter-card input[type="text"] {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+html.pd-claro .pd-filter-card select:focus,
+html.pd-claro .pd-filter-card input[type="text"]:focus {
+  background: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
+}
+html.pd-claro .pd-filter-card input::placeholder {
+  color: #64748b !important;
+}
+html.pd-claro .pd-filter-card .text-amber-400 {
+  color: #b45309 !important;
+}
+html.pd-claro .pd-filter-card .bg-amber-950\/60 {
+  background: #fffbeb !important;
+  color: #92400e !important;
+  border-color: #fcd34d !important;
+}
+
+/* Barra superior fija de trimestres (etapa2_trimestres.py) */
+html.pd-claro .pd-etapa2-bar {
+  background: #ffffff !important;
+  background-image: none !important;
+  border-bottom: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a !important;
+}
+html.pd-claro .pd-etapa2-bar span.pd-etapa2-lbl,
+html.pd-claro .pd-etapa2-bar label {
+  color: #1e293b !important;
+}
+html.pd-claro .pd-etapa2-bar span.pd-etapa2-title {
+  color: #1d4ed8 !important;
+}
+html.pd-claro .pd-etapa2-bar select {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #2563eb !important;
+}
+html.pd-claro .pd-etapa2-bar a.pd-trim-pill-off {
+  background: #f1f5f9 !important;
+  color: #1e293b !important;
+  border: 1px solid #cbd5e1 !important;
+}
+html.pd-claro .pd-etapa2-bar a.pd-trim-pill-off:hover {
+  background: #eff6ff !important;
+  border-color: #2563eb !important;
+  color: #1d4ed8 !important;
+}
+html.pd-claro .pd-etapa2-bar a.pd-trim-pill-activo {
+  background: #1e3a8a !important;
+  color: #ffffff !important;
+  border: 1px solid #1e3a8a !important;
+}
+html.pd-claro .pd-etapa2-bar a.pd-trim-pill-view {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+  border: 1px solid #0369a1 !important;
+}
+html.pd-claro .pd-etapa2-bar a.pd-etapa2-action {
+  color: #ffffff !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.14) !important;
+}
+
+/* Barra de periodo / sincronizacion y barra de controles T3 */
+html.pd-claro #barra-control-t3,
+html.pd-claro .pd-periodo-bar {
+  background: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #1e293b !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+}
+html.pd-claro #barra-control-t3 .text-cyan-300,
+html.pd-claro .pd-periodo-bar .text-cyan-300 {
+  color: #1d4ed8 !important;
+}
+html.pd-claro #barra-control-t3 .text-slate-300,
+html.pd-claro #barra-control-t3 .text-slate-400,
+html.pd-claro .pd-periodo-bar .text-slate-300,
+html.pd-claro .pd-periodo-bar .text-slate-400,
+html.pd-claro .pd-periodo-bar span:not(.pd-sync-badge):not(.text-cyan-300) {
+  color: #475569 !important;
+}
+html.pd-claro #barra-control-t3 .text-white,
+html.pd-claro .pd-periodo-bar .text-white {
+  color: #0f172a !important;
+}
+html.pd-claro #barra-control-t3 select,
+html.pd-claro .pd-periodo-bar select {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+html.pd-claro #barra-control-t3 button.pd-btn-neutral,
+html.pd-claro .pd-periodo-bar button.pd-btn-neutral,
+html.pd-claro .pd-periodo-bar button.bg-slate-800,
+html.pd-claro .pd-periodo-bar button.bg-slate-700,
+html.pd-claro .pd-periodo-bar label.bg-slate-800,
+html.pd-claro .pd-periodo-bar label.bg-slate-700 {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+html.pd-claro #barra-control-t3 .bg-emerald-950,
+html.pd-claro #barra-control-t3 .bg-emerald-950\/80,
+html.pd-claro .pd-periodo-bar .bg-emerald-950,
+html.pd-claro .pd-periodo-bar .bg-emerald-950\/80,
+html.pd-claro .pd-sync-badge {
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+  border: 1px solid #6ee7b7 !important;
+}
+
+/* Boton candado (Edicion bloqueada / desbloqueada) */
+html.pd-claro .pd-candado-locked {
+  background: #fffbeb !important;
+  color: #92400e !important;
+  border: 1.5px solid #d97706 !important;
+}
+html.pd-claro .pd-candado-open {
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+  border: 1.5px solid #059669 !important;
+}
+
+/* Barra extra de acciones sobre la tabla */
+html.pd-claro .pd-toolbar-extra {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+}
+html.pd-claro .pd-btn-slate {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+html.pd-claro .pd-btn-slate:hover {
+  background: #eff6ff !important;
+  border-color: #2563eb !important;
+  color: #1d4ed8 !important;
+}
+
+/* Contenedor de la tabla y tabla principal */
+html.pd-claro .pd-table-wrap {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.07) !important;
+}
+html.pd-claro #tablaNotasDocente {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+html.pd-claro #tablaNotasDocente thead,
+html.pd-claro #tablaNotasDocente thead tr,
+html.pd-claro #tablaNotasDocente thead th {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: #1e293b !important;
+}
+html.pd-claro #tablaNotasDocente thead th .text-cyan-300,
+html.pd-claro #tablaNotasDocente thead th.text-cyan-300 { color: #67e8f9 !important; }
+html.pd-claro #tablaNotasDocente thead th .text-amber-300,
+html.pd-claro #tablaNotasDocente thead th.text-amber-300 { color: #fcd34d !important; }
+html.pd-claro #tablaNotasDocente thead th .text-indigo-300,
+html.pd-claro #tablaNotasDocente thead th.text-indigo-300 { color: #a5b4fc !important; }
+html.pd-claro #tablaNotasDocente thead th .text-indigo-400,
+html.pd-claro #tablaNotasDocente thead th.text-indigo-400 { color: #c7d2fe !important; }
+html.pd-claro #tablaNotasDocente thead th .text-emerald-300,
+html.pd-claro #tablaNotasDocente thead th.text-emerald-300 { color: #6ee7b7 !important; }
+html.pd-claro #tablaNotasDocente thead th .text-rose-300,
+html.pd-claro #tablaNotasDocente thead th.text-rose-300 { color: #fda4af !important; }
+html.pd-claro #tablaNotasDocente thead th .text-red-300,
+html.pd-claro #tablaNotasDocente thead th.text-red-300 { color: #fca5a5 !important; }
+html.pd-claro #tablaNotasDocente thead th .text-sky-300,
+html.pd-claro #tablaNotasDocente thead th.text-sky-300 { color: #7dd3fc !important; }
+
+/* Filas de curso */
+html.pd-claro #tablaNotasDocente tbody tr.fila-curso,
+html.pd-claro #tablaNotasDocente tbody tr.fila-curso td {
+  background: #e0e7ff !important;
+  color: #1e3a8a !important;
+  border-top: 1.5px solid #a5b4fc !important;
+  border-bottom: 1.5px solid #a5b4fc !important;
+}
+
+/* Filas de estudiantes */
+html.pd-claro #tablaNotasDocente tbody {
+  background: #ffffff !important;
+}
+html.pd-claro #tablaNotasDocente tbody tr.fila-estudiante {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+html.pd-claro #tablaNotasDocente tbody tr.fila-estudiante:nth-child(even) {
+  background: #f8fafc !important;
+}
+html.pd-claro #tablaNotasDocente tbody tr.fila-estudiante:hover {
+  background: #eff6ff !important;
+}
+html.pd-claro #tablaNotasDocente tbody tr.fila-estudiante.opacity-65,
+html.pd-claro #tablaNotasDocente tbody tr.fila-estudiante.bg-slate-950\/70 {
+  background: #f1f5f9 !important;
+}
+html.pd-claro #tablaNotasDocente tbody td {
+  border-bottom: 1px solid #e2e8f0 !important;
+  color: #0f172a;
+}
+html.pd-claro #tablaNotasDocente tbody td.text-slate-400 {
+  color: #64748b !important;
+}
+html.pd-claro #tablaNotasDocente tbody td.text-slate-300 {
+  color: #475569 !important;
+}
+html.pd-claro #tablaNotasDocente tbody td.text-white,
+html.pd-claro #tablaNotasDocente tbody td:nth-child(3) {
+  color: #0f172a !important;
+}
+html.pd-claro #tablaNotasDocente tbody td.text-cyan-200 {
+  color: #0e7490 !important;
+}
+html.pd-claro #tablaNotasDocente tbody td.text-amber-200 {
+  color: #b45309 !important;
+}
+html.pd-claro #tablaNotasDocente tbody td .text-emerald-400 {
+  color: #047857 !important;
+}
+html.pd-claro #tablaNotasDocente tbody td .text-rose-400 {
+  color: #be123c !important;
+}
+html.pd-claro #tablaNotasDocente tbody td .text-sky-400 {
+  color: #0369a1 !important;
+}
+html.pd-claro #tablaNotasDocente tbody td .text-amber-400,
+html.pd-claro #tablaNotasDocente tbody td .text-amber-300 {
+  color: #b45309 !important;
+}
+
+/* Celdas de notas (inputs) */
+html.pd-claro #tablaNotasDocente input[type="number"],
+html.pd-claro #tablaNotasDocente input.input-nota-sabana {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+html.pd-claro #tablaNotasDocente input.bg-indigo-950\/70 {
+  background: #eef2ff !important;
+  color: #1e3a8a !important;
+  border-color: #818cf8 !important;
+}
+html.pd-claro .inp-t3-celda {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+html.pd-claro .inp-t3-celda.nota-cero {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+html.pd-claro .inp-t3-celda.nota-baja {
+  background: #fff1f2 !important;
+  border-color: #fb7185 !important;
+  color: #be123c !important;
+}
+html.pd-claro .inp-t3-celda.nota-media {
+  background: #fffbeb !important;
+  border-color: #f59e0b !important;
+  color: #b45309 !important;
+}
+html.pd-claro .inp-t3-celda.nota-excelente {
+  background: #ecfdf5 !important;
+  border-color: #34d399 !important;
+  color: #047857 !important;
+}
+
+/* Promedios y badges cualitativos */
+html.pd-claro .celda-prom-form {
+  color: #0f172a !important;
+}
+html.pd-claro #tablaNotasDocente .bg-emerald-950,
+html.pd-claro #tablaNotasDocente .bg-emerald-950\/80,
+html.pd-claro #tablaNotasDocente .bg-emerald-500\/20 {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+  border-color: #4ade80 !important;
+}
+html.pd-claro #tablaNotasDocente .bg-red-950,
+html.pd-claro #tablaNotasDocente .bg-rose-950,
+html.pd-claro #tablaNotasDocente .bg-rose-500\/20 {
+  background: #ffe4e6 !important;
+  color: #be123c !important;
+  border-color: #fb7185 !important;
+}
+html.pd-claro #tablaNotasDocente .bg-amber-950,
+html.pd-claro #tablaNotasDocente .bg-amber-950\/80,
+html.pd-claro #tablaNotasDocente .bg-amber-500\/20 {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border-color: #fbbf24 !important;
+}
+html.pd-claro #tablaNotasDocente .bg-sky-500\/20 {
+  background: #e0f2fe !important;
+  color: #075985 !important;
+  border-color: #38bdf8 !important;
+}
+html.pd-claro #tablaNotasDocente .bg-slate-800 {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border-color: #cbd5e1 !important;
+}
+html.pd-claro #tablaNotasDocente .celda-prom-trim-100 span.text-emerald-300,
+html.pd-claro #tablaNotasDocente span.text-emerald-300 { color: #047857 !important; }
+html.pd-claro #tablaNotasDocente .celda-prom-trim-100 span.text-rose-300,
+html.pd-claro #tablaNotasDocente span.text-rose-300 { color: #be123c !important; }
+html.pd-claro #tablaNotasDocente span.text-red-300 { color: #b91c1c !important; }
+html.pd-claro #tablaNotasDocente span.text-sky-300 { color: #0369a1 !important; }
+html.pd-claro #tablaNotasDocente span.text-amber-300 { color: #92400e !important; }
+html.pd-claro #tablaNotasDocente .badge-cuali-t3.text-emerald-300 { color: #047857 !important; }
+html.pd-claro #tablaNotasDocente .badge-cuali-t3.text-sky-300 { color: #0369a1 !important; }
+html.pd-claro #tablaNotasDocente .badge-cuali-t3.text-amber-300 { color: #92400e !important; }
+html.pd-claro #tablaNotasDocente .badge-cuali-t3.text-rose-300 { color: #be123c !important; }
+
+/* Badges y botones de Esquela al Representante */
+html.pd-claro .badge-esq-ok {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+  border: 1px solid #86efac !important;
+}
+html.pd-claro .badge-esq-activa {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+  border: 1px solid #fca5a5 !important;
+}
+html.pd-claro #tablaNotasDocente a.bg-red-600,
+html.pd-claro #tablaNotasDocente button.bg-red-600,
+html.pd-claro #tablaNotasDocente .btn-esq-pdf,
+html.pd-claro #tablaNotasDocente .btn-esq-wa {
+  color: #ffffff !important;
+}
+
+/* Modal XLSM y posibles modales oscuros */
+html.pd-claro .pd-modal-backdrop {
+  background: rgba(15, 23, 42, 0.45) !important;
+}
+html.pd-claro .pd-modal-card {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22) !important;
+}
+html.pd-claro .pd-modal-card h2,
+html.pd-claro .pd-modal-card h3 {
+  color: #0f172a !important;
+}
+html.pd-claro .pd-modal-card p,
+html.pd-claro .pd-modal-card label {
+  color: #334155 !important;
+}
+html.pd-claro .pd-modal-card .text-slate-400 {
+  color: #64748b !important;
+}
+html.pd-claro .pd-modal-card button.text-slate-400:hover {
+  color: #0f172a !important;
+}
+html.pd-claro .pd-modal-card input[type="file"],
+html.pd-claro .pd-modal-card input[type="text"],
+html.pd-claro .pd-modal-card input[type="number"],
+html.pd-claro .pd-modal-card select {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+html.pd-claro .pd-modal-card button.bg-slate-800 {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+html.pd-claro .pd-modal-card button.bg-slate-800:hover {
+  background: #e2e8f0 !important;
+}
+
+/* Pie de pagina */
+html.pd-claro footer {
+  background: #ffffff !important;
+  border-top: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+}
+html.pd-claro footer strong.text-slate-200 {
+  color: #0f172a !important;
+}
+html.pd-claro footer strong.text-amber-400 {
+  color: #b45309 !important;
+}
+</style>
+
+<script id="tema-blanco-nitido-pd-js">
+(function () {
+  var STORAGE_KEY = "pd_tema_v1";
+
+  function parseRGB(str) {
+    if (!str) return null;
+    var m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    if (!m) return null;
+    return [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)];
+  }
+
+  function esOscuroColor(str) {
+    var rgb = parseRGB(str);
+    if (!rgb) return false;
+    return (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) < 90;
+  }
+
+  function esColorVivo(str) {
+    var rgb = parseRGB(str);
+    if (!rgb) return false;
+    var max = Math.max(rgb[0], rgb[1], rgb[2]);
+    var min = Math.min(rgb[0], rgb[1], rgb[2]);
+    return (max - min) > 55 && max > 110;
+  }
+
+  function actualizarTextoBoton() {
+    var btn = document.getElementById("btnToggleTemaPD");
+    if (!btn) return;
+    var claro = document.documentElement.classList.contains("pd-claro");
+    btn.innerHTML = claro ? "&#127769; Modo Oscuro" : "&#9728;&#65039; Blanco N&iacute;tido";
+    btn.title = claro ? "Cambiar al tema oscuro" : "Cambiar al tema blanco n\u00edtido";
+  }
+
+  function etiquetarSecciones() {
+    var h1 = document.querySelector("h1");
+    if (h1) {
+      var hero = h1.closest("div.rounded-2xl");
+      if (hero) {
+        hero.classList.add("pd-hero-card");
+        if (!document.getElementById("btnToggleTemaPD")) {
+          var admLink = hero.querySelector('a[href="/admin/"]');
+          var contBotones = admLink ? admLink.parentElement : null;
+          if (contBotones) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.id = "btnToggleTemaPD";
+            btn.addEventListener("click", function () {
+              var ahoraClaro = document.documentElement.classList.toggle("pd-claro");
+              try { localStorage.setItem(STORAGE_KEY, ahoraClaro ? "claro" : "oscuro"); } catch (e) {}
+              actualizarTextoBoton();
+              setTimeout(etiquetarDinamicos, 30);
+            });
+            contBotones.appendChild(btn);
+            actualizarTextoBoton();
+          }
+        }
+      }
+    }
+
+    var kpiGrid = document.querySelector("div.grid.sm\\:grid-cols-2, div.grid.sm\\:grid-cols-3");
+    if (kpiGrid) {
+      kpiGrid.querySelectorAll(":scope > div").forEach(function (card) {
+        card.classList.add("pd-kpi-card");
+      });
+    }
+
+    var formCurso = document.getElementById("formFiltroCurso");
+    if (formCurso) {
+      var filterBox = formCurso.closest("div.rounded-2xl");
+      if (filterBox) filterBox.classList.add("pd-filter-card");
+    }
+
+    var tabla = document.getElementById("tablaNotasDocente");
+    if (tabla && tabla.parentElement) {
+      tabla.parentElement.classList.add("pd-table-wrap");
+    }
+
+    document.querySelectorAll("div.fixed.inset-0").forEach(function (m) {
+      if (m.querySelector("h2")) {
+        m.classList.add("pd-modal-backdrop");
+        var card = m.querySelector(":scope > div");
+        if (card) card.classList.add("pd-modal-card");
+      }
+    });
+
+    var formTrim = document.querySelector('form[action="/docente/cambiar-trimestre/"]');
+    if (formTrim) {
+      var bar = formTrim.parentElement;
+      while (bar && bar !== document.body) {
+        var csBar = window.getComputedStyle(bar);
+        if (csBar.position === "fixed" || (bar.id && bar.id.indexOf("barra-etapa2") === 0) || bar.querySelector('a[href="/docente/promocion-cursos/"]')) {
+          break;
+        }
+        bar = bar.parentElement;
+      }
+      if (bar && bar !== document.body) {
+        bar.classList.add("pd-etapa2-bar");
+        bar.querySelectorAll("span").forEach(function (sp) {
+          var t = (sp.textContent || "").trim();
+          if (t.indexOf("Ver Trimestre") !== -1) sp.classList.add("pd-etapa2-title");
+          else if (!sp.closest("a")) sp.classList.add("pd-etapa2-lbl");
+        });
+        bar.querySelectorAll("a").forEach(function (a) {
+          var href = a.getAttribute("href") || "";
+          if (href.indexOf("/docente/importar-excel-trimestres/") !== -1 ||
+              href.indexOf("/docente/promocion-cursos/") !== -1 ||
+              href.indexOf("/docente/nivelacion-3ero/") !== -1) {
+            a.classList.add("pd-etapa2-action");
+            return;
+          }
+          if (!a.dataset.pdTrimTipo) {
+            var stBg = (a.style && a.style.background) ? a.style.background : (a.style ? a.style.backgroundColor : "");
+            var csA = window.getComputedStyle(a);
+            var colorFuente = stBg || csA.backgroundColor || "";
+            var txt = (a.textContent || "").trim().toUpperCase();
+            if (esColorVivo(colorFuente) && !esOscuroColor(colorFuente)) {
+              a.dataset.pdTrimTipo = "view";
+            } else if (txt.indexOf("ACTIVO") !== -1) {
+              a.dataset.pdTrimTipo = "activo";
+            } else {
+              a.dataset.pdTrimTipo = "off";
+            }
+          }
+          a.classList.remove("pd-trim-pill-off", "pd-trim-pill-activo", "pd-trim-pill-view");
+          a.classList.add("pd-trim-pill-" + a.dataset.pdTrimTipo);
+        });
+      }
+    }
+  }
+
+  function etiquetarDinamicos() {
+    if (!document.documentElement.classList.contains("pd-claro")) return;
+
+    document.querySelectorAll("div").forEach(function (d) {
+      if (d.children.length >= 1 && d.children.length <= 8 && !d.closest("table")) {
+        var t = d.textContent || "";
+        if (t.length < 280 && t.indexOf("PERIODO:") !== -1 && t.indexOf("Conectado y sincronizado") !== -1) {
+          d.classList.add("pd-periodo-bar");
+        } else if (t.length < 280 && t.indexOf("Periodo:") !== -1 && d.querySelector("select")) {
+          d.classList.add("pd-periodo-bar");
+        }
+      }
+    });
+
+    document.querySelectorAll("span, div").forEach(function (el) {
+      if (el.children.length === 0 && (el.textContent || "").indexOf("Conectado y sincronizado") !== -1) {
+        el.classList.add("pd-sync-badge");
+      }
+    });
+
+    document.querySelectorAll("button").forEach(function (b) {
+      var t = (b.textContent || "").toLowerCase();
+      if (t.indexOf("edici\u00f3n bloqueada") !== -1 || t.indexOf("edicion bloqueada") !== -1) {
+        b.classList.add("pd-candado-locked");
+        b.classList.remove("pd-candado-open");
+      } else if (t.indexOf("edici\u00f3n desbloqueada") !== -1 || t.indexOf("edicion desbloqueada") !== -1 ||
+                 t.indexOf("edici\u00f3n habilitada") !== -1 || t.indexOf("edicion habilitada") !== -1 ||
+                 t.indexOf("edici\u00f3n activa") !== -1 || t.indexOf("edicion activa") !== -1) {
+        b.classList.add("pd-candado-open");
+        b.classList.remove("pd-candado-locked");
+      } else if (t.indexOf("importar (.json)") !== -1 || t.indexOf("importar json") !== -1) {
+        b.classList.add("pd-btn-slate");
+      }
+    });
+
+    var linkNueva = document.querySelector('a[href="/admin/cursos/tarea/add/"]');
+    if (linkNueva && !linkNueva.closest(".pd-filter-card")) {
+      var wrapExtra = linkNueva.parentElement;
+      if (wrapExtra && wrapExtra.tagName === "DIV") {
+        wrapExtra.classList.add("pd-toolbar-extra");
+      }
+    }
+
+    var b3 = document.getElementById("barra-control-t3");
+    if (b3) {
+      b3.querySelectorAll("button, label").forEach(function (el) {
+        if (el.classList.contains("pd-candado-locked") || el.classList.contains("pd-candado-open")) return;
+        var cs = window.getComputedStyle(el);
+        if (esOscuroColor(cs.backgroundColor) && !esColorVivo(cs.backgroundColor)) {
+          el.classList.add("pd-btn-neutral");
+        }
+      });
+    }
+  }
+
+  function ejecutarTodo() {
+    etiquetarSecciones();
+    etiquetarDinamicos();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ejecutarTodo);
+  } else {
+    ejecutarTodo();
+  }
+  window.addEventListener("load", function () {
+    setTimeout(ejecutarTodo, 120);
+    setTimeout(ejecutarTodo, 600);
+  });
+
+  document.addEventListener("click", function (ev) {
+    if (ev.target && ev.target.closest && ev.target.closest("button")) {
+      setTimeout(etiquetarDinamicos, 80);
+    }
+  });
+})();
+</script>
+<!-- /PD_TEMA_BLANCO_NITIDO_V1 -->
 </body>
 </html>
