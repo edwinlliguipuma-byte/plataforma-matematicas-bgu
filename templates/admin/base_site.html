@@ -7,246 +7,6 @@
 {{ block.super }}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<style>
-  :root {
-    --en-emerald-950: #07291f;
-    --en-emerald-900: #0b3d2e;
-    --en-emerald-800: #0f513c;
-    --en-emerald-700: #156b50;
-    --en-emerald-100: #e6f4ef;
-    --en-emerald-50:  #f2faf7;
-    --en-gold-600:    #b88917;
-    --en-gold-500:    #d4a223;
-    --en-gold-400:    #eab93b;
-    --en-gold-100:    #fdf6e2;
-    --en-bg:          #f4f7f5;
-    --en-card:        #ffffff;
-    --en-text:        #10231c;
-    --en-muted:       #5a6e66;
-    --en-border:      #e1eae5;
-  }
-
-  html body, html body .wrapper, html body .content-wrapper {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
-    background-color: var(--en-bg) !important;
-    color: var(--en-text) !important;
-  }
-
-  html body.sidebar-mini aside.main-sidebar,
-  html body aside.main-sidebar,
-  html body aside.main-sidebar::before,
-  html body .sidebar-dark-primary {
-    background: linear-gradient(180deg, var(--en-emerald-900) 0%, var(--en-emerald-950) 100%) !important;
-    background-color: var(--en-emerald-900) !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
-    box-shadow: 4px 0 24px rgba(7, 41, 31, 0.16) !important;
-  }
-
-  html body aside.main-sidebar .brand-link {
-    background: rgba(7, 41, 31, 0.65) !important;
-    border-bottom: 1px solid rgba(212, 162, 35, 0.35) !important;
-    padding: 0.95rem 1rem !important;
-  }
-
-  html body aside.main-sidebar .brand-link .brand-text {
-    color: #ffffff !important;
-    font-weight: 800 !important;
-    letter-spacing: -0.01em !important;
-    font-size: 1.02rem !important;
-  }
-
-  html body aside.main-sidebar .nav-sidebar .nav-header {
-    color: var(--en-gold-400) !important;
-    font-weight: 700 !important;
-    font-size: 0.72rem !important;
-    letter-spacing: 0.08em !important;
-    text-transform: uppercase !important;
-    padding-top: 0.9rem !important;
-  }
-
-  html body aside.main-sidebar .nav-sidebar > .nav-item > .nav-link {
-    color: rgba(255, 255, 255, 0.9) !important;
-    border-radius: 12px !important;
-    margin: 3px 10px !important;
-    padding: 0.62rem 0.9rem !important;
-    font-weight: 600 !important;
-    font-size: 0.88rem !important;
-    transition: all 0.2s ease !important;
-  }
-
-  html body aside.main-sidebar .nav-sidebar > .nav-item > .nav-link:hover {
-    background-color: rgba(255, 255, 255, 0.12) !important;
-    color: #ffffff !important;
-    transform: translateX(2px);
-  }
-
-  html body aside.main-sidebar .nav-sidebar > .nav-item > .nav-link.active {
-    background: linear-gradient(135deg, var(--en-gold-500) 0%, var(--en-gold-600) 100%) !important;
-    color: #0b261d !important;
-    font-weight: 800 !important;
-    box-shadow: 0 4px 14px rgba(212, 162, 35, 0.35) !important;
-  }
-
-  html body aside.main-sidebar .nav-sidebar > .nav-item > .nav-link.active i,
-  html body aside.main-sidebar .nav-sidebar > .nav-item > .nav-link.active p {
-    color: #0b261d !important;
-  }
-
-  html body .main-header.navbar {
-    background-color: #ffffff !important;
-    border-bottom: 1px solid var(--en-border) !important;
-    box-shadow: 0 2px 12px rgba(11, 61, 46, 0.04) !important;
-    padding: 0.5rem 1rem !important;
-  }
-
-  html body .main-header .nav-link {
-    color: var(--en-emerald-900) !important;
-    font-weight: 700 !important;
-    font-size: 0.86rem !important;
-    border-radius: 10px !important;
-    padding: 0.45rem 0.78rem !important;
-    transition: all 0.18s ease !important;
-  }
-
-  html body .main-header .nav-link:hover {
-    background-color: var(--en-emerald-50) !important;
-    color: var(--en-emerald-700) !important;
-  }
-
-  html body .main-header .form-control-navbar {
-    background-color: var(--en-bg) !important;
-    border: 1px solid var(--en-border) !important;
-    border-radius: 12px 0 0 12px !important;
-    color: var(--en-text) !important;
-    font-size: 0.86rem !important;
-  }
-
-  html body .main-header .btn-navbar {
-    background-color: var(--en-emerald-800) !important;
-    border: 1px solid var(--en-emerald-800) !important;
-    color: #ffffff !important;
-    border-radius: 0 12px 12px 0 !important;
-  }
-
-  .card {
-    background: var(--en-card) !important;
-    border: 1px solid var(--en-border) !important;
-    border-radius: 16px !important;
-    box-shadow: 0 4px 18px rgba(11, 61, 46, 0.05) !important;
-  }
-
-  .card-header {
-    background: transparent !important;
-    border-bottom: 1px solid var(--en-border) !important;
-    font-weight: 800 !important;
-    color: var(--en-emerald-900) !important;
-  }
-
-  .btn-success, .btn-primary, input[type="submit"].default {
-    background: linear-gradient(135deg, var(--en-emerald-800) 0%, var(--en-emerald-700) 100%) !important;
-    border: none !important;
-    border-radius: 10px !important;
-    font-weight: 700 !important;
-    color: #ffffff !important;
-    box-shadow: 0 3px 10px rgba(15, 81, 60, 0.22) !important;
-  }
-
-  .btn-info {
-    background: linear-gradient(135deg, var(--en-gold-500) 0%, var(--en-gold-600) 100%) !important;
-    border: none !important;
-    border-radius: 10px !important;
-    font-weight: 700 !important;
-    color: #0b261d !important;
-  }
-
-  .en-sidebar-profile {
-    margin: 14px 10px 18px 10px;
-    padding: 12px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(212, 162, 35, 0.35);
-    border-radius: 14px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: #ffffff;
-  }
-  .en-sidebar-avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--en-gold-400), var(--en-gold-600));
-    color: #0b261d;
-    font-weight: 800;
-    font-size: 1rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-  .en-sidebar-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 0.74rem;
-    color: #86efac;
-    font-weight: 600;
-  }
-  .en-sidebar-status::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #22c55e;
-    box-shadow: 0 0 8px #22c55e;
-  }
-</style>
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-  const sidebar = document.querySelector(".main-sidebar .sidebar");
-  if (sidebar && !document.querySelector(".en-sidebar-profile")) {
-    const userName = "{{ user.get_full_name|default:user.username|escapejs }}" || "Docente";
-    const initial = userName.trim().charAt(0).toUpperCase() || "D";
-    const profileBox = document.createElement("div");
-    profileBox.className = "en-sidebar-profile";
-    profileBox.innerHTML = `
-      <div class="en-sidebar-avatar">${initial}</div>
-      <div style="min-width:0; flex:1;">
-        <div style="font-weight:800; font-size:0.86rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${userName}</div>
-        <div style="font-size:0.74rem; color:rgba(255,255,255,0.78);">Docente &middot; BGU</div>
-        <div class="en-sidebar-status">En l&iacute;nea</div>
-      </div>
-    `;
-    sidebar.appendChild(profileBox);
-  }
-});
-</script>
-<!-- perf-opt-body -->
-<script>
-(function(){
-  if (window.__perfOptInit) return;
-  window.__perfOptInit = true;
-  if (typeof window.filtrarEstudiantesTabla === 'function') {
-    var origFilter = window.filtrarEstudiantesTabla;
-    var timer = null;
-    window.filtrarEstudiantesTabla = function() {
-      var ctx = this, args = arguments;
-      clearTimeout(timer);
-      timer = setTimeout(function() { origFilter.apply(ctx, args); }, 160);
-    };
-  }
-  document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('input[type="text"], input[type="search"], input:not([type])').forEach(function(el) {
-      el.setAttribute('autocorrect', 'off');
-      el.setAttribute('spellcheck', 'false');
-    });
-  });
-})();
-</script>
-
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style id="tema-nitido-admin">
   html, body {
@@ -255,117 +15,99 @@ document.addEventListener("DOMContentLoaded", function () {
     -moz-osx-font-smoothing: grayscale !important;
     text-rendering: optimizeLegibility !important;
   }
-  html body:not(.dashboard):not(.nb-home) .main-sidebar,
-  html body:not(.dashboard):not(.nb-home) .main-sidebar .sidebar {
+  /* Tablas internas del Admin (cuando NO esta activo el Inicio blanco) */
+  html body:not(.nb-home) .main-sidebar,
+  html body:not(.nb-home) #jazzy-sidebar,
+  html body:not(.nb-home) .main-sidebar .sidebar {
     background: #ffffff !important;
+    background-color: #ffffff !important;
     background-image: none !important;
     border-right: 1px solid #e2e8f0 !important;
     box-shadow: none !important;
   }
-  html body:not(.dashboard):not(.nb-home) .brand-link {
+  html body:not(.nb-home) .main-sidebar .brand-link,
+  html body:not(.nb-home) a.brand-link {
     background: #ffffff !important;
+    background-color: #ffffff !important;
     color: #0a0f1c !important;
     border-bottom: 1px solid #e2e8f0 !important;
     font-family: "Plus Jakarta Sans", "Inter", sans-serif !important;
     font-weight: 800 !important;
+    box-shadow: none !important;
   }
-  html body:not(.dashboard):not(.nb-home) .brand-link .brand-text {
+  html body:not(.nb-home) .brand-link .brand-text {
     color: #0a0f1c !important;
     font-weight: 800 !important;
+    white-space: normal !important;
+    line-height: 1.15 !important;
+    font-size: 0.92rem !important;
   }
-  html body:not(.dashboard):not(.nb-home) .main-sidebar .user-panel {
-    border-bottom: 1px solid #e2e8f0 !important;
+  html body:not(.nb-home) .main-sidebar .user-panel {
+    border-bottom: 1px solid #f1f5f9 !important;
   }
-  html body:not(.dashboard):not(.nb-home) .main-sidebar .user-panel .info a {
+  html body:not(.nb-home) .main-sidebar .user-panel .info a {
     color: #0f172a !important;
     font-weight: 700 !important;
   }
-  html body:not(.dashboard):not(.nb-home) .main-sidebar .nav-header {
+  html body:not(.nb-home) .main-sidebar .nav-header {
     color: #64748b !important;
     font-weight: 700 !important;
-    font-size: 0.72rem !important;
+    font-size: 0.7rem !important;
     letter-spacing: 0.06em !important;
-    padding: 0.65rem 0.75rem 0.3rem !important;
+    padding: 0.6rem 0.75rem 0.25rem !important;
   }
-  html body:not(.dashboard):not(.nb-home) .main-sidebar .nav-sidebar .nav-item > .nav-link {
+  html body:not(.nb-home) .main-sidebar .nav-sidebar .nav-item > .nav-link {
     color: #1e293b !important;
     border-radius: 10px !important;
     margin: 2px 8px !important;
-    padding: 0.45rem 0.65rem !important;
+    padding: 0.44rem 0.62rem !important;
     font-weight: 500 !important;
-    transition: background 0.15s ease, color 0.15s ease !important;
+    background: transparent !important;
   }
-  html body:not(.dashboard):not(.nb-home) .main-sidebar .nav-sidebar .nav-item > .nav-link:hover {
+  html body:not(.nb-home) .main-sidebar .nav-sidebar .nav-item > .nav-link:hover {
     background: #f1f5f9 !important;
     color: #0a0f1c !important;
   }
-  html body:not(.dashboard):not(.nb-home) .main-sidebar .nav-sidebar .nav-item > .nav-link.active {
+  html body:not(.nb-home) .main-sidebar .nav-sidebar .nav-item > .nav-link.active {
     background: #eaf4fb !important;
     color: #1d4ed8 !important;
     font-weight: 700 !important;
     box-shadow: none !important;
   }
-  html body:not(.dashboard):not(.nb-home) .main-sidebar .nav-sidebar .nav-link .nav-icon {
+  html body:not(.nb-home) .main-sidebar .nav-sidebar .nav-link .nav-icon {
     color: #475569 !important;
     margin-right: 0.35rem !important;
   }
-  html body:not(.dashboard):not(.nb-home) .main-sidebar .nav-sidebar .nav-link.active .nav-icon {
+  html body:not(.nb-home) .main-sidebar .nav-sidebar .nav-link.active .nav-icon {
     color: #1d4ed8 !important;
   }
-  body:not(.sidebar-collapse) .main-sidebar .nav-sidebar .nav-link p,
-  .main-sidebar:hover .nav-sidebar .nav-link p {
+  html body:not(.nb-home):not(.sidebar-collapse) .main-sidebar .nav-sidebar .nav-link p,
+  html body:not(.nb-home) .main-sidebar:hover .nav-sidebar .nav-link p {
     white-space: normal !important;
     overflow: visible !important;
     text-overflow: unset !important;
-    line-height: 1.25 !important;
-    font-size: 0.84rem !important;
+    line-height: 1.24 !important;
+    font-size: 0.83rem !important;
     margin: 0 !important;
   }
-  html body:not(.dashboard):not(.nb-home) .main-header {
+  html body:not(.nb-home) .main-header,
+  html body:not(.nb-home) #jazzy-navbar {
     background: #ffffff !important;
     border-bottom: 1px solid #e2e8f0 !important;
     box-shadow: none !important;
   }
   @media (min-width: 992px) {
-    html body .main-header .navbar-nav .nav-link {
+    html body:not(.nb-home) .main-header .navbar-nav .nav-link {
       white-space: nowrap !important;
-      font-size: 0.82rem !important;
+      font-size: 0.8rem !important;
       font-weight: 600 !important;
       color: #334155 !important;
-      padding-left: 0.55rem !important;
-      padding-right: 0.55rem !important;
+      padding-left: 0.45rem !important;
+      padding-right: 0.45rem !important;
     }
   }
-  html body:not(.dashboard):not(.nb-home) .content-wrapper {
+  html body:not(.nb-home) .content-wrapper {
     background: #f8fafc !important;
-  }
-  html body.dashboard .main-sidebar,
-  html body.dashboard aside.main-sidebar,
-  html body.dashboard .main-header,
-  html body.dashboard .main-footer,
-  html body.dashboard .content-header,
-  html body.dashboard #content-related,
-  html body.dashboard .breadcrumbs,
-  html body.dashboard #sidebar-overlay,
-  html body.nb-home .main-sidebar,
-  html body.nb-home aside.main-sidebar,
-  html body.nb-home .main-header,
-  html body.nb-home .main-footer,
-  html body.nb-home .content-header,
-  html body.nb-home #content-related,
-  html body.nb-home .breadcrumbs,
-  html body.nb-home #sidebar-overlay {
-    display: none !important;
-    width: 0 !important;
-    visibility: hidden !important;
-  }
-  html body.dashboard .content-wrapper,
-  html body.nb-home .content-wrapper {
-    margin-left: 0 !important;
-    margin-top: 0 !important;
-    padding: 0 !important;
-    background: #ffffff !important;
-    min-height: 100vh !important;
   }
 </style>
 {% endblock %}

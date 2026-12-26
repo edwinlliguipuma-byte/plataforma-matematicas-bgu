@@ -1,17 +1,21 @@
 {% extends "admin/base_site.html" %}
 {% load i18n static log %}
+
+{% block bodyclass %}{{ block.super }} dashboard nb-home{% endblock %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
 {% block extrastyle %}{{ block.super }}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-<style>
+<style id="nb-opcion-a-css">
   :root {
     --nb-bg: #ffffff;
-    --nb-soft: #f8fafc;
+    --nb-surface: #f8fafc;
     --nb-hero: #eaf4fb;
-    --nb-hero-border: #bfd9eb;
+    --nb-hero-edge: #bcd7ea;
     --nb-border: #e5e7eb;
-    --nb-border-strong: #cbd5e1;
     --nb-ink: #0a0f1c;
     --nb-body: #475569;
     --nb-muted: #64748b;
@@ -19,75 +23,93 @@
     --nb-blue-hover: #1e40af;
   }
 
+  /* === OCULTA BARRA OSCURA Y BARRA SUPERIOR DE JAZZMIN SOLO EN /admin/ === */
+  html body aside.main-sidebar,
+  html body .main-sidebar,
+  html body #jazzy-sidebar,
+  html body .wrapper > aside,
+  html body nav.main-header,
+  html body .main-header,
+  html body #jazzy-navbar,
+  html body .wrapper > nav,
+  html body footer.main-footer,
+  html body .main-footer,
+  html body #jazzy-footer,
+  html body .wrapper > footer,
+  html body .content-header,
+  html body #content-related,
+  html body .breadcrumbs,
+  html body #sidebar-overlay,
+  html body .sidebar-overlay {
+    display: none !important;
+    visibility: hidden !important;
+    width: 0 !important;
+    height: 0 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
   html, body {
     background: #ffffff !important;
     margin: 0 !important;
     padding: 0 !important;
+    width: 100% !important;
+    min-height: 100vh !important;
+    overflow-x: clip !important;
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
     color: var(--nb-ink) !important;
     -webkit-font-smoothing: antialiased !important;
     -moz-osx-font-smoothing: grayscale !important;
     text-rendering: optimizeLegibility !important;
   }
-  html body.dashboard .main-sidebar,
-  html body.dashboard aside.main-sidebar,
-  html body.dashboard .main-header,
-  html body.dashboard .main-footer,
-  html body.dashboard .content-header,
-  html body.dashboard #content-related,
-  html body.dashboard .breadcrumbs,
-  html body.dashboard #sidebar-overlay,
-  html body.nb-home .main-sidebar,
-  html body.nb-home aside.main-sidebar,
-  html body.nb-home .main-header,
-  html body.nb-home .main-footer,
-  html body.nb-home .content-header,
-  html body.nb-home #content-related,
-  html body.nb-home .breadcrumbs,
-  html body.nb-home #sidebar-overlay {
-    display: none !important;
-    visibility: hidden !important;
-    width: 0 !important;
-    height: 0 !important;
-    pointer-events: none !important;
-  }
-  html body.dashboard .wrapper,
-  html body.nb-home .wrapper {
-    background: #ffffff !important;
-    min-height: 100vh !important;
-  }
-  html body.dashboard .wrapper > .content-wrapper,
-  html body.nb-home .wrapper > .content-wrapper {
+
+  html body .wrapper,
+  html body .wrapper > .content-wrapper,
+  html body .content-wrapper,
+  html body.layout-fixed .wrapper .content-wrapper,
+  html body.sidebar-mini .wrapper .content-wrapper,
+  html body.sidebar-mini.sidebar-collapse .wrapper .content-wrapper,
+  html body.layout-navbar-fixed .wrapper .content-wrapper,
+  html body.layout-footer-fixed .wrapper .content-wrapper,
+  html body .content-wrapper > .content,
+  html body .content-wrapper > .content > .container-fluid,
+  html body #content {
+    margin: 0 !important;
     margin-left: 0 !important;
+    margin-right: 0 !important;
     margin-top: 0 !important;
     margin-bottom: 0 !important;
     padding: 0 !important;
-    background: #ffffff !important;
-    min-height: 100vh !important;
-    border: none !important;
-  }
-  html body.dashboard .content-wrapper > .content,
-  html body.dashboard .content > .container-fluid,
-  html body.dashboard #content,
-  html body.nb-home .content-wrapper > .content,
-  html body.nb-home .content > .container-fluid,
-  html body.nb-home #content {
-    padding: 0 !important;
-    margin: 0 !important;
-    max-width: 100% !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
     width: 100% !important;
+    max-width: 100% !important;
+    min-height: 100vh !important;
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    transform: none !important;
   }
-  html body.dashboard .content > .container-fluid > .row,
-  html body.nb-home .content > .container-fluid > .row {
+  html body .content-wrapper > .content > .container-fluid > .row {
     margin: 0 !important;
   }
-  html body.dashboard .content > .container-fluid > .row > [class*="col-"],
-  html body.nb-home .content > .container-fluid > .row > [class*="col-"] {
+  html body .content-wrapper > .content > .container-fluid > .row > [class*="col-"] {
     padding: 0 !important;
     max-width: 100% !important;
     flex: 0 0 100% !important;
   }
 
+  /* === LAYOUT PRINCIPAL FULL-WIDTH === */
   .nb-shell {
     display: flex;
     min-height: 100vh;
@@ -96,10 +118,14 @@
     color: var(--nb-ink);
     position: relative;
   }
+  .nb-shell *, .nb-shell *::before, .nb-shell *::after {
+    box-sizing: border-box;
+  }
 
+  /* === BARRA LATERAL BLANCA, COMPACTA Y PLEGABLE === */
   .nb-sidebar {
-    width: 272px;
-    flex: 0 0 272px;
+    width: 264px;
+    flex: 0 0 264px;
     height: 100vh;
     position: sticky;
     top: 0;
@@ -116,52 +142,53 @@
     flex-basis: 0;
     border-right: none;
   }
+
   .nb-brand {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 16px 16px 14px;
+    gap: 8px;
+    padding: 13px 14px 12px;
     border-bottom: 1px solid #f1f5f9;
     flex-shrink: 0;
   }
   .nb-brand-left {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     min-width: 0;
     text-decoration: none !important;
   }
   .nb-logo {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
-    background: #eaf4fb;
-    border: 1px solid #bfd9eb;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: var(--nb-hero);
+    border: 1px solid var(--nb-hero-edge);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
+    font-size: 19px;
     flex-shrink: 0;
   }
   .nb-brand-name {
     font-family: "Plus Jakarta Sans", "Inter", sans-serif;
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 800;
     color: var(--nb-ink);
     line-height: 1.15;
     white-space: nowrap;
   }
   .nb-brand-sub {
-    font-size: 11px;
+    font-size: 10.8px;
     font-weight: 600;
     color: var(--nb-muted);
     line-height: 1.2;
     white-space: nowrap;
   }
   .nb-collapse-btn {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     border-radius: 999px;
     border: 1px solid transparent;
     background: transparent;
@@ -171,7 +198,7 @@
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: background 0.14s ease, color 0.14s ease;
   }
   .nb-collapse-btn:hover {
     background: #f1f5f9;
@@ -179,7 +206,7 @@
   }
 
   .nb-status-box {
-    padding: 12px 14px 14px;
+    padding: 11px 14px 12px;
     border-bottom: 1px solid #f1f5f9;
     flex-shrink: 0;
   }
@@ -188,19 +215,19 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 4px;
+    margin-bottom: 3px;
   }
   .nb-net-pill {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
     color: #047857;
   }
   .nb-net-pill.is-offline { color: #b45309; }
   .nb-user-tag {
-    font-size: 11.5px;
+    font-size: 11.2px;
     font-weight: 600;
     color: #475569;
     overflow: hidden;
@@ -208,27 +235,27 @@
     white-space: nowrap;
   }
   .nb-status-sub {
-    font-size: 11.5px;
+    font-size: 11px;
     color: var(--nb-muted);
-    margin: 0 0 11px;
+    margin: 0 0 9px;
   }
   .nb-btn-blue-full {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    gap: 6px;
     width: 100%;
-    padding: 10px 14px;
+    padding: 9px 12px;
     border-radius: 999px;
     background: var(--nb-blue);
     color: #ffffff !important;
     font-family: "Plus Jakarta Sans", "Inter", sans-serif;
-    font-size: 13px;
+    font-size: 12.8px;
     font-weight: 700;
     text-decoration: none !important;
     border: 1px solid #1e40af;
-    box-shadow: 0 2px 6px rgba(29, 78, 216, 0.22);
-    transition: background 0.15s ease, transform 0.15s ease;
+    box-shadow: 0 2px 8px rgba(29, 78, 216, 0.2);
+    transition: background 0.14s ease, transform 0.14s ease;
   }
   .nb-btn-blue-full:hover {
     background: var(--nb-blue-hover);
@@ -238,33 +265,34 @@
 
   .nb-nav {
     flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
-    padding: 10px 10px 14px;
+    padding: 8px 10px 10px;
   }
-  .nb-nav::-webkit-scrollbar { width: 6px; }
+  .nb-nav::-webkit-scrollbar { width: 5px; }
   .nb-nav::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
   .nb-nav-sec {
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 800;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #94a3b8;
-    padding: 10px 10px 5px;
+    padding: 6px 10px 4px;
     margin: 0;
   }
   .nb-nav-item {
     display: flex;
-    align-items: flex-start;
-    gap: 9px;
-    padding: 8px 11px;
-    border-radius: 10px;
-    font-size: 13.5px;
+    align-items: center;
+    gap: 8px;
+    padding: 6.5px 10px;
+    border-radius: 9px;
+    font-size: 13px;
     font-weight: 500;
-    line-height: 1.28;
+    line-height: 1.24;
     color: #1e293b !important;
     text-decoration: none !important;
-    margin-bottom: 2px;
-    transition: background 0.14s ease, color 0.14s ease;
+    margin-bottom: 1.5px;
+    transition: background 0.13s ease, color 0.13s ease;
   }
   .nb-nav-item:hover {
     background: #f1f5f9;
@@ -276,10 +304,10 @@
     font-weight: 700;
   }
   .nb-nav-ico {
-    font-size: 15px;
-    line-height: 1.2;
+    font-size: 14px;
+    line-height: 1.1;
     flex-shrink: 0;
-    width: 20px;
+    width: 19px;
     text-align: center;
   }
   .nb-nav-txt {
@@ -293,49 +321,49 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 800;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #64748b;
-    padding: 12px 10px 6px;
+    padding: 10px 10px 5px;
     cursor: pointer;
   }
   .nb-sys-toggle:hover { color: var(--nb-ink); }
   .nb-sys-list.is-hidden { display: none; }
 
   .nb-side-foot {
-    padding: 12px 14px 14px;
+    padding: 10px 14px 10px;
     border-top: 1px solid #f1f5f9;
     background: #ffffff;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     flex-shrink: 0;
   }
   .nb-pill-outline {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    gap: 6px;
     width: 100%;
-    padding: 8.5px 12px;
+    padding: 7.5px 10px;
     border-radius: 999px;
     border: 1.5px solid #cbd5e1;
     background: #ffffff;
     color: var(--nb-ink) !important;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
     text-decoration: none !important;
-    transition: background 0.14s ease, border-color 0.14s ease;
+    transition: background 0.13s ease, border-color 0.13s ease;
   }
   .nb-pill-outline:hover {
     background: #f8fafc;
     border-color: #94a3b8;
   }
   .nb-logout-form {
-    margin: 2px 0 0;
+    margin: 0;
     display: flex;
     justify-content: center;
   }
@@ -343,19 +371,20 @@
     border: none;
     background: transparent;
     color: #64748b;
-    font-size: 11.5px;
+    font-size: 11.2px;
     font-weight: 600;
     cursor: pointer;
     padding: 2px 8px;
   }
   .nb-logout-btn:hover { color: #dc2626; }
 
+  /* === AREA PRINCIPAL ULTRA AMPLIA === */
   .nb-mobile-bar {
     display: none;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 11px 16px;
+    padding: 10px 14px;
     border-bottom: 1px solid var(--nb-border);
     background: #ffffff;
     position: sticky;
@@ -375,6 +404,37 @@
     font-weight: 700;
     cursor: pointer;
   }
+
+  .nb-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Barra superior minimalista con Buscar Estudiante integrado */
+  .nb-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid #f1f5f9;
+    padding: 11px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .nb-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
   .nb-expand-fab {
     display: none;
     align-items: center;
@@ -383,25 +443,13 @@
     background: #ffffff;
     color: var(--nb-ink);
     border-radius: 999px;
-    padding: 6px 13px;
-    font-size: 12.5px;
+    padding: 6px 12px;
+    font-size: 12.2px;
     font-weight: 700;
     cursor: pointer;
-    margin-bottom: 14px;
   }
   .nb-shell.is-collapsed .nb-expand-fab {
     display: inline-flex;
-  }
-
-  .nb-main {
-    flex: 1 1 auto;
-    min-width: 0;
-    background: #ffffff;
-  }
-  .nb-inner {
-    max-width: 1160px;
-    margin: 0 auto;
-    padding: 28px 34px 44px;
   }
   .nb-kicker {
     display: inline-flex;
@@ -409,129 +457,228 @@
     gap: 6px;
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.055em;
     text-transform: uppercase;
     color: #0369a1;
-    background: #eaf4fb;
+    background: var(--nb-hero);
     border: 1px solid #c7dff0;
     padding: 4px 11px;
     border-radius: 999px;
-    margin-bottom: 10px;
+    white-space: nowrap;
   }
-  .nb-title {
-    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
-    font-size: 36px;
-    font-weight: 800;
-    color: var(--nb-ink);
-    letter-spacing: -0.03em;
-    line-height: 1.08;
-    margin: 0 0 8px;
+  .nb-date-pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--nb-muted);
+    white-space: nowrap;
   }
-  .nb-subtitle {
-    font-size: 15.5px;
-    color: var(--nb-body);
-    line-height: 1.45;
-    margin: 0 0 18px;
-    max-width: 720px;
-  }
-  .nb-top-actions {
+
+  .nb-topbar-right {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 22px;
+    gap: 9px;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    min-width: 240px;
   }
+  .nb-stu-search {
+    display: flex;
+    align-items: center;
+    background: #f8fafc;
+    border: 1.5px solid #dbe2ea;
+    border-radius: 999px;
+    padding: 4px 6px 4px 13px;
+    gap: 6px;
+    width: 100%;
+    max-width: 340px;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+  }
+  .nb-stu-search:focus-within {
+    background: #ffffff;
+    border-color: var(--nb-blue);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.11);
+  }
+  .nb-stu-search input {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 13px;
+    color: var(--nb-ink);
+    width: 100%;
+    min-width: 0;
+    padding: 3px 0;
+  }
+  .nb-stu-search input::placeholder { color: #94a3b8; }
+  .nb-kbd {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #64748b;
+    background: #e2e8f0;
+    border-radius: 6px;
+    padding: 1.5px 6px;
+    flex-shrink: 0;
+    line-height: 1.3;
+  }
+  .nb-stu-go {
+    border: none;
+    background: #0f172a;
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 5.5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.14s ease;
+  }
+  .nb-stu-go:hover { background: var(--nb-blue); }
+
   .nb-action-pill {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 8.5px 16px;
+    gap: 6px;
+    padding: 7px 14px;
     border-radius: 999px;
     border: 1.5px solid #0a0f1c;
     background: #ffffff;
     color: #0a0f1c !important;
-    font-size: 13.5px;
+    font-size: 12.5px;
     font-weight: 700;
     cursor: pointer;
     text-decoration: none !important;
-    transition: background 0.14s ease, transform 0.14s ease;
+    white-space: nowrap;
+    transition: background 0.13s ease, transform 0.13s ease;
   }
   .nb-action-pill:hover {
     background: #f1f5f9;
     transform: translateY(-1px);
   }
-  .nb-action-pill.is-soft {
-    border-color: #cbd5e1;
-    color: #334155 !important;
-    font-weight: 600;
+
+  .nb-inner {
+    width: 100%;
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 22px 32px 40px;
   }
 
+  .nb-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .nb-title {
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--nb-ink);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin: 0 0 5px;
+  }
+  .nb-subtitle {
+    font-size: 14.5px;
+    color: var(--nb-body);
+    line-height: 1.4;
+    margin: 0;
+  }
+  .nb-quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .nb-soft-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6.5px 13px;
+    border-radius: 999px;
+    border: 1.5px solid #dbe2ea;
+    background: #ffffff;
+    color: #334155 !important;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none !important;
+    white-space: nowrap;
+    transition: border-color 0.13s ease, color 0.13s ease, background 0.13s ease;
+  }
+  .nb-soft-pill:hover {
+    border-color: #94a3b8;
+    background: #f8fafc;
+    color: var(--nb-ink) !important;
+  }
+
+  /* Hero celeste suave */
   .nb-hero {
-    background: var(--nb-hero);
-    border: 1.5px solid var(--nb-hero-border);
+    background: linear-gradient(135deg, #eaf4fb 0%, #f2f8fd 60%, #e4f1fb 100%);
+    border: 1.5px solid var(--nb-hero-edge);
     border-radius: 22px;
-    padding: 28px 30px;
+    padding: 24px 28px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 24px;
-    margin-bottom: 28px;
+    gap: 22px;
+    margin-bottom: 24px;
+    box-shadow: 0 6px 22px -12px rgba(29, 78, 216, 0.16);
   }
   .nb-hero-copy {
-    flex: 1 1 360px;
+    flex: 1 1 420px;
     min-width: 0;
   }
   .nb-hero-badge {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 11px;
+    font-size: 10.8px;
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: #047857;
     background: #ffffff;
     border: 1px solid #a7f3d0;
-    padding: 3.5px 10px;
+    padding: 3px 10px;
     border-radius: 999px;
-    margin-bottom: 10px;
+    margin-bottom: 9px;
   }
   .nb-hero h2 {
     font-family: "Plus Jakarta Sans", "Inter", sans-serif;
-    font-size: 29px;
+    font-size: 28px;
     font-weight: 800;
     color: var(--nb-ink);
     letter-spacing: -0.025em;
     line-height: 1.12;
-    margin: 0 0 8px;
+    margin: 0 0 7px;
   }
   .nb-hero p {
-    font-size: 14.5px;
+    font-size: 14.2px;
     color: #334155;
-    line-height: 1.5;
+    line-height: 1.48;
     margin: 0 0 12px;
-    max-width: 560px;
+    max-width: 680px;
   }
   .nb-hero-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 7px;
   }
   .nb-chip {
-    font-size: 11.5px;
+    font-size: 11.8px;
     font-weight: 700;
     color: #0f172a;
-    background: rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.92);
     border: 1px solid #c7dff0;
-    padding: 4px 10px;
+    padding: 4px 11px;
     border-radius: 999px;
+    white-space: nowrap;
   }
   .nb-hero-btns {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    min-width: 252px;
+    min-width: 268px;
     flex-shrink: 0;
   }
   .nb-btn-primary {
@@ -539,7 +686,7 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 13px 22px;
+    padding: 13px 24px;
     border-radius: 999px;
     background: var(--nb-blue);
     color: #ffffff !important;
@@ -548,8 +695,8 @@
     font-weight: 700;
     text-decoration: none !important;
     border: none;
-    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
-    transition: background 0.15s ease, transform 0.15s ease;
+    box-shadow: 0 5px 14px rgba(29, 78, 216, 0.28);
+    transition: background 0.14s ease, transform 0.14s ease;
   }
   .nb-btn-primary:hover {
     background: var(--nb-blue-hover);
@@ -560,33 +707,34 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 12.5px 22px;
+    padding: 12px 24px;
     border-radius: 999px;
     background: #111827;
     color: #ffffff !important;
     font-family: "Plus Jakarta Sans", "Inter", sans-serif;
-    font-size: 14px;
+    font-size: 13.8px;
     font-weight: 700;
     text-decoration: none !important;
     border: none;
-    transition: background 0.15s ease, transform 0.15s ease;
+    transition: background 0.14s ease, transform 0.14s ease;
   }
   .nb-btn-dark:hover {
     background: #000000;
     transform: translateY(-1px);
   }
 
+  /* Cuadricula 3x3 ultra nitida */
   .nb-sec-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 14px;
+    margin-bottom: 13px;
   }
   .nb-sec-title {
     font-family: "Plus Jakarta Sans", "Inter", sans-serif;
-    font-size: 23px;
+    font-size: 20px;
     font-weight: 800;
     color: var(--nb-ink);
     letter-spacing: -0.02em;
@@ -595,17 +743,18 @@
   .nb-filter {
     width: 240px;
     max-width: 100%;
-    padding: 8px 14px;
+    padding: 7px 14px;
     border-radius: 999px;
-    border: 1.5px solid #cbd5e1;
-    font-size: 13px;
+    border: 1.5px solid #dbe2ea;
+    font-size: 12.8px;
     color: var(--nb-ink);
-    background: #ffffff;
+    background: #f8fafc;
     outline: none;
   }
   .nb-filter:focus {
+    background: #ffffff;
     border-color: var(--nb-blue);
-    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.11);
   }
 
   .nb-grid {
@@ -624,11 +773,11 @@
     flex-direction: column;
     justify-content: space-between;
     gap: 10px;
-    transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
   }
   .nb-card:hover {
     border-color: #60a5fa;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 12px 26px -6px rgba(15, 23, 42, 0.08);
     transform: translateY(-2px);
   }
   .nb-card-top {
@@ -649,7 +798,7 @@
     border: 1px solid rgba(15, 23, 42, 0.05);
   }
   .nb-card-tag {
-    font-size: 11px;
+    font-size: 10.8px;
     font-weight: 700;
     color: #475569;
     background: #f8fafc;
@@ -663,13 +812,13 @@
     font-size: 15.5px;
     font-weight: 800;
     color: var(--nb-ink);
-    margin: 0 0 3px;
+    margin: 9px 0 3px;
     line-height: 1.25;
   }
   .nb-card p {
     font-size: 12.8px;
     color: var(--nb-body);
-    line-height: 1.4;
+    line-height: 1.42;
     margin: 0;
   }
   .nb-card-foot {
@@ -683,6 +832,7 @@
     border-top: 1px solid #f1f5f9;
   }
 
+  /* Cajon lateral derecho + Modal instalar */
   .nb-backdrop {
     position: fixed;
     inset: 0;
@@ -692,10 +842,7 @@
     transition: opacity 0.2s ease;
     z-index: 1040;
   }
-  .nb-backdrop.is-open {
-    opacity: 1;
-    pointer-events: auto;
-  }
+  .nb-backdrop.is-open { opacity: 1; pointer-events: auto; }
   .nb-drawer {
     position: fixed;
     top: 0;
@@ -744,7 +891,6 @@
   }
   .nb-search-in {
     width: 100%;
-    box-sizing: border-box;
     padding: 10px 14px;
     border: 1.5px solid #cbd5e1;
     border-radius: 10px;
@@ -754,7 +900,7 @@
   }
   .nb-search-in:focus { border-color: var(--nb-blue); }
   .nb-dsec {
-    font-size: 11px;
+    font-size: 10.8px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -772,12 +918,7 @@
     background: #f8fafc;
     margin-bottom: 6px;
   }
-  .nb-drow a.nb-dname {
-    font-size: 13px;
-    font-weight: 600;
-    color: #1e293b;
-    text-decoration: none;
-  }
+  .nb-drow a.nb-dname { font-size: 13px; font-weight: 600; color: #1e293b; text-decoration: none; }
   .nb-drow a.nb-dname:hover { color: var(--nb-blue); }
   .nb-drow a.nb-dplus {
     font-size: 11px;
@@ -828,60 +969,99 @@
     line-height: 1.55;
   }
 
+  /* Responsive */
   @media (max-width: 1120px) {
     .nb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .nb-inner { padding: 24px 22px 38px; }
+    .nb-topbar, .nb-inner { padding-left: 20px; padding-right: 20px; }
+    .nb-date-pill { display: none; }
   }
   @media (max-width: 991px) {
     .nb-mobile-bar { display: flex; }
+    .nb-topbar { position: static; padding: 12px 16px; }
+    .nb-kicker, .nb-kbd { display: none; }
+    .nb-topbar-right { width: 100%; justify-content: space-between; }
+    .nb-stu-search { max-width: none; flex: 1 1 auto; }
     .nb-sidebar {
       position: fixed;
       left: 0;
       top: 0;
       bottom: 0;
-      width: 284px;
+      width: 280px;
       max-width: 86vw;
       transform: translateX(-105%);
       box-shadow: 0 20px 50px rgba(15, 23, 42, 0.24);
       z-index: 1050;
     }
     .nb-shell.is-mobile-open .nb-sidebar { transform: translateX(0); }
-    .nb-shell.is-collapsed .nb-sidebar { width: 284px; flex-basis: 284px; }
+    .nb-shell.is-collapsed .nb-sidebar { width: 280px; flex-basis: 280px; }
     .nb-shell.is-collapsed .nb-expand-fab { display: none; }
-    .nb-title { font-size: 28px; }
-    .nb-hero { padding: 22px; }
-    .nb-hero h2 { font-size: 24px; }
+    .nb-title { font-size: 26px; }
+    .nb-hero { padding: 20px; }
+    .nb-hero h2 { font-size: 23px; }
     .nb-hero-btns { width: 100%; min-width: 0; }
   }
   @media (max-width: 600px) {
     .nb-grid { grid-template-columns: 1fr; }
-    .nb-inner { padding: 18px 14px 34px; }
+    .nb-inner { padding: 16px 14px 32px; }
+    .nb-topbar-right { flex-wrap: wrap; }
+    .nb-action-pill { width: 100%; justify-content: center; }
   }
 </style>
 {% endblock %}
 
 {% block content %}
+<style id="nb-opcion-a-fallback">
+  html body aside.main-sidebar,
+  html body .main-sidebar,
+  html body #jazzy-sidebar,
+  html body .wrapper > aside,
+  html body nav.main-header,
+  html body .main-header,
+  html body #jazzy-navbar,
+  html body .wrapper > nav,
+  html body footer.main-footer,
+  html body .main-footer,
+  html body .content-header,
+  html body #content-related,
+  html body .breadcrumbs,
+  html body #sidebar-overlay { display: none !important; width: 0 !important; height: 0 !important; overflow: hidden !important; visibility: hidden !important; }
+  html body .content-wrapper,
+  html body .wrapper > .content-wrapper,
+  html body .content-wrapper > .content,
+  html body .content-wrapper > .content > .container-fluid { margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; background: #ffffff !important; }
+</style>
+
 <script>
-  (function () {
-    document.body.classList.add('nb-home');
-    function ocultarChromeAdmin() {
-      var sels = ['.main-sidebar', 'aside.main-sidebar', '.main-header', '.main-footer', '.content-header', '#content-related', '.breadcrumbs', '#sidebar-overlay'];
-      sels.forEach(function (s) {
-        document.querySelectorAll(s).forEach(function (el) {
-          el.style.setProperty('display', 'none', 'important');
-        });
-      });
-      var cw = document.querySelector('.content-wrapper');
-      if (cw) {
-        cw.style.setProperty('margin-left', '0', 'important');
-        cw.style.setProperty('margin-top', '0', 'important');
-        cw.style.setProperty('padding', '0', 'important');
-        cw.style.setProperty('background', '#ffffff', 'important');
+(function () {
+  function limpiarChromeJazzmin() {
+    if (document.body) {
+      document.body.classList.add('nb-home', 'dashboard');
+    }
+    var sels = [
+      'aside.main-sidebar', '.main-sidebar', '#jazzy-sidebar',
+      'nav.main-header', '.main-header', '#jazzy-navbar',
+      'footer.main-footer', '.main-footer', '#jazzy-footer',
+      '.content-header', '#content-related', '.breadcrumbs', '#sidebar-overlay'
+    ];
+    for (var i = 0; i < sels.length; i++) {
+      var list = document.querySelectorAll(sels[i]);
+      for (var j = 0; j < list.length; j++) {
+        list[j].style.setProperty('display', 'none', 'important');
       }
     }
-    ocultarChromeAdmin();
-    document.addEventListener('DOMContentLoaded', ocultarChromeAdmin);
-  })();
+    var cws = document.querySelectorAll('.content-wrapper, .content-wrapper > .content, .content-wrapper > .content > .container-fluid');
+    for (var k = 0; k < cws.length; k++) {
+      cws[k].style.setProperty('margin-left', '0', 'important');
+      cws[k].style.setProperty('margin-top', '0', 'important');
+      cws[k].style.setProperty('padding', '0', 'important');
+      cws[k].style.setProperty('max-width', '100%', 'important');
+      cws[k].style.setProperty('background', '#ffffff', 'important');
+    }
+  }
+  limpiarChromeJazzmin();
+  document.addEventListener('DOMContentLoaded', limpiarChromeJazzmin);
+  window.addEventListener('load', limpiarChromeJazzmin);
+})();
 </script>
 
 <div class="nb-shell" id="nbShell">
@@ -895,7 +1075,7 @@
         </div>
       </a>
       <button type="button" class="nb-collapse-btn" id="nbCollapseBtn" title="Ocultar / mostrar men&uacute;" aria-label="Contraer men&uacute;">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
     </div>
 
@@ -919,11 +1099,11 @@
       <a href="/docente/esquelas/" class="nb-nav-item"><span class="nb-nav-ico">&#128232;</span><span class="nb-nav-txt">Centro de Esquelas</span></a>
       <a href="/aula/" target="_blank" rel="noopener" class="nb-nav-item"><span class="nb-nav-ico">&#127891;</span><span class="nb-nav-txt">Aula Virtual</span></a>
 
-      <button type="button" class="nb-sys-toggle" id="nbSysToggle" aria-expanded="true">
+      <button type="button" class="nb-sys-toggle" id="nbSysToggle" aria-expanded="false">
         <span>Tablas del sistema</span>
-        <span id="nbSysArrow">&#9662;</span>
+        <span id="nbSysArrow">&#9656;</span>
       </button>
-      <div class="nb-sys-list" id="nbSysList">
+      <div class="nb-sys-list is-hidden" id="nbSysList">
         {% for app in app_list %}
           {% for model in app.models %}
             {% if model.admin_url %}
@@ -951,24 +1131,40 @@
       <a href="/docente/asistencia-offline/" style="font-size:12px;font-weight:700;color:#1d4ed8;text-decoration:none;">&#128241; Clase</a>
     </div>
 
-    <div class="nb-inner">
-      <button type="button" class="nb-expand-fab" id="nbExpandBtn">&#9776; Mostrar men&uacute;</button>
-
-      <div class="nb-kicker">U.E.T. &ldquo;Dr. Enrique Noboa&rdquo; &bull; Matem&aacute;tica BGU</div>
-      <h1 class="nb-title">Centro Docente Matem&aacute;tica BGU</h1>
-      <p class="nb-subtitle">Asistencia, pizarra, deberes, talleres, notas y m&oacute;dulos IA con vista n&iacute;tida y acceso directo desde tu computadora o celular.</p>
-
-      <div class="nb-top-actions">
+    <div class="nb-topbar">
+      <div class="nb-topbar-left">
+        <button type="button" class="nb-expand-fab" id="nbExpandBtn">&#9776; Men&uacute;</button>
+        <span class="nb-kicker">U.E.T. &ldquo;Dr. Enrique Noboa&rdquo; &bull; Matem&aacute;tica BGU</span>
+        <span class="nb-date-pill" id="nbDatePill"></span>
+      </div>
+      <div class="nb-topbar-right">
+        <form action="/admin/cursos/estudiante/" method="get" class="nb-stu-search" id="nbStuSearchForm" role="search">
+          <span aria-hidden="true" style="font-size:14px;opacity:0.65;">&#128269;</span>
+          <input type="search" name="q" id="nbStuSearchInput" placeholder="Buscar estudiante (nombre o c&eacute;dula)..." autocomplete="off">
+          <span class="nb-kbd" title="Atajo de teclado">/</span>
+          <button type="submit" class="nb-stu-go">Buscar</button>
+        </form>
         <button type="button" class="nb-action-pill" id="nbOpenDrawer">&#128340; Tablas y Movimientos</button>
-        <a href="/docente/sabana-asistencia/" class="nb-action-pill is-soft">&#128203; S&aacute;bana Trimestral</a>
-        <a href="/aula/" target="_blank" rel="noopener" class="nb-action-pill is-soft">&#127891; Aula Virtual &nearr;</a>
+      </div>
+    </div>
+
+    <div class="nb-inner">
+      <div class="nb-head-row">
+        <div>
+          <h1 class="nb-title">Centro Docente Matem&aacute;tica BGU</h1>
+          <p class="nb-subtitle">Asistencia, pizarra, deberes, talleres, notas y m&oacute;dulos IA con vista n&iacute;tida y pantalla completa en tu computadora o celular.</p>
+        </div>
+        <div class="nb-quick-links">
+          <a href="/docente/sabana-asistencia/" class="nb-soft-pill">&#128203; S&aacute;bana Trimestral</a>
+          <a href="/aula/" target="_blank" rel="noopener" class="nb-soft-pill">&#127891; Aula Virtual &nearr;</a>
+        </div>
       </div>
 
       <section class="nb-hero" aria-label="Acceso principal">
         <div class="nb-hero-copy">
           <span class="nb-hero-badge">&#128994; Principal &bull; Msc. Edwin Lliguipuma</span>
           <h2>Control de Clase Offline</h2>
-          <p>Registra asistencia diaria (P, A, J, F y FG con Esquela de Fuga), pizarra multi-nota, deberes y talleres por parcial con sincronizaci&oacute;n autom&aacute;tica.</p>
+          <p>Registra asistencia diaria (P, A, J, F y FG con Esquela de Fuga), pizarra multi-nota, deberes y talleres por parcial con sincronizaci&oacute;n autom&aacute;tica a la s&aacute;bana.</p>
           <div class="nb-hero-chips">
             <span class="nb-chip">&#128203; Asistencia</span>
             <span class="nb-chip">&#9999;&#65039; Pizarra</span>
@@ -1038,7 +1234,7 @@
       <li><strong>En Android:</strong> abre la p&aacute;gina en Chrome &rarr; men&uacute; <strong>&#8942;</strong> &rarr; <strong>Agregar a la pantalla principal</strong>.</li>
       <li><strong>En iPhone:</strong> abre en Safari &rarr; <strong>Compartir</strong> &rarr; <strong>Agregar a inicio</strong>.</li>
     </ol>
-    <a href="/docente/asistencia-offline/" class="nb-btn-primary" style="width:100%;box-sizing:border-box;">&#128241; Ir a Control de Clase Offline &rarr;</a>
+    <a href="/docente/asistencia-offline/" class="nb-btn-primary" style="width:100%;">&#128241; Ir a Control de Clase Offline &rarr;</a>
   </div>
 </div>
 
@@ -1079,6 +1275,16 @@
     backdrop.classList.add('is-open');
   });
 
+  // Fecha actual en espanol
+  var datePill = document.getElementById('nbDatePill');
+  if (datePill) {
+    try {
+      var hoy = new Date().toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+      datePill.textContent = hoy.charAt(0).toUpperCase() + hoy.slice(1);
+    } catch (e) {}
+  }
+
+  // Seccion colapsable de tablas del sistema
   var sysToggle = document.getElementById('nbSysToggle');
   var sysList = document.getElementById('nbSysList');
   var sysArrow = document.getElementById('nbSysArrow');
@@ -1088,6 +1294,7 @@
     if (sysArrow) sysArrow.innerHTML = hidden ? '&#9656;' : '&#9662;';
   });
 
+  // Estado real de conexion
   function updNet() {
     var p = document.getElementById('nbNetPill');
     if (!p) return;
@@ -1103,27 +1310,59 @@
   window.addEventListener('online', updNet);
   window.addEventListener('offline', updNet);
 
+  // Resolver rutas reales del admin (primero coincidencia exacta, luego parcial)
   var sysLinks = Array.from(document.querySelectorAll('#nbSysList a[href]'));
   function findModelHref(keywords, fallback) {
     for (var j = 0; j < keywords.length; j++) {
+      var kw = keywords[j].toLowerCase();
       for (var i = 0; i < sysLinks.length; i++) {
-        var t = (sysLinks[i].dataset.modelName || sysLinks[i].textContent || '').toLowerCase();
-        if (t.indexOf(keywords[j]) !== -1) return sysLinks[i].getAttribute('href');
+        var t = (sysLinks[i].dataset.modelName || sysLinks[i].textContent || '').trim().toLowerCase();
+        if (t === kw || t === kw + 's') return sysLinks[i].getAttribute('href');
+      }
+    }
+    for (var j2 = 0; j2 < keywords.length; j2++) {
+      var kw2 = keywords[j2].toLowerCase();
+      for (var i2 = 0; i2 < sysLinks.length; i2++) {
+        var t2 = (sysLinks[i2].dataset.modelName || sysLinks[i2].textContent || '').trim().toLowerCase();
+        if (t2.indexOf(kw2) !== -1) return sysLinks[i2].getAttribute('href');
       }
     }
     return fallback;
   }
 
+  // Enlazar Buscar Estudiante a la URL real del modelo Estudiante
+  var stuForm = document.getElementById('nbStuSearchForm');
+  var stuHref = findModelHref(['estudiantes', 'estudiante'], '/admin/cursos/estudiante/');
+  if (stuForm && stuHref) stuForm.setAttribute('action', stuHref);
+
+  // Atajo "/" para enfocar Buscar Estudiante y "Esc" para cerrar paneles
+  var stuInput = document.getElementById('nbStuSearchInput');
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      toggleDrawer(false);
+      shell.classList.remove('is-mobile-open');
+      if (installModal) installModal.classList.remove('is-open');
+      if (document.activeElement === stuInput) stuInput.blur();
+    } else if (e.key === '/' && stuInput) {
+      var tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+      if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+        e.preventDefault();
+        stuInput.focus();
+      }
+    }
+  });
+
+  // 9 accesos unicos (sin repetir los botones principales del Hero)
   var cards = [
-    { emoji: '📋', title: 'Sábana Trimestral', tag: 'Reporte', desc: 'Asistencia, pizarra, deberes y talleres consolidados por curso.', href: '/docente/sabana-asistencia/', bg: '#eaf4fb' },
-    { emoji: '🎓', title: 'Mis 10 Cursos BGU', tag: 'Portales', desc: 'Enlaces fijos de estudiantes y mensajes rápidos para WhatsApp.', href: findModelHref(['cursos bgu', 'curso'], '/admin/cursos/cursobgu/'), bg: '#eff6ff' },
-    { emoji: '📈', title: 'Promedios Trimestrales', tag: 'I, II y III Trim.', desc: 'Promedios oficiales de Matemática para el Portal Estudiantil.', href: '/docente/promedios-trimestrales/', bg: '#ecfdf5' },
-    { emoji: '✨', title: 'Crear Módulo IA', tag: 'Generador', desc: 'Crea nuevas clases y evaluaciones interactivas con IA.', href: '/docente/crear-modulo-ia/', bg: '#f5f3ff' },
-    { emoji: '🔒', title: 'Módulos Interactivos IA', tag: 'Semáforo', desc: 'Activa, bloquea y replica módulos a los 10 paralelos.', href: findModelHref(['módulos interactivos', 'modulos interactivos'], '/admin/cursos/modulointeractivo/'), bg: '#fdf2f8' },
-    { emoji: '✍️', title: 'Sello y Firma', tag: 'Cuaderno', desc: 'Muestras de sellos, firmas, deberes y talleres del trimestre.', href: findModelHref(['muestras de sello', 'sello y firma'], '/admin/cursos/muestrasellofirma/'), bg: '#fffbeb' },
-    { emoji: '📨', title: 'Centro de Esquelas', tag: 'Notificaciones', desc: 'Revisa fugas e incumplimientos e imprime esquelas oficiales.', href: '/docente/esquelas/', bg: '#fff1f2' },
-    { emoji: '📊', title: 'Panel Docente (Notas)', tag: 'Integral', desc: 'Notas, cuadernos sellados, asistencia ponderada y Excel.', href: '/docente/', bg: '#eff6ff' },
-    { emoji: '💻', title: 'Aula Virtual', tag: 'Vista Alumno', desc: 'Comprueba cómo ven tus estudiantes sus módulos y notas.', href: '/aula/', bg: '#f0f9ff', target: '_blank' }
+    { emoji: '&#128203;', title: 'S\u00e1bana Trimestral', tag: 'Reporte', desc: 'Asistencia, pizarra, deberes y talleres consolidados por curso y trimestre.', href: '/docente/sabana-asistencia/', bg: '#eaf4fb' },
+    { emoji: '&#128101;', title: 'N\u00f3mina de Estudiantes', tag: 'B\u00fasqueda', desc: 'Consulta, edita o agrega estudiantes por nombre, c\u00e9dula o paralelo.', href: stuHref, bg: '#eef2ff' },
+    { emoji: '&#127891;', title: 'Mis 10 Cursos BGU', tag: 'Portales', desc: 'Enlaces fijos de estudiantes y mensajes listos para compartir por WhatsApp.', href: findModelHref(['cursos bgu', 'curso'], '/admin/cursos/cursobgu/'), bg: '#eff6ff' },
+    { emoji: '&#128200;', title: 'Promedios Trimestrales', tag: 'I, II y III Trim.', desc: 'Promedios oficiales de Matem\u00e1tica para el Portal del Estudiante.', href: '/docente/promedios-trimestrales/', bg: '#ecfdf5' },
+    { emoji: '&#10024;', title: 'Crear M\u00f3dulo IA', tag: 'Generador', desc: 'Crea nuevas clases y evaluaciones interactivas asistidas por IA.', href: '/docente/crear-modulo-ia/', bg: '#f5f3ff' },
+    { emoji: '&#128274;', title: 'M\u00f3dulos Interactivos IA', tag: 'Sem\u00e1foro', desc: 'Activa, bloquea y replica m\u00f3dulos a los 10 paralelos.', href: findModelHref(['m\u00f3dulos interactivos ia', 'm\u00f3dulos interactivos', 'modulos interactivos'], '/admin/cursos/modulointeractivo/'), bg: '#fdf2f8' },
+    { emoji: '&#9997;&#65039;', title: 'Sello y Firma', tag: 'Cuaderno', desc: 'Gestiona muestras de sello, firma, deberes y talleres del trimestre.', href: findModelHref(['muestras de sello y firma', 'muestras de sello', 'sello y firma'], '/admin/cursos/muestrasellofirma/'), bg: '#fffbeb' },
+    { emoji: '&#128232;', title: 'Centro de Esquelas', tag: 'Notificaciones', desc: 'Revisa fugas e incumplimientos e imprime esquelas oficiales para el Tutor.', href: '/docente/esquelas/', bg: '#fff1f2' },
+    { emoji: '&#128187;', title: 'Aula Virtual', tag: 'Vista Alumno', desc: 'Comprueba c\u00f3mo visualizan tus estudiantes sus m\u00f3dulos y calificaciones.', href: '/aula/', bg: '#f0f9ff', target: '_blank' }
   ];
 
   var grid = document.getElementById('nbCardsGrid');
@@ -1143,7 +1382,7 @@
             '<div class="nb-card-ico" style="--c-bg:' + c.bg + '">' + c.emoji + '</div>' +
             '<span class="nb-card-tag">' + c.tag + '</span>' +
           '</div>' +
-          '<h3 style="margin-top:10px;">' + c.title + '</h3>' +
+          '<h3>' + c.title + '</h3>' +
           '<p>' + c.desc + '</p>' +
         '</div>' +
         '<div class="nb-card-foot"><span>Abrir</span><span>&rarr;</span></div>';
@@ -1154,6 +1393,7 @@
   var cardSearch = document.getElementById('nbCardSearch');
   if (cardSearch) cardSearch.addEventListener('input', function () { renderCards(cardSearch.value); });
 
+  // Cajon lateral derecho
   function toggleDrawer(open) {
     drawer.classList.toggle('is-open', open);
     backdrop.classList.toggle('is-open', open);
@@ -1164,13 +1404,6 @@
     toggleDrawer(false);
     shell.classList.remove('is-mobile-open');
   });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      toggleDrawer(false);
-      shell.classList.remove('is-mobile-open');
-      installModal.classList.remove('is-open');
-    }
-  });
   var dSearch = document.getElementById('nbDrawerSearch');
   if (dSearch) dSearch.addEventListener('input', function () {
     var q = dSearch.value.trim().toLowerCase();
@@ -1179,14 +1412,16 @@
     });
   });
 
+  // Compartir por WhatsApp
   var shareBtn = document.getElementById('nbShareWa');
   if (shareBtn) shareBtn.addEventListener('click', function () {
     var urlAula = window.location.origin + '/aula/';
-    var msg = 'Plataforma Académica Matemática BGU — U.E. Técnica "Dr. Enrique Noboa"\n'
-      + 'Ingresa al Aula Virtual de Estudiantes aquí:\n' + urlAula;
+    var msg = 'Plataforma Acad\u00e9mica Matem\u00e1tica BGU \u2014 U.E. T\u00e9cnica "Dr. Enrique Noboa"\n'
+      + 'Ingresa al Aula Virtual de Estudiantes aqu\u00ed:\n' + urlAula;
     window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(msg), '_blank', 'noopener');
   });
 
+  // Instalar app (PWA)
   var deferredPrompt = null;
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
