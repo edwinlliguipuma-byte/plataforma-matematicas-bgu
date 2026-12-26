@@ -160,7 +160,10 @@ def vista_cambiar_trimestre(request):
         next_url = re.sub(r"trimestre=[A-Za-z0-9]+", f"trimestre={cfg.trimestre_activo}", next_url)
     else:
         next_url = f"{next_url}{sep}trimestre={cfg.trimestre_activo}"
-    return redirect(next_url)
+    resp = redirect(next_url)
+    resp["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    resp["Pragma"] = "no-cache"
+    return resp
 
 
 @staff_member_required(login_url="/admin/login/")
@@ -446,6 +449,24 @@ def inyectar_barra_trimestres_docente(html_str, request):
     sel_i = "selected" if cfg.trimestre_activo == "I" else ""
     sel_ii = "selected" if cfg.trimestre_activo == "II" else ""
     sel_iii = "selected" if cfg.trimestre_activo == "III" else ""
+    try:
+        from django.middleware.csrf import get_token as _pd_get_csrf
+        _csrf_tok = escape(_pd_get_csrf(request))
+        _csrf_input = f'<input type="hidden" name="csrfmiddlewaretoken" value="{_csrf_tok}">'
+    except Exception:
+        _csrf_input = ""
+    if t_vista in ("I", "II", "III") and t_vista != cfg.trimestre_activo:
+        _btn_activar_vista = (
+            '<form method="post" action="/docente/cambiar-trimestre/" style="display:inline-flex;margin:0;">'
+            f"{_csrf_input}"
+            f'<input type="hidden" name="next" value="{ruta_actual}">'
+            f'<input type="hidden" name="trimestre" value="{t_vista}">'
+            f'<button type="submit" title="Dejar {t_vista} Trimestre como ACTIVO en la base de datos" '
+            'style="padding:5px 10px;border-radius:8px;border:none;background:#059669;color:#ffffff;'
+            f'font-weight:800;font-size:12px;cursor:pointer;">&#9733; Activar {t_vista} Trimestre</button></form>'
+        )
+    else:
+        _btn_activar_vista = ""
 
     barra = f"""
 <div id="barra-etapa2-trimestres" style="position:fixed;top:0;left:0;right:0;z-index:9999;background:linear-gradient(90deg,#090d16,#172554);color:#f8fafc;padding:10px 16px;border-bottom:2px solid #38bdf8;box-shadow:0 4px 16px rgba(0,0,0,0.45);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-family:'Segoe UI',system-ui,sans-serif;font-size:12.5px;">
@@ -457,15 +478,17 @@ def inyectar_barra_trimestres_docente(html_str, request):
     {_pill("TODOS", "Todo el A&ntilde;o")}
   </div>
   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-    <form method="get" action="/docente/cambiar-trimestre/" style="display:inline-flex;align-items:center;gap:6px;margin:0;">
+    <form method="post" action="/docente/cambiar-trimestre/" style="display:inline-flex;align-items:center;gap:6px;margin:0;">
+      {_csrf_input}
       <input type="hidden" name="next" value="{ruta_actual}">
-      <label style="color:#cbd5e1;font-weight:700;">Guardar nuevos en:</label>
+      <label title="Trimestre activo guardado en base de datos" style="color:#cbd5e1;font-weight:700;">Trimestre activo:</label>
       <select name="trimestre" onchange="this.form.submit()" style="padding:4px 8px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">
         <option value="I" {sel_i}>I Trimestre</option>
         <option value="II" {sel_ii}>II Trimestre</option>
         <option value="III" {sel_iii}>III Trimestre</option>
       </select>
     </form>
+    {_btn_activar_vista}
     <a href="/docente/importar-excel-trimestres/" style="padding:6px 12px;border-radius:8px;background:#d97706;color:#fff;text-decoration:none;font-weight:800;font-size:12px;">&#128229; Importar Excel (I y II Trim.)</a>
     <a href="/docente/promocion-cursos/" style="padding:6px 12px;border-radius:8px;background:#059669;color:#fff;text-decoration:none;font-weight:800;font-size:12px;">&#127891; Promoci&oacute;n de A&ntilde;o</a>
     <a href="/docente/nivelacion-3ero/" style="padding:6px 12px;border-radius:8px;background:#7c3aed;color:#fff;text-decoration:none;font-weight:800;font-size:12px;">&#127919; Nivelaci&oacute;n 3.&ordm;</a>
