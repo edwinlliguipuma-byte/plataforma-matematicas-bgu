@@ -27,12 +27,12 @@ def generar_oficio_word(request, estudiante_id):
     run.bold = True; run.font.size = Pt(14)
     run = header.add_run("INFORME ACADÉMICO DE INSUMOS - BGU\n")
     run.bold = True; run.font.size = Pt(12)
-    run = header.add_run(f"Año Lectivo: {config.anio_lectivo}")
+    run = header.add_run(f"Año Lectivo: {getattr(config, 'anio_lectivo', '')}")
     run.font.size = Pt(10)
 
     doc.add_paragraph()
     doc.add_paragraph(f"Estudiante: {estudiante.nombre_completo}", style='List Bullet')
-    doc.add_paragraph(f"Curso: {curso.nombre} - Paralelo: {curso.paralelo}", style='List Bullet')
+    doc.add_paragraph(f"Curso: {getattr(curso, 'nombre', '')} - Paralelo: {getattr(curso, 'paralelo', '')}", style='List Bullet')
     doc.add_paragraph(f"Docente: Msc. Edwin Lliguipuma", style='List Bullet')
     doc.add_paragraph()
 
@@ -49,7 +49,7 @@ def generar_oficio_word(request, estudiante_id):
     for nombre, valor in zip(nombres_insumos, insumos_est):
         row_cells = tabla.add_row().cells
         row_cells[0].text = nombre
-        row_cells[1].text = f"{valor:.2f}"
+        row_cells[1].text = f"{float(valor or 0):.2f}"
 
     doc.add_paragraph()
     doc.add_paragraph("Observaciones del Docente:", style='Heading 3')
@@ -58,8 +58,8 @@ def generar_oficio_word(request, estudiante_id):
 
     doc.add_paragraph(); doc.add_paragraph()
     firmas = doc.add_table(rows=1, cols=2)
-    firmas.cells[0].text = "\n\n_________________________\nMsc. Edwin Lliguipuma\nDOCENTE"
-    firmas.cells[1].text = "\n\n_________________________\nRepresentante Legal"
+    firmas.rows[0].cells[0].text = "\n\n_________________________\nMsc. Edwin Lliguipuma\nDOCENTE"
+    firmas.rows[0].cells[1].text = "\n\n_________________________\nRepresentante Legal"
 
     response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
     import re as _re, unicodedata as _ud
