@@ -119,10 +119,27 @@ def _armar_contexto_academico(est, periodo_req=None):
             tareas = tareas.filter(trimestre=periodo)
         tareas = tareas.order_by("tipo_tarea", "fecha_limite", "id")
         entregas = {e.tarea_id: e for e in EntregaTarea.objects.filter(estudiante=est, tarea__in=tareas).order_by("id")}
+        # ALERTAS_ESTRICTO_OFI_V1
+        from datetime import date as _date_ofi, datetime as _dt_ofi
+        from django.utils import timezone as _tz_ofi
+        _ahora_ofi = _tz_ofi.now()
+        def _ofi_vencida(_obj):
+            _fl = getattr(_obj, "fecha_limite", None)
+            if _fl is None:
+                return True
+            if isinstance(_fl, _dt_ofi):
+                if _tz_ofi.is_naive(_fl) and not _tz_ofi.is_naive(_ahora_ofi):
+                    _fl = _tz_ofi.make_aware(_fl, _tz_ofi.get_current_timezone())
+                elif not _tz_ofi.is_naive(_fl) and _tz_ofi.is_naive(_ahora_ofi):
+                    _fl = _tz_ofi.make_naive(_fl)
+                return _fl <= _ahora_ofi
+            if isinstance(_fl, _date_ofi):
+                return _fl <= _ahora_ofi.date()
+            return True
         for t in tareas:
             ent = entregas.get(t.id)
             nota = float(ent.nota_calculada) if (ent and ent.nota_calculada is not None) else None
-            if nota is None or nota < 7.0:
+            if (ent is None and _ofi_vencida(t)) or (ent is not None and nota is not None and nota < 6.0):
                 lista_pend.append({
                     "tipo": t.get_tipo_tarea_display(),
                     "titulo": t.titulo,
@@ -134,6 +151,9 @@ def _armar_contexto_academico(est, periodo_req=None):
                        | Q(titulo__startswith="[Modulo IA]") | Q(titulo__icontains="(EIS)")
                        | Q(titulo__startswith="[Nota Manual"))
         evals = Evaluacion.objects.filter(curso=curso).exclude(filtro_excl)
+        for _fn_s in [getattr(_f, "name", "") for _f in Evaluacion._meta.fields]:
+            if _fn_s.startswith("solo_suplet"):
+                evals = evals.exclude(**{_fn_s: True})
         if periodo != "TODOS" and _posee_campo(Evaluacion, "trimestre"):
             evals = evals.filter(trimestre=periodo)
         mejor = {}
@@ -143,7 +163,7 @@ def _armar_contexto_academico(est, periodo_req=None):
                 mejor[res.evaluacion_id] = val
         for ev in evals.order_by("id"):
             nota = mejor.get(ev.id)
-            if ev.id not in mejor or nota is None or nota < 7.0:
+            if (ev.id not in mejor and _ofi_vencida(ev)) or (ev.id in mejor and nota is not None and nota < 6.0):
                 ausente = ev.id not in mejor
                 lista_pend.append({
                     "tipo": "Evaluaci\u00f3n",
@@ -183,9 +203,9 @@ def _armar_contexto_academico(est, periodo_req=None):
     except Exception:
         seq = 1
     hoy = _hoy()
-    hay_act, hay_inas = bool(lista_pend), (injust > 0 or asist["A"] >= 2)
-    hay_ref = hay_act or prom < 7.0 or any(v < 7.0 for v in notas_6)
-    hay_cit = injust >= 2 or prom < 7.0 or len(lista_pend) >= 4
+    hay_act, hay_inas = bool(lista_pend), (injust > 0)
+    hay_ref = hay_act or (0 < prom < 6.0) or any(0 < v < 6.0 for v in notas_6)
+    hay_cit = injust >= 2 or (0 < prom < 6.0) or len(lista_pend) >= 4
     motivos = [lbl for flag, lbl in (
         (hay_inas, "inasistencias/atrasos"), (hay_act, "actividades pendientes"),
         (hay_ref, "refuerzo pedag\u00f3gico"), (hay_cit, "citaci\u00f3n al representante"),

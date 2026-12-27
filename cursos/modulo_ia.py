@@ -1444,11 +1444,15 @@ def panel_docente_institucional(request):
         "FUGA": 0.0,
     }
     asist_stats = defaultdict(lambda: [0.0, 0])
+    faltas_fugas_est = defaultdict(int)
+    # ALERTAS_ESTRICTO_V1
     for row in RegistroAsistencia.objects.filter(estudiante_id__in=est_ids, **({"trimestre": trimestre_sel} if usar_filtro_trim else {})).values("estudiante_id", "estado"):
         est_code = (row["estado"] or "").strip().upper()
         if est_code in PESOS_ASISTENCIA:
             asist_stats[row["estudiante_id"]][1] += 1
             asist_stats[row["estudiante_id"]][0] += PESOS_ASISTENCIA[est_code]
+        if est_code in ("F", "FG", "FUGA"):
+            faltas_fugas_est[row["estudiante_id"]] += 1
 
     prom_pizarra_map = {}
     for row in (
@@ -1458,26 +1462,66 @@ def panel_docente_institucional(request):
     ):
         prom_pizarra_map[row["estudiante_id"]] = float(row["p"] or 0)
 
-    tareas_por_curso = defaultdict(int)
-    for t in Tarea.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {})).values("id", "curso_id"):
-        tareas_por_curso[t["curso_id"]] += 1
-
-    filtro_ev_eis = Q(titulo__startswith="[EIS]") | Q(titulo__startswith="[Módulo IA]") | Q(titulo__startswith="[Modulo IA]") | Q(titulo__icontains="(EIS)")
-    evals_por_curso = defaultdict(int)
-    for ev in Evaluacion.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {})).exclude(filtro_ev_eis).exclude(titulo__startswith="[Nota Manual").values("id", "curso_id"):
-        evals_por_curso[ev["curso_id"]] += 1
-
-    tareas_ok_por_est = defaultdict(set)
-    for row in EntregaTarea.objects.filter(
-        estudiante_id__in=est_ids, nota_calculada__gte=7, **({"tarea__trimestre": trimestre_sel} if usar_filtro_trim else {})
-    ).values("estudiante_id", "tarea_id"):
-        tareas_ok_por_est[row["estudiante_id"]].add(row["tarea_id"])
-
-    evals_ok_por_est = defaultdict(set)
-    for row in ResultadoEvaluacion.objects.filter(
-        estudiante_id__in=est_ids, nota_obtenida__gte=7, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {})
-    ).exclude(filtro_eis).exclude(evaluacion__titulo__startswith="[Nota Manual").values("estudiante_id", "evaluacion_id"):
-        evals_ok_por_est[row["estudiante_id"]].add(row["evaluacion_id"])
+    from datetime import date as _date_alerta, datetime as _dt_alerta
+    from django.utils import timezone as _tz_alerta
+    _ahora_alerta = _tz_alerta.now()
+    _UMBRAL_ALERTA = 6.0
+    def _ya_vencio(_fl):
+        if _fl is None:
+            return True
+        if isinstance(_fl, _dt_alerta):
+            if _tz_alerta.is_naive(_fl) and not _tz_alerta.is_naive(_ahora_alerta):
+                _fl = _tz_alerta.make_aware(_fl, _tz_alerta.get_current_timezone())
+            elif not _tz_alerta.is_naive(_fl) and _tz_alerta.is_naive(_ahora_alerta):
+                _fl = _tz_alerta.make_naive(_fl)
+            return _fl <= _ahora_alerta
+        if isinstance(_fl, _date_alerta):
+            return _fl <= _ahora_alerta.date()
+        return True
+    def _tiene_campo(_mdl, _nom):
+        return any(getattr(_f, "name", None) == _nom for _f in _mdl._meta.fields)
+    filtro_ev_eis = Q(titulo__startswith="[EIS]") | Q(titulo__startswith="[M\u00f3dulo IA]") | Q(titulo__startswith="[Modulo IA]") | Q(titulo__icontains="(EIS)")
+    tareas_curso_ids = defaultdict(list)
+    tareas_vencidas_ids = defaultdict(list)
+    tarea_titulo_map = {}
+    _qs_t_al = Tarea.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {}))
+    _campos_t = ["id", "curso_id", "titulo"] + (["fecha_limite"] if _tiene_campo(Tarea, "fecha_limite") else [])
+    for _t in _qs_t_al.values(*_campos_t):
+        tareas_curso_ids[_t["curso_id"]].append(_t["id"])
+        tarea_titulo_map[_t["id"]] = (_t.get("titulo") or "Tarea")[:45]
+        if _ya_vencio(_t.get("fecha_limite")):
+            tareas_vencidas_ids[_t["curso_id"]].append(_t["id"])
+    evals_curso_ids = defaultdict(list)
+    evals_vencidas_ids = defaultdict(list)
+    eval_titulo_map = {}
+    _qs_e_al = Evaluacion.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {})).exclude(filtro_ev_eis).exclude(titulo__startswith="[Nota Manual")
+    for _fn_s in [getattr(_f, "name", "") for _f in Evaluacion._meta.fields]:
+        if _fn_s.startswith("solo_suplet"):
+            _qs_e_al = _qs_e_al.exclude(**{_fn_s: True})
+    _campos_e = ["id", "curso_id", "titulo"] + (["fecha_limite"] if _tiene_campo(Evaluacion, "fecha_limite") else [])
+    for _ev in _qs_e_al.values(*_campos_e):
+        evals_curso_ids[_ev["curso_id"]].append(_ev["id"])
+        eval_titulo_map[_ev["id"]] = (_ev.get("titulo") or "Evaluacion")[:45]
+        if _ya_vencio(_ev.get("fecha_limite")):
+            evals_vencidas_ids[_ev["curso_id"]].append(_ev["id"])
+    entregas_est_map = defaultdict(dict)
+    for _re in EntregaTarea.objects.filter(estudiante_id__in=est_ids, **({"tarea__trimestre": trimestre_sel} if usar_filtro_trim else {})).values("estudiante_id", "tarea_id", "nota_calculada"):
+        _k_e = _re["estudiante_id"]
+        _k_t = _re["tarea_id"]
+        _nv = float(_re["nota_calculada"]) if _re["nota_calculada"] is not None else None
+        if _k_t not in entregas_est_map[_k_e]:
+            entregas_est_map[_k_e][_k_t] = _nv
+        elif _nv is not None and (entregas_est_map[_k_e][_k_t] is None or _nv > entregas_est_map[_k_e][_k_t]):
+            entregas_est_map[_k_e][_k_t] = _nv
+    evals_est_map = defaultdict(dict)
+    for _rr in ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {})).exclude(filtro_eis).exclude(evaluacion__titulo__startswith="[Nota Manual").values("estudiante_id", "evaluacion_id", "nota_obtenida"):
+        _k_e = _rr["estudiante_id"]
+        _k_v = _rr["evaluacion_id"]
+        _nv = float(_rr["nota_obtenida"]) if _rr["nota_obtenida"] is not None else None
+        if _k_v not in evals_est_map[_k_e]:
+            evals_est_map[_k_e][_k_v] = _nv
+        elif _nv is not None and (evals_est_map[_k_e][_k_v] is None or _nv > evals_est_map[_k_e][_k_v]):
+            evals_est_map[_k_e][_k_v] = _nv
 
     filas = []
     total_con_pendientes = 0
@@ -1500,14 +1544,33 @@ def panel_docente_institucional(request):
         notas_activas = [n for n in (p_mat, p_deb, p_tal, p_actuacion, p_pizarra, p_eva) if n > 0]
         promedio_final = round(sum(notas_activas) / len(notas_activas), 2) if notas_activas else 0.0
 
+        motivo_alerta = ""
         if es_retirado:
             pendientes = 0
         else:
-            tot_t = tareas_por_curso.get(est.curso_id, 0)
-            ok_t = len(tareas_ok_por_est.get(est.id, set()))
-            tot_e = evals_por_curso.get(est.curso_id, 0)
-            ok_e = len(evals_ok_por_est.get(est.id, set()))
-            pendientes = max(0, (tot_t - ok_t) + (tot_e - ok_e))
+            _det_al = []
+            _ent_e = entregas_est_map.get(est.id, {})
+            _t_sin = [_tid for _tid in tareas_vencidas_ids.get(est.curso_id, ()) if _tid not in _ent_e]
+            _t_baja = [_tid for _tid in tareas_curso_ids.get(est.curso_id, ()) if _tid in _ent_e and _ent_e[_tid] is not None and _ent_e[_tid] < _UMBRAL_ALERTA]
+            _ev_e = evals_est_map.get(est.id, {})
+            _e_sin = [_eid for _eid in evals_vencidas_ids.get(est.curso_id, ()) if _eid not in _ev_e]
+            _e_baja = [_eid for _eid in evals_curso_ids.get(est.curso_id, ()) if _eid in _ev_e and _ev_e[_eid] is not None and _ev_e[_eid] < _UMBRAL_ALERTA]
+            _n_ff = faltas_fugas_est.get(est.id, 0)
+            _n_piz = 1 if (est.id in prom_pizarra_map and p_pizarra < _UMBRAL_ALERTA) else 0
+            pendientes = len(_t_sin) + len(_t_baja) + len(_e_sin) + len(_e_baja) + _n_ff + _n_piz
+            if _n_ff:
+                _det_al.append(f"{_n_ff} falta/fuga")
+            if _t_sin:
+                _det_al.append(f"{len(_t_sin)} tarea sin entregar (" + ", ".join(tarea_titulo_map[_x] for _x in _t_sin[:2]) + ")")
+            if _t_baja:
+                _det_al.append(f"{len(_t_baja)} tarea < 6 (" + ", ".join(f"{tarea_titulo_map[_x]}={_ent_e[_x]:.1f}" for _x in _t_baja[:2]) + ")")
+            if _e_sin:
+                _det_al.append(f"{len(_e_sin)} eval. no rendida (" + ", ".join(eval_titulo_map[_x] for _x in _e_sin[:2]) + ")")
+            if _e_baja:
+                _det_al.append(f"{len(_e_baja)} eval. < 6 (" + ", ".join(f"{eval_titulo_map[_x]}={_ev_e[_x]:.1f}" for _x in _e_baja[:2]) + ")")
+            if _n_piz:
+                _det_al.append(f"Pizarra prom. {p_pizarra:.2f} (< 6)")
+            motivo_alerta = " | ".join(_det_al)
             if pendientes > 0:
                 total_con_pendientes += 1
 
@@ -1523,6 +1586,7 @@ def panel_docente_institucional(request):
                 "evaluaciones": round(p_eva, 2),
                 "promedio": promedio_final,
                 "pendientes": pendientes,
+                "motivo_alerta": motivo_alerta,
             }
         )
 
@@ -1596,6 +1660,7 @@ def panel_docente_institucional(request):
             "total_estudiantes": total_activos,
             "total_modulos": total_modulos,
             "total_con_pendientes": total_con_pendientes,
+            "trimestre_sel": trimestre_sel,
             "notas_manuales_t3_json": notas_manuales_t3_json,
         },
     )
