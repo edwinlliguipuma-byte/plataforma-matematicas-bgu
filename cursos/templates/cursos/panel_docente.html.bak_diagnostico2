@@ -1,0 +1,2469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- perf-opt-head -->
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+<style>
+  html, body, input, select, textarea, button { touch-action: manipulation; }
+  input, select, textarea { transition: none !important; }
+  @media (max-width: 768px) {
+    [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  }
+</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Docente • U.E. "Dr. Enrique Noboa" • Msc. Edwin Lliguipuma</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+  /* Aumentar tamano de nombres y mantener en 2 lineas */
+  table thead th:nth-child(3),
+  table tbody td:nth-child(3) {
+    min-width: 235px !important;
+    max-width: 265px !important;
+  }
+  table tbody td:nth-child(3),
+  table tbody td:nth-child(3) * {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0.01em !important;
+  }
+  table tbody td:nth-child(2) {
+    font-size: 11px !important;
+  }
+  table tbody tr td {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+  }
+  .inp-t3-celda.celda-bloqueada {
+    cursor: not-allowed !important;
+  }
+  .inp-t3-celda.nota-cero {
+    background: rgba(15, 23, 42, 0.42) !important;
+    border-color: rgba(100, 116, 139, 0.24) !important;
+    color: #64748b !important;
+  }
+  .inp-t3-celda.nota-baja {
+    background: rgba(244, 63, 94, 0.20) !important;
+    border-color: rgba(251, 113, 133, 0.60) !important;
+    color: #fda4af !important;
+  }
+  .inp-t3-celda.nota-media {
+    background: rgba(234, 179, 8, 0.18) !important;
+    border-color: rgba(250, 204, 21, 0.58) !important;
+    color: #fde047 !important;
+  }
+  .inp-t3-celda.nota-excelente {
+    background: rgba(16, 185, 129, 0.22) !important;
+    border-color: rgba(52, 211, 153, 0.62) !important;
+    color: #6ee7b7 !important;
+  }
+  @keyframes pulsoCandado {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); box-shadow: 0 0 16px rgba(251, 191, 36, 0.65); }
+  }
+  .pulso-candado {
+    animation: pulsoCandado 0.45s ease-in-out 2;
+  }
+  /* Nombres grandes (casi igual al encabezado APELLIDOS Y NOMBRES) en 2 lineas */
+  table thead th:nth-child(3),
+  table tbody td:nth-child(3) {
+    min-width: 255px !important;
+    max-width: 290px !important;
+  }
+  table tbody td:nth-child(3),
+  table tbody td:nth-child(3) * {
+    font-size: 15.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.18 !important;
+    letter-spacing: 0.01em !important;
+  }
+  table tbody td:nth-child(2) {
+    font-size: 11px !important;
+  }
+  table tbody tr td {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+  }
+        html { font-size: 17px !important; }
+        body { font-size: 1rem !important; }
+        .input-nota-sabana {
+            width: 4.5rem;
+            text-align: center;
+            font-weight: 800;
+            font-size: 1.05rem;
+            border-radius: 0.6rem;
+            padding: 0.35rem 0.25rem;
+            transition: all 0.15s ease;
+        }
+        .input-nota-sabana:focus {
+            outline: none;
+            transform: scale(1.06);
+            box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45);
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] { -moz-appearance: textfield; }
+    </style>
+<!-- COMPACT_HEADER_III_TRIMESTRE_V1 -->
+<style id="compact-panel-docente-v1">
+.hero, .hero-header, .header-card, .top-banner, .panel-header, .dashboard-hero {
+  padding: 12px 16px !important;
+  margin-bottom: 10px !important;
+  border-radius: 14px !important;
+}
+.hero h1, .hero-header h1, .header-card h1, .panel-header h1, h1 {
+  font-size: clamp(1.15rem, 2vw, 1.45rem) !important;
+  line-height: 1.18 !important;
+  margin: 2px 0 4px 0 !important;
+}
+.hero p, .hero-header p, .header-card p, .panel-header p, .hero-sub, .subtitle {
+  font-size: 12px !important;
+  margin: 0 0 8px 0 !important;
+  line-height: 1.3 !important;
+}
+.hero-actions, .action-bar, .btn-row, .header-actions, .toolbar-actions {
+  gap: 6px !important;
+  margin-top: 6px !important;
+}
+.hero-actions a, .hero-actions button, .action-bar a, .action-bar button, .btn-row a, .btn-row button, .header-actions a, .header-actions button {
+  padding: 5px 10px !important;
+  font-size: 11.5px !important;
+  border-radius: 8px !important;
+}
+.kpi-grid, .stats-grid, .cards-grid, .metrics-grid, .summary-cards {
+  gap: 10px !important;
+  margin-bottom: 10px !important;
+}
+.kpi-card, .stat-card, .metric-card, .summary-card {
+  padding: 10px 14px !important;
+  min-height: auto !important;
+  border-radius: 12px !important;
+}
+.kpi-card .kpi-val, .kpi-card .stat-val, .stat-card .val, .kpi-value, .stat-value, .metric-value {
+  font-size: 1.45rem !important;
+  line-height: 1.1 !important;
+  margin-top: 2px !important;
+}
+.kpi-card .kpi-label, .stat-card .label, .kpi-title, .stat-title {
+  font-size: 10.5px !important;
+}
+.kpi-icon, .stat-icon {
+  width: 34px !important;
+  height: 34px !important;
+  font-size: 16px !important;
+}
+.filter-bar, .search-bar, .controls-card, .toolbar-card, .filtros-box {
+  padding: 9px 12px !important;
+  margin-bottom: 10px !important;
+  gap: 8px !important;
+  border-radius: 12px !important;
+}
+.filter-bar select, .filter-bar input, .search-bar select, .search-bar input, .controls-card select, .controls-card input {
+  padding: 6px 10px !important;
+  font-size: 12.5px !important;
+  min-height: 34px !important;
+}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  var rib = document.querySelector('.iii-trimestre-top-ribbon');
+  if (rib) {
+    var card = rib.parentElement;
+    while (card && card.parentElement && card.tagName !== 'BODY') {
+      var st = window.getComputedStyle(card);
+      if (st.borderRadius && st.borderRadius !== '0px' && st.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+        card.style.paddingTop = '11px';
+        card.style.paddingBottom = '11px';
+        card.style.marginBottom = '10px';
+        break;
+      }
+      card = card.parentElement;
+    }
+  }
+  document.querySelectorAll('div, section').forEach(function(el){
+    var txt = (el.textContent || '');
+    if (el.children.length >= 2 && el.children.length <= 5 && txt.indexOf('ESTUDIANTES ACTIVOS') !== -1 && txt.indexOf('CON ACTIVIDADES PENDIENTES') !== -1) {
+      el.style.gap = '10px';
+      el.style.marginBottom = '10px';
+      Array.from(el.children).forEach(function(c){
+        c.style.padding = '10px 14px';
+        c.style.minHeight = 'auto';
+      });
+    }
+    if (el.children.length >= 2 && txt.indexOf('Todos los Cursos') !== -1 && txt.indexOf('Conectado y sincronizado') !== -1) {
+      el.style.padding = '9px 13px';
+      el.style.marginBottom = '10px';
+    }
+  });
+});
+</script>
+<!-- /COMPACT_HEADER_III_TRIMESTRE_V1 -->
+
+<style id="compact-pc-sabana-style">
+@media (min-width: 1024px) {
+  /* Aprovechar todo el ancho de la pantalla en PC */
+  main, .max-w-7xl, .max-w-screen-2xl, .container {
+    max-width: 99vw !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  /* Compactar barra de controles superior */
+  #barra-control-t3 {
+    padding: 6px 10px !important;
+    gap: 6px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* Tabla sabana compacta: todas las columnas caben en pantalla sin corte horizontal */
+  table {
+    width: 100% !important;
+    table-layout: auto !important;
+    font-size: 11px !important;
+  }
+  table thead {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  table thead th {
+    padding: 6px 2px !important;
+    font-size: 9.8px !important;
+    line-height: 1.12 !important;
+    letter-spacing: -0.02em !important;
+    white-space: normal !important;
+    vertical-align: middle !important;
+  }
+  table tbody td:not([colspan]) {
+    padding: 3px 2px !important;
+    font-size: 11px !important;
+    line-height: 1.12 !important;
+    vertical-align: middle !important;
+  }
+  table tbody td[colspan] {
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+  }
+
+  /* Columna # */
+  table thead th:nth-child(1),
+  table tbody td:nth-child(1):not([colspan]) {
+    width: 22px !important;
+    padding-left: 4px !important;
+    padding-right: 2px !important;
+    font-size: 10px !important;
+  }
+
+  /* Columna Cedula */
+  table thead th:nth-child(2),
+  table tbody td:nth-child(2):not([colspan]) {
+    width: 74px !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+  }
+
+  /* Columna Apellidos y Nombres */
+  table thead th:nth-child(3),
+  table tbody td:nth-child(3):not([colspan]) {
+    max-width: 175px !important;
+    min-width: 135px !important;
+    font-size: 10.5px !important;
+    line-height: 1.1 !important;
+    white-space: normal !important;
+    text-align: left !important;
+  }
+
+  /* Cajas de notas editables compactas */
+  .inp-t3-celda {
+    width: 40px !important;
+    min-width: 38px !important;
+    max-width: 42px !important;
+    height: 24px !important;
+    padding: 1px 2px !important;
+    font-size: 11px !important;
+    border-radius: 5px !important;
+  }
+
+  /* Columnas finales: Prom. Form., Prom. Trim. y Equiv. */
+  .celda-prom-form {
+    font-size: 11.5px !important;
+    padding-left: 3px !important;
+    padding-right: 3px !important;
+    white-space: nowrap !important;
+  }
+  .celda-prom-trim-100 span {
+    padding: 2px 6px !important;
+    font-size: 11px !important;
+  }
+  .badge-cuali-t3 {
+    padding: 2px 4px !important;
+    font-size: 9.5px !important;
+    white-space: nowrap !important;
+  }
+}
+</style>
+
+<!-- PD_TEMA_HEAD_V1 -->
+<script>
+(function () {
+  try {
+    var pref = localStorage.getItem("pd_tema_v1");
+    if (pref !== "oscuro") {
+      document.documentElement.classList.add("pd-claro");
+    }
+  } catch (e) {
+    document.documentElement.classList.add("pd-claro");
+  }
+})();
+</script>
+<!-- /PD_TEMA_HEAD_V1 -->
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+    <div class="w-full max-w-full mx-auto px-3 md:px-6 py-5 flex-1">
+
+        <!-- CABECERA INSTITUCIONAL PANTALLA COMPLETA -->
+        <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 border border-blue-800/60 rounded-2xl p-5 mb-5 shadow-2xl flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- COMPACT_HEADER_III_TRIMESTRE_V1 -->
+<div class="iii-trimestre-top-ribbon" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:5px;"><span style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(90deg,#f59e0b,#d97706);color:#0f172a;font-weight:900;font-size:11px;letter-spacing:1.1px;padding:2px 11px;border-radius:999px;box-shadow:0 2px 6px rgba(245,158,11,.35);text-transform:uppercase;">&#128197; III TRIMESTRE</span></div>
+<!-- /COMPACT_HEADER_III_TRIMESTRE_V1 -->
+<span class="text-xs md:text-sm font-extrabold tracking-widest text-amber-400 uppercase">Unidad Educativa Técnica "Dr. Enrique Noboa" • La Troncal</span>
+                    <span class="bg-blue-900/80 text-blue-200 border border-blue-700/60 text-xs font-bold px-3 py-0.5 rounded-full">
+                        Autor: Msc. Edwin Lliguipuma
+                    </span>
+                </div>
+                <h1 class="text-2xl md:text-4xl font-black text-white mt-1.5 tracking-tight">📨“Š Panel Docente y Control Académico Integral</h1>
+                <p class="text-slate-300 text-sm md:text-base mt-1">Gestión centralizada de cuadernos sellados, asistencia ponderada, pizarra, evaluaciones y esquelas.</p>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+                <a href="/docente/asistencia-offline/" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📱 Tomar Asistencia</a>
+                <a href="/docente/sabana-asistencia/{% if curso_id_actual %}?curso={{ curso_id_actual }}{% endif %}" class="bg-teal-600 hover:bg-teal-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📋 Sábana Trimestral</a>
+                <a href="/docente/esquelas/" class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📨“¨ Esquelas Padres</a>
+                <a href="/docente/oficio/{{ estudiante.id }}/" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition" target="_blank">📄 Oficio Word</a>
+                <a href="/aula/" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📨Ž“ Aula Virtual</a>
+                <a href="/admin/" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm border border-slate-700 transition">⚙️ Administración</a>
+            </div>
+        </div>
+
+        <!-- TARJETAS KPI -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Estudiantes Activos</p>
+                    <p class="text-3xl md:text-4xl font-black text-white mt-1">{{ total_estudiantes }}</p>
+                </div>
+                <span class="text-4xl bg-slate-800 p-3 rounded-xl">📨‘¨â€📨Ž“</span>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Con Actividades Pendientes</p>
+                    <p class="text-3xl md:text-4xl font-black text-red-400 mt-1">{{ total_con_pendientes }}</p>
+                </div>
+                <a href="/docente/esquelas/" class="bg-red-950 hover:bg-red-900 border border-red-700 text-red-200 px-4 py-2.5 rounded-xl text-sm font-bold transition">Ver Esquelas →</a>
+                <a href="/docente/oficio/{{ estudiante.id }}/" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition" target="_blank">📄 Oficio Word</a>
+            </div>
+        </div>
+
+        <!-- BARRA DE FILTROS, BUSCADOR INSTANTÁNEO Y ACCIONES -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3 flex-1">
+                <form method="GET" id="formFiltroCurso" class="flex items-center gap-2">
+                    <label class="text-base font-bold text-slate-200">Curso:</label>
+                    <select name="curso_id" onchange="cambiarCursoPanel(this.form)" class="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-base font-bold text-white min-w-[260px]">
+                        <option value="">Todos los Cursos</option>
+                        {% for c in cursos %}
+                        <option value="{{ c.id }}" {% if curso_id_actual == c.id|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                    <span id="estadoCargaCurso" class="hidden text-sm font-bold text-amber-400">â³ Cargando...</span>
+                </form>
+
+                <input
+                    type="text"
+                    id="filtroRapidoTabla"
+                    oninput="filtrarEstudiantesTabla()"
+                    placeholder="📨” Buscar rápido por apellido, nombre o cédula..."
+                    class="bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-4 py-2.5 text-base text-white flex-1 min-w-[260px] max-w-lg"
+                >
+            </div>
+
+            <div class="flex flex-wrap gap-2.5 items-center">
+                <span class="text-xs font-bold text-amber-300 bg-amber-950/60 border border-amber-700/60 px-3 py-2 rounded-xl">
+                    âœï¸ Clic en Evaluación Online para editar nota manual
+                </span>
+                <a href="/admin/cursos/tarea/add/" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">+ Nueva Tarea / Cuaderno</a>
+                <button type="button" onclick="abrirModalXlsm()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-sm shadow transition cursor-pointer">
+                    📨“¤ Llenar Plantilla Oficial (.xlsm)
+                </button>
+                <a href="?curso_id={{ curso_id_actual }}&exportar=csv" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">📨“¥ Descargar CSV</a>
+            </div>
+        </div>
+
+        <!-- TABLA PANORÁMICA GRANDE A PANTALLA COMPLETA -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto shadow-2xl">
+            <table id="tablaNotasDocente" class="w-full text-left border-collapse text-base">
+                <thead class="bg-slate-950 text-slate-200 text-xs md:text-sm uppercase border-b border-slate-800 sticky top-0 z-10">
+                    <tr>
+                        <th class="py-3.5 px-3 text-center">#</th>
+                        <th class="py-3.5 px-3">Cédula</th>
+                        <th class="py-3.5 px-3">Apellidos y Nombres</th>
+                        <th class="py-3.5 px-2 text-center">Materia</th>
+                        <th class="py-3.5 px-2 text-center">Deberes</th>
+                        <th class="py-3.5 px-2 text-center">Talleres</th>
+                        <th class="py-3.5 px-2 text-center text-cyan-300 leading-tight">Actuación<br>en Clase</th>
+                        <th class="py-3.5 px-2 text-center text-amber-300 leading-tight">Lección /<br>Pizarra</th>
+                        <th class="py-3.5 px-2 text-center text-indigo-300 leading-tight">Evaluación âœï¸<br><span class="text-[10px] font-normal text-indigo-400">(Editable)</span></th>
+                        <th class="py-3.5 px-3 text-center">Promedio</th>
+                        <th class="py-3.5 px-3 text-right">Seguimiento</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/80 text-base">
+                    {% for f in filas %}
+                    {% ifchanged f.estudiante.curso.nombre %}
+                    <tr class="fila-curso bg-indigo-950/90 border-y border-indigo-700/80">
+                        <td colspan="11" class="py-2.5 px-4 text-sm md:text-base font-extrabold uppercase tracking-wider text-indigo-200">
+                            📨“š CURSO: {{ f.estudiante.curso.nombre }}
+                        </td>
+                    </tr>
+                    {% endifchanged %}
+                    <tr class="fila-estudiante {% if f.retirado %}opacity-65 bg-slate-950/70{% else %}hover:bg-slate-800/60{% endif %} transition-colors" data-busqueda="{{ f.estudiante.cedula }} {{ f.estudiante.nombre_completo|lower }}">
+                        <td class="py-3 px-3 text-center text-slate-400 font-bold">{{ forloop.counter }}</td>
+                        <td class="py-3 px-3 font-mono text-sm md:text-base text-slate-300 whitespace-nowrap">{{ f.estudiante.cedula }}</td>
+                        <td class="py-3 px-3 font-extrabold text-white text-base md:text-lg">
+                            <span>{{ f.estudiante.nombre_completo }}</span>
+                            {% if f.retirado %}
+                            <span class="ml-2 px-2 py-0.5 rounded text-xs font-extrabold uppercase bg-amber-950 text-amber-300 border border-amber-700 inline-block">📨”’ Retirado</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-2 text-center font-semibold">{{ f.materia }}</td>
+                        <td class="py-3 px-2 text-center font-semibold">{{ f.deberes }}</td>
+                        <td class="py-3 px-2 text-center font-semibold">{{ f.talleres }}</td>
+                        <td class="py-3 px-2 text-center font-bold text-cyan-200">{{ f.actuacion_clase }}</td>
+                        <td class="py-3 px-2 text-center font-bold text-amber-200">{{ f.leccion_pizarra }}</td>
+                        <td class="py-3 px-2 text-center">
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                max="10"
+                                value="{{ f.evaluaciones|stringformat:'g' }}"
+                                data-est-id="{{ f.estudiante.id }}"
+                                data-tipo="EVALUACION"
+                                onchange="guardarNotaManualSabana(this)"
+                                onkeydown="if(event.key==='Enter'){this.blur();}"
+                                title="Calificación Evaluación Online (puedes escribir la nota de evaluación en hoja)"
+                                class="input-nota-sabana bg-indigo-950/70 border border-indigo-700/80 text-indigo-100 focus:border-amber-400"
+                            >
+                        </td>
+                        <td class="py-3 px-3 text-center">
+                            <span id="prom-est-{{ f.estudiante.id }}" class="px-3 py-1 rounded-full text-sm md:text-base font-black {% if f.retirado %}bg-slate-800 text-slate-300 border border-slate-600{% elif f.promedio >= 7 %}bg-emerald-950 text-emerald-300 border border-emerald-600{% else %}bg-red-950 text-red-300 border border-red-600{% endif %}">
+                                {{ f.promedio }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-right whitespace-nowrap">
+                            {% if f.retirado %}
+                            <span class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-950/80 text-amber-300 border border-amber-700/70 inline-block">📨”’ Retirado</span>
+                            {% elif f.pendientes > 0 %}
+                            <a href="{% url 'imprimir_esquela' f.estudiante.id %}" target="_blank" class="bg-red-600 hover:bg-red-500 text-white text-sm font-bold px-3 py-1.5 rounded-lg inline-block">
+                                📨“„ Esquela ({{ f.pendientes }})
+                            </a>
+                            {% else %}
+                            <span class="text-sm text-emerald-400 font-bold">✓ Al dÁ­a</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÁ“N FLOTANTE DE GUARDADO -->
+    <div id="toastGuardadoNota" class="fixed bottom-5 right-5 z-50 hidden bg-emerald-600 text-white font-extrabold px-5 py-3 rounded-2xl shadow-2xl border border-emerald-400 text-base">
+        ✅ Nota guardada correctamente
+    </div>
+
+    <!-- MODAL PARA LLENAR PLANTILLA OFICIAL .XLSM -->
+    <div id="modalPlantillaXlsm" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                <h2 class="text-xl font-black text-white">📨“¤ Llenar Plantilla Oficial (.xlsm)</h2>
+                <button type="button" onclick="cerrarModalXlsm()" class="text-slate-400 hover:text-white text-2xl font-bold cursor-pointer">&times;</button>
+            </div>
+
+            <p class="text-sm text-slate-300 mb-4 leading-relaxed">
+                Selecciona el archivo <strong>.xlsm</strong> de tu curso. El sistema escribirá <strong>únicamente los 6 insumos</strong> (columnas <strong>F</strong> a <strong>K</strong>: Materia, Deberes, Talleres, Act-Clase, Lecc-Pizarra y Evaluación Online) y te devolverá el mismo archivo con todas sus macros, logos y fórmulas intactos.
+            </p>
+
+            <form action="{% url 'exportar_plantilla_xlsm' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                {% csrf_token %}
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-400 mb-1">1. Selecciona tu archivo Excel (.xlsm)</label>
+                    <input
+                        type="file"
+                        name="archivo_xlsm"
+                        accept=".xlsm,.xlsx"
+                        required
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-slate-950 hover:file:bg-amber-400"
+                    >
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-400 mb-1">2. Curso en Plataforma</label>
+                        <select name="curso_id" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                            <option value="">✨ Detectar automáticamente</option>
+                            {% for c in cursos %}
+                            <option value="{{ c.id }}" {% if curso_id_actual == c.id|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-400 mb-1">3. Pestaña del Excel</label>
+                        <select name="trimestre" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                            <option value="3er. Trim." selected>3er. Trim.</option>
+                            <option value="2do. Trim.">2do. Trim.</option>
+                            <option value="1er. Trim.">1er. Trim.</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-2 text-sm text-slate-300 cursor-pointer pt-1">
+                    <input type="checkbox" name="omitir_sin_notas" value="1" checked class="rounded border-slate-600 bg-slate-950 text-amber-500">
+                    <span>Proteger retirados: no escribir ceros en estudiantes sin notas (0,0)</span>
+                </label>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+                    <button type="button" onclick="cerrarModalXlsm()" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow cursor-pointer">
+                        ⚡ Generar y Descargar .xlsm
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PIE DE PÁGINA INSTITUCIONAL -->
+    <footer class="border-t border-slate-800/80 bg-slate-900/60 py-4 px-6 text-center text-sm text-slate-400">
+        Plataforma Académica BGU Técnico • Creada por <strong class="text-slate-200">Msc. Edwin Lliguipuma</strong> — <strong class="text-amber-400">Unidad Educativa "Dr. Enrique Noboa"</strong>
+    </footer>
+
+    <script>
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        function mostrarToastNota(mensaje, esError = false) {
+            const toast = document.getElementById('toastGuardadoNota');
+            toast.textContent = mensaje;
+            toast.className = esError
+                ? 'fixed bottom-5 right-5 z-50 bg-red-600 text-white font-extrabold px-5 py-3 rounded-2xl shadow-2xl border border-red-400 text-base'
+                : 'fixed bottom-5 right-5 z-50 bg-emerald-600 text-white font-extrabold px-5 py-3 rounded-2xl shadow-2xl border border-emerald-400 text-base';
+            toast.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        async function guardarNotaManualSabana(inputEl) {
+            const estId = inputEl.getAttribute('data-est-id');
+            const tipo = inputEl.getAttribute('data-tipo');
+            let val = parseFloat(String(inputEl.value).replace(',', '.'));
+            if (isNaN(val)) val = 0;
+            val = Math.max(0, Math.min(10, Math.round(val * 100) / 100));
+            inputEl.value = val;
+
+            inputEl.style.borderColor = '#facc15';
+            try {
+                const resp = await fetch('/docente/actualizar-nota-sabana/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        estudiante_id: estId,
+                        tipo: tipo,
+                        nota: val
+                    , trimestre: (trimOverride || new URLSearchParams(window.location.search).get("trimestre") || (document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]') ? document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]').value : ""))})
+                });
+                const data = await resp.json();
+                if (data.ok) {
+                    inputEl.style.borderColor = '#10b981';
+                    if (data.nota !== undefined) {
+                        inputEl.value = data.nota;
+                    }
+                    const badgeProm = document.getElementById('prom-est-' + estId);
+                    if (badgeProm && data.promedio !== undefined) {
+                        badgeProm.textContent = data.promedio;
+                        if (data.promedio >= 7) {
+                            badgeProm.className = 'px-3 py-1 rounded-full text-sm md:text-base font-black bg-emerald-950 text-emerald-300 border border-emerald-600';
+                        } else {
+                            badgeProm.className = 'px-3 py-1 rounded-full text-sm md:text-base font-black bg-red-950 text-red-300 border border-red-600';
+                        }
+                    }
+                    if (data.nota_manual !== undefined && data.nota > data.nota_manual) {
+                        mostrarToastNota('Manual guardada (' + data.nota_manual + '). Se mantiene mayor online: ' + data.nota + '/10');
+                    } else {
+                        mostrarToastNota('Nota ' + tipo + ' guardada: ' + data.nota + '/10');
+                    }
+                } else {
+                    inputEl.style.borderColor = '#ef4444';
+                    mostrarToastNota('âŒ Error: ' + (data.error || 'No se pudo guardar'), true);
+                }
+            } catch (e) {
+                inputEl.style.borderColor = '#ef4444';
+                mostrarToastNota('âŒ Error de conexión al guardar nota', true);
+            }
+        }
+
+        function cambiarCursoPanel(form) {
+            const badge = document.getElementById('estadoCargaCurso');
+            if (badge) badge.classList.remove('hidden');
+            form.submit();
+        }
+
+        function filtrarEstudiantesTabla() {
+            const q = (document.getElementById('filtroRapidoTabla').value || '').trim().toLowerCase();
+            const filas = document.querySelectorAll('#tablaNotasDocente tbody tr.fila-estudiante');
+            filas.forEach(tr => {
+                const texto = tr.getAttribute('data-busqueda') || '';
+                tr.style.display = (!q || texto.includes(q)) ? '' : 'none';
+            });
+        }
+
+        function abrirModalXlsm() {
+            const modal = document.getElementById('modalPlantillaXlsm');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function cerrarModalXlsm() {
+            const modal = document.getElementById('modalPlantillaXlsm');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    </script>
+<!-- === INICIO COLUMNA ESQUELA EN SABANA TRIMESTRAL === -->
+<style id="estilo-esquela-sabana">
+  .col-esquela-sabana {
+    text-align: center !important;
+    white-space: nowrap !important;
+    min-width: 175px;
+    padding: 6px 8px !important;
+  }
+  .badge-esq-activa {
+    display: inline-block;
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+  }
+  .badge-esq-ok {
+    display: inline-block;
+    background: #dcfce7;
+    color: #15803d;
+    border: 1px solid #86efac;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .acciones-esq-sabana {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+    margin-top: 2px;
+  }
+  .btn-esq-wa {
+    background: #16a34a;
+    color: #ffffff !important;
+    border: none;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn-esq-pdf {
+    background: #1e293b;
+    color: #ffffff !important;
+    border: none;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+</style>
+<script>
+function enviarEsquelaDesdeSabana(nombre, tipo, detalle) {
+  const selCurso = document.querySelector("select");
+  const cursoTxt = selCurso && selCurso.selectedIndex >= 0
+    ? selCurso.options[selCurso.selectedIndex].text.trim()
+    : "";
+
+  fetch(`/docente/esquela-sabana/?nombre=${encodeURIComponent(nombre)}&curso=${encodeURIComponent(cursoTxt)}&tipo=${encodeURIComponent(tipo)}&detalle=${encodeURIComponent(detalle)}&modo=json`)
+    .catch(() => {});
+
+  const motivoLinea = tipo === "LECCION"
+    ? `presenta *INCUMPLIMIENTO / BAJO RENDIMIENTO EN LECCIONES Y EVALUACIONES* (${detalle})`
+    : `registra un *PROMEDIO DE ASISTENCIA INFERIOR AL 70%* (${detalle})`;
+
+  const msg = `UNIDAD EDUCATIVA T\u00c9CNICA "DR. ENRIQUE NOBOA" - LA TRONCAL\n` +
+    `ESQUELA DE NOTIFICACI\u00d3N AL REPRESENTANTE LEGAL\n\n` +
+    `Estimado/a Representante Legal de *${nombre}*${cursoTxt ? " (" + cursoTxt + ")" : ""}:\n` +
+    `Le comunicamos que su representado/a ${motivoLinea} en la asignatura de *Matem\u00e1tica*.\n` +
+    `Docente: *MSc. Edwin Lliguipuma*\n\n` +
+    `Solicitamos su acercamiento o comunicaci\u00f3n con la instituci\u00f3n para el seguimiento acad\u00e9mico correspondiente.\n` +
+    `Horario de atenci\u00f3n a padres de familia: siempre los d\u00edas martes de 13:30 a 14:30 p.m.\n\n` +
+    `Atentamente, MSc. Edwin Lliguipuma - Docente de Matem\u00e1tica.`;
+
+  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, "_blank");
+}
+
+function abrirEsquelaOficialSabana(nombre, tipo, detalle) {
+  const selCurso = document.querySelector("select");
+  const cursoTxt = selCurso && selCurso.selectedIndex >= 0
+    ? selCurso.options[selCurso.selectedIndex].text.trim()
+    : "";
+  const url = `/docente/esquela-sabana/?nombre=${encodeURIComponent(nombre)}&curso=${encodeURIComponent(cursoTxt)}&tipo=${encodeURIComponent(tipo)}&detalle=${encodeURIComponent(detalle)}&modo=oficial`;
+  window.open(url, "_blank");
+}
+
+document.addEventListener("DOMContentLoaded", async function () {
+  let vencidasPorEst = {};
+  try {
+    const resp = await fetch("/docente/esquela-sabana/?modo=estado");
+    if (resp.ok) {
+      const data = await resp.json();
+      vencidasPorEst = data.vencidas || {};
+    }
+  } catch (e) {}
+
+  const tablas = document.querySelectorAll("table");
+  tablas.forEach(function (tabla) {
+    const theadRow = tabla.querySelector("thead tr");
+    const tbodyRows = tabla.querySelectorAll("tbody tr");
+    if (!theadRow || tbodyRows.length === 0) return;
+
+    const headerTxt = theadRow.innerText.toUpperCase();
+    const bodyTxt = tabla.querySelector("tbody").innerText;
+
+    const esTablaAsistencia = headerTxt.includes("ASISTENCIA") || /\d+[,.]\d+\s*%/.test(bodyTxt);
+    const esTablaLecciones = headerTxt.includes("LECCI") || headerTxt.includes("EVALUACI") || (!esTablaAsistencia && headerTxt.includes("PROM"));
+
+    if (!esTablaAsistencia && !esTablaLecciones) return;
+    if (theadRow.querySelector(".th-esquela-sabana")) return;
+
+    const th = document.createElement("th");
+    th.className = "th-esquela-sabana col-esquela-sabana";
+    th.textContent = "ESQUELA AL REPRESENTANTE";
+    theadRow.appendChild(th);
+
+    tbodyRows.forEach(function (tr) {
+      const tds = Array.from(tr.querySelectorAll("td"));
+      if (tds.length < 2) return;
+
+      let nombreEst = "";
+      for (let i = 0; i < Math.min(tds.length, 3); i++) {
+        const t = tds[i].innerText.trim();
+        if (t.length > 5 && /[A-ZÁÉÁÁ“ÁšÁ‘]{3,}/i.test(t)) {
+          nombreEst = t;
+          break;
+        }
+      }
+      if (!nombreEst) return;
+
+      const tdEsq = document.createElement("td");
+      tdEsq.className = "col-esquela-sabana";
+
+      let activarEsquela = false;
+      const tipoEsq = esTablaAsistencia ? "ASISTENCIA" : "LECCION";
+      let detalleEsq = "";
+
+      if (esTablaAsistencia) {
+        const celPct = tds.slice().reverse().find(c => /\d+[,.]\d+\s*%/.test(c.innerText));
+        if (celPct) {
+          const numStr = celPct.innerText.replace("%", "").replace(",", ".").trim();
+          const valPct = parseFloat(numStr);
+          if (!isNaN(valPct)) {
+            if (valPct < 70.0) {
+              activarEsquela = true;
+              detalleEsq = `Asistencia: ${celPct.innerText.trim()}`;
+              celPct.style.color = "#dc2626";
+              celPct.style.fontWeight = "800";
+            } else {
+              celPct.style.color = "#15803d";
+              celPct.style.fontWeight = "700";
+            }
+          }
+        }
+      } else if (esTablaLecciones) {
+        const listaVencidas = vencidasPorEst[nombreEst.toUpperCase()] || [];
+        const celdasNotas = tds.slice(2);
+        let promVal = null;
+        let tieneCero = false;
+
+        celdasNotas.forEach(function (c, idx) {
+          const txtC = c.innerText.trim();
+          const numC = parseFloat(txtC.replace(",", "."));
+          if (!isNaN(numC)) {
+            if (numC === 0) tieneCero = true;
+            if (idx === celdasNotas.length - 1) promVal = numC;
+          }
+        });
+
+        if (listaVencidas.length > 0) {
+          activarEsquela = true;
+          detalleEsq = `Evaluación vencida sin rendir: ${listaVencidas.join(", ")}`;
+        } else if (promVal !== null && promVal < 7.0 && tieneCero) {
+          activarEsquela = true;
+          detalleEsq = `Promedio Lecciones: ${promVal.toFixed(2)}`;
+        }
+      }
+
+      if (activarEsquela) {
+        const nomEsc = nombreEst.replace(/'/g, "\\'");
+        const detEsc = detalleEsq.replace(/'/g, "\\'");
+        tdEsq.innerHTML =
+          `<div class="badge-esq-activa">&#128680; Esquela Activa</div>` +
+          `<div class="acciones-esq-sabana">` +
+          `<button type="button" class="btn-esq-wa" onclick="enviarEsquelaDesdeSabana('${nomEsc}', '${tipoEsq}', '${detEsc}')">&#128241; WhatsApp</button>` +
+          `<button type="button" class="btn-esq-pdf" onclick="abrirEsquelaOficialSabana('${nomEsc}', '${tipoEsq}', '${detEsc}')">&#128424; Esquela</button>` +
+          `</div>`;
+      } else {
+        tdEsq.innerHTML = `<span class="badge-esq-ok">&#10003; Al dÁ­a</span>`;
+      }
+
+      tr.appendChild(tdEsq);
+    });
+  });
+});
+</script>
+<!-- === FIN COLUMNA ESQUELA EN SABANA TRIMESTRAL === -->
+
+<!-- === INICIO BLOQUE T3 COMPACTO OFFLINE === -->
+{{ notas_manuales_t3_json|json_script:"notas-manuales-t3-data" }}
+<style>
+  .col-t3-compacta { display: table-cell; }
+  body.modo-t12 .col-t3-compacta { display: table-cell !important; }
+  .inp-t3-celda {
+    width: 54px;
+    text-align: center;
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 8px;
+    padding: 4px 2px;
+    font-weight: 700;
+    font-size: 13px;
+    transition: all 0.15s ease;
+  }
+  .inp-t3-celda:focus {
+    outline: none;
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+    background: #0f172a !important;
+    color: #ffffff !important;
+  }
+  .inp-t3-celda.pendiente-offline {
+    border-color: #f59e0b !important;
+    background: rgba(245, 158, 11, 0.18) !important;
+  }
+  .inp-t3-celda.guardado-ok {
+    border-color: #22c55e !important;
+  }
+  .badge-cuali-t3 {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+  }
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const OFFLINE_KEY = "sabana_t3_offline_queue_v1";
+  const CACHE_VALS_KEY = "sabana_t3_cache_vals_v1";
+  const TIPOS_7 = ["MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EVAL"];
+
+  let serverManualMap = {};
+  try {
+    const elJson = document.getElementById("notas-manuales-t3-data");
+    if (elJson && elJson.textContent) {
+      let parsed = JSON.parse(elJson.textContent);
+      if (typeof parsed === "string" && parsed.trim().startsWith("{")) {
+        parsed = JSON.parse(parsed);
+      }
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        serverManualMap = parsed;
+      }
+    }
+  } catch (e) {}
+
+  // 1. Barra superior de control Tercer Trimestre + Estado Offline
+  const btnXlsm = Array.from(document.querySelectorAll("button, a")).find(el => el.textContent && el.textContent.includes(".xlsm"));
+  if (btnXlsm && btnXlsm.parentElement && !document.getElementById("barra-control-t3")) {
+    const barra = document.createElement("div");
+    barra.id = "barra-control-t3";
+    barra.className = "w-full flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-slate-700/80 rounded-xl px-4 py-2.5 mb-3 text-xs text-slate-200";
+    barra.innerHTML = `
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-extrabold text-cyan-300 uppercase tracking-wider">Periodo:</span>
+        <select id="selector-trimestre-sabana" class="bg-slate-950 border border-slate-600 rounded-lg px-2.5 py-1.5 font-bold text-white">
+          <option value="3" selected>3er Trimestre (Vista Compacta 70% / 15% / 15%)</option>
+          <option value="1">1er Trimestre (Solo 6 insumos)</option>
+          <option value="2">2do Trimestre (Solo 6 insumos)</option>
+        </select>
+        <span class="text-slate-400 hidden md:inline">| Todos los insumos son editables (funciona sin internet)</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="estado-red-sabana" class="px-3 py-1 rounded-full font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60">
+          &#128994; Conectado
+        </span>
+        <button type="button" id="btn-sincronizar-offline" style="display:none;" class="px-3 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 hover:bg-amber-400">
+          Sincronizar ahora
+        </button>
+      </div>
+    `;
+    btnXlsm.parentElement.parentElement.insertBefore(barra, btnXlsm.parentElement);
+
+    const selTrim = document.getElementById("selector-trimestre-sabana");
+    selTrim.addEventListener("change", function () {
+      const esT3 = selTrim.value === "3";
+      document.body.classList.toggle("modo-t12", !esT3);
+      const selModal = document.querySelector('select[name="trimestre"]');
+      if (selModal) {
+        const opt = Array.from(selModal.options).find(o => o.value.includes(selTrim.value));
+        if (opt) selModal.value = opt.value;
+      }
+    });
+  }
+
+  // 2. Transformar tabla del panel para Tercer Trimestre (sin columnas intermedias 70% / 15%)
+  const tabla = document.querySelector("table");
+  if (!tabla) return;
+  const theadRow = tabla.querySelector("thead tr");
+  // Ocultar/eliminar filas de estudiantes retirados y renumerar correlativamente por curso
+  let numCorr = 0;
+  Array.from(tabla.querySelectorAll("tbody tr")).forEach(tr => {
+    const txtUpper = (tr.textContent || "").toUpperCase();
+    if (txtUpper.includes("RETIRADO") && tr.children.length >= 4) {
+      tr.remove();
+      return;
+    }
+    if (tr.children.length >= 10) {
+      numCorr += 1;
+      tr.children[0].textContent = String(numCorr);
+    } else {
+      numCorr = 0;
+    }
+  });
+  const tbodyRows = Array.from(tabla.querySelectorAll("tbody tr"));
+  if (!theadRow || tbodyRows.length === 0) return;
+
+  const ths = Array.from(theadRow.children);
+  const idxProm = ths.findIndex(th => th.textContent.toUpperCase().includes("PROMEDIO"));
+  if (idxProm !== -1 && !theadRow.querySelector(".th-proyecto-t3")) {
+    ths[idxProm].innerHTML = 'Prom. Form.<br><span class="text-[10px] text-slate-400">(100%)</span>';
+
+    const thProy = document.createElement("th");
+    thProy.className = "py-3.5 px-2 text-center text-amber-300 leading-tight col-t3-compacta th-proyecto-t3";
+    thProy.innerHTML = 'Proy. Int. &#9998;<br><span class="text-[10px] font-normal text-amber-400">(Manual)</span>';
+
+    const thExam = document.createElement("th");
+    thExam.className = "py-3.5 px-2 text-center text-rose-300 leading-tight col-t3-compacta th-examen-t3";
+    thExam.innerHTML = 'Examen &#9998;<br><span class="text-[10px] font-normal text-rose-400">(Manual)</span>';
+
+    const thTotal = document.createElement("th");
+    thTotal.className = "py-3.5 px-3 text-center text-emerald-300 leading-tight col-t3-compacta th-total-t3";
+    thTotal.innerHTML = 'Prom. Trim.<br><span class="text-[10px] font-normal text-emerald-400">(100%)</span>';
+
+    const thEquiv = document.createElement("th");
+    thEquiv.className = "py-3.5 px-2 text-center text-sky-300 leading-tight col-t3-compacta th-equiv-t3";
+    thEquiv.innerHTML = 'Equiv.<br><span class="text-[10px] font-normal text-sky-400">Cuali.</span>';
+
+    const refNext = ths[idxProm].nextElementSibling;
+    theadRow.insertBefore(thProy, refNext);
+    theadRow.insertBefore(thExam, refNext);
+    theadRow.insertBefore(thTotal, refNext);
+    theadRow.insertBefore(thEquiv, refNext);
+  }
+
+  function parseNum(v) {
+    const n = parseFloat(String(v || "0").replace(",", "."));
+    return isNaN(n) ? 0 : Math.max(0, Math.min(10, Math.round(n * 100) / 100));
+  }
+
+  function getEquiv(n) {
+    if (n >= 9.0) return { txt: "DAR", cls: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" };
+    if (n >= 7.0) return { txt: "AAR", cls: "bg-sky-500/20 text-sky-300 border border-sky-500/40" };
+    if (n > 4.0) return { txt: "PAAR", cls: "bg-amber-500/20 text-amber-300 border border-amber-500/40" };
+    return { txt: "NAAR", cls: "bg-rose-500/20 text-rose-300 border border-rose-500/40" };
+  }
+
+  function colorearCeldaNota(inp) {
+    if (!inp) return;
+    const raw = String(inp.value || "").trim();
+    inp.classList.remove("nota-cero", "nota-baja", "nota-media", "nota-excelente");
+    if (raw === "") return;
+    const v = parseNum(raw);
+    if (v <= 0) {
+      inp.classList.add("nota-cero");
+    } else if (v < 7.0) {
+      inp.classList.add("nota-baja");
+    } else if (v < 9.0) {
+      inp.classList.add("nota-media");
+    } else {
+      inp.classList.add("nota-excelente");
+    }
+  }
+
+  function recalcularFilaT3(tr) {
+    tr.querySelectorAll(".inp-t3-celda").forEach(colorearCeldaNota);
+    const inpAny = tr.querySelector("input[data-est-id]");
+    const estIdFila = tr.dataset.estId || tr.getAttribute("data-est-row") || (inpAny ? inpAny.getAttribute("data-est-id") : "");
+    const srvFila = (typeof serverManualMap !== "undefined" && estIdFila && serverManualMap[String(estIdFila)]) ? serverManualMap[String(estIdFila)] : {};
+
+    const notas7 = TIPOS_7.map(t => {
+      const inp = tr.querySelector(`input[data-tipo="${t}"]`);
+      return inp ? parseNum(inp.value) : 0;
+    });
+    let prom7 = Math.round((notas7.reduce((a, b) => a + b, 0) / 6) * 100) / 100;
+    if (prom7 === 0 && srvFila["PROM_FORM"] !== undefined && srvFila["PROM_FORM"] !== null) {
+      prom7 = Math.round(parseNum(srvFila["PROM_FORM"]) * 100) / 100;
+    }
+    const inpProy = tr.querySelector('input[data-tipo="PROYECTO"]');
+    const inpExam = tr.querySelector('input[data-tipo="EXAMEN"]');
+    const proy = inpProy ? parseNum(inpProy.value) : 0;
+    const exam = inpExam ? parseNum(inpExam.value) : 0;
+
+    // 70% de los 6 insumos + 15% proyecto + 15% examen = 100%
+    const aporte70 = Math.round(prom7 * 0.70 * 100) / 100;
+    const aporteProy = Math.round(proy * 0.15 * 100) / 100;
+    const aporteExam = Math.round(exam * 0.15 * 100) / 100;
+    let total100 = Math.round((aporte70 + aporteProy + aporteExam) * 100) / 100;
+    if (!tr.dataset.editadoManual && srvFila["PROM_TRIM"] !== undefined && srvFila["PROM_TRIM"] !== null) {
+      total100 = Math.round(parseNum(srvFila["PROM_TRIM"]) * 100) / 100;
+    }
+
+    const tdPromForm = tr.querySelector(".celda-prom-form");
+    if (tdPromForm) tdPromForm.textContent = prom7.toFixed(2).replace(".", ",");
+
+    const tdTotal = tr.querySelector(".celda-prom-trim-100");
+    if (tdTotal) {
+      tdTotal.innerHTML = `<span class="px-2.5 py-1 rounded-full font-extrabold text-xs ${total100 >= 7 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'}">${total100.toFixed(2).replace(".", ",")}</span>`;
+    }
+
+    const tdEq = tr.querySelector(".celda-equiv-t3");
+    if (tdEq) {
+      const eq = getEquiv(total100);
+      tdEq.innerHTML = `<span class="badge-cuali-t3 ${eq.cls}">${eq.txt}</span>`;
+    }
+  }
+
+  // OFFLINE_PATCH_V2_OK
+  function getTrimestreActual() {
+    const p = new URLSearchParams(window.location.search).get("trimestre");
+    if (p && String(p).trim() !== "") return String(p).trim();
+    const sel = document.querySelector('#barra-etapa2-trimestres select[name="trimestre"]');
+    return (sel && String(sel.value || "").trim() !== "") ? String(sel.value).trim() : "";
+  }
+  function getQueueKey(estId, tipo, trimVal) {
+    const t = String(trimVal || "").trim();
+    return t ? `${estId}_${tipo}__${t}` : `${estId}_${tipo}`;
+  }
+  let cacheLocal = {};
+  let pendingQueue = {};
+  try { cacheLocal = JSON.parse(localStorage.getItem(CACHE_VALS_KEY) || "{}"); } catch (e) {}
+  try { pendingQueue = JSON.parse(localStorage.getItem(OFFLINE_KEY) || "{}"); } catch (e) {}
+  function leerPendienteLocal(estId, tipo, fallback, trEl) {
+    const trimAct = getTrimestreActual();
+    const kTrim = getQueueKey(estId, tipo, trimAct);
+    const kLegacy = `${estId}_${tipo}`;
+    let qItem = pendingQueue[kTrim];
+    let cKey = kTrim;
+    if (qItem === undefined && kLegacy !== kTrim && pendingQueue[kLegacy] !== undefined) {
+      const legTrim = String((pendingQueue[kLegacy] && pendingQueue[kLegacy].trimestre) || "").trim();
+      if (!legTrim || !trimAct || legTrim === trimAct) { qItem = pendingQueue[kLegacy]; cKey = kLegacy; }
+    }
+    if (qItem !== undefined) {
+      if (trEl) trEl.dataset.editadoManual = "1";
+      if (cacheLocal[cKey] !== undefined) return parseNum(cacheLocal[cKey]);
+      if (qItem && qItem.nota !== undefined) return parseNum(qItem.nota);
+    }
+    return fallback;
+  }
+
+  tbodyRows.forEach(tr => {
+    const tds = Array.from(tr.children);
+    const inpExist = tr.querySelector("input[data-est-id]");
+    const estId = tr.getAttribute("data-est-row") || (inpExist ? inpExist.getAttribute("data-est-id") : null);
+    if (!estId || tds.length < 10) return;
+
+    const srvEst = serverManualMap[String(estId)] || {};
+
+    TIPOS_7.forEach((tipo, idx) => {
+      const td = tds[3 + idx];
+      if (!td) return;
+      let inp = td.querySelector("input");
+      let valInicial = inp ? parseNum(inp.value) : parseNum(td.textContent);
+      if (srvEst[tipo] !== undefined) {
+        valInicial = parseNum(srvEst[tipo]);
+      }
+      valInicial = leerPendienteLocal(estId, tipo, valInicial, tr);
+      if (!inp) {
+        td.innerHTML = `<input type="text" inputmode="decimal" class="inp-t3-celda" data-est-id="${estId}" data-tipo="${tipo}" value="${valInicial}">`;
+        inp = td.querySelector("input");
+      } else {
+        inp.setAttribute("type", "text");
+        inp.setAttribute("inputmode", "decimal");
+        inp.setAttribute("data-tipo", tipo);
+        inp.classList.add("inp-t3-celda");
+        inp.value = valInicial;
+      }
+    });
+
+    const tdProm = tds[9];
+    tdProm.classList.add("celda-prom-form", "font-bold", "text-slate-200");
+
+    if (!tr.querySelector(".celda-prom-trim-100")) {
+      let proyInit = leerPendienteLocal(estId, "PROYECTO", srvEst["PROYECTO"] !== undefined ? parseNum(srvEst["PROYECTO"]) : 0, tr);
+      let examInit = leerPendienteLocal(estId, "EXAMEN", srvEst["EXAMEN"] !== undefined ? parseNum(srvEst["EXAMEN"]) : 0, tr);
+
+      const tdProy = document.createElement("td");
+      tdProy.className = "py-2 px-2 text-center col-t3-compacta";
+      tdProy.innerHTML = `<input type="text" inputmode="decimal" class="inp-t3-celda" data-est-id="${estId}" data-tipo="PROYECTO" value="${proyInit}">`;
+
+      const tdExam = document.createElement("td");
+      tdExam.className = "py-2 px-2 text-center col-t3-compacta";
+      tdExam.innerHTML = `<input type="text" inputmode="decimal" class="inp-t3-celda" data-est-id="${estId}" data-tipo="EXAMEN" value="${examInit}">`;
+
+      const tdTotal = document.createElement("td");
+      tdTotal.className = "py-2 px-2 text-center col-t3-compacta celda-prom-trim-100";
+
+      const tdEquiv = document.createElement("td");
+      tdEquiv.className = "py-2 px-2 text-center col-t3-compacta celda-equiv-t3";
+
+      const refNext = tdProm.nextElementSibling;
+      tr.insertBefore(tdProy, refNext);
+      tr.insertBefore(tdExam, refNext);
+      tr.insertBefore(tdTotal, refNext);
+      tr.insertBefore(tdEquiv, refNext);
+    }
+
+    recalcularFilaT3(tr);
+  });
+
+  function getQueue() {
+    try { return JSON.parse(localStorage.getItem(OFFLINE_KEY) || "{}"); } catch (e) { return {}; }
+  }
+  function saveQueue(q) {
+    try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(q)); } catch (e) {}
+    actualizarBadgeRed();
+  }
+  let sincronizandoAhora = false;
+  let sesionExpiradaOffline = false;
+  function getCacheLocal() { try { return JSON.parse(localStorage.getItem(CACHE_VALS_KEY) || "{}"); } catch (e) { return {}; } }
+  function actualizarBadgeRed() {
+    const badge = document.getElementById("estado-red-sabana");
+    const btnSync = document.getElementById("btn-sincronizar-offline");
+    const btnExp = document.getElementById("btn-exportar-offline");
+    if (!badge) return;
+    const pendientes = Object.keys(getQueue()).length;
+    if (btnExp) btnExp.style.display = pendientes > 0 ? "inline-block" : "none";
+    if (!navigator.onLine) {
+      badge.className = "px-3 py-1 rounded-full font-bold bg-amber-950 text-amber-300 border border-amber-600";
+      badge.innerHTML = `&#128992; Sin internet (${pendientes} notas guardadas localmente)`;
+      if (btnSync) btnSync.style.display = "none";
+    } else if (sesionExpiradaOffline && pendientes > 0) {
+      badge.className = "px-3 py-1 rounded-full font-bold bg-rose-950 text-rose-200 border border-rose-500";
+      badge.innerHTML = `&#128274; Sesi&oacute;n vencida (${pendientes} notas seguras; inicia sesi&oacute;n y sincroniza)`;
+      if (btnSync) btnSync.style.display = "inline-block";
+    } else if (pendientes > 0) {
+      badge.className = "px-3 py-1 rounded-full font-bold bg-amber-950 text-amber-300 border border-amber-600";
+      badge.innerHTML = `&#128993; ${pendientes} notas pendientes de subir`;
+      if (btnSync) btnSync.style.display = "inline-block";
+    } else {
+      sesionExpiradaOffline = false;
+      badge.className = "px-3 py-1 rounded-full font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60";
+      badge.innerHTML = "&#128994; Conectado y sincronizado";
+      if (btnSync) btnSync.style.display = "none";
+    }
+  }
+
+  function getCsrf() {
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    if (m && m[1]) return m[1];
+    const inpCsrf = document.querySelector('input[name="csrfmiddlewaretoken"]');
+    return inpCsrf ? inpCsrf.value : "";
+  }
+
+  async function enviarNotaServidor(estId, tipo, nota, inputEl, trimOverride, opts) {
+    const tieneOverride = trimOverride !== undefined && trimOverride !== null && String(trimOverride).trim() !== "";
+    const trimFinal = tieneOverride ? String(trimOverride).trim() : getTrimestreActual();
+    const key = (opts && opts.queueKey) ? opts.queueKey : getQueueKey(estId, tipo, trimFinal);
+    try {
+      const c = getCacheLocal(); c[key] = nota; cacheLocal = c;
+      localStorage.setItem(CACHE_VALS_KEY, JSON.stringify(c));
+    } catch (e) {}
+    if (!navigator.onLine) {
+      const q = getQueue();
+      q[key] = { estudiante_id: estId, tipo: tipo, nota: nota, trimestre: trimFinal };
+      saveQueue(q);
+      if (inputEl) inputEl.classList.add("pendiente-offline");
+      return { ok: false, reason: "offline" };
+    }
+    try {
+      const resp = await fetch("/docente/actualizar-nota-sabana/", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrf() },
+        body: JSON.stringify({ estudiante_id: estId, tipo: tipo, nota: nota, trimestre: trimFinal }),
+      });
+      const ctype = String(resp.headers.get("Content-Type") || "").toLowerCase();
+      if (resp.status === 401 || resp.status === 403 || (resp.redirected && /login|acceso|ingres/i.test(resp.url || "")) || (resp.ok && !ctype.includes("application/json"))) {
+        const qAuth = getQueue();
+        qAuth[key] = { estudiante_id: estId, tipo: tipo, nota: nota, trimestre: trimFinal };
+        sesionExpiradaOffline = true;
+        saveQueue(qAuth);
+        if (inputEl) inputEl.classList.add("pendiente-offline");
+        return { ok: false, reason: "auth" };
+      }
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const data = await resp.json();
+      if (data && (data.ok || data.status === "ok" || data.success || data.nota !== undefined)) {
+        const q2 = getQueue(); delete q2[key];
+        const altKey = getQueueKey(estId, tipo, trimFinal);
+        if (altKey !== key) delete q2[altKey];
+        sesionExpiradaOffline = false; saveQueue(q2);
+        if (inputEl) { inputEl.classList.remove("pendiente-offline"); inputEl.classList.add("guardado-ok"); }
+        return { ok: true };
+      }
+      throw new Error("Respuesta no confirmada");
+    } catch (err) {
+      const q = getQueue();
+      q[key] = { estudiante_id: estId, tipo: tipo, nota: nota, trimestre: trimFinal };
+      saveQueue(q);
+      if (inputEl) inputEl.classList.add("pendiente-offline");
+      return { ok: false, reason: "network" };
+    }
+  }
+
+  async function sincronizarColaOffline(esManual) {
+    const esClicManual = esManual === true;
+    const btnSync = document.getElementById("btn-sincronizar-offline");
+    if (sincronizandoAhora) return;
+    if (!navigator.onLine) {
+      if (esClicManual) alert("No hay conexion a internet. Las notas siguen seguras en este navegador.");
+      return;
+    }
+    const keys = Object.keys(getQueue());
+    if (keys.length === 0) {
+      document.querySelectorAll(".inp-t3-celda.pendiente-offline").forEach(el => el.classList.remove("pendiente-offline"));
+      actualizarBadgeRed(); return;
+    }
+    sincronizandoAhora = true;
+    let fallidos = 0, authFail = false;
+    const trimVista = getTrimestreActual();
+    try {
+      if (btnSync) { btnSync.disabled = true; btnSync.textContent = `Sincronizando 0/${keys.length}...`; }
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const item = getQueue()[k];
+        if (!item) continue;
+        if (!item.estudiante_id || !item.tipo) {
+          const qClean = getQueue(); delete qClean[k]; saveQueue(qClean); continue;
+        }
+        if (btnSync) btnSync.textContent = `Sincronizando ${i + 1}/${keys.length}...`;
+        const itemTrim = String(item.trimestre || "").trim();
+        const okTrim = !itemTrim || !trimVista || itemTrim === trimVista;
+        const inp = okTrim ? document.querySelector(`input[data-est-id="${item.estudiante_id}"][data-tipo="${item.tipo}"]`) : null;
+        const res = await enviarNotaServidor(item.estudiante_id, item.tipo, item.nota, inp, itemTrim, { queueKey: k });
+        if (res && res.reason === "auth") { authFail = true; fallidos += 1; break; }
+        if (res && !res.ok) fallidos += 1;
+      }
+    } finally {
+      sincronizandoAhora = false;
+      if (btnSync) { btnSync.disabled = false; btnSync.textContent = "Sincronizar ahora"; }
+    }
+    const restantes = Object.keys(getQueue()).length;
+    if (restantes === 0) {
+      try { localStorage.removeItem(CACHE_VALS_KEY); } catch (e) {}
+      cacheLocal = {};
+      document.querySelectorAll(".inp-t3-celda.pendiente-offline").forEach(el => el.classList.remove("pendiente-offline"));
+    } else if (authFail && esClicManual) {
+      alert(`Tu sesion vencio. Tus ${restantes} notas siguen seguras en este navegador. Abre otra pestana para iniciar sesion y vuelve a pulsar Sincronizar ahora.`);
+    } else if (fallidos > 0 && esClicManual) {
+      alert(`Quedaron ${restantes} notas pendientes (el servidor puede estar despertando o sin senal). Espera unos segundos y reintenta, o descarga un Respaldo (.json).`);
+    }
+    actualizarBadgeRed();
+  }
+
+  const getFilasEstudiantes = () =>
+    Array.from(tabla.querySelectorAll("tbody tr")).filter(r => r.querySelector(".inp-t3-celda"));
+
+  const getCeldasVisiblesFila = (tr) =>
+    Array.from(tr.querySelectorAll(".inp-t3-celda")).filter(el => el.offsetParent !== null);
+
+  function moverFocoCelda(inpActual, dir) {
+    const tr = inpActual.closest("tr");
+    if (!tr) return;
+    const filas = getFilasEstudiantes();
+    const rowIdx = filas.indexOf(tr);
+    if (rowIdx === -1) return;
+
+    const celdasFila = getCeldasVisiblesFila(tr);
+    const colIdx = celdasFila.indexOf(inpActual);
+    let destino = null;
+
+    if (dir === "right") {
+      if (colIdx !== -1 && colIdx + 1 < celdasFila.length) {
+        destino = celdasFila[colIdx + 1];
+      } else if (rowIdx + 1 < filas.length) {
+        const sigCeldas = getCeldasVisiblesFila(filas[rowIdx + 1]);
+        if (sigCeldas.length > 0) destino = sigCeldas[0];
+      }
+    } else if (dir === "left") {
+      if (colIdx > 0) {
+        destino = celdasFila[colIdx - 1];
+      } else if (rowIdx > 0) {
+        const prevCeldas = getCeldasVisiblesFila(filas[rowIdx - 1]);
+        if (prevCeldas.length > 0) destino = prevCeldas[prevCeldas.length - 1];
+      }
+    } else if (dir === "down") {
+      if (rowIdx + 1 < filas.length) {
+        const tipo = inpActual.getAttribute("data-tipo");
+        destino = filas[rowIdx + 1].querySelector(`input[data-tipo="${tipo}"]`);
+      }
+    } else if (dir === "up") {
+      if (rowIdx > 0) {
+        const tipo = inpActual.getAttribute("data-tipo");
+        destino = filas[rowIdx - 1].querySelector(`input[data-tipo="${tipo}"]`);
+      }
+    }
+
+    if (destino) {
+      const valActual = parseNum(inpActual.value);
+      const valPrevio = parseNum(inpActual.dataset.valInicialFocus ?? inpActual.value);
+      if (valActual !== valPrevio) {
+        inpActual.dispatchEvent(new Event("change"));
+      } else if (String(inpActual.value).trim() === "") {
+        inpActual.value = String(valPrevio);
+      }
+      destino.focus();
+    }
+  }
+
+  document.querySelectorAll(".inp-t3-celda").forEach(inp => {
+    inp.onchange = null;
+    inp.addEventListener("focus", function () {
+      if (inp.readOnly) return;
+      inp.dataset.valInicialFocus = String(parseNum(inp.value));
+      if (String(inp.value).trim() === "0" || String(inp.value).trim() === "0.0") {
+        inp.value = "";
+      } else {
+        setTimeout(() => inp.select(), 0);
+      }
+    });
+    inp.addEventListener("blur", function () {
+      const valPrevio = parseNum(inp.dataset.valInicialFocus ?? "0");
+      if (String(inp.value).trim() === "") {
+        inp.value = String(valPrevio);
+        const tr = inp.closest("tr");
+        if (tr) { tr.dataset.editadoManual = "1"; recalcularFilaT3(tr); }
+        return;
+      }
+      const valNuevo = parseNum(inp.value);
+      if (valNuevo !== valPrevio) {
+        inp.dispatchEvent(new Event("change"));
+      }
+    });
+    inp.addEventListener("input", function () {
+      const tr = inp.closest("tr");
+      if (tr) { tr.dataset.editadoManual = "1"; recalcularFilaT3(tr); }
+    });
+    inp.addEventListener("change", function () {
+      const val = parseNum(inp.value);
+      inp.value = val;
+      const valPrevio = parseNum(inp.dataset.valInicialFocus ?? val);
+      inp.dataset.valInicialFocus = String(val);
+      const tr = inp.closest("tr");
+      if (tr) { tr.dataset.editadoManual = "1"; recalcularFilaT3(tr); }
+      if (val !== valPrevio) {
+        enviarNotaServidor(inp.getAttribute("data-est-id"), inp.getAttribute("data-tipo"), val, inp);
+      }
+    });
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === "ArrowDown") {
+        e.preventDefault();
+        moverFocoCelda(inp, "down");
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        moverFocoCelda(inp, "up");
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        moverFocoCelda(inp, "right");
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        moverFocoCelda(inp, "left");
+      }
+    });
+  });
+
+  window.addEventListener("online", sincronizarColaOffline);
+  window.addEventListener("offline", actualizarBadgeRed);
+  const btnSync = document.getElementById("btn-sincronizar-offline");
+  if (btnSync) btnSync.addEventListener("click", function () { sincronizarColaOffline(true); });
+  function exportarRespaldoOffline() {
+    const q = getQueue();
+    if (Object.keys(q).length === 0) { alert("No hay notas pendientes de respaldar."); return; }
+    const payload = { version: 1, exported_at: new Date().toISOString(), queue: q, cache: getCacheLocal() };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const d = new Date(); const p = n => String(n).padStart(2, "0");
+    const a = document.createElement("a"); a.href = url;
+    a.download = `respaldo_notas_offline_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+  function importarRespaldoOffline(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      try {
+        const parsed = JSON.parse(String(reader.result || "{}"));
+        const qImp = (parsed && parsed.queue && typeof parsed.queue === "object") ? parsed.queue : parsed;
+        const cImp = (parsed && parsed.cache && typeof parsed.cache === "object") ? parsed.cache : {};
+        if (!qImp || typeof qImp !== "object") throw new Error("Formato invalido");
+        const qAct = getQueue(); const cAct = getCacheLocal(); const trimVista = getTrimestreActual();
+        let agregadas = 0;
+        Object.keys(qImp).forEach(k => {
+          const it = qImp[k];
+          if (!it || !it.estudiante_id || !it.tipo || it.nota === undefined) return;
+          qAct[k] = { estudiante_id: it.estudiante_id, tipo: it.tipo, nota: it.nota, trimestre: String(it.trimestre || "").trim() };
+          cAct[k] = cImp[k] !== undefined ? cImp[k] : it.nota;
+          agregadas += 1;
+          const itTrim = qAct[k].trimestre;
+          if (!itTrim || !trimVista || itTrim === trimVista) {
+            const inp = document.querySelector(`input[data-est-id="${it.estudiante_id}"][data-tipo="${it.tipo}"]`);
+            if (inp) {
+              inp.value = parseNum(it.nota); inp.dataset.valInicialFocus = String(parseNum(it.nota));
+              inp.classList.add("pendiente-offline");
+              const tr = inp.closest("tr"); if (tr) { tr.dataset.editadoManual = "1"; recalcularFilaT3(tr); }
+            }
+          }
+        });
+        cacheLocal = cAct;
+        try { localStorage.setItem(CACHE_VALS_KEY, JSON.stringify(cAct)); } catch (e) {}
+        saveQueue(qAct);
+        alert(`Se cargaron ${agregadas} notas pendientes desde el respaldo.`);
+      } catch (e) { alert("No se pudo leer el archivo JSON de respaldo."); }
+    };
+    reader.readAsText(file);
+  }
+  if (btnSync && !document.getElementById("btn-exportar-offline")) {
+    const btnExp = document.createElement("button");
+    btnExp.type = "button"; btnExp.id = "btn-exportar-offline"; btnExp.style.display = "none";
+    btnExp.className = "px-3 py-1 rounded-lg font-bold bg-sky-600 text-white hover:bg-sky-500 text-xs";
+    btnExp.textContent = "Respaldo (.json)";
+    btnExp.addEventListener("click", exportarRespaldoOffline);
+    const inpImp = document.createElement("input");
+    inpImp.type = "file"; inpImp.accept = ".json,application/json"; inpImp.style.display = "none";
+    inpImp.addEventListener("change", function () { if (inpImp.files && inpImp.files[0]) { importarRespaldoOffline(inpImp.files[0]); inpImp.value = ""; } });
+    const btnImp = document.createElement("button");
+    btnImp.type = "button"; btnImp.id = "btn-importar-offline";
+    btnImp.className = "px-3 py-1 rounded-lg font-bold bg-slate-700 text-slate-100 hover:bg-slate-600 text-xs";
+    btnImp.textContent = "Importar (.json)";
+    btnImp.addEventListener("click", function () { inpImp.click(); });
+    btnSync.insertAdjacentElement("afterend", inpImp);
+    btnSync.insertAdjacentElement("afterend", btnImp);
+    btnSync.insertAdjacentElement("afterend", btnExp);
+  }
+  window.addEventListener("pagehide", function () {
+    const ae = document.activeElement;
+    if (ae && ae.classList && ae.classList.contains("inp-t3-celda") && !ae.readOnly && String(ae.value).trim() !== "") {
+      const vAct = parseNum(ae.value), vPre = parseNum(ae.dataset.valInicialFocus ?? vAct);
+      if (vAct !== vPre) ae.dispatchEvent(new Event("change"));
+    }
+  });
+  actualizarBadgeRed();
+
+
+  // 4. Candado de seguridad para evitar edicion accidental de notas
+  let edicionManualActiva = false;
+  const badgeCandado = Array.from(document.querySelectorAll("span, div, button, a")).find(
+    el => el.children.length === 0 && el.textContent && el.textContent.includes("Clic en Evaluaci")
+  );
+
+  function aplicarEstadoCandado(activa) {
+    edicionManualActiva = !!activa;
+    document.querySelectorAll(".inp-t3-celda").forEach(cel => {
+      cel.readOnly = !edicionManualActiva;
+      cel.tabIndex = edicionManualActiva ? 0 : -1;
+      cel.classList.toggle("celda-bloqueada", !edicionManualActiva);
+    });
+    if (badgeCandado) {
+      badgeCandado.id = "btn-toggle-edicion-manual";
+      badgeCandado.setAttribute("role", "button");
+      badgeCandado.setAttribute("tabindex", "0");
+      badgeCandado.style.cursor = "pointer";
+      badgeCandado.style.userSelect = "none";
+      badgeCandado.style.transition = "all 0.2s ease";
+      if (edicionManualActiva) {
+        badgeCandado.innerHTML = "&#128275; Edici&oacute;n manual ACTIVA (Clic aqu&iacute; para bloquear)";
+        badgeCandado.style.background = "rgba(16, 185, 129, 0.22)";
+        badgeCandado.style.color = "#6ee7b7";
+        badgeCandado.style.border = "1px solid #10b981";
+        badgeCandado.style.boxShadow = "0 0 12px rgba(16, 185, 129, 0.25)";
+      } else {
+        badgeCandado.innerHTML = "&#128274; Edici&oacute;n bloqueada (Clic aqu&iacute; para subir notas manuales)";
+        badgeCandado.style.background = "rgba(120, 53, 15, 0.45)";
+        badgeCandado.style.color = "#fcd34d";
+        badgeCandado.style.border = "1px solid rgba(245, 158, 11, 0.55)";
+        badgeCandado.style.boxShadow = "none";
+      }
+    }
+  }
+
+  if (badgeCandado && !badgeCandado.dataset.candadoListo) {
+    badgeCandado.dataset.candadoListo = "1";
+    badgeCandado.addEventListener("click", function () {
+      aplicarEstadoCandado(!edicionManualActiva);
+    });
+    badgeCandado.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        aplicarEstadoCandado(!edicionManualActiva);
+      }
+    });
+  }
+
+  document.querySelectorAll(".inp-t3-celda").forEach(cel => {
+    cel.addEventListener("mousedown", function (e) {
+      if (!edicionManualActiva) {
+        e.preventDefault();
+        if (badgeCandado) {
+          badgeCandado.classList.remove("pulso-candado");
+          void badgeCandado.offsetWidth;
+          badgeCandado.classList.add("pulso-candado");
+        }
+      }
+    });
+  });
+
+  aplicarEstadoCandado(false);
+
+  actualizarBadgeRed();
+  sincronizarColaOffline();
+});
+</script>
+<!-- === FIN BLOQUE T3 COMPACTO OFFLINE === -->
+
+
+<!-- === ACCESO DIRECTO A DESGLOSE POR INSUMO Y CURSO === -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (document.getElementById("btn-abrir-desglose-insumos")) return;
+  const selCurso = document.querySelector('select[name*="curso"], select[id*="curso"]');
+  function getUrlDesglose(insumoKey) {
+    const cid = selCurso && selCurso.value ? encodeURIComponent(selCurso.value) : "";
+    return "/docente/desglose-insumos/?curso=" + cid + "&insumo=" + (insumoKey || "EVALUACION");
+  }
+
+  const btnCsv = Array.from(document.querySelectorAll("a, button")).find(el =>
+    /descargar\s*csv/i.test(el.textContent || "")
+  );
+  if (btnCsv && btnCsv.parentElement) {
+    const btnDesglose = document.createElement("a");
+    btnDesglose.id = "btn-abrir-desglose-insumos";
+    btnDesglose.href = getUrlDesglose("EVALUACION");
+    btnDesglose.innerHTML = "&#128202; Desglose por Insumo";
+    btnDesglose.title = "Ver columnas por actividad/modulo, editar notas pendientes y exportar por curso";
+    btnDesglose.style.cssText = "display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:10px;background:#0284c7;color:#ffffff;font-weight:700;font-size:13.5px;text-decoration:none;border:1px solid #38bdf8;margin-left:8px;cursor:pointer;";
+    btnDesglose.addEventListener("click", function () {
+      this.href = getUrlDesglose("EVALUACION");
+    });
+    btnCsv.parentElement.appendChild(btnDesglose);
+  }
+
+  const mapHeaders = [
+    { re: /MATERIA/i, key: "MATERIA" },
+    { re: /DEBER/i, key: "DEBERES" },
+    { re: /TALLER/i, key: "TALLERES" },
+    { re: /ACTUACI/i, key: "ACTUACION" },
+    { re: /LECCI|PIZARRA/i, key: "LECCION" },
+    { re: /EVALUACI/i, key: "EVALUACION" }
+  ];
+  document.querySelectorAll("table thead th").forEach(th => {
+    const txt = (th.textContent || "").trim();
+    const match = mapHeaders.find(m => m.re.test(txt));
+    if (match) {
+      th.style.cursor = "pointer";
+      th.title = "Clic para abrir el desglose en columnas de " + txt + " (editar o exportar)";
+      th.addEventListener("click", function () {
+        window.location.href = getUrlDesglose(match.key);
+      });
+    }
+  });
+});
+</script>
+
+<!-- perf-opt-body -->
+<script>
+(function(){
+  if (window.__perfOptInit) return;
+  window.__perfOptInit = true;
+  if (typeof window.filtrarEstudiantesTabla === 'function') {
+    var origFilter = window.filtrarEstudiantesTabla;
+    var timer = null;
+    window.filtrarEstudiantesTabla = function() {
+      var ctx = this, args = arguments;
+      clearTimeout(timer);
+      timer = setTimeout(function() { origFilter.apply(ctx, args); }, 160);
+    };
+  }
+  document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('input[type="text"], input[type="search"], input:not([type])').forEach(function(el) {
+      el.setAttribute('autocorrect', 'off');
+      el.setAttribute('spellcheck', 'false');
+    });
+  });
+})();
+</script>
+<script id='portal-direct-cedula-js'>
+(function(){
+  var ced = '{{ estudiante.cedula|default:"" }}'.trim();
+  if (!ced) {
+    var m = document.body.innerText.match(/\b\d{10}\b/);
+    if (m) ced = m[0];
+  }
+  if (!ced) return;
+  document.querySelectorAll('a[href]').forEach(function(a){
+    var h = a.getAttribute('href') || '';
+    if (h && h.charAt(0) === '/' && h.indexOf('cedula=') === -1 && /evaluacion|modulo|resolver|abrir|visor/i.test(h)) {
+      a.setAttribute('href', h + (h.indexOf('?') === -1 ? '?' : '&') + 'cedula=' + encodeURIComponent(ced));
+    }
+  });
+})();
+</script>
+<!-- PD_TEMA_BLANCO_NITIDO_V1 -->
+<style id="tema-blanco-nitido-pd-v1">
+/* === PANEL DOCENTE: MODO BLANCO NITIDO (por defecto) + TOGGLE CLARO/OSCURO === */
+html.pd-claro {
+  color-scheme: light !important;
+}
+html.pd-claro body {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* Boton toggle Claro/Oscuro */
+#btnToggleTemaPD {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  white-space: nowrap;
+}
+#btnToggleTemaPD:hover {
+  background: #334155;
+}
+html.pd-claro #btnToggleTemaPD {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+html.pd-claro #btnToggleTemaPD:hover {
+  background: #eff6ff !important;
+  border-color: #2563eb !important;
+  color: #1d4ed8 !important;
+}
+
+/* Cabecera institucional (Hero) */
+html.pd-claro .pd-hero-card {
+  background: #ffffff !important;
+  background-image: none !important;
+  border: 1px solid #e2e8f0 !important;
+  border-left: 5px solid #1d4ed8 !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06) !important;
+}
+html.pd-claro .pd-hero-card h1 {
+  color: #0f172a !important;
+}
+html.pd-claro .pd-hero-card p {
+  color: #475569 !important;
+}
+html.pd-claro .pd-hero-card .text-amber-400 {
+  color: #b45309 !important;
+}
+html.pd-claro .pd-hero-card .bg-blue-900\/80 {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border-color: #bfdbfe !important;
+}
+html.pd-claro .pd-hero-card a[href="/admin/"] {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+html.pd-claro .pd-hero-card a[href="/admin/"]:hover {
+  background: #eff6ff !important;
+  border-color: #2563eb !important;
+  color: #1d4ed8 !important;
+}
+/* Botones solidos nitidos */
+html.pd-claro a.bg-cyan-600,
+html.pd-claro a.bg-teal-600,
+html.pd-claro a.bg-red-600,
+html.pd-claro a.bg-emerald-600,
+html.pd-claro a.bg-blue-700,
+html.pd-claro a.bg-emerald-700,
+html.pd-claro button.bg-emerald-600,
+html.pd-claro button.bg-sky-600 {
+  color: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12) !important;
+}
+html.pd-claro button.bg-amber-500 {
+  color: #0f172a !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10) !important;
+}
+
+/* Tarjetas KPI */
+html.pd-claro .pd-kpi-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05) !important;
+}
+html.pd-claro .pd-kpi-card .text-slate-400 {
+  color: #64748b !important;
+}
+html.pd-claro .pd-kpi-card .text-white {
+  color: #0f172a !important;
+}
+html.pd-claro .pd-kpi-card .text-red-400 {
+  color: #dc2626 !important;
+}
+html.pd-claro .pd-kpi-card span.bg-slate-800 {
+  background: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+}
+html.pd-claro .pd-kpi-card a.bg-red-950 {
+  background: #fef2f2 !important;
+  color: #b91c1c !important;
+  border: 1.5px solid #fca5a5 !important;
+}
+html.pd-claro .pd-kpi-card a.bg-red-950:hover {
+  background: #fee2e2 !important;
+}
+
+/* Barra de filtros y buscador */
+html.pd-claro .pd-filter-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05) !important;
+}
+html.pd-claro .pd-filter-card label,
+html.pd-claro .pd-filter-card .text-slate-200 {
+  color: #1e293b !important;
+}
+html.pd-claro .pd-filter-card select,
+html.pd-claro .pd-filter-card input[type="text"] {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+html.pd-claro .pd-filter-card select:focus,
+html.pd-claro .pd-filter-card input[type="text"]:focus {
+  background: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
+}
+html.pd-claro .pd-filter-card input::placeholder {
+  color: #64748b !important;
+}
+html.pd-claro .pd-filter-card .text-amber-400 {
+  color: #b45309 !important;
+}
+html.pd-claro .pd-filter-card .bg-amber-950\/60 {
+  background: #fffbeb !important;
+  color: #92400e !important;
+  border-color: #fcd34d !important;
+}
+
+/* Barra superior fija de trimestres (etapa2_trimestres.py) */
+html.pd-claro .pd-etapa2-bar {
+  background: #ffffff !important;
+  background-image: none !important;
+  border-bottom: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a !important;
+}
+html.pd-claro .pd-etapa2-bar span.pd-etapa2-lbl,
+html.pd-claro .pd-etapa2-bar label {
+  color: #1e293b !important;
+}
+html.pd-claro .pd-etapa2-bar span.pd-etapa2-title {
+  color: #1d4ed8 !important;
+}
+html.pd-claro .pd-etapa2-bar select {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #2563eb !important;
+}
+html.pd-claro .pd-etapa2-bar a.pd-trim-pill-off {
+  background: #f1f5f9 !important;
+  color: #1e293b !important;
+  border: 1px solid #cbd5e1 !important;
+}
+html.pd-claro .pd-etapa2-bar a.pd-trim-pill-off:hover {
+  background: #eff6ff !important;
+  border-color: #2563eb !important;
+  color: #1d4ed8 !important;
+}
+html.pd-claro .pd-etapa2-bar a.pd-trim-pill-activo {
+  background: #1e3a8a !important;
+  color: #ffffff !important;
+  border: 1px solid #1e3a8a !important;
+}
+html.pd-claro .pd-etapa2-bar a.pd-trim-pill-view {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+  border: 1px solid #0369a1 !important;
+}
+html.pd-claro .pd-etapa2-bar a.pd-etapa2-action {
+  color: #ffffff !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.14) !important;
+}
+
+/* Barra de periodo / sincronizacion y barra de controles T3 */
+html.pd-claro #barra-control-t3,
+html.pd-claro .pd-periodo-bar {
+  background: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #1e293b !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+}
+html.pd-claro #barra-control-t3 .text-cyan-300,
+html.pd-claro .pd-periodo-bar .text-cyan-300 {
+  color: #1d4ed8 !important;
+}
+html.pd-claro #barra-control-t3 .text-slate-300,
+html.pd-claro #barra-control-t3 .text-slate-400,
+html.pd-claro .pd-periodo-bar .text-slate-300,
+html.pd-claro .pd-periodo-bar .text-slate-400,
+html.pd-claro .pd-periodo-bar span:not(.pd-sync-badge):not(.text-cyan-300) {
+  color: #475569 !important;
+}
+html.pd-claro #barra-control-t3 .text-white,
+html.pd-claro .pd-periodo-bar .text-white {
+  color: #0f172a !important;
+}
+html.pd-claro #barra-control-t3 select,
+html.pd-claro .pd-periodo-bar select {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+html.pd-claro #barra-control-t3 button.pd-btn-neutral,
+html.pd-claro .pd-periodo-bar button.pd-btn-neutral,
+html.pd-claro .pd-periodo-bar button.bg-slate-800,
+html.pd-claro .pd-periodo-bar button.bg-slate-700,
+html.pd-claro .pd-periodo-bar label.bg-slate-800,
+html.pd-claro .pd-periodo-bar label.bg-slate-700 {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+html.pd-claro #barra-control-t3 .bg-emerald-950,
+html.pd-claro #barra-control-t3 .bg-emerald-950\/80,
+html.pd-claro .pd-periodo-bar .bg-emerald-950,
+html.pd-claro .pd-periodo-bar .bg-emerald-950\/80,
+html.pd-claro .pd-sync-badge {
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+  border: 1px solid #6ee7b7 !important;
+}
+
+/* Boton candado (Edicion bloqueada / desbloqueada) */
+html.pd-claro .pd-candado-locked {
+  background: #fffbeb !important;
+  color: #92400e !important;
+  border: 1.5px solid #d97706 !important;
+}
+html.pd-claro .pd-candado-open {
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+  border: 1.5px solid #059669 !important;
+}
+
+/* Barra extra de acciones sobre la tabla */
+html.pd-claro .pd-toolbar-extra {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+}
+html.pd-claro .pd-btn-slate {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+html.pd-claro .pd-btn-slate:hover {
+  background: #eff6ff !important;
+  border-color: #2563eb !important;
+  color: #1d4ed8 !important;
+}
+
+/* Contenedor de la tabla y tabla principal */
+html.pd-claro .pd-table-wrap {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.07) !important;
+}
+html.pd-claro #tablaNotasDocente {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+html.pd-claro #tablaNotasDocente thead,
+html.pd-claro #tablaNotasDocente thead tr,
+html.pd-claro #tablaNotasDocente thead th {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: #1e293b !important;
+}
+html.pd-claro #tablaNotasDocente thead th .text-cyan-300,
+html.pd-claro #tablaNotasDocente thead th.text-cyan-300 { color: #67e8f9 !important; }
+html.pd-claro #tablaNotasDocente thead th .text-amber-300,
+html.pd-claro #tablaNotasDocente thead th.text-amber-300 { color: #fcd34d !important; }
+html.pd-claro #tablaNotasDocente thead th .text-indigo-300,
+html.pd-claro #tablaNotasDocente thead th.text-indigo-300 { color: #a5b4fc !important; }
+html.pd-claro #tablaNotasDocente thead th .text-indigo-400,
+html.pd-claro #tablaNotasDocente thead th.text-indigo-400 { color: #c7d2fe !important; }
+html.pd-claro #tablaNotasDocente thead th .text-emerald-300,
+html.pd-claro #tablaNotasDocente thead th.text-emerald-300 { color: #6ee7b7 !important; }
+html.pd-claro #tablaNotasDocente thead th .text-rose-300,
+html.pd-claro #tablaNotasDocente thead th.text-rose-300 { color: #fda4af !important; }
+html.pd-claro #tablaNotasDocente thead th .text-red-300,
+html.pd-claro #tablaNotasDocente thead th.text-red-300 { color: #fca5a5 !important; }
+html.pd-claro #tablaNotasDocente thead th .text-sky-300,
+html.pd-claro #tablaNotasDocente thead th.text-sky-300 { color: #7dd3fc !important; }
+
+/* Filas de curso */
+html.pd-claro #tablaNotasDocente tbody tr.fila-curso,
+html.pd-claro #tablaNotasDocente tbody tr.fila-curso td {
+  background: #e0e7ff !important;
+  color: #1e3a8a !important;
+  border-top: 1.5px solid #a5b4fc !important;
+  border-bottom: 1.5px solid #a5b4fc !important;
+}
+
+/* Filas de estudiantes */
+html.pd-claro #tablaNotasDocente tbody {
+  background: #ffffff !important;
+}
+html.pd-claro #tablaNotasDocente tbody tr.fila-estudiante {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+html.pd-claro #tablaNotasDocente tbody tr.fila-estudiante:nth-child(even) {
+  background: #f8fafc !important;
+}
+html.pd-claro #tablaNotasDocente tbody tr.fila-estudiante:hover {
+  background: #eff6ff !important;
+}
+html.pd-claro #tablaNotasDocente tbody tr.fila-estudiante.opacity-65,
+html.pd-claro #tablaNotasDocente tbody tr.fila-estudiante.bg-slate-950\/70 {
+  background: #f1f5f9 !important;
+}
+html.pd-claro #tablaNotasDocente tbody td {
+  border-bottom: 1px solid #e2e8f0 !important;
+  color: #0f172a;
+}
+html.pd-claro #tablaNotasDocente tbody td.text-slate-400 {
+  color: #64748b !important;
+}
+html.pd-claro #tablaNotasDocente tbody td.text-slate-300 {
+  color: #475569 !important;
+}
+html.pd-claro #tablaNotasDocente tbody td.text-white,
+html.pd-claro #tablaNotasDocente tbody td:nth-child(3) {
+  color: #0f172a !important;
+}
+html.pd-claro #tablaNotasDocente tbody td.text-cyan-200 {
+  color: #0e7490 !important;
+}
+html.pd-claro #tablaNotasDocente tbody td.text-amber-200 {
+  color: #b45309 !important;
+}
+html.pd-claro #tablaNotasDocente tbody td .text-emerald-400 {
+  color: #047857 !important;
+}
+html.pd-claro #tablaNotasDocente tbody td .text-rose-400 {
+  color: #be123c !important;
+}
+html.pd-claro #tablaNotasDocente tbody td .text-sky-400 {
+  color: #0369a1 !important;
+}
+html.pd-claro #tablaNotasDocente tbody td .text-amber-400,
+html.pd-claro #tablaNotasDocente tbody td .text-amber-300 {
+  color: #b45309 !important;
+}
+
+/* Celdas de notas (inputs) */
+html.pd-claro #tablaNotasDocente input[type="number"],
+html.pd-claro #tablaNotasDocente input.input-nota-sabana {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+html.pd-claro #tablaNotasDocente input.bg-indigo-950\/70 {
+  background: #eef2ff !important;
+  color: #1e3a8a !important;
+  border-color: #818cf8 !important;
+}
+html.pd-claro .inp-t3-celda {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+html.pd-claro .inp-t3-celda.nota-cero {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+html.pd-claro .inp-t3-celda.nota-baja {
+  background: #fff1f2 !important;
+  border-color: #fb7185 !important;
+  color: #be123c !important;
+}
+html.pd-claro .inp-t3-celda.nota-media {
+  background: #fffbeb !important;
+  border-color: #f59e0b !important;
+  color: #b45309 !important;
+}
+html.pd-claro .inp-t3-celda.nota-excelente {
+  background: #ecfdf5 !important;
+  border-color: #34d399 !important;
+  color: #047857 !important;
+}
+
+/* Promedios y badges cualitativos */
+html.pd-claro .celda-prom-form {
+  color: #0f172a !important;
+}
+html.pd-claro #tablaNotasDocente .bg-emerald-950,
+html.pd-claro #tablaNotasDocente .bg-emerald-950\/80,
+html.pd-claro #tablaNotasDocente .bg-emerald-500\/20 {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+  border-color: #4ade80 !important;
+}
+html.pd-claro #tablaNotasDocente .bg-red-950,
+html.pd-claro #tablaNotasDocente .bg-rose-950,
+html.pd-claro #tablaNotasDocente .bg-rose-500\/20 {
+  background: #ffe4e6 !important;
+  color: #be123c !important;
+  border-color: #fb7185 !important;
+}
+html.pd-claro #tablaNotasDocente .bg-amber-950,
+html.pd-claro #tablaNotasDocente .bg-amber-950\/80,
+html.pd-claro #tablaNotasDocente .bg-amber-500\/20 {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border-color: #fbbf24 !important;
+}
+html.pd-claro #tablaNotasDocente .bg-sky-500\/20 {
+  background: #e0f2fe !important;
+  color: #075985 !important;
+  border-color: #38bdf8 !important;
+}
+html.pd-claro #tablaNotasDocente .bg-slate-800 {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border-color: #cbd5e1 !important;
+}
+html.pd-claro #tablaNotasDocente .celda-prom-trim-100 span.text-emerald-300,
+html.pd-claro #tablaNotasDocente span.text-emerald-300 { color: #047857 !important; }
+html.pd-claro #tablaNotasDocente .celda-prom-trim-100 span.text-rose-300,
+html.pd-claro #tablaNotasDocente span.text-rose-300 { color: #be123c !important; }
+html.pd-claro #tablaNotasDocente span.text-red-300 { color: #b91c1c !important; }
+html.pd-claro #tablaNotasDocente span.text-sky-300 { color: #0369a1 !important; }
+html.pd-claro #tablaNotasDocente span.text-amber-300 { color: #92400e !important; }
+html.pd-claro #tablaNotasDocente .badge-cuali-t3.text-emerald-300 { color: #047857 !important; }
+html.pd-claro #tablaNotasDocente .badge-cuali-t3.text-sky-300 { color: #0369a1 !important; }
+html.pd-claro #tablaNotasDocente .badge-cuali-t3.text-amber-300 { color: #92400e !important; }
+html.pd-claro #tablaNotasDocente .badge-cuali-t3.text-rose-300 { color: #be123c !important; }
+
+/* Badges y botones de Esquela al Representante */
+html.pd-claro .badge-esq-ok {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+  border: 1px solid #86efac !important;
+}
+html.pd-claro .badge-esq-activa {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+  border: 1px solid #fca5a5 !important;
+}
+html.pd-claro #tablaNotasDocente a.bg-red-600,
+html.pd-claro #tablaNotasDocente button.bg-red-600,
+html.pd-claro #tablaNotasDocente .btn-esq-pdf,
+html.pd-claro #tablaNotasDocente .btn-esq-wa {
+  color: #ffffff !important;
+}
+
+/* Modal XLSM y posibles modales oscuros */
+html.pd-claro .pd-modal-backdrop {
+  background: rgba(15, 23, 42, 0.45) !important;
+}
+html.pd-claro .pd-modal-card {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22) !important;
+}
+html.pd-claro .pd-modal-card h2,
+html.pd-claro .pd-modal-card h3 {
+  color: #0f172a !important;
+}
+html.pd-claro .pd-modal-card p,
+html.pd-claro .pd-modal-card label {
+  color: #334155 !important;
+}
+html.pd-claro .pd-modal-card .text-slate-400 {
+  color: #64748b !important;
+}
+html.pd-claro .pd-modal-card button.text-slate-400:hover {
+  color: #0f172a !important;
+}
+html.pd-claro .pd-modal-card input[type="file"],
+html.pd-claro .pd-modal-card input[type="text"],
+html.pd-claro .pd-modal-card input[type="number"],
+html.pd-claro .pd-modal-card select {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+html.pd-claro .pd-modal-card button.bg-slate-800 {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+html.pd-claro .pd-modal-card button.bg-slate-800:hover {
+  background: #e2e8f0 !important;
+}
+
+/* Pie de pagina */
+html.pd-claro footer {
+  background: #ffffff !important;
+  border-top: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+}
+html.pd-claro footer strong.text-slate-200 {
+  color: #0f172a !important;
+}
+html.pd-claro footer strong.text-amber-400 {
+  color: #b45309 !important;
+}
+
+/* PD_FIX_BARRA_SUPERIOR_V2 */
+html.pd-claro .pd-etapa2-bar {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: #ffffff !important;
+  background-image: none !important;
+  border-bottom: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08) !important;
+}
+html.pd-claro .pd-etapa2-bar > div {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+</style>
+
+<script id="tema-blanco-nitido-pd-js">
+(function () {
+  var STORAGE_KEY = "pd_tema_v1";
+
+  function parseRGB(str) {
+    if (!str) return null;
+    var m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    if (!m) return null;
+    return [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)];
+  }
+
+  function esOscuroColor(str) {
+    var rgb = parseRGB(str);
+    if (!rgb) return false;
+    return (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) < 90;
+  }
+
+  function esColorVivo(str) {
+    var rgb = parseRGB(str);
+    if (!rgb) return false;
+    var max = Math.max(rgb[0], rgb[1], rgb[2]);
+    var min = Math.min(rgb[0], rgb[1], rgb[2]);
+    return (max - min) > 55 && max > 110;
+  }
+
+  function actualizarTextoBoton() {
+    var btn = document.getElementById("btnToggleTemaPD");
+    if (!btn) return;
+    var claro = document.documentElement.classList.contains("pd-claro");
+    btn.innerHTML = claro ? "&#127769; Modo Oscuro" : "&#9728;&#65039; Blanco N&iacute;tido";
+    btn.title = claro ? "Cambiar al tema oscuro" : "Cambiar al tema blanco n\u00edtido";
+  }
+
+  function etiquetarSecciones() {
+    var h1 = document.querySelector("h1");
+    if (h1) {
+      var hero = h1.closest("div.rounded-2xl");
+      if (hero) {
+        hero.classList.add("pd-hero-card");
+        if (!document.getElementById("btnToggleTemaPD")) {
+          var admLink = hero.querySelector('a[href="/admin/"]');
+          var contBotones = admLink ? admLink.parentElement : null;
+          if (contBotones) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.id = "btnToggleTemaPD";
+            btn.addEventListener("click", function () {
+              var ahoraClaro = document.documentElement.classList.toggle("pd-claro");
+              try { localStorage.setItem(STORAGE_KEY, ahoraClaro ? "claro" : "oscuro"); } catch (e) {}
+              actualizarTextoBoton();
+              setTimeout(etiquetarDinamicos, 30);
+            });
+            contBotones.appendChild(btn);
+            actualizarTextoBoton();
+          }
+        }
+      }
+    }
+
+    var kpiGrid = document.querySelector("div.grid.sm\\:grid-cols-2, div.grid.sm\\:grid-cols-3");
+    if (kpiGrid) {
+      kpiGrid.querySelectorAll(":scope > div").forEach(function (card) {
+        card.classList.add("pd-kpi-card");
+      });
+    }
+
+    var formCurso = document.getElementById("formFiltroCurso");
+    if (formCurso) {
+      var filterBox = formCurso.closest("div.rounded-2xl");
+      if (filterBox) filterBox.classList.add("pd-filter-card");
+    }
+
+    var tabla = document.getElementById("tablaNotasDocente");
+    if (tabla && tabla.parentElement) {
+      tabla.parentElement.classList.add("pd-table-wrap");
+    }
+
+    document.querySelectorAll("div.fixed.inset-0").forEach(function (m) {
+      if (m.querySelector("h2")) {
+        m.classList.add("pd-modal-backdrop");
+        var card = m.querySelector(":scope > div");
+        if (card) card.classList.add("pd-modal-card");
+      }
+    });
+
+    var formTrim = document.querySelector('form[action="/docente/cambiar-trimestre/"]');
+    if (formTrim) {
+      var bar = null;
+      var cur = formTrim.parentElement;
+      while (cur && cur !== document.body) {
+        var csCur = window.getComputedStyle(cur);
+        if (csCur.position === "fixed" || csCur.position === "sticky" || (cur.id && cur.id.indexOf("barra-etapa2") === 0 && cur.id !== "barra-etapa2-spacer")) {
+          bar = cur;
+          break;
+        }
+        cur = cur.parentElement;
+      }
+      if (!bar) {
+        cur = formTrim.parentElement;
+        while (cur && cur !== document.body) {
+          if ((cur.textContent || "").indexOf("Ver Trimestre") !== -1) {
+            bar = cur;
+            break;
+          }
+          cur = cur.parentElement;
+        }
+      }
+      if (bar && bar !== document.body) {
+        bar.querySelectorAll(".pd-etapa2-bar").forEach(function (el) { el.classList.remove("pd-etapa2-bar"); });
+        bar.classList.add("pd-etapa2-bar");
+        bar.querySelectorAll("span").forEach(function (sp) {
+          var t = (sp.textContent || "").trim();
+          if (t.indexOf("Ver Trimestre") !== -1) sp.classList.add("pd-etapa2-title");
+          else if (!sp.closest("a")) sp.classList.add("pd-etapa2-lbl");
+        });
+        bar.querySelectorAll("a").forEach(function (a) {
+          var href = a.getAttribute("href") || "";
+          if (href.indexOf("/docente/importar-excel-trimestres/") !== -1 ||
+              href.indexOf("/docente/promocion-cursos/") !== -1 ||
+              href.indexOf("/docente/nivelacion-3ero/") !== -1) {
+            a.classList.add("pd-etapa2-action");
+            return;
+          }
+          if (!a.dataset.pdTrimTipo) {
+            var stRaw = (a.getAttribute("style") || "").toLowerCase();
+            var csA = window.getComputedStyle(a);
+            var bgImg = (csA.backgroundImage || "").toLowerCase();
+            var txtA = (a.textContent || "").trim().toUpperCase();
+            var isBlueView = /#0284c7|#0ea5e9|#2563eb|#1d4ed8|#0369a1|#06b6d4|#38bdf8/.test(stRaw + " " + bgImg);
+            if (!isBlueView && typeof esColorVivo === "function" && typeof esOscuroColor === "function") {
+              isBlueView = esColorVivo(csA.backgroundColor) && !esOscuroColor(csA.backgroundColor);
+            }
+            if (isBlueView) {
+              a.dataset.pdTrimTipo = "view";
+            } else if (txtA.indexOf("ACTIVO") !== -1) {
+              a.dataset.pdTrimTipo = "activo";
+            } else {
+              a.dataset.pdTrimTipo = "off";
+            }
+          }
+          a.classList.remove("pd-trim-pill-off", "pd-trim-pill-activo", "pd-trim-pill-view");
+          a.classList.add("pd-trim-pill-" + a.dataset.pdTrimTipo);
+        });
+        var spacer = document.getElementById("barra-etapa2-spacer");
+        if (spacer && bar.offsetHeight > 0) {
+          spacer.style.height = (bar.offsetHeight + 4) + "px";
+        }
+      }
+    }
+  }
+
+  function etiquetarDinamicos() {
+    if (!document.documentElement.classList.contains("pd-claro")) return;
+
+    var _perCands = [];
+    document.querySelectorAll("div").forEach(function (d) {
+      if (d.children.length >= 1 && d.children.length <= 10 && !d.closest("table")) {
+        var t = (d.textContent || "").toUpperCase();
+        if (t.length < 320 && t.indexOf("PERIODO:") !== -1 && t.indexOf("CONECTADO Y SINCRONIZADO") !== -1) {
+          _perCands.push(d);
+        }
+      }
+    });
+    if (_perCands.length === 0) {
+      document.querySelectorAll("div").forEach(function (d) {
+        if (d.children.length >= 1 && d.children.length <= 8 && !d.closest("table")) {
+          var t = (d.textContent || "").toUpperCase();
+          if (t.length < 280 && t.indexOf("PERIODO:") !== -1 && d.querySelector("select")) {
+            _perCands.push(d);
+          }
+        }
+      });
+    }
+    _perCands.forEach(function (d) {
+      var hasInner = _perCands.some(function (o) { return o !== d && d.contains(o); });
+      if (!hasInner) d.classList.add("pd-periodo-bar");
+      else d.classList.remove("pd-periodo-bar");
+    });
+    document.querySelectorAll(".pd-periodo-bar .pd-periodo-bar").forEach(function (inner) {
+      inner.classList.remove("pd-periodo-bar");
+    });
+
+    document.querySelectorAll("span, div").forEach(function (el) {
+      if (el.children.length === 0 && (el.textContent || "").indexOf("Conectado y sincronizado") !== -1) {
+        el.classList.add("pd-sync-badge");
+      }
+    });
+
+    document.querySelectorAll("button").forEach(function (b) {
+      var t = (b.textContent || "").toLowerCase();
+      if (t.indexOf("edici\u00f3n bloqueada") !== -1 || t.indexOf("edicion bloqueada") !== -1) {
+        b.classList.add("pd-candado-locked");
+        b.classList.remove("pd-candado-open");
+      } else if (t.indexOf("edici\u00f3n desbloqueada") !== -1 || t.indexOf("edicion desbloqueada") !== -1 ||
+                 t.indexOf("edici\u00f3n habilitada") !== -1 || t.indexOf("edicion habilitada") !== -1 ||
+                 t.indexOf("edici\u00f3n activa") !== -1 || t.indexOf("edicion activa") !== -1) {
+        b.classList.add("pd-candado-open");
+        b.classList.remove("pd-candado-locked");
+      } else if (t.indexOf("importar (.json)") !== -1 || t.indexOf("importar json") !== -1) {
+        b.classList.add("pd-btn-slate");
+      }
+    });
+
+    var linkNueva = document.querySelector('a[href="/admin/cursos/tarea/add/"]');
+    if (linkNueva && !linkNueva.closest(".pd-filter-card")) {
+      var wrapExtra = linkNueva.parentElement;
+      if (wrapExtra && wrapExtra.tagName === "DIV") {
+        wrapExtra.classList.add("pd-toolbar-extra");
+      }
+    }
+
+    var b3 = document.getElementById("barra-control-t3");
+    if (b3) {
+      b3.querySelectorAll("button, label").forEach(function (el) {
+        if (el.classList.contains("pd-candado-locked") || el.classList.contains("pd-candado-open")) return;
+        var cs = window.getComputedStyle(el);
+        if (esOscuroColor(cs.backgroundColor) && !esColorVivo(cs.backgroundColor)) {
+          el.classList.add("pd-btn-neutral");
+        }
+      });
+    }
+  }
+
+  function ejecutarTodo() {
+    etiquetarSecciones();
+    etiquetarDinamicos();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ejecutarTodo);
+  } else {
+    ejecutarTodo();
+  }
+  window.addEventListener("load", function () {
+    setTimeout(ejecutarTodo, 120);
+    setTimeout(ejecutarTodo, 600);
+  });
+
+  document.addEventListener("click", function (ev) {
+    if (ev.target && ev.target.closest && ev.target.closest("button")) {
+      setTimeout(etiquetarDinamicos, 80);
+    }
+  });
+})();
+</script>
+<!-- /PD_TEMA_BLANCO_NITIDO_V1 -->
+</body>
+</html>

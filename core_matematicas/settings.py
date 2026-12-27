@@ -224,3 +224,5 @@ if 'default' in DATABASES:
     DATABASES['default']['CONN_HEALTH_CHECKS'] = True
 
 STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
+DEFAULT_CHARSET = 'utf-8'
+FILE_CHARSET = 'utf-8'

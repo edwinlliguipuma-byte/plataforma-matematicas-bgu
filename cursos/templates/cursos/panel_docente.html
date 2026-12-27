@@ -340,16 +340,16 @@ document.addEventListener('DOMContentLoaded', function(){
                         Autor: Msc. Edwin Lliguipuma
                     </span>
                 </div>
-                <h1 class="text-2xl md:text-4xl font-black text-white mt-1.5 tracking-tight">📨“Š Panel Docente y Control Académico Integral</h1>
+                <h1 class="text-2xl md:text-4xl font-black text-white mt-1.5 tracking-tight">&#x1F4CA; Panel Docente y Control Académico Integral</h1>
                 <p class="text-slate-300 text-sm md:text-base mt-1">Gestión centralizada de cuadernos sellados, asistencia ponderada, pizarra, evaluaciones y esquelas.</p>
             </div>
             <div class="flex flex-wrap gap-2.5">
-                <a href="/docente/asistencia-offline/" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📱 Tomar Asistencia</a>
-                <a href="/docente/sabana-asistencia/{% if curso_id_actual %}?curso={{ curso_id_actual }}{% endif %}" class="bg-teal-600 hover:bg-teal-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📋 Sábana Trimestral</a>
-                <a href="/docente/esquelas/" class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📨“¨ Esquelas Padres</a>
+                <a href="/docente/asistencia-offline/" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">&#x1F4F1; Tomar Asistencia</a>
+                <a href="/docente/sabana-asistencia/{% if curso_id_actual %}?curso={{ curso_id_actual }}{% endif %}" class="bg-teal-600 hover:bg-teal-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">&#x1F4CB; Sábana Trimestral</a>
+                <a href="/docente/esquelas/" class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">&#x1F4E8; Esquelas Padres</a>
                 <a href="/docente/oficio/{{ estudiante.id }}/" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition" target="_blank">📄 Oficio Word</a>
-                <a href="/aula/" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">📨Ž“ Aula Virtual</a>
-                <a href="/admin/" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm border border-slate-700 transition">⚙️ Administración</a>
+                <a href="/aula/" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">&#x1F393; Aula Virtual</a>
+                <a href="/admin/" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm border border-slate-700 transition">&#x2699;&#xFE0F; Administración</a>
             </div>
         </div>
 
@@ -360,7 +360,7 @@ document.addEventListener('DOMContentLoaded', function(){
                     <p class="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-400">Estudiantes Activos</p>
                     <p class="text-3xl md:text-4xl font-black text-white mt-1">{{ total_estudiantes }}</p>
                 </div>
-                <span class="text-4xl bg-slate-800 p-3 rounded-xl">📨‘¨â€📨Ž“</span>
+                <span class="text-4xl bg-slate-800 p-3 rounded-xl">&#x1F468;&#x200D;&#x1F393;</span>
             </div>
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
                 <div>
@@ -390,14 +390,14 @@ document.addEventListener('DOMContentLoaded', function(){
                     type="text"
                     id="filtroRapidoTabla"
                     oninput="filtrarEstudiantesTabla()"
-                    placeholder="📨” Buscar rápido por apellido, nombre o cédula..."
+                    placeholder="&#x1F50D; Buscar rápido por apellido, nombre o cédula..."
                     class="bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-4 py-2.5 text-base text-white flex-1 min-w-[260px] max-w-lg"
                 >
             </div>
 
             <div class="flex flex-wrap gap-2.5 items-center">
                 <span class="text-xs font-bold text-amber-300 bg-amber-950/60 border border-amber-700/60 px-3 py-2 rounded-xl">
-                    âœï¸ Clic en Evaluación Online para editar nota manual
+                    &#x270F;&#xFE0F; Clic en Evaluación Online para editar nota manual
                 </span>
                 <a href="/admin/cursos/tarea/add/" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">+ Nueva Tarea / Cuaderno</a>
                 <button type="button" onclick="abrirModalXlsm()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-sm shadow transition cursor-pointer">
@@ -420,7 +420,7 @@ document.addEventListener('DOMContentLoaded', function(){
                         <th class="py-3.5 px-2 text-center">Talleres</th>
                         <th class="py-3.5 px-2 text-center text-cyan-300 leading-tight">Actuación<br>en Clase</th>
                         <th class="py-3.5 px-2 text-center text-amber-300 leading-tight">Lección /<br>Pizarra</th>
-                        <th class="py-3.5 px-2 text-center text-indigo-300 leading-tight">Evaluación âœï¸<br><span class="text-[10px] font-normal text-indigo-400">(Editable)</span></th>
+                        <th class="py-3.5 px-2 text-center text-indigo-300 leading-tight">Evaluación &#x270F;&#xFE0F;<br><span class="text-[10px] font-normal text-indigo-400">(Editable)</span></th>
                         <th class="py-3.5 px-3 text-center">Promedio</th>
                         <th class="py-3.5 px-3 text-right">Seguimiento</th>
                     </tr>
