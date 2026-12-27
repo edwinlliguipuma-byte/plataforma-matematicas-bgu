@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oficio &bull; {{ est.nombre_completo }}</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,sans-serif;background:#020617;color:#e2e8f0;font-size:14px}
+  .caja{max-width:1160px;margin:auto;padding:16px}
+  .panel{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+  .barra{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+  h1{margin:0;font-size:1.08rem;color:#fff}
+  h2{margin:0 0 10px;font-size:.94rem;color:#93c5fd;border-bottom:1px solid #1e293b;padding-bottom:6px}
+  .suave{color:#94a3b8;font-size:.82rem} .rojo{color:#f87171;font-weight:700} .verde{color:#4ade80;font-weight:700} .ambar{color:#fbbf24;font-weight:700}
+  .fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .tab,.volver{text-decoration:none;color:#cbd5e1;background:#1e293b;border:1px solid #334155;border-radius:999px;padding:5px 11px;font-size:.8rem;font-weight:700}
+  .tab.act{background:#0284c7;border-color:#38bdf8;color:#fff}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+  .kv{font-size:1.45rem;font-weight:800}
+  .cols{display:grid;grid-template-columns:1.15fr .85fr;gap:12px;align-items:start}
+  @media(max-width:920px){.cols{grid-template-columns:1fr}}
+  .dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:8px}
+  .opc{display:flex;gap:7px;background:#111c33;border:1px solid #1e293b;border-radius:9px;padding:8px;cursor:pointer;font-size:.82rem}
+  label.etq{display:block;font-size:.76rem;font-weight:700;color:#cbd5e1;margin:8px 0 3px}
+  input[type=text],textarea{width:100%;background:#020617;border:1px solid #334155;color:#f1f5f9;border-radius:9px;padding:8px 10px;font:inherit}
+  textarea#msgWa{min-height:270px;font-family:ui-monospace,Consolas,monospace;font-size:.8rem}
+  button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:700;color:#fff}
+  .btn-doc{background:#2563eb;flex:1} .btn-wa{background:#16a34a;flex:1}
+  .btn-sec{background:#1e293b;border:1px solid #334155;font-size:.8rem;padding:7px 11px}
+  .atajo{background:#1e293b;border:1px solid #334155;border-radius:999px;font-size:.72rem;padding:3px 9px;margin-top:4px;color:#cbd5e1}
+  table{width:100%;border-collapse:collapse;font-size:.8rem} td,th{padding:5px 7px;border-bottom:1px solid #1e293b;text-align:left} th{color:#93c5fd}
+  #aviso{margin-top:8px;font-size:.82rem;font-weight:700}
+</style>
+</head>
+<body>
+<div class="caja">
+  <div class="panel barra">
+    <div>
+      <h1>Oficio y WhatsApp &bull; {{ est.nombre_completo }}</h1>
+      <div class="suave">{{ ctx.curso }} &bull; C.I.: {{ est.cedula|default:"N/R" }} &bull; {{ ctx.anio }} &bull; {{ ctx.periodo_lbl }}</div>
+    </div>
+    <div class="fila">
+      {% for cod, etq in periodos %}<a href="?trimestre={{ cod }}" class="tab {% if ctx.periodo == cod %}act{% endif %}">{{ etq }}</a>{% endfor %}
+      <a href="{{ volver|default:'/docente/' }}" class="volver">&larr; Volver</a>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="panel" style="margin:0"><div class="suave">PROM. REF. (6 INS.)</div><div class="kv {% if ctx.prom < 7 %}rojo{% else %}verde{% endif %}">{{ ctx.prom|floatformat:2 }}</div></div>
+    <div class="panel" style="margin:0"><div class="suave">PEND. / BAJAS</div><div class="kv {% if ctx.n_pend %}ambar{% else %}verde{% endif %}">{{ ctx.n_pend }}</div></div>
+    <div class="panel" style="margin:0"><div class="suave">FALTAS / FUGAS</div><div class="kv {% if ctx.injust %}rojo{% else %}verde{% endif %}">{{ ctx.asist.F }} / {{ ctx.asist.FG }}</div></div>
+    <div class="panel" style="margin:0"><div class="suave">ATRASOS / JUSTIF.</div><div class="kv {% if ctx.asist.A %}ambar{% else %}verde{% endif %}">{{ ctx.asist.A }} / {{ ctx.asist.J }}</div></div>
+  </div>
+
+  <form method="post" id="fm">
+    {% csrf_token %}
+    <input type="hidden" name="form_enviado" value="1">
+    <input type="hidden" name="accion" id="accion" value="descargar">
+    <input type="hidden" name="trimestre" value="{{ ctx.periodo }}">
+
+    <div class="cols">
+      <div>
+        <div class="panel">
+          <h2>1. Secciones del oficio</h2>
+          <div class="dos">
+            <label class="opc"><input type="checkbox" name="incluir_actividades" id="k_act" {% if op.act %}checked{% endif %}><span><b>Actividades</b> ({{ ctx.n_pend }})</span></label>
+            <label class="opc"><input type="checkbox" name="incluir_inasistencias" id="k_inas" {% if op.inas %}checked{% endif %}><span><b>Asistencia</b> (F={{ ctx.asist.F }}, FG={{ ctx.asist.FG }}, A={{ ctx.asist.A }})</span></label>
+            <label class="opc"><input type="checkbox" name="incluir_insumos" id="k_ins" {% if op.ins %}checked{% endif %}><span><b>6 insumos</b></span></label>
+            <label class="opc"><input type="checkbox" name="incluir_refuerzo" id="k_ref" {% if op.ref %}checked{% endif %}><span><b>Refuerzo</b> obligatorio</span></label>
+            <label class="opc"><input type="checkbox" name="incluir_citacion" id="k_cit" {% if op.cit %}checked{% endif %}><span><b>Citaci&oacute;n</b> representante</span></label>
+            <label class="opc"><input type="checkbox" name="copia_autoridades" {% if op.copia %}checked{% endif %}><span><b>Firmas extra</b> (Tutor/DECE)</span></label>
+          </div>
+          <div class="dos">
+            <div><label class="etq">N.&ordm; Oficio</label><input type="text" id="t_num" name="numero_oficio" value="{{ op.folio }}"></div>
+            <div><label class="etq">Docente</label><input type="text" id="t_doc" name="docente_nombre" value="{{ op.docente }}"></div>
+          </div>
+          <label class="etq">Asunto</label><input type="text" name="asunto" value="{{ op.asunto }}">
+          <div class="dos">
+            <div><label class="etq">Horario de refuerzo</label><input type="text" id="t_hor" name="horario_refuerzo" value="{{ op.horario }}"></div>
+            <div><label class="etq">Aula / lugar</label><input type="text" id="t_aul" name="lugar_refuerzo" value="{{ op.aula }}"></div>
+          </div>
+          <div class="dos">
+            <div>
+              <label class="etq">Plazo de entrega</label>
+              <input type="text" id="t_plz" name="plazo_entrega" value="{{ op.plazo }}">
+              <div class="fila">
+                <button type="button" class="atajo" data-dest="t_plz" data-txt="hasta el pr&oacute;ximo martes durante el refuerzo">Pr&oacute;x. martes</button>
+                <button type="button" class="atajo" data-dest="t_plz" data-txt="en 48 horas h&aacute;biles">48 h</button>
+              </div>
+            </div>
+            <div>
+              <label class="etq">Fecha / hora citaci&oacute;n</label>
+              <input type="text" id="t_cit" name="fecha_citacion" value="{{ op.citacion }}" placeholder="Ej.: martes 13:15">
+              <div class="fila">
+                <button type="button" class="atajo" data-dest="t_cit" data-txt="pr&oacute;ximo martes a las 13:15">Martes 13:15</button>
+                <button type="button" class="atajo" data-dest="t_cit" data-txt="pr&oacute;ximo martes a las 14:10">Martes 14:10</button>
+              </div>
+            </div>
+          </div>
+          <label class="etq">Observaciones (opcional)</label>
+          <textarea id="t_obs" name="observaciones" rows="2">{{ op.obs }}</textarea>
+          <label class="opc" style="margin-top:8px"><input type="checkbox" name="registrar_historial" {% if op.save_hist %}checked{% endif %}><span>Registrar en historial</span></label>
+          <div class="fila" style="margin-top:10px">
+            <button type="submit" class="btn-doc" onclick="document.getElementById('accion').value='descargar'">Descargar Oficio Word (.docx)</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>2. Detalle cargado ({{ ctx.periodo_lbl }})</h2>
+          {% if ctx.pend %}
+          <table><thead><tr><th>Tipo</th><th>Actividad</th><th>Estado</th></tr></thead><tbody>
+          {% for it in ctx.pend %}<tr><td>{{ it.tipo }}</td><td>{{ it.titulo }}</td><td class="rojo">{{ it.estado }}</td></tr>{% endfor %}
+          </tbody></table>
+          {% else %}<div class="verde">Sin actividades pendientes.</div>{% endif %}
+          {% if ctx.asist.dF %}<div class="suave" style="margin-top:6px"><b class="rojo">Faltas:</b> {{ ctx.asist.dF|join:", " }}</div>{% endif %}
+          {% if ctx.asist.dFG %}<div class="suave"><b class="rojo">Fugas:</b> {{ ctx.asist.dFG|join:", " }}</div>{% endif %}
+          {% if ctx.asist.dA %}<div class="suave"><b class="ambar">Atrasos:</b> {{ ctx.asist.dA|join:", " }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h2>3. Enviar por WhatsApp</h2>
+          <label class="etq">Celular representante (ej.: 0991234567)</label>
+          <input type="text" id="t_tel" name="telefono_representante" value="{{ op.telefono }}" placeholder="0991234567">
+          <label class="suave" style="display:flex;gap:6px;margin-top:5px;cursor:pointer">
+            <input type="checkbox" name="guardar_telefono" {% if op.save_tel %}checked{% endif %}>Guardar en ficha del estudiante
+          </label>
+          <label class="etq">Mensaje editable</label>
+          <textarea id="msgWa">{{ wa_texto }}</textarea>
+          <div class="fila" style="margin-top:10px"><button type="button" class="btn-wa" id="btnWa">Enviar por WhatsApp</button></div>
+          <div class="fila" style="margin-top:7px">
+            <button type="button" class="btn-sec" id="btnCp">Copiar texto</button>
+            <button type="button" class="btn-sec" id="btnRg">Regenerar</button>
+          </div>
+          <div id="aviso"></div>
+          <div class="suave" style="margin-top:6px">Si deseas adjuntar el Word, desc&aacute;rgalo primero y arr&aacute;stralo al chat.</div>
+        </div>
+
+        <div class="panel">
+          <h2>Historial reciente</h2>
+          {% for h in ctx.historial %}
+            <div style="border-bottom:1px solid #1e293b;padding:5px 0;font-size:.8rem">
+              <b>{{ h.fecha_emision|date:"d/m/Y H:i" }}</b> {% if h.enviada_whatsapp %}<span class="verde">WhatsApp</span>{% else %}<span class="suave">Word</span>{% endif %}
+              <div class="suave">{{ h.motivo_principal|truncatechars:90 }}</div>
+            </div>
+          {% empty %}<div class="suave">Sin notificaciones previas.</div>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{{ datos_wa|json_script:"datosWaJson" }}
+<script>
+(function(){
+  const d = JSON.parse(document.getElementById("datosWaJson").textContent || "{}");
+  const el = id => document.getElementById(id);
+  const box = el("msgWa"), av = el("aviso"), tel = el("t_tel");
+  let tocado = false;
+  const normTel = v => {
+    let n = String(v||"").replace(/\D/g,"");
+    if (n.startsWith("00593")) n = n.slice(2);
+    if (n.startsWith("593")) { if (n[3]==="0" && n.length===13) n = "593"+n.slice(4); return n.length>=11?n:""; }
+    if (n.startsWith("0") && n.length===10) return "593"+n.slice(1);
+    if (n.length===9 && "2345679".includes(n[0])) return "593"+n;
+    return n.length>=10?n:"";
+  };
+  const redactar = () => {
+    const L = [d.colegio||"", "Oficio N.\u00ba "+el("t_num").value.trim()+" | "+(d.periodo||""), "",
+      "Estimado/a representante de *"+(d.est||"")+"* ("+(d.curso||"")+"):", ""];
+    const N = [];
+    if (el("k_inas").checked && (d.F||d.FG||d.A)) {
+      const p = [];
+      if (d.F) p.push(d.F+" falta(s)"+(d.dF.length?" ("+d.dF.join(", ")+")":""));
+      if (d.FG) p.push(d.FG+" fuga(s)"+(d.dFG.length?" ("+d.dFG.join(", ")+")":""));
+      if (d.A) p.push(d.A+" atraso(s)");
+      N.push("- *Asistencia:* "+p.join(", ")+". Favor justificar.");
+    }
+    if (el("k_act").checked && d.pend && d.pend.length) {
+      let s = d.pend.join("; "); if (d.extra>0) s += " y "+d.extra+" m\u00e1s";
+      N.push("- *Pendientes/bajas ("+d.n_pend+"):* "+s+".");
+    }
+    if (el("k_ins").checked) {
+      N.push(d.bajas.length ? "- *Insumos bajo 7.00:* "+d.bajas.join(", ")+" (Prom. ref.: "+d.prom+"/10)." : "- *Promedio ref. (6 insumos):* "+d.prom+"/10.");
+    }
+    if (N.length) L.push("Se comunica la siguiente novedad acad\u00e9mica:", ...N, "");
+    if (el("k_ref").checked && el("t_hor").value.trim()) L.push("*Refuerzo pedag\u00f3gico:* asistir *"+el("t_hor").value.trim()+"*"+(el("t_aul").value.trim()?" en "+el("t_aul").value.trim():"")+".");
+    if (el("k_act").checked && el("t_plz").value.trim()) L.push("*Regularizaci\u00f3n:* presentar actividades "+el("t_plz").value.trim()+".");
+    if (el("k_cit").checked) L.push("*Citaci\u00f3n:* "+(el("t_cit").value.trim()||"coordinar d\u00eda y hora por este medio")+".");
+    if (el("t_obs").value.trim()) L.push("*Observaciones:* "+el("t_obs").value.trim());
+    L.push("", "Favor confirmar recepci\u00f3n.", "Atentamente,\n"+(el("t_doc").value.trim()||"Docente")+"\nDocente de Matem\u00e1tica");
+    return L.join("\n");
+  };
+  const sync = () => { if (!tocado) box.value = redactar(); };
+  box.addEventListener("input", () => { tocado = true; });
+  el("btnRg").addEventListener("click", () => { tocado = false; box.value = redactar(); av.className="verde"; av.textContent="Actualizado."; });
+  ["k_act","k_inas","k_ins","k_ref","k_cit","t_num","t_doc","t_hor","t_aul","t_plz","t_cit","t_obs"].forEach(id => {
+    const x = el(id); if (x) x.addEventListener(x.type==="checkbox"?"change":"input", sync);
+  });
+  document.querySelectorAll(".atajo").forEach(b => b.addEventListener("click", () => { el(b.dataset.dest).value = b.dataset.txt; sync(); }));
+  el("btnCp").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand("copy"); }
+    av.className="verde"; av.textContent="Texto copiado.";
+  });
+  el("btnWa").addEventListener("click", () => {
+    const num = normTel(tel.value);
+    if (!num) { av.className="rojo"; av.textContent="Ingresa un celular v\u00e1lido (ej.: 0991234567)."; tel.focus(); return; }
+    window.open("https://wa.me/"+num+"?text="+encodeURIComponent(box.value), "_blank", "noopener");
+    av.className="verde"; av.textContent="Abriendo WhatsApp (+"+num+")...";
+    const fd = new FormData(el("fm")); fd.set("accion", "registrar_wa");
+    const csrf = el("fm").querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+    fetch(location.href, {method:"POST", credentials:"same-origin", headers:{"X-CSRFToken":csrf}, body:fd})
+      .then(r => r.json()).then(res => { if (res && res.ok) av.textContent = "WhatsApp abierto (+"+res.tel_wa+") y guardado ("+res.fecha+")."; }).catch(()=>{});
+  });
+})();
+</script>
+</body>
+</html>

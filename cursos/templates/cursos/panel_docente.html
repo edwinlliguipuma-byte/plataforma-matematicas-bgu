@@ -427,7 +427,7 @@ document.addEventListener('DOMContentLoaded', function(){
                     {% ifchanged f.estudiante.curso.nombre %}
                     <tr class="fila-curso bg-indigo-950/90 border-y border-indigo-700/80">
                         <td colspan="11" class="py-2.5 px-4 text-sm md:text-base font-extrabold uppercase tracking-wider text-indigo-200">
-                            📨“š CURSO: {{ f.estudiante.curso.nombre }}
+                            &#x1F4DA; CURSO: {{ f.estudiante.curso.nombre }}
                         </td>
                     </tr>
                     {% endifchanged %}
@@ -474,7 +474,7 @@ document.addEventListener('DOMContentLoaded', function(){
                             </a>
                             <a href="{% url 'vista_generar_oficio' f.estudiante.id %}" target="_blank" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold px-3 py-1.5 rounded-lg inline-flex items-center gap-1 transition mt-1">&#x1F4C4; Oficio Word</a>
                             {% else %}
-                            <span class="text-sm text-emerald-400 font-bold">✓ Al dÁ­a</span>
+                            <span class="text-sm text-emerald-400 font-bold">✓ Al día</span>
                             {% endif %}
                         </td>
                     </tr>
@@ -857,7 +857,7 @@ document.addEventListener("DOMContentLoaded", async function () {
           `<button type="button" class="btn-esq-pdf" onclick="abrirEsquelaOficialSabana('${nomEsc}', '${tipoEsq}', '${detEsc}')">&#128424; Esquela</button>` +
           `</div>`;
       } else {
-        tdEsq.innerHTML = `<span class="badge-esq-ok">&#10003; Al dÁ­a</span>`;
+        tdEsq.innerHTML = `<span class="badge-esq-ok">&#10003; Al día</span>`;
       }
 
       tr.appendChild(tdEsq);
