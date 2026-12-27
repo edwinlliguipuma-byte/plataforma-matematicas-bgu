@@ -1,4 +1,4 @@
-﻿from docx import Document
+from docx import Document
 from docx.shared import Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from django.http import HttpResponse
@@ -62,6 +62,10 @@ def generar_oficio_word(request, estudiante_id):
     firmas.cells[1].text = "\n\n_________________________\nRepresentante Legal"
 
     response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
-    response['Content-Disposition'] = f'attachment; filename="Oficio_{estudiante.apellidos}_{curso.nombre}.docx"'
+    import re as _re, unicodedata as _ud
+    _raw_ap = getattr(estudiante, 'apellidos', '') or getattr(estudiante, 'nombre_completo', '') or f'Est_{estudiante.id}'
+    _raw_cu = getattr(curso, 'nombre', '') or 'curso'
+    _slug = lambda s: _re.sub(r'[^A-Za-z0-9_-]+', '_', _ud.normalize('NFKD', str(s)).encode('ascii', 'ignore').decode('ascii')).strip('_') or 'doc'
+    response['Content-Disposition'] = f'attachment; filename="Oficio_{_slug(_raw_ap)}_{_slug(_raw_cu)}.docx"'
     doc.save(response)
     return response

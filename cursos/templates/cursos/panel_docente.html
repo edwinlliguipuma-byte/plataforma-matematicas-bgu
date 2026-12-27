@@ -347,7 +347,6 @@ document.addEventListener('DOMContentLoaded', function(){
                 <a href="/docente/asistencia-offline/" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">&#x1F4F1; Tomar Asistencia</a>
                 <a href="/docente/sabana-asistencia/{% if curso_id_actual %}?curso={{ curso_id_actual }}{% endif %}" class="bg-teal-600 hover:bg-teal-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">&#x1F4CB; Sábana Trimestral</a>
                 <a href="/docente/esquelas/" class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">&#x1F4E8; Esquelas Padres</a>
-                <a href="/docente/oficio/{{ estudiante.id }}/" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition" target="_blank">📄 Oficio Word</a>
                 <a href="/aula/" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">&#x1F393; Aula Virtual</a>
                 <a href="/admin/" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm border border-slate-700 transition">&#x2699;&#xFE0F; Administración</a>
             </div>
@@ -368,7 +367,6 @@ document.addEventListener('DOMContentLoaded', function(){
                     <p class="text-3xl md:text-4xl font-black text-red-400 mt-1">{{ total_con_pendientes }}</p>
                 </div>
                 <a href="/docente/esquelas/" class="bg-red-950 hover:bg-red-900 border border-red-700 text-red-200 px-4 py-2.5 rounded-xl text-sm font-bold transition">Ver Esquelas →</a>
-                <a href="/docente/oficio/{{ estudiante.id }}/" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition" target="_blank">📄 Oficio Word</a>
             </div>
         </div>
 
@@ -400,10 +398,9 @@ document.addEventListener('DOMContentLoaded', function(){
                     &#x270F;&#xFE0F; Clic en Evaluación Online para editar nota manual
                 </span>
                 <a href="/admin/cursos/tarea/add/" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">+ Nueva Tarea / Cuaderno</a>
-                <button type="button" onclick="abrirModalXlsm()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-sm shadow transition cursor-pointer">
-                    📨“¤ Llenar Plantilla Oficial (.xlsm)
+                <button type="button" onclick="abrirModalXlsm()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-sm shadow transition cursor-pointer">&#x1F4E4; Llenar Plantilla Oficial (.xlsm)
                 </button>
-                <a href="?curso_id={{ curso_id_actual }}&exportar=csv" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">📨“¥ Descargar CSV</a>
+                <a href="?curso_id={{ curso_id_actual }}&exportar=csv" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">&#x1F4E5; Descargar CSV</a>
             </div>
         </div>
 
@@ -473,8 +470,9 @@ document.addEventListener('DOMContentLoaded', function(){
                             <span class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-950/80 text-amber-300 border border-amber-700/70 inline-block">📨”’ Retirado</span>
                             {% elif f.pendientes > 0 %}
                             <a href="{% url 'imprimir_esquela' f.estudiante.id %}" target="_blank" class="bg-red-600 hover:bg-red-500 text-white text-sm font-bold px-3 py-1.5 rounded-lg inline-block">
-                                📨“„ Esquela ({{ f.pendientes }})
+                                &#x1F4C4; Esquela ({{ f.pendientes }})
                             </a>
+                            <a href="{% url 'vista_generar_oficio' f.estudiante.id %}" target="_blank" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold px-3 py-1.5 rounded-lg inline-flex items-center gap-1 transition mt-1">&#x1F4C4; Oficio Word</a>
                             {% else %}
                             <span class="text-sm text-emerald-400 font-bold">✓ Al dÁ­a</span>
                             {% endif %}
@@ -495,7 +493,7 @@ document.addEventListener('DOMContentLoaded', function(){
     <div id="modalPlantillaXlsm" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
-                <h2 class="text-xl font-black text-white">📨“¤ Llenar Plantilla Oficial (.xlsm)</h2>
+                <h2 class="text-xl font-black text-white">&#x1F4E4; Llenar Plantilla Oficial (.xlsm)</h2>
                 <button type="button" onclick="cerrarModalXlsm()" class="text-slate-400 hover:text-white text-2xl font-bold cursor-pointer">&times;</button>
             </div>
 
