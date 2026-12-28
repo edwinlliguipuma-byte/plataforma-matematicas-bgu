@@ -864,3 +864,18 @@ for _nombre_m3 in ('MuestraSelloFirma', 'ModuloInteractivo'):
             admin.site.unregister(_modelo_m3)
     except Exception:
         pass
+
+
+# ADMIN_EVALUACION_VISIBLE_V1
+from cursos.models import Evaluacion as _EvalModel
+if not admin.site.is_registered(_EvalModel):
+    _eval_fields = {f.name for f in _EvalModel._meta.fields}
+    _eval_disp = [c for c in ('id', 'titulo', 'curso', 'trimestre', 'fecha_limite', 'activo') if c in _eval_fields] or ['__str__']
+    _eval_filt = [c for c in ('curso', 'trimestre', 'activo') if c in _eval_fields]
+    _eval_srch = [c for c in ('titulo',) if c in _eval_fields]
+    class _EvaluacionAdminVisible(admin.ModelAdmin):
+        list_display = tuple(_eval_disp)
+        list_filter = tuple(_eval_filt)
+        search_fields = tuple(_eval_srch)
+        list_per_page = 100
+    admin.site.register(_EvalModel, _EvaluacionAdminVisible)
