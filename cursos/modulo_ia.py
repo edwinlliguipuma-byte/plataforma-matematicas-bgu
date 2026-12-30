@@ -1376,6 +1376,77 @@ def api_actualizar_nota_sabana(request):
 
 @_envolver_sanitizador_ia
 @staff_member_required
+
+def _normalizar_trimestre_romano_off(trimestre_sel):
+    t = str(trimestre_sel or "I").strip().upper()
+    if "III" in t or t == "3":
+        return "III"
+    if "II" in t or t == "2":
+        return "II"
+    return "I"
+
+
+def _mapa_promedio_offline(modelo, est_ids, rom, campos_nota):
+    from django.db.models import Q
+    import logging
+
+    mapa = {}
+    if not est_ids:
+        return mapa
+    try:
+        qs = modelo.objects.filter(estudiante_id__in=est_ids)
+        q_tri = (
+            Q(trimestre__iexact=rom)
+            | Q(trimestre__istartswith=f"{rom} ")
+            | Q(trimestre__icontains=rom)
+        )
+        qs_tri = qs.filter(q_tri)
+        if qs_tri.exists():
+            qs = qs_tri
+
+        acum = {}
+        for row in qs.values("estudiante_id", *campos_nota):
+            val = None
+            for campo in campos_nota:
+                v = row.get(campo)
+                if v is not None:
+                    val = float(v)
+                    break
+            if val is not None:
+                acum.setdefault(row["estudiante_id"], []).append(val)
+
+        for eid, vals in acum.items():
+            if vals:
+                mapa[eid] = round(sum(vals) / len(vals), 2)
+    except Exception as exc:
+        logging.getLogger(__name__).warning(
+            "Mapa offline %s omitido en panel_docente: %s", modelo.__name__, exc
+        )
+    return mapa
+
+
+def _obtener_mapas_offline_panel(estudiantes, trimestre_sel):
+    from cursos.models import (
+        RegistroDeberOffline,
+        RegistroTallerGrupalOffline,
+        RegistroTallerIndividualOffline,
+    )
+
+    est_ids = [
+        getattr(e, "id", None)
+        for e in (estudiantes or [])
+        if getattr(e, "id", None) is not None
+    ]
+    rom = _normalizar_trimestre_romano_off(trimestre_sel)
+    return (
+        _mapa_promedio_offline(RegistroTallerIndividualOffline, est_ids, rom, ("nota",)),
+        _mapa_promedio_offline(RegistroDeberOffline, est_ids, rom, ("nota",)),
+        _mapa_promedio_offline(
+            RegistroTallerGrupalOffline, est_ids, rom, ("nota", "nota_grupal")
+        ),
+    )
+
+
 def panel_docente_institucional(request):
     cursos = list(CursoBGU.objects.all().order_by("nombre"))
     curso_id = request.GET.get("curso_id", "")
@@ -1527,33 +1598,9 @@ def panel_docente_institucional(request):
     total_con_pendientes = 0
     total_activos = 0
 
-    _offline_ti_map = {}
-    _offline_deb_map = {}
-    _offline_tg_map = {}
-    try:
-        from .views_asistencia import _construir_datos_offline_curso
-        _tri_raw = str(locals().get("trimestre_sel") or "I").upper()
-        _tri_norm = "III" if "III" in _tri_raw or _tri_raw == "3" else ("II" if "II" in _tri_raw or _tri_raw == "2" else "I")
-        _cid = str(locals().get("curso_id") or "").strip()
-        _cursos_lista = locals().get("cursos") or []
-        _est_lista = locals().get("estudiantes") or []
-        _curso_ref = next((c for c in _cursos_lista if str(getattr(c, "id", "")) == _cid), None)
-        if not _curso_ref and _est_lista:
-            _curso_ref = getattr(_est_lista[0], "curso", None)
-        _tri_arg = _tri_norm if locals().get("usar_filtro_trim", True) else None
-        if _curso_ref and _est_lista:
-            _off_data = _construir_datos_offline_curso(_curso_ref, _est_lista, _tri_arg, None)
-            for _item in _off_data.get("filas_taller_ind", []):
-                if _item.get("tiene_notas") and _item.get("estudiante"):
-                    _offline_ti_map[_item["estudiante"].id] = _item.get("promedio_num", 0)
-            for _item in _off_data.get("filas_deberes", []):
-                if _item.get("tiene_notas") and _item.get("estudiante"):
-                    _offline_deb_map[_item["estudiante"].id] = _item.get("promedio_num", 0)
-            for _item in _off_data.get("filas_taller_grup", []):
-                if _item.get("tiene_notas") and _item.get("estudiante"):
-                    _offline_tg_map[_item["estudiante"].id] = _item.get("promedio_num", 0)
-    except Exception:
-        pass
+    _offline_ti_map, _offline_deb_map, _offline_tg_map = _obtener_mapas_offline_panel(
+        estudiantes, locals().get('trimestre_sel')
+    )
     for est in estudiantes:
         es_retirado = bool(est.retirado)
         if not es_retirado:
