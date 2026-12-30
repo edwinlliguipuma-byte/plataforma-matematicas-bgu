@@ -7,3 +7,14 @@ __pycache__/
 staticfiles/
 .env
 .vscode/
+
+_backups_cursos/
+*.bak_*
+aplicar_6_insumos_sin_eis.py
+eliminar_eis_70.py
+
+_backups_cursos/
+*.bak_*
+*.bak_portal6
+aplicar_6_insumos_sin_eis.py
+eliminar_eis_70.py

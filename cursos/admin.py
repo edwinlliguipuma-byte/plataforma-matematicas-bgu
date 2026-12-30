@@ -258,7 +258,7 @@ def _tema_limpio_evaluacion(ev):
     if not ev:
         return "-"
     tit = (ev.titulo or "").strip()
-    tit = re.sub(r"^\[(?:m[oó]dulo\s*ia|eis|evaluaci[oó]n\s*ia)\]\s*", "", tit, flags=re.IGNORECASE).strip()
+    tit = re.sub(r"^\[(?:m[oó]dulo\s*ia||evaluaci[oó]n\s*ia)\]\s*", "", tit, flags=re.IGNORECASE).strip()
     if ev.curso and ev.curso.nombre:
         sufijo = f" - {ev.curso.nombre}"
         if tit.endswith(sufijo):
@@ -418,7 +418,7 @@ class ModuloInteractivoAdmin(admin.ModelAdmin):
 
     def tipo_columna_sabana(self, obj):
         tit = (obj.evaluacion_vinculada.titulo if obj.evaluacion_vinculada else obj.titulo or "").upper()
-        if tit.startswith("[EIS]") or tit.startswith("[MÓDULO IA]") or tit.startswith("[MODULO IA]") or "(EIS)" in tit:
+        if tit.startswith("") or tit.startswith("[MÓDULO IA]") or tit.startswith("[MODULO IA]") or "" in tit:
             return format_html(
                 '<span style="background:#f1f5f9;color:#475569;padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;">{}</span>',
                 "Histórico (Oculto)",
@@ -467,13 +467,13 @@ class ModuloInteractivoAdmin(admin.ModelAdmin):
 
         if obj.evaluacion_vinculada:
             tit_actual = (obj.evaluacion_vinculada.titulo or "").strip()
-            es_eis = (
-                tit_actual.upper().startswith("[EIS]")
+            es_ = (
+                tit_actual.upper().startswith("")
                 or tit_actual.upper().startswith("[MÓDULO IA]")
                 or tit_actual.upper().startswith("[MODULO IA]")
-                or "(EIS)" in tit_actual.upper()
+                or "" in tit_actual.upper()
             )
-            prefijo = "[EIS]" if es_eis else "[Evaluación IA]"
+            prefijo = "" if es_ else "[Evaluación IA]"
             obj.evaluacion_vinculada.titulo = f"{prefijo} {obj.titulo}"
             obj.evaluacion_vinculada.curso = obj.curso
             if url_gh:

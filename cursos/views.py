@@ -1740,7 +1740,7 @@ if "api_actualizar_nota_sabana" in globals() and not getattr(globals()["api_actu
 
 # === INICIO PORTAL UNICO POR CURSO ===
 
-def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
+def _calcular_6_insumos_portal(estudiante, curso, trimestre=None):
     if not estudiante:
         return [], "0.00", "sin-dato"
     try:
@@ -1790,7 +1790,7 @@ def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
                     nota_t = min(7.0, float(nota_t))
             else:
                 nota_t = 0.0
-            if "EIS" in tipo or "EIS" in tit or "PROYECTO" in tipo:
+            if "" in tipo or "" in tit or "PROYECTO" in tipo:
                 continue
             elif "MATERIA" in tipo:
                 b_mat.append(nota_t)
@@ -1867,7 +1867,7 @@ def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
                 manual_map[t_key] = round(ve, 2)
             elif tit_ev.startswith("[Nota Manual"):
                 pass
-            elif any(tit_ev.upper().startswith(p) for p in ("[EIS]", "[MÓDULO IA]", "[MODULO IA]")) or "(EIS)" in tit_ev.upper():
+            elif any(tit_ev.upper().startswith(p) for p in ("", "[MÓDULO IA]", "[MODULO IA]")) or "" in tit_ev.upper():
                 pass
             else:
                 b_eva.append(ve)
@@ -1881,7 +1881,7 @@ def _calcular_7_insumos_portal(estudiante, curso, trimestre=None):
                 if ev_v is None or ev_v.id in ev_done_ids:
                     continue
                 _tm = (getattr(ev_v, "titulo", "") or getattr(m_c, "titulo", "") or "").strip().upper()
-                if any(_tm.startswith(p) for p in ("[EIS]", "[MÓDULO IA]", "[MODULO IA]")) or "(EIS)" in _tm:
+                if any(_tm.startswith(p) for p in ("", "[MÓDULO IA]", "[MODULO IA]")) or "" in _tm:
                     continue
                 acc_m = _estado_acceso_portal(m_c, ev_v)
                 if acc_m['modo'] == 'locked_expired':
@@ -2319,6 +2319,6 @@ def portal_curso_unico(request, curso_id):
     modulos_items = [it for it in modulos_items if not str(it.get("titulo", "")).strip().upper().startswith("[NOTA MANUAL")]
     if "tareas_items" in locals():
         tareas_items = [it for it in tareas_items if not str(it.get("titulo", "")).strip().upper().startswith("[NOTA MANUAL")]
-    insumos_7, promedio_general_7, nivel_general_7 = _calcular_7_insumos_portal(estudiante, curso, trimestre=trimestre_actual)
-    motivacion_portal, total_atrasados_portal = _enriquecer_portal_pro(curso, estudiante, tareas_items, modulos_items, promedio_general_7)
-    return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas_items, 'modulos_items': modulos_items, 'total_completados': tc, 'total_disponibles': td, 'insumos_7': insumos_7, 'promedio_general_7': promedio_general_7, 'nivel_general_7': nivel_general_7, 'motivacion_portal': motivacion_portal, 'total_atrasados_portal': total_atrasados_portal, 'trimestre_actual': trimestre_actual})
+    insumos_6, promedio_general_6, nivel_general_6 = _calcular_6_insumos_portal(estudiante, curso, trimestre=trimestre_actual)
+    motivacion_portal, total_atrasados_portal = _enriquecer_portal_pro(curso, estudiante, tareas_items, modulos_items, promedio_general_6)
+    return render(request, 'cursos/portal_curso_unico.html', {'curso': curso, 'cedula': cedula, 'estudiante': estudiante, 'tareas_items': tareas_items, 'modulos_items': modulos_items, 'total_completados': tc, 'total_disponibles': td, 'insumos_6': insumos_6, 'promedio_general_6': promedio_general_6, 'nivel_general_6': nivel_general_6, 'motivacion_portal': motivacion_portal, 'total_atrasados_portal': total_atrasados_portal, 'trimestre_actual': trimestre_actual})

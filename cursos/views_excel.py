@@ -28,7 +28,7 @@ def _clave_alfabetica(est):
 
 def _calcular_6_insumos_curso(curso):
     """
-    Calcula los 6 insumos oficiales del Panel Docente (sin EIS):
+    Calcula los 6 insumos oficiales del Panel Docente (sin ):
     [materia, deberes, talleres, asistencia_puntualidad, lecc_pizarra, eval_online]
     Aplica para todos los trimestres (I, II y III) del curso.
     """
@@ -68,17 +68,17 @@ def _calcular_6_insumos_curso(curso):
         if reg.nota_cuanti is not None:
             notas_pizarra[reg.estudiante_id].append(float(reg.nota_cuanti))
 
-    # 4. Evaluación Online (todas las evaluaciones no-EIS)
-    filtro_eis = (
-        Q(evaluacion__titulo__startswith="[EIS]")
+    # 4. Evaluación Online (todas las evaluaciones no-)
+    filtro_ = (
+        Q(evaluacion__titulo__startswith="")
         | Q(evaluacion__titulo__startswith="[Módulo IA]")
         | Q(evaluacion__titulo__startswith="[Modulo IA]")
-        | Q(evaluacion__titulo__icontains="(EIS)")
+        | Q(evaluacion__titulo__icontains="")
     )
     notas_eval = {eid: [] for eid in est_ids}
     for reg in (
         ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids)
-        .exclude(filtro_eis)
+        .exclude(filtro_)
         .exclude(evaluacion__titulo__startswith="[Nota Manual")
     ):
         if reg.nota_obtenida is not None:

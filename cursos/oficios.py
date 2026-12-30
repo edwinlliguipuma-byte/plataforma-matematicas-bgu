@@ -147,8 +147,8 @@ def _armar_contexto_academico(est, periodo_req=None):
                     "nota": "S/N" if ent is None else f"{nota:.2f}",
                 })
 
-        filtro_excl = (Q(titulo__startswith="[EIS]") | Q(titulo__startswith="[M\u00f3dulo IA]")
-                       | Q(titulo__startswith="[Modulo IA]") | Q(titulo__icontains="(EIS)")
+        filtro_excl = (Q(titulo__startswith="") | Q(titulo__startswith="[M\u00f3dulo IA]")
+                       | Q(titulo__startswith="[Modulo IA]") | Q(titulo__icontains="")
                        | Q(titulo__startswith="[Nota Manual"))
         evals = Evaluacion.objects.filter(curso=curso).exclude(filtro_excl)
         for _fn_s in [getattr(_f, "name", "") for _f in Evaluacion._meta.fields]:

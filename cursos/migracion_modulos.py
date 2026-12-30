@@ -33,7 +33,7 @@ def limpiar_signos_utf8(texto):
 
 def _limpiar_titulo_comparacion(titulo):
     txt = limpiar_signos_utf8(titulo or "").strip()
-    txt = re.sub(r"^\[(?:m[o\u00f3]dulo\s*ia|eis|evaluaci[o\u00f3]n\s*ia)\]\s*", "", txt, flags=re.IGNORECASE)
+    txt = re.sub(r"^\[(?:m[o\u00f3]dulo\s*ia||evaluaci[o\u00f3]n\s*ia)\]\s*", "", txt, flags=re.IGNORECASE)
     txt = re.sub(r"\s*-\s*(?:1ro|2do|3ro)\s+BGU.*$", "", txt, flags=re.IGNORECASE)
     txt = "".join(
         c for c in unicodedata.normalize("NFD", txt.upper()) if unicodedata.category(c) != "Mn"
@@ -137,7 +137,7 @@ def migrar_evaluaciones_sin_sobrescribir():
     actualizados_o_creados = 0
     for ev in Evaluacion.objects.select_related("curso").all().order_by("id"):
         titulo_limpio = re.sub(
-            r"^\[(?:m[o\u00f3]dulo\s*ia|eis|evaluaci[o\u00f3]n\s*ia)\]\s*",
+            r"^\[(?:m[o\u00f3]dulo\s*ia||evaluaci[o\u00f3]n\s*ia)\]\s*",
             "",
             limpiar_signos_utf8(ev.titulo or "").strip(),
             flags=re.IGNORECASE,

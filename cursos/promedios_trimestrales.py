@@ -241,7 +241,7 @@ def _sincronizar_t3_desde_plataforma(curso):
     existentes = list(PromedioTrimestralMatematica.objects.filter(curso=curso))
     por_est_id = {r.estudiante_id: r for r in existentes if r.estudiante_id}
     por_nombre = {_normalizar_texto(r.apellidos_nombres): r for r in existentes}
-    orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+    orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EVAL")
 
     procesados = 0
     with transaction.atomic():
@@ -253,27 +253,25 @@ def _sincronizar_t3_desde_plataforma(curso):
                 raw_7 = mapa_7.get(str(est.id)) or mapa_7.get(clave)
             if isinstance(raw_7, dict):
                 if "insumos" in raw_7:
-                    insumos = [float(x or 0.0) for x in raw_7["insumos"]][:7]
+                    insumos = [float(x or 0.0) for x in raw_7["insumos"]][:6]
                 else:
-                    insumos = [float(raw_7.get(k, 0.0) or 0.0) for k in ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")]
+                    insumos = [float(raw_7.get(k, 0.0) or 0.0) for k in ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EVAL")]
             elif raw_7 is not None:
-                insumos = [float(x or 0.0) for x in list(raw_7)][:7]
+                insumos = [float(x or 0.0) for x in list(raw_7)][:6]
             else:
-                insumos = [0.0] * 7
-            while len(insumos) < 7:
+                insumos = [0.0] * 6
+            while len(insumos) < 6:
                 insumos.append(0.0)
             man = mapa_man.get(str(est.id), {})
             for i7, k7 in enumerate(orden_7):
-                if k7 == "EIS":
-                    insumos[i7] = 0.0
-                elif k7 == "EVAL" and k7 in man and i7 < len(insumos):
+                if k7 == "EVAL" and k7 in man and i7 < len(insumos):
                     insumos[i7] = max(float(insumos[i7] or 0.0), float(man[k7] or 0.0))
                 elif k7 in man and i7 < len(insumos):
                     insumos[i7] = man[k7]
             proy_v = float(man.get("PROYECTO", 0.0) or 0.0)
             exam_v = float(man.get("EXAMEN", 0.0) or 0.0)
 
-            tiene_datos = any(float(v or 0) > 0 for i, v in enumerate(insumos) if i != 5) or proy_v > 0 or exam_v > 0
+            tiene_datos = any(float(v or 0) > 0 for i, v in enumerate(insumos)) or proy_v > 0 or exam_v > 0
             t3_res = calcular_trimestre_3(*insumos, proy=proy_v, exam=exam_v) if tiene_datos else None
             t3_val = t3_res.get("prom_trim_100") if isinstance(t3_res, dict) else t3_res
             t3_dec = _a_decimal(t3_val) if tiene_datos else None
@@ -387,7 +385,7 @@ def _rellenar_plantilla_oficial_xlsm(raw_bytes, nombre_archivo, curso_activo, re
     )
     mapa_7 = _calcular_6_insumos_curso(curso_activo)
     mapa_man = obtener_notas_manuales_t3([e.id for e in estudiantes])
-    orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+    orden_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EVAL")
 
     datos_t3_nombre = {}
     datos_t3_tokens = {}
@@ -400,27 +398,25 @@ def _rellenar_plantilla_oficial_xlsm(raw_bytes, nombre_archivo, curso_activo, re
             raw_7 = mapa_7.get(str(est.id)) or mapa_7.get(clave)
         if isinstance(raw_7, dict):
             if "insumos" in raw_7:
-                ins = [float(x or 0.0) for x in raw_7["insumos"]][:7]
+                ins = [float(x or 0.0) for x in raw_7["insumos"]][:6]
             else:
                 ins = [float(raw_7.get(k, 0.0) or 0.0) for k in orden_7]
         elif raw_7 is not None:
-            ins = [float(x or 0.0) for x in list(raw_7)][:7]
+            ins = [float(x or 0.0) for x in list(raw_7)][:6]
         else:
-            ins = [0.0] * 7
-        while len(ins) < 7:
+            ins = [0.0] * 6
+        while len(ins) < 6:
             ins.append(0.0)
 
         man = mapa_man.get(str(est.id), {})
         for i7, k7 in enumerate(orden_7):
-            if k7 == "EIS":
-                ins[i7] = 0.0
-            elif k7 == "EVAL" and k7 in man and i7 < 7:
+            if k7 == "EVAL" and k7 in man and i7 < 6:
                 ins[i7] = max(float(ins[i7] or 0.0), float(man[k7] or 0.0))
-            elif k7 in man and i7 < 7:
+            elif k7 in man and i7 < 6:
                 ins[i7] = float(man[k7] or 0.0)
         proy_v = float(man.get("PROYECTO", 0.0) or 0.0)
         exam_v = float(man.get("EXAMEN", 0.0) or 0.0)
-        tiene = any(v > 0 for i, v in enumerate(ins) if i != 5) or ("PROYECTO" in man) or ("EXAMEN" in man) or proy_v > 0 or exam_v > 0
+        tiene = any(v > 0 for i, v in enumerate(ins)) or ("PROYECTO" in man) or ("EXAMEN" in man) or proy_v > 0 or exam_v > 0
         payload = {
             "insumos": ins,
             "proy": proy_v,
@@ -452,7 +448,7 @@ def _rellenar_plantilla_oficial_xlsm(raw_bytes, nombre_archivo, curso_activo, re
             info = datos_t3_nombre.get(clave) or datos_t3_tokens.get(_tokens_nombre(nom_str))
             if not info or not info["tiene"]:
                 continue
-            for idx_col, v in enumerate([x for i, x in enumerate(info["insumos"]) if i != 5], start=6):
+            for idx_col, v in enumerate([x for i, x in enumerate(info["insumos"])], start=6):
                 _set_safe(ws_t3.cell(row=fila, column=idx_col), round(float(v), 2))
             if info["has_proy"]:
                 _set_safe(ws_t3.cell(row=fila, column=17), round(float(info["proy"]), 2))

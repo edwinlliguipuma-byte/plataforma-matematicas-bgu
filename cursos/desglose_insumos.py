@@ -148,9 +148,9 @@ def _es_titulo_nota_manual_t3(titulo):
     return _norm_txt(titulo).startswith("[NOTA MANUAL T3]")
 
 
-def _es_titulo_eis(titulo):
+def _es_titulo_(titulo):
     t = _norm_txt(titulo)
-    return bool(re.search(r"(^|[^A-Z0-9])EIS([^A-Z0-9]|$)", t))
+    return bool(re.search(r"(^|[^A-Z0-9])([^A-Z0-9]|$)", t))
 
 
 def _coincide_tipo_tarea(tipo_raw, insumo_key):
@@ -159,7 +159,7 @@ def _coincide_tipo_tarea(tipo_raw, insumo_key):
         return "MATERIA" in t or "CUADERNO" in t
     if insumo_key == "DEBERES":
         return "DEBER" in t or (
-            "TAREA" in t and not any(k in t for k in ("MATERIA", "TALLER", "ACTUACION", "LECCION", "PIZARRA", "EVAL", "EIS"))
+            "TAREA" in t and not any(k in t for k in ("MATERIA", "TALLER", "ACTUACION", "LECCION", "PIZARRA", "EVAL", ""))
         )
     if insumo_key == "TALLERES":
         return "TALLER" in t
@@ -282,7 +282,7 @@ def _construir_matriz_desglose(curso_id, insumo_key):
         ModIntModel = modelos.get("modulo_interactivo")
 
         evals_exclusivas_nee = set()
-        evals_eis_ids = set()
+        evals__ids = set()
         if ModIntModel is not None:
             for mi in ModIntModel.objects.filter(curso=c_obj):
                 if (
@@ -292,8 +292,8 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                 ):
                     if mi.evaluacion_vinculada_id:
                         evals_exclusivas_nee.add(mi.evaluacion_vinculada_id)
-                if _es_titulo_eis(mi.titulo) and mi.evaluacion_vinculada_id:
-                    evals_eis_ids.add(mi.evaluacion_vinculada_id)
+                if _es_titulo_(mi.titulo) and mi.evaluacion_vinculada_id:
+                    evals__ids.add(mi.evaluacion_vinculada_id)
 
         eval_ids_curso = set()
         if EvalModel is not None:
@@ -325,8 +325,8 @@ def _construir_matriz_desglose(curso_id, insumo_key):
                     continue
                 if ev.pk in evals_exclusivas_nee or _es_exclusivo_cabrera_nee2_txt(tit):
                     continue
-                es_eis = (ev.pk in evals_eis_ids) or _es_titulo_eis(tit)
-                if insumo_key == "EVALUACION" and es_eis:
+                es_ = (ev.pk in evals__ids) or _es_titulo_(tit)
+                if insumo_key == "EVALUACION" and es_:
                     continue
                 tit_norm = " ".join(tit.upper().split())
                 eval_ids_validos.append(ev.pk)

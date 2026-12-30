@@ -1070,9 +1070,9 @@ def _formatear_whatsapp_ec(telefono):
     return limpio
 
 
-def _es_titulo_eis(titulo):
+def _es_titulo_(titulo):
     t = (titulo or "").strip().upper()
-    return t.startswith("[EIS]") or t.startswith("[MÓDULO IA]") or t.startswith("[MODULO IA]") or "(EIS)" in t
+    return t.startswith("") or t.startswith("[MÓDULO IA]") or t.startswith("[MODULO IA]") or "" in t
 
 
 def _gemini_url(k):
@@ -1289,15 +1289,15 @@ def api_actualizar_nota_sabana(request):
         nota = round(max(0.0, min(10.0, float(nota_raw))), 2)
 
         est = get_object_or_404(EstudiantePerfil, id=est_id)
-        filtro_eis = (
-            Q(evaluacion__titulo__startswith="[EIS]")
+        filtro_ = (
+            Q(evaluacion__titulo__startswith="")
             | Q(evaluacion__titulo__startswith="[Módulo IA]")
             | Q(evaluacion__titulo__startswith="[Modulo IA]")
-            | Q(evaluacion__titulo__icontains="(EIS)")
+            | Q(evaluacion__titulo__icontains="")
         )
 
-        if tipo == "EIS":
-            return JsonResponse({"ok": False, "error": "La columna EIS fue eliminada"}, status=400)
+        if tipo == "":
+            return JsonResponse({"ok": False, "error": "La columna  fue eliminada"}, status=400)
         elif tipo == "EVALUACION":
             titulo_ev = "[Nota Manual T3] EVAL"
             ev_man = Evaluacion.objects.filter(curso=est.curso, titulo=titulo_ev).order_by("id").first()
@@ -1332,7 +1332,7 @@ def api_actualizar_nota_sabana(request):
         _filt_tr_eval = {"evaluacion__trimestre": trimestre_req} if trimestre_req in ("I", "II", "III") else {}
         p_eva_row = (
             ResultadoEvaluacion.objects.filter(estudiante=est, **_filt_tr_eval)
-            .exclude(filtro_eis)
+            .exclude(filtro_)
             .exclude(evaluacion__titulo__startswith="[Nota Manual")
             .aggregate(p=Avg("nota_obtenida"))
         )
@@ -1403,17 +1403,17 @@ def panel_docente_institucional(request):
     ):
         prom_entregas[row["estudiante_id"]][row["tarea__tipo_tarea"]] = float(row["p"] or 0)
 
-    filtro_eis = (
-        Q(evaluacion__titulo__startswith="[EIS]")
+    filtro_ = (
+        Q(evaluacion__titulo__startswith="")
         | Q(evaluacion__titulo__startswith="[Módulo IA]")
         | Q(evaluacion__titulo__startswith="[Modulo IA]")
-        | Q(evaluacion__titulo__icontains="(EIS)")
+        | Q(evaluacion__titulo__icontains="")
     )
 
     prom_evals_online_map = {}
     for row in (
         ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {}))
-        .exclude(filtro_eis)
+        .exclude(filtro_)
         .exclude(evaluacion__titulo__startswith="[Nota Manual")
         .values("estudiante_id")
         .annotate(p=Avg("nota_obtenida"))
@@ -1480,7 +1480,7 @@ def panel_docente_institucional(request):
         return True
     def _tiene_campo(_mdl, _nom):
         return any(getattr(_f, "name", None) == _nom for _f in _mdl._meta.fields)
-    filtro_ev_eis = Q(titulo__startswith="[EIS]") | Q(titulo__startswith="[M\u00f3dulo IA]") | Q(titulo__startswith="[Modulo IA]") | Q(titulo__icontains="(EIS)")
+    filtro_ev_ = Q(titulo__startswith="") | Q(titulo__startswith="[M\u00f3dulo IA]") | Q(titulo__startswith="[Modulo IA]") | Q(titulo__icontains="")
     tareas_curso_ids = defaultdict(list)
     tareas_vencidas_ids = defaultdict(list)
     tarea_titulo_map = {}
@@ -1494,7 +1494,7 @@ def panel_docente_institucional(request):
     evals_curso_ids = defaultdict(list)
     evals_vencidas_ids = defaultdict(list)
     eval_titulo_map = {}
-    _qs_e_al = Evaluacion.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {})).exclude(filtro_ev_eis).exclude(titulo__startswith="[Nota Manual")
+    _qs_e_al = Evaluacion.objects.filter(**({"trimestre": trimestre_sel} if usar_filtro_trim else {})).exclude(filtro_ev_).exclude(titulo__startswith="[Nota Manual")
     for _fn_s in [getattr(_f, "name", "") for _f in Evaluacion._meta.fields]:
         if _fn_s.startswith("solo_suplet"):
             _qs_e_al = _qs_e_al.exclude(**{_fn_s: True})
@@ -1514,7 +1514,7 @@ def panel_docente_institucional(request):
         elif _nv is not None and (entregas_est_map[_k_e][_k_t] is None or _nv > entregas_est_map[_k_e][_k_t]):
             entregas_est_map[_k_e][_k_t] = _nv
     evals_est_map = defaultdict(dict)
-    for _rr in ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {})).exclude(filtro_eis).exclude(evaluacion__titulo__startswith="[Nota Manual").values("estudiante_id", "evaluacion_id", "nota_obtenida"):
+    for _rr in ResultadoEvaluacion.objects.filter(estudiante_id__in=est_ids, **({"evaluacion__trimestre": trimestre_sel} if usar_filtro_trim else {})).exclude(filtro_).exclude(evaluacion__titulo__startswith="[Nota Manual").values("estudiante_id", "evaluacion_id", "nota_obtenida"):
         _k_e = _rr["estudiante_id"]
         _k_v = _rr["evaluacion_id"]
         _nv = float(_rr["nota_obtenida"]) if _rr["nota_obtenida"] is not None else None
@@ -1877,7 +1877,7 @@ def crear_modulo_ia(request):
     modulos_recientes = list(ModuloInteractivo.objects.select_related("curso", "evaluacion_vinculada")[:12])
     for m in modulos_recientes:
         tit_ev = m.evaluacion_vinculada.titulo if m.evaluacion_vinculada else m.titulo
-        m.es_eis = _es_titulo_eis(tit_ev)
+        m.es_ = _es_titulo_(tit_ev)
 
     error_msg = None
 
@@ -1930,7 +1930,7 @@ def crear_modulo_ia(request):
         tiempo_minutos = int(request.POST.get("tiempo_minutos") or 30)
         tarea_id = request.POST.get("tarea_id") or None
         destino_sabana = "EVALUACION"
-        es_eis = False
+        es_ = False
         enlace_github = (request.POST.get("enlace_github") or "").strip()
         fotos = request.FILES.getlist("fotos_texto")
 
@@ -1939,7 +1939,7 @@ def crear_modulo_ia(request):
             error_msg = "Debes ingresar el tema del módulo y seleccionar el curso."
         elif enlace_github:
             curso = get_object_or_404(CursoBGU, id=curso_id)
-            prefijo_eval = "[EIS]" if es_eis else "[Evaluación IA]"
+            prefijo_eval = "" if es_ else "[Evaluación IA]"
             titulo_eval_vinculada = f"{prefijo_eval} {titulo}"
             fecha_limite_dt = _parsear_fecha_limite_post(request)
             inst_texto = destreza or f"Desarrolla la actividad interactiva sobre {titulo}."
@@ -2147,7 +2147,7 @@ REGLAS:
                     "evaluacion_20": res_2.get("evaluacion_20", []),
                 }
 
-                prefijo_eval = "[EIS]" if es_eis else "[Evaluación IA]"
+                prefijo_eval = "" if es_ else "[Evaluación IA]"
                 titulo_eval_vinculada = f"{prefijo_eval} {titulo}"
 
                 parsed = _normalizar_contenido_buho(parsed, titulo)

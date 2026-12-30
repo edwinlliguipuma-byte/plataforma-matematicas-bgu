@@ -28,7 +28,7 @@ from cursos.views_excel import _calcular_6_insumos_curso
 
 INSUMOS_6 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EVAL")
 INSUMOS_PE = ("PROYECTO", "EXAMEN")
-ORDEN_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+ORDEN_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EVAL")
 LBL_HTML = {
     "MATERIA": "Materia", "DEBER": "Deberes", "TALLER": "Talleres",
     "ACTUACION": "Actuaci&oacute;n", "LECCION": "Lecci&oacute;n",
@@ -194,24 +194,22 @@ def _combinar_insumos(est, mapa_7, mapa_man):
     if raw is None:
         raw = mapa_7.get(str(est.id)) or mapa_7.get(_normalizar_texto(nom))
     if isinstance(raw, dict):
-        ins = [float(x or 0.0) for x in raw["insumos"]][:7] if "insumos" in raw else [float(raw.get(k, 0.0) or 0.0) for k in ORDEN_7]
+        ins = [float(x or 0.0) for x in raw["insumos"]][:6] if "insumos" in raw else [float(raw.get(k, 0.0) or 0.0) for k in ORDEN_7]
     elif raw is not None:
-        ins = [float(x or 0.0) for x in list(raw)][:7]
+        ins = [float(x or 0.0) for x in list(raw)][:6]
     else:
-        ins = [0.0] * 7
+        ins = [0.0] * 6
     while len(ins) < 7:
         ins.append(0.0)
     man = mapa_man.get(str(est.id), {})
     for i7, k7 in enumerate(ORDEN_7):
-        if k7 == "EIS":
-            ins[i7] = 0.0
-        elif k7 == "EVAL" and k7 in man:
+        if k7 == "EVAL" and k7 in man:
             ins[i7] = max(float(ins[i7] or 0.0), float(man[k7] or 0.0))
         elif k7 in man:
             ins[i7] = float(man[k7] or 0.0)
     return {
         "MATERIA": ins[0], "DEBER": ins[1], "TALLER": ins[2],
-        "ACTUACION": ins[3], "LECCION": ins[4], "EVAL": ins[6],
+        "ACTUACION": ins[3], "LECCION": ins[4], "EVAL": ins[5],
         "PROYECTO": float(man.get("PROYECTO", 0.0) or 0.0),
         "EXAMEN": float(man.get("EXAMEN", 0.0) or 0.0),
     }

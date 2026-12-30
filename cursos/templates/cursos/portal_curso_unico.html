@@ -281,11 +281,11 @@
 .plazo-rule{font-weight:600;font-size:.72rem;opacity:.92;display:block;margin-top:2px}
 </style>
 {% if 0 %}
-{% if insumos_7 %}
+{% if insumos_6 %}
 <div class="ins7-box">
   <div class="ins7-top">
     <div class="ins7-title">&#9889; ACTIVIDADES en Tiempo Real (7 Insumos) &bull; MATEM&Aacute;TICA</div>
-    <div class="ins7-avg {{ nivel_general_7 }}">Promedio General: {{ promedio_general_7 }} / 10.00</div>
+    <div class="ins7-avg {{ nivel_general_6 }}">Promedio General: {{ promedio_general_6 }} / 10.00</div>
   </div>
   {% if motivacion_portal %}
   <div class="mot-banner {{ motivacion_portal.nivel }}">
@@ -305,7 +305,7 @@
   </div>
   {% endif %}
   <div class="ins7-grid">
-    {% for ins in insumos_7 %}
+    {% for ins in insumos_6 %}
     <div class="ins7-card">
       <div class="ins7-nom">{{ ins.icono|safe }} {{ ins.nombre }}</div>
       <div class="ins7-val {{ ins.nivel }}">{{ ins.nota }}</div>

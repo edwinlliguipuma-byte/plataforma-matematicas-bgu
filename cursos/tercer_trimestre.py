@@ -1,6 +1,6 @@
 import json
 
-INSUMOS_7 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EIS", "EVAL")
+INSUMOS_6 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EVAL")
 TODOS_INSUMOS_T3 = ("MATERIA", "DEBER", "TALLER", "ACTUACION", "LECCION", "EVAL", "PROYECTO", "EXAMEN")
 
 ALIASES_TIPO = {
@@ -17,7 +17,6 @@ ALIASES_TIPO = {
     "LECCION": "LECCION",
     "PIZARRA": "LECCION",
     "LECC": "LECCION",
-    "EIS": "EIS",
     "EVAL": "EVAL",
     "EVALUACION": "EVAL",
     "PROYECTO": "PROYECTO",
@@ -40,15 +39,15 @@ def equivalencia_cualitativa_ecuador(nota):
         return "PAAR"
     return "NAAR"
 
-def calcular_trimestre_3(mat, deb, tal, act, lecc, eis=0.0, evl=0.0, proy=0.0, exam=0.0):
+def calcular_trimestre_3(mat, deb, tal, act, lecc, evl=0.0, proy=0.0, exam=0.0):
     vals_6 = [float(x or 0.0) for x in (mat, deb, tal, act, lecc, evl)]
-    prom_7 = round(sum(vals_6) / 6.0, 2)
-    aporte_70 = round(prom_7 * 0.70, 2)
+    prom_6 = round(sum(vals_6) / 6.0, 2)
+    aporte_70 = round(prom_6 * 0.70, 2)
     aporte_proy = round(float(proy or 0.0) * 0.15, 2)
     aporte_exam = round(float(exam or 0.0) * 0.15, 2)
     total_100 = round(aporte_70 + aporte_proy + aporte_exam, 2)
     return {
-        "prom_form_100": prom_7,
+        "prom_form_100": prom_6,
         "aporte_70": aporte_70,
         "aporte_proy_15": aporte_proy,
         "aporte_exam_15": aporte_exam,
@@ -218,7 +217,7 @@ def filtrar_items_esquela_actualizada(items, estudiante=None, ahora=None):
 
         if "NOTA MANUAL T3" in norm_comb:
             continue
-        if any(ins in norm_tit for ins in ("MATERIA", "DEBER", "TALLER", "EIS", "PROYECTO", "EXAMEN")):
+        if any(ins in norm_tit for ins in ("MATERIA", "DEBER", "TALLER", "EVAL", "PROYECTO", "EXAMEN")):
             continue
 
         nota_num = None
