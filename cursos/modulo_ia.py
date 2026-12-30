@@ -1534,10 +1534,15 @@ def panel_docente_institucional(request):
         from .views_asistencia import _construir_datos_offline_curso
         _tri_raw = str(locals().get("trimestre_sel") or "I").upper()
         _tri_norm = "III" if "III" in _tri_raw or _tri_raw == "3" else ("II" if "II" in _tri_raw or _tri_raw == "2" else "I")
-        _curso_ref = locals().get("curso_actual") or locals().get("curso_seleccionado")
+        _cid = str(locals().get("curso_id") or "").strip()
+        _cursos_lista = locals().get("cursos") or []
         _est_lista = locals().get("estudiantes") or []
+        _curso_ref = next((c for c in _cursos_lista if str(getattr(c, "id", "")) == _cid), None)
+        if not _curso_ref and _est_lista:
+            _curso_ref = getattr(_est_lista[0], "curso", None)
+        _tri_arg = _tri_norm if locals().get("usar_filtro_trim", True) else None
         if _curso_ref and _est_lista:
-            _off_data = _construir_datos_offline_curso(_curso_ref, _est_lista, _tri_norm, "1")
+            _off_data = _construir_datos_offline_curso(_curso_ref, _est_lista, _tri_arg, None)
             for _item in _off_data.get("filas_taller_ind", []):
                 if _item.get("tiene_notas") and _item.get("estudiante"):
                     _offline_ti_map[_item["estudiante"].id] = _item.get("promedio_num", 0)
