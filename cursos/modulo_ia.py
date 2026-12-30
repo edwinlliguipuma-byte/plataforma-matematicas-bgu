@@ -1527,6 +1527,28 @@ def panel_docente_institucional(request):
     total_con_pendientes = 0
     total_activos = 0
 
+    _offline_ti_map = {}
+    _offline_deb_map = {}
+    _offline_tg_map = {}
+    try:
+        from .views_asistencia import _construir_datos_offline_curso
+        _tri_raw = str(locals().get("trimestre_sel") or "I").upper()
+        _tri_norm = "III" if "III" in _tri_raw or _tri_raw == "3" else ("II" if "II" in _tri_raw or _tri_raw == "2" else "I")
+        _curso_ref = locals().get("curso_actual") or locals().get("curso_seleccionado")
+        _est_lista = locals().get("estudiantes") or []
+        if _curso_ref and _est_lista:
+            _off_data = _construir_datos_offline_curso(_curso_ref, _est_lista, _tri_norm, "1")
+            for _item in _off_data.get("filas_taller_ind", []):
+                if _item.get("tiene_notas") and _item.get("estudiante"):
+                    _offline_ti_map[_item["estudiante"].id] = _item.get("promedio_num", 0)
+            for _item in _off_data.get("filas_deberes", []):
+                if _item.get("tiene_notas") and _item.get("estudiante"):
+                    _offline_deb_map[_item["estudiante"].id] = _item.get("promedio_num", 0)
+            for _item in _off_data.get("filas_taller_grup", []):
+                if _item.get("tiene_notas") and _item.get("estudiante"):
+                    _offline_tg_map[_item["estudiante"].id] = _item.get("promedio_num", 0)
+    except Exception:
+        pass
     for est in estudiantes:
         es_retirado = bool(est.retirado)
         if not es_retirado:
@@ -1574,13 +1596,25 @@ def panel_docente_institucional(request):
             if pendientes > 0:
                 total_con_pendientes += 1
 
+        _off_ti = locals().get("_offline_ti_map", {})
+        _off_deb = locals().get("_offline_deb_map", {})
+        _off_tg = locals().get("_offline_tg_map", {})
+        _val_mat = round(p_mat, 2)
+        _val_deb = round(p_deb, 2)
+        _val_tal = round(p_tal, 2)
+        if (_val_mat in (0, 0.0, None)) and est.id in _off_ti:
+            _val_mat = round(float(_off_ti[est.id]), 2)
+        if (_val_deb in (0, 0.0, None)) and est.id in _off_deb:
+            _val_deb = round(float(_off_deb[est.id]), 2)
+        if (_val_tal in (0, 0.0, None)) and est.id in _off_tg:
+            _val_tal = round(float(_off_tg[est.id]), 2)
         filas.append(
             {
                 "estudiante": est,
                 "retirado": es_retirado,
-                "materia": round(p_mat, 2),
-                "deberes": round(p_deb, 2),
-                "talleres": round(p_tal, 2),
+                "materia": _val_mat,
+                "deberes": _val_deb,
+                "talleres": _val_tal,
                 "actuacion_clase": p_actuacion,
                 "leccion_pizarra": round(p_pizarra, 2),
                 "evaluaciones": round(p_eva, 2),
