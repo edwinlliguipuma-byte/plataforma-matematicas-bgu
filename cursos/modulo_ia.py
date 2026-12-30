@@ -1554,6 +1554,49 @@ def panel_docente_institucional(request):
                     _offline_tg_map[_item["estudiante"].id] = _item.get("promedio_num", 0)
     except Exception:
         pass
+    try:
+        from django.db.models import Q
+        from .models import (
+            RegistroTallerIndividualOffline,
+            RegistroDeberOffline,
+            RegistroTallerGrupalOffline,
+        )
+        _est_ids = [getattr(e, 'id', None) for e in (estudiantes or []) if getattr(e, 'id', None)]
+        _tri_q = Q()
+        if locals().get('usar_filtro_trim', True):
+            _t = str(locals().get('trimestre_sel') or 'I').strip().upper()
+            _rom = 'III' if 'III' in _t or _t == '3' else ('II' if 'II' in _t or _t == '2' else 'I')
+            _tri_q = Q(trimestre__iexact=_rom) | Q(trimestre__istartswith=f'{_rom} ') | Q(trimestre__icontains=_rom)
+        def _cargar_mapa_off(model, campo_nota, campo_alt=None):
+            mapa = {}
+            if not _est_ids:
+                return mapa
+            qs = model.objects.filter(estudiante_id__in=_est_ids)
+            if _tri_q:
+                qs_t = qs.filter(_tri_q)
+                if qs_t.exists():
+                    qs = qs_t
+            acum = {}
+            campos = [campo_nota] + ([campo_alt] if campo_alt else [])
+            for r in qs.values('estudiante_id', *campos):
+                val = r.get(campo_nota)
+                if val is None and campo_alt:
+                    val = r.get(campo_alt)
+                if val is not None:
+                    acum.setdefault(r['estudiante_id'], []).append(float(val))
+            for eid, vals in acum.items():
+                if vals:
+                    mapa[eid] = round(sum(vals) / len(vals), 2)
+            return mapa
+        if not _offline_ti_map:
+            _offline_ti_map.update(_cargar_mapa_off(RegistroTallerIndividualOffline, 'nota'))
+        if not _offline_deb_map:
+            _offline_deb_map.update(_cargar_mapa_off(RegistroDeberOffline, 'nota'))
+        if not _offline_tg_map:
+            _offline_tg_map.update(_cargar_mapa_off(RegistroTallerGrupalOffline, 'nota', 'nota_grupal'))
+    except Exception as _exc_off:
+        import logging
+        logging.getLogger(__name__).warning('Fallback offline en modulo_ia: %s', _exc_off)
     for est in estudiantes:
         es_retirado = bool(est.retirado)
         if not es_retirado:
