@@ -812,3 +812,65 @@ def exportar_sabana_csv(request):
             ])
 
     return response
+
+
+def obtener_mapas_offline_panel_seguro(estudiantes, trimestre_sel):
+    from django.db.models import Q
+    from cursos.models import (
+        RegistroDeberOffline,
+        RegistroTallerGrupalOffline,
+        RegistroTallerIndividualOffline,
+    )
+
+    est_ids = [
+        getattr(e, "id", None)
+        for e in (estudiantes or [])
+        if getattr(e, "id", None) is not None
+    ]
+    if not est_ids:
+        return {}, {}, {}
+
+    t = str(trimestre_sel or "I").strip().upper()
+    if "III" in t or t == "3":
+        rom = "III"
+    elif "II" in t or t == "2":
+        rom = "II"
+    else:
+        rom = "I"
+
+    def _mapa(modelo, campos):
+        mapa = {}
+        try:
+            qs = modelo.objects.filter(estudiante_id__in=est_ids)
+            q_tri = (
+                Q(trimestre__iexact=rom)
+                | Q(trimestre__istartswith=f"{rom} ")
+                | Q(trimestre__icontains=rom)
+            )
+            qs_tri = qs.filter(q_tri)
+            if qs_tri.exists():
+                qs = qs_tri
+
+            acum = {}
+            for row in qs.values("estudiante_id", *campos):
+                val = None
+                for c in campos:
+                    v = row.get(c)
+                    if v is not None:
+                        val = float(v)
+                        break
+                if val is not None:
+                    acum.setdefault(row["estudiante_id"], []).append(val)
+
+            for eid, vals in acum.items():
+                if vals:
+                    mapa[eid] = round(sum(vals) / len(vals), 2)
+        except Exception:
+            pass
+        return mapa
+
+    return (
+        _mapa(RegistroTallerIndividualOffline, ("nota",)),
+        _mapa(RegistroDeberOffline, ("nota",)),
+        _mapa(RegistroTallerGrupalOffline, ("nota", "nota_grupal")),
+    )
